@@ -110,24 +110,42 @@ KNOWN_RECORD_LABELS: dict[str, tuple[str, dict[str, str]]] = {
     "Q487053": ("label_dsp", {"pt-BR": "DSP Media", "en": "DSP Media"}),
 }
 
-FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS = frozenset(
-    {
-        "Q1988428",
-        "Q846383",
-        "Q1328605",
-        "Q513712",
-        "Q38903",
-        "Q2723301",
-        "Q1202628",
-        "Q21077",
-        "Q874433",
-        "Q231694",
-        "Q202585",
-        "Q4413456",
-    }
-)
+FOREIGN_DISTRIBUTION_RECORD_LABELS: dict[str, str] = {
+    "Q1988428": "Avex Trax",
+    "Q790686": "Avex Group",
+    "Q4828438": "Avex Taiwan",
+    "Q1154245": "Rhythm Zone",
+    "Q110936878": "Universal Sigma",
+    "Q10854931": "YGEX",
+    "Q1074851": "Giza Studio",
+    "Q3272007": "Yoshimoto Kogyo",
+    "Q1372258": "Tokuma Shoten",
+    "Q846383": "Epic Records Japan",
+    "Q1328605": "King Records",
+    "Q513712": "Pony Canyon",
+    "Q1202628": "VAP Inc.",
+    "Q874433": "Victor Entertainment",
+    "Q4413456": "Warner Music Japan",
+    "Q38903": "Universal Music Group",
+    "Q21077": "Warner Music Group",
+    "Q67030918": "Warner Records Inc.",
+    "Q56760250": "Sony Music",
+    "Q330629": "Sony Music Entertainment",
+    "Q193023": "Capitol Records",
+    "Q212699": "Geffen Records",
+    "Q183387": "Columbia Records",
+    "Q114558527": "EMI Records",
+    "Q654283": "Def Jam Recordings",
+    "Q231694": "Interscope Records",
+    "Q202585": "RCA Records",
+    "Q2723301": "Republic Records",
+    "Q697466": "Rock Records",
+}
+
+FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS = frozenset(FOREIGN_DISTRIBUTION_RECORD_LABELS)
 
 _FOREIGN_RECORD_LABEL_NAME_MARKERS = (
+    "avex",
     "japan",
     "japanese",
     "japão",
