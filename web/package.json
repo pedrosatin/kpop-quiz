@@ -33,7 +33,7 @@
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/preact": "^3.2.6",
-    "@types/node": "^24.3.1",
+    "@types/node": "^25.9.12",
     "@vitest/coverage-v8": "5.1.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
