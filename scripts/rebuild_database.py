@@ -24,6 +24,20 @@ hangs cannot take the fallback down with it
     when the timeout killed it. SIGINT or SIGTERM kills the running attempt
     and ends the script with 130 or 143.
 
+    With ``--lag-limit SECONDS``, the step reads the lag Wikidata reports,
+    with one request (``kpop_scraping/wikidata_lag.py``), after the backup
+    is in place and before the first attempt. Above the limit it gives up
+    at once with ``EXIT_TRANSIENT``, so the night costs minutes instead of
+    the collector's ``maxlag`` budget, and the restore step publishes the
+    cached database as after any other failure. When the reading fails the
+    attempts run as without the option: the collector has its own retries.
+    With ``--skip-when-refreshed-within HOURS`` (needs ``--schema-cache``),
+    the step exits ``EXIT_OK`` and touches nothing when the schema marker
+    records a completed refresh less than ``HOURS`` ago. The second
+    schedule (``refresh-retry.yml``) uses it to refresh only after a night
+    whose run did not. A completed refresh writes ``refreshed=true`` to the
+    step outputs. Each decision also goes to the job summary.
+
 ``restore-cache``
     Runs when the ``rebuild`` step failed or timed out. Deletes the raw
     snapshots and the SQLite ``-journal``, ``-wal`` and ``-shm`` files the
@@ -32,7 +46,7 @@ hangs cannot take the fallback down with it
 
 The workflow runs::
 
-    exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db -- \\
+    exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db --lag-limit 10 -- \\
         python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db
     python3 scripts/rebuild_database.py restore-cache --database data/kpop.db
 
@@ -61,13 +75,14 @@ import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from kpop_scraping import rebuild_cache, workflow_commands
+from kpop_scraping import rebuild_cache, wikidata_lag, workflow_commands
 from kpop_scraping.exit_codes import EXIT_DETERMINISTIC, EXIT_OK, EXIT_TRANSIENT
 
 DEFAULT_MAX_ATTEMPTS = 3
@@ -152,14 +167,35 @@ def run_attempt(command: Sequence[str], timeout: float, kill_grace: float) -> in
             process.kill()
             process.wait()
 
+@dataclass(frozen=True)
+class LagCheck:
+    """Give up before the first attempt when Wikidata reports more lag than ``limit`` seconds."""
+
+    limit: float
+    read: Callable[[], wikidata_lag.LagReading] = wikidata_lag.read_lag
+
 def rebuild(
     database: Path,
     command: Sequence[str],
     limits: Limits,
     clock: Callable[[], float] = time.monotonic,
     schema_cache: bool = False,
+    lag_check: LagCheck | None = None,
+    skip_when_refreshed_within: float | None = None,
+    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
 ) -> int:
     """Run the collector until it succeeds, fails for good, or runs out of attempts or budget."""
+    if skip_when_refreshed_within is not None:
+        last = rebuild_cache.refreshed_at(database)
+        age = None if last is None else now() - last
+        if age is not None and age < timedelta(hours=skip_when_refreshed_within):
+            message = (
+                f"Refresh skipped: the cached database was refreshed at {last:%Y-%m-%d %H:%M} UTC, "
+                f"{age.total_seconds() / 3600:.1f} h ago, within the {skip_when_refreshed_within:g} h window"
+            )
+            _log(message)
+            _summary(message)
+            return EXIT_OK
     deadline = clock() + limits.budget
     database.parent.mkdir(parents=True, exist_ok=True)
     backup = backup_path(database)
@@ -175,6 +211,12 @@ def rebuild(
         for suffix in SQLITE_SIDECAR_SUFFIXES:
             database.with_name(database.name + suffix).unlink(missing_ok=True)
         _log("No compatible schema cache; refreshing from an empty archive")
+
+    if lag_check is not None:
+        too_high = _lag_too_high(lag_check)
+        if too_high:
+            _summary(f"Refresh skipped: {too_high}")
+            return _give_up(too_high, EXIT_TRANSIENT)
 
     for attempt in range(1, limits.max_attempts + 1):
         label = f"Rebuild attempt {attempt} of {limits.max_attempts}"
@@ -192,9 +234,10 @@ def rebuild(
             return _give_up(f"the rebuild command could not start ({error})", EXIT_COMMAND_NOT_STARTED)
         if code == EXIT_OK:
             if schema_cache:
-                rebuild_cache.marker_path(database).write_text(rebuild_cache.schema_version() + "\n")
+                rebuild_cache.write_marker(database, now())
             backup.unlink(missing_ok=True)
             _log(f"{label} refreshed the database")
+            _output("refreshed", "true")
             return EXIT_OK
         if code is None:
             if timeout < limits.attempt_timeout:
@@ -226,6 +269,25 @@ def rebuild(
         f"all {limits.max_attempts} attempts ended in a transient error (exit {EXIT_TRANSIENT})",
         EXIT_TRANSIENT,
     )
+
+def _lag_too_high(check: LagCheck) -> str | None:
+    try:
+        reading = check.read()
+    except wikidata_lag.LagProbeError as error:
+        message = f"Could not read the Wikidata lag ({error}); refreshing without the check"
+        _log(message)
+        _summary(message)
+        return None
+    source = f" ({reading.kind} on {reading.host})" if reading.kind and reading.host else ""
+    if reading.lag > check.limit:
+        return (
+            f"Wikidata reported {reading.lag:g} s of lag{source} before the first attempt, "
+            f"above the {check.limit:g} s limit; the refresh waits for the next run"
+        )
+    message = f"Wikidata reported {reading.lag:g} s of lag{source}, within the {check.limit:g} s limit; refreshing"
+    _log(message)
+    _summary(message)
+    return None
 
 def _copy_whole(source: Path, target: Path) -> None:
     partial = target.with_name(target.name + ".tmp")
@@ -275,11 +337,20 @@ def _stop_attempt_on_signals() -> None:
 
 def _give_up(reason: str, code: int) -> int:
     _log(f"Rebuild failed: {reason}")
+    _output("failure", reason)
+    return code
+
+def _output(name: str, value: str) -> None:
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
-            handle.write(f"failure={' '.join(reason.split())}\n")
-    return code
+            handle.write(f"{name}={' '.join(value.split())}\n")
+
+def _summary(line: str) -> None:
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write(f"{' '.join(line.split())}\n\n")
 
 def _duration(seconds: float) -> str:
     minutes = seconds / 60
@@ -301,6 +372,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Invalidate reuse on schema changes and keep an offline publication reserve",
     )
     run.add_argument("--database", type=Path, required=True, help="Database the collector rebuilds")
+    run.add_argument(
+        "--lag-limit", type=_non_negative, metavar="SECONDS",
+        help="Skip the refresh when Wikidata reports more lag than this before the first attempt",
+    )
+    run.add_argument(
+        "--skip-when-refreshed-within", type=_non_negative, metavar="HOURS",
+        help="Do nothing when the schema marker records a refresh less than HOURS ago",
+    )
     restore = commands.add_parser(
         "restore-cache", help="Put the cached database back after a failed rebuild"
     )
@@ -314,6 +393,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Why the rebuild failed, for the warning (default: $REBUILD_FAILURE)",
     )
     return parser
+
+def _non_negative(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not 0 <= value < math.inf:
+        raise argparse.ArgumentTypeError(f"expected a number of at least 0, got {text!r}")
+    return value
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
@@ -329,13 +417,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         return restore_cache(args.database, args.raw_dir or args.database.parent / "raw", args.reason)
     if not command:
         parser.error("rebuild needs the collector command after --")
+    if args.skip_when_refreshed_within is not None and not args.schema_cache:
+        parser.error("--skip-when-refreshed-within reads the schema marker and needs --schema-cache")
     try:
         limits = limits_from_environment(os.environ)
     except ValueError as error:
         workflow_commands.error(str(error), stream=sys.stderr)
         return EXIT_USAGE
     _stop_attempt_on_signals()
-    return rebuild(args.database, command, limits, schema_cache=args.schema_cache)
+    return rebuild(
+        args.database,
+        command,
+        limits,
+        schema_cache=args.schema_cache,
+        lag_check=None if args.lag_limit is None else LagCheck(args.lag_limit),
+        skip_when_refreshed_within=args.skip_when_refreshed_within,
+    )
 
 if __name__ == "__main__":
     raise SystemExit(main())

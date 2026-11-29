@@ -556,7 +556,8 @@ class CliActivationTest(unittest.TestCase):
 
     def test_only_the_daily_cron_passes_the_flag_and_only_for_born_on(self):
         others = "\n".join(
-            path.read_text(encoding="utf-8") for path in WORKFLOWS.glob("*.yml") if path != CRON
+            path.read_text(encoding="utf-8") for path in WORKFLOWS.glob("*.yml")
+            if path not in (CRON, WORKFLOWS / "refresh-retry.yml")
         )
         self.assertNotRegex(others, r"(?i)person[-_]evidence")
         code = [
