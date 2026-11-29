@@ -20,6 +20,10 @@ from typing import Any
 
 from . import rebuild_phases
 from .mediawiki import EXTRACT_OVERSIZE, MAX_EXTRACT_BYTES, Page
+from .revision_time import (
+    MISSING_REVISION_TIMESTAMP,
+    revision_timestamp_from_payload,
+)
 
 class SnapshotIntegrityError(RuntimeError):
     """Raised when immutable snapshot content does not match its identity."""
@@ -748,6 +752,14 @@ MIGRATIONS: tuple[Migration, ...] = (
             )""",
         ),
     ),
+    (
+        13,
+        "revision_timestamp_on_snapshots",
+        (
+            "ALTER TABLE source_revisions ADD COLUMN revision_timestamp TEXT",
+            "ALTER TABLE wikidata_entity_snapshots ADD COLUMN revision_timestamp TEXT",
+        ),
+    ),
 )
 
 def utc_now() -> str:
@@ -1008,7 +1020,79 @@ class Repository:
         self.connection.close()
 
     def _apply_migrations(self) -> None:
+        applied = {
+            int(row["version"])
+            for row in self.connection.execute("SELECT version FROM schema_migrations")
+        } if self._has_schema_migrations_table() else set()
         apply_migrations(self.connection)
+        if 13 not in applied:
+            self.backfill_revision_timestamps()
+
+    def _has_schema_migrations_table(self) -> bool:
+        row = self.connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+        ).fetchone()
+        return row is not None
+
+    def backfill_revision_timestamps(self) -> int:
+        """Fill ``revision_timestamp`` from local snapshots without Wikimedia calls.
+
+        Rows already probed (non-NULL column) are left alone. A snapshot with
+        no usable timestamp is marked with the empty string so later opens do
+        not read it again.
+        """
+        updated = 0
+        wiki_rows = self.connection.execute(
+            """
+            SELECT id, snapshot_path, content_sha256
+            FROM source_revisions
+            WHERE revision_timestamp IS NULL
+            """
+        ).fetchall()
+        for row in wiki_rows:
+            timestamp = self._timestamp_from_snapshot(
+                row["snapshot_path"], row["content_sha256"]
+            )
+            self.connection.execute(
+                "UPDATE source_revisions SET revision_timestamp=? WHERE id=?",
+                (
+                    timestamp if timestamp is not None else MISSING_REVISION_TIMESTAMP,
+                    row["id"],
+                ),
+            )
+            updated += 1
+        entity_rows = self.connection.execute(
+            """
+            SELECT id, snapshot_path, content_sha256
+            FROM wikidata_entity_snapshots
+            WHERE revision_timestamp IS NULL
+            """
+        ).fetchall()
+        for row in entity_rows:
+            timestamp = self._timestamp_from_snapshot(
+                row["snapshot_path"], row["content_sha256"]
+            )
+            self.connection.execute(
+                "UPDATE wikidata_entity_snapshots SET revision_timestamp=? WHERE id=?",
+                (
+                    timestamp if timestamp is not None else MISSING_REVISION_TIMESTAMP,
+                    row["id"],
+                ),
+            )
+            updated += 1
+        if updated:
+            self.connection.commit()
+        return updated
+
+    def _timestamp_from_snapshot(
+        self, snapshot_path: str, content_sha256: str
+    ) -> str | None:
+        try:
+            content = self.snapshots.read(snapshot_path, content_sha256)
+            payload = json.loads(content)
+        except (OSError, SnapshotIntegrityError, TypeError, json.JSONDecodeError):
+            return None
+        return revision_timestamp_from_payload(payload)
 
     def start_run(self, category: str) -> int:
         cursor = self.connection.execute(
@@ -1140,14 +1224,22 @@ class Repository:
         snapshot_path, _ = self.snapshots.write(
             provider, language, page.page_id, page.revision_id, content
         )
+        timestamp = revision_timestamp_from_payload(page.source_payload)
         cursor = self.connection.execute(
             """
             INSERT INTO source_revisions(
                 source_page_id, external_revision_id, snapshot_path,
-                content_sha256, fetched_at
-            ) VALUES (?, ?, ?, ?, ?)
+                content_sha256, fetched_at, revision_timestamp
+            ) VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (source_page_id, page.revision_id, snapshot_path, digest, fetched_at),
+            (
+                source_page_id,
+                page.revision_id,
+                snapshot_path,
+                digest,
+                fetched_at,
+                timestamp if timestamp is not None else MISSING_REVISION_TIMESTAMP,
+            ),
         )
         return int(cursor.lastrowid)
 

@@ -12,6 +12,7 @@ interface SourceLine {
   key: string;
   project: "Wikidata" | "Wikipedia";
   revision: number;
+  revisionTimestamp?: string | undefined;
   url: string;
   locator: string;
 }
@@ -32,6 +33,7 @@ function wordSources(puzzle: StrandsPuzzle, wordKey: string): SourceLine[] {
       key,
       project,
       revision: evidence.revision_id,
+      revisionTimestamp: evidence.revision_timestamp,
       url: evidence.source_url,
       locator: evidence.locator,
     });
@@ -151,9 +153,11 @@ export function StrandsResult({
                     <SourceCitation
                       url={line.url}
                       revision={line.revision}
+                      revisionTimestamp={line.revisionTimestamp}
                       locator={line.locator}
                       fallbackSite={messages.source.project(line.project)}
                       messages={messages}
+                      locale={locale}
                     />
                   </li>
                 ))}

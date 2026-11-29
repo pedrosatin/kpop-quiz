@@ -764,7 +764,7 @@ class StorageTest(unittest.TestCase):
                     "SELECT provider, language, external_page_id, title FROM source_pages"
                 ).fetchone()
 
-            self.assertEqual([row["version"] for row in versions], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+            self.assertEqual([row["version"] for row in versions], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
             self.assertEqual(tuple(page), ("wikipedia", "en", 10, "Alpha"))
 
 

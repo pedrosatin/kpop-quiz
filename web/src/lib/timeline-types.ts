@@ -3,6 +3,7 @@ import {
   isHash,
   isIntegerInRange,
   isIsoDate,
+  isIsoUtcInstant,
   isNonBlankString,
   isNonEmptyString,
   isQid,
@@ -31,6 +32,7 @@ export interface TimelineEvidence {
   revision_id: number;
   source_key: string;
   source_url: string;
+  revision_timestamp?: string;
 }
 
 export interface TimelineEvent {
@@ -105,6 +107,7 @@ const EVIDENCE_REQUIRED_KEYS = [
   "source_key",
   "source_url",
 ];
+const EVIDENCE_OPTIONAL_KEYS = ["revision_timestamp"];
 
 function isBilingualText(value: unknown): value is BilingualText {
   return isRecord(value)
@@ -139,12 +142,13 @@ function isValidTimelineDate(value: unknown): value is string {
 
 function isTimelineEvidence(value: unknown): value is TimelineEvidence {
   return isRecord(value)
-    && hasExactKeys(value, EVIDENCE_REQUIRED_KEYS)
+    && hasExactKeys(value, EVIDENCE_REQUIRED_KEYS, EVIDENCE_OPTIONAL_KEYS)
     && isNonEmptyString(value.fact_base_id)
     && isNonEmptyString(value.locator)
     && isIntegerInRange(value.revision_id, 1)
     && isNonEmptyString(value.source_key)
-    && isHttpsUrl(value.source_url);
+    && isHttpsUrl(value.source_url)
+    && (!Object.hasOwn(value, "revision_timestamp") || isIsoUtcInstant(value.revision_timestamp));
 }
 
 function isTimelineEvent(value: unknown, eventTypes: ReadonlySet<string>): value is TimelineEvent {

@@ -10,13 +10,13 @@ describe("timeline evidence links", () => {
       { source_key: "upstream", source_url: url, revision_id: 7, locator: "p. 1", fact_base_id: "fact" },
     ]} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.getByText("upstream, revision 7, in the cited passage.")).toHaveAttribute("title", "p. 1");
+    expect(screen.getByText("upstream, in the cited passage.")).toHaveAttribute("title", "p. 1");
   });
 
   it.each([
-    ["pt-BR", "Wikipédia em inglês, revisão 456, na caixa de informações do artigo.", "Abrir esta revisão na Wikipédia em inglês", "Wikidata, revisão 789, na declaração \"data de nascimento\".", "Abrir esta revisão no Wikidata"],
-    ["en", "English Wikipedia, revision 456, in the article infobox.", "Open this revision on English Wikipedia", "Wikidata, revision 789, in the \"date of birth\" statement.", "Open this revision on Wikidata"],
-  ] as const)("reads each source in words and keeps its locator on the link in %s", (locale, wikipediaText, wikipediaLink, wikidataText, wikidataLink) => {
+    ["pt-BR", "Wikipédia em inglês, na caixa de informações do artigo.", "Abrir esta revisão na Wikipédia em inglês", "Wikidata, na declaração \"data de nascimento\".", "Abrir esta revisão no Wikidata"],
+    ["en", "English Wikipedia, in the article infobox.", "Open this revision on English Wikipedia", "Wikidata, in the \"date of birth\" statement.", "Open this revision on Wikidata"],
+  ] as const)("reads each source in words and keeps its revision id on the link in %s", (locale, wikipediaText, wikipediaLink, wikidataText, wikidataLink) => {
     const url = "https://en.wikipedia.org/w/index.php?curid=123&oldid=456";
     const wikitext = "wikipedia:en:pageid=123:revid=456#wikitext[10:20]";
     const claim = "claims/P569/Q1$abc/references/def";
@@ -28,10 +28,12 @@ describe("timeline evidence links", () => {
     expect(link).toHaveAttribute("href", url);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link).toHaveAttribute("title", wikitext);
+    expect(link).toHaveAttribute("title", "456");
+    expect(link.closest(".source-citation")).toHaveAttribute("data-locator", wikitext);
     expect(screen.getByText(wikipediaText)).toBeInTheDocument();
     expect(screen.getByText(wikidataText)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: wikidataLink })).toHaveAttribute("title", claim);
+    expect(screen.getByRole("link", { name: wikidataLink })).toHaveAttribute("title", "789");
     expect(document.body.textContent).not.toContain("pageid=");
+    expect(document.body.textContent).not.toMatch(/revis(ão|ion)\s+(456|789)/);
   });
 });

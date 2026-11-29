@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 from .puzzle_schema import (
     EVIDENCE_FIELDS,
+    EVIDENCE_OPTIONAL_FIELDS,
     require_bilingual_text,
     require_hash,
 )
@@ -93,8 +94,9 @@ def _require_date(value: Any, field_name: str) -> None:
 
 def _validate_evidence(evidence: Any, context: str) -> None:
     _require(isinstance(evidence, dict), f"{context} must be an object")
+    keys = set(evidence.keys())
     _require(
-        evidence.keys() == EVIDENCE_FIELDS,
+        EVIDENCE_FIELDS <= keys <= EVIDENCE_FIELDS | EVIDENCE_OPTIONAL_FIELDS,
         f"{context} contains unexpected or missing fields",
     )
     for name in ("fact_base_id", "locator", "source_key"):
@@ -112,6 +114,13 @@ def _validate_evidence(evidence: Any, context: str) -> None:
         f"{context}.source_url must be an https URL",
     )
     _require(bool(urlsplit(source_url).netloc), f"{context}.source_url netloc cannot be empty")
+    if "revision_timestamp" in evidence:
+        timestamp = evidence["revision_timestamp"]
+        _require(
+            isinstance(timestamp, str)
+            and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp)),
+            f"{context}.revision_timestamp must be an ISO-8601 UTC instant",
+        )
 
 
 def compute_strands_puzzle_id(payload: dict[str, Any]) -> str:

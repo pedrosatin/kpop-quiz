@@ -6,6 +6,7 @@
 export const HASH_PATTERN = /^[0-9a-f]{64}$/;
 export const QID_PATTERN = /^Q[1-9][0-9]*$/;
 export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_UTC_INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /** An object that is not null and not an array. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -78,6 +79,11 @@ export function isLenientIsoDate(value: unknown): value is string {
   if (!matchesPattern(value, ISO_DATE_PATTERN)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** An ISO-8601 UTC instant with second precision, as Wikimedia emits it. */
+export function isIsoUtcInstant(value: unknown): value is string {
+  return matchesPattern(value, ISO_UTC_INSTANT_PATTERN);
 }
 
 /**

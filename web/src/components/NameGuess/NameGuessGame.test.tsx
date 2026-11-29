@@ -257,7 +257,8 @@ describe("NameGuessGame component", () => {
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
-    expect(hints).toHaveTextContent("Wikidata, revisão 1234567, na declaração \"data de criação\".");
+    expect(hints).toHaveTextContent("Wikidata, na declaração \"data de criação\".");
+    expect(hints!.textContent).not.toMatch(/revisão\s+1234567/);
 
     // Click copy results
     advanceClock();
@@ -300,8 +301,10 @@ describe("NameGuessGame component", () => {
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     const link = within(panel).getByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" });
     expect(link).toHaveAttribute("href", url);
-    expect(link).toHaveAttribute("title", locator);
-    expect(panel).toHaveTextContent("Wikipédia em inglês, revisão 1382324617, no resumo do artigo.");
+    expect(link).toHaveAttribute("title", "1382324617");
+    expect(link.closest(".source-citation")).toHaveAttribute("data-locator", locator);
+    expect(panel).toHaveTextContent("Wikipédia em inglês, no resumo do artigo.");
+    expect(panel.textContent).not.toMatch(/revisão\s+1382324617/);
     expect(panel.textContent).not.toContain("Wikidata");
   });
 

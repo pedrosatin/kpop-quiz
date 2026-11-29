@@ -90,6 +90,10 @@
               "url": {
                 "type": "string",
                 "format": "uri"
+              },
+              "revision_timestamp": {
+                "type": "string",
+                "minLength": 1
               }
             }
           }

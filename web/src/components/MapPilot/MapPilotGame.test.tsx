@@ -1137,8 +1137,9 @@ describe("map pilot result", () => {
       `https://www.wikidata.org/w/index.php?title=${wrongEvent.country_check_wikidata_id}&oldid=${wrongEvent.country_check_wikidata_revid}`,
     ]);
     expect(second).toHaveTextContent(
-      `País do local do show no Wikidata (${wrongEvent.country_check_wikidata_id}), revisão ${wrongEvent.country_check_wikidata_revid}.`,
+      `País do local do show no Wikidata (${wrongEvent.country_check_wikidata_id}).`,
     );
+    expect(second.textContent).not.toMatch(/revisão\s+\d/);
     expect(second).toHaveTextContent(`Local na fonte: ${readableScheduleLocator(wrongEvent.source_locator, wrongEvent.event_date)}`);
     expect(second).toHaveTextContent("Agenda conferida em");
     expect(items[0]).toHaveClass("is-correct");

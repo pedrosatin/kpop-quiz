@@ -187,9 +187,11 @@ function NameGuessDetails({ target, locale, t }: { target: NameGuessPuzzle["targ
           <SourceCitation
             url={primaryEvidence.source_url}
             revision={primaryEvidence.revision_id}
+            revisionTimestamp={primaryEvidence.revision_timestamp}
             locator={primaryEvidence.locator}
             fallbackSite={projectSite(primaryEvidence.source_url, getMessages(locale))}
             messages={getMessages(locale)}
+            locale={locale}
           />
         </p>
       )}

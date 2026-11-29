@@ -1,6 +1,7 @@
 import type { Ref } from "preact";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Messages } from "../../i18n/catalog";
+import { formatRevisionTimestamp } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 import { EndActions } from "../Results/EndActions";
 
@@ -15,15 +16,27 @@ export interface CodeGroupsResultProps {
   shareText: string;
 }
 
-function GroupSources({ puzzle, nameByQid, messages }: Pick<CodeGroupsResultProps, "puzzle" | "nameByQid" | "messages">) {
+function GroupSources({
+  puzzle,
+  nameByQid,
+  messages,
+  locale,
+}: Pick<CodeGroupsResultProps, "puzzle" | "nameByQid" | "messages" | "locale">) {
   return (
     <ul>
-      {puzzle.symbols.map((s) => (
-        <li key={s.qid}>
-          <a href={s.source.url}>{`${nameByQid.get(s.qid) ?? s.name} · Wikidata`}</a> ·{" "}
-          {`${messages.revision} ${s.source.revision_id}`}
-        </li>
-      ))}
+      {puzzle.symbols.map((s) => {
+        const site = messages.source.citedWithVersion(
+          "Wikidata",
+          formatRevisionTimestamp(s.source.revision_timestamp, locale),
+        );
+        return (
+          <li key={s.qid}>
+            <a href={s.source.url} title={String(s.source.revision_id)}>
+              {`${nameByQid.get(s.qid) ?? s.name} · ${site}`}
+            </a>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -67,7 +80,7 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         announce
       />
       <h3>{messages.codeAboutGroups}</h3>
-      <GroupSources puzzle={puzzle} nameByQid={nameByQid} messages={messages} />
+      <GroupSources puzzle={puzzle} nameByQid={nameByQid} messages={messages} locale={locale} />
       <p>Wikidata · CC0</p>
     </section>
   );

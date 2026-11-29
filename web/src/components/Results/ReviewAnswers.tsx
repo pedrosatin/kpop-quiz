@@ -68,9 +68,11 @@ export function ReviewAnswers({ items, messages }: ReviewAnswersProps) {
                       <SourceCitation
                         url={ev.source_url}
                         revision={ev.revision_id}
+                        revisionTimestamp={ev.revision_timestamp}
                         locator={ev.locator}
                         fallbackSite={messages.source.project(ev.project)}
                         messages={messages}
+                        locale={item.question.language}
                       >
                         {ev.declaredReference && (
                           <> {messages.declaredReference}: {ev.declaredReference}.</>

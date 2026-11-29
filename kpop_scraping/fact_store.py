@@ -12,6 +12,10 @@ from .entities import Alias, canonical_name, extract_aliases
 from .evidence import EVIDENCE_RULES_VERSION, WikipediaPage
 from .fact_limits import FactTruncation
 from .sources import SOURCE_POLICY_VERSION, classify_source
+from .revision_time import (
+    MISSING_REVISION_TIMESTAMP,
+    revision_timestamp_from_payload,
+)
 from .storage import Repository, SnapshotIntegrityError, canonical_json, utc_now
 from .validation import (
     ACCEPTED,
@@ -343,12 +347,13 @@ class FactStore:
                 document.revision_id,
                 content,
             )
+            timestamp = revision_timestamp_from_payload(document.payload)
             cursor = self.connection.execute(
                 """
                 INSERT INTO wikidata_entity_snapshots(
                     wikidata_id, external_revision_id, request_profile,
-                    snapshot_path, content_sha256, fetched_at
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    snapshot_path, content_sha256, fetched_at, revision_timestamp
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     document.wikidata_id,
@@ -357,6 +362,7 @@ class FactStore:
                     snapshot_path,
                     digest,
                     utc_now(),
+                    timestamp if timestamp is not None else MISSING_REVISION_TIMESTAMP,
                 ),
             )
             snapshot_id = int(cursor.lastrowid)

@@ -1,6 +1,6 @@
 import type { RefObject } from "preact";
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { QuizClue, QuizOption, QuizQuestion } from "../../lib/quiz-types";
+import type { Locale, QuizClue, QuizOption, QuizQuestion } from "../../lib/quiz-types";
 import type { Messages } from "../../i18n/catalog";
 import { AnswerFeedbackActions } from "./answer-feedback-actions";
 import {
@@ -29,6 +29,7 @@ export interface AnswerFeedbackProps {
   /** Clues the player saw; their sources are listed beside the answer's. */
   seenClues?: QuizClue[] | undefined;
   messages: Messages;
+  locale?: Locale;
   isLastQuestion: boolean;
   onSubmit: () => void;
   onAdvance: () => void;
@@ -56,6 +57,7 @@ export function AnswerFeedback({
   evidence,
   seenClues = [],
   messages,
+  locale = "pt-BR",
   isLastQuestion,
   onSubmit,
   onAdvance,
@@ -109,6 +111,7 @@ export function AnswerFeedback({
             evidence={displayedEvidence}
             clues={displayedClues}
             messages={messages}
+            locale={locale}
             onToggle={() => setSourceOpen((open) => !open)}
           />
         )}

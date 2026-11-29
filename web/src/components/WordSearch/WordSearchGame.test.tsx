@@ -508,7 +508,7 @@ describe("WordSearch end of puzzle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
     fireEvent.click(screen.getByRole("button", { name: pt.showSource }));
     const panel = document.querySelector<HTMLElement>(".word-search-source")!;
-    const citation = within(panel).getAllByText(/^Wikipédia, revisão 1329470742, no resumo do artigo\.$/)[0]!;
+    const citation = within(panel).getAllByText(/^Wikipédia, no resumo do artigo\.$/)[0]!;
     expect(citation.querySelector("a")).toBeNull();
     expect(panel.textContent).not.toContain("secret");
   });
@@ -630,11 +630,14 @@ describe("WordSearch end of puzzle", () => {
       // The clue comes before the source lines.
       const clue = block.querySelector(".word-search-source-clue")!;
       expect(clue.compareDocumentPosition(block.querySelector("ul")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Each location reads as a place in the page; the raw locator stays on
-      // its link, never as text.
+      // Each location reads as a place in the page; the revision id stays on
+      // the link title and the raw locator on data-locator, never as text.
       for (const evidence of word.evidence) {
-        const link = [...block.querySelectorAll("a")].find((a) => a.getAttribute("title") === evidence.locator);
+        const link = [...block.querySelectorAll("a")].find(
+          (a) => a.getAttribute("title") === String(evidence.revision_id),
+        );
         expect(link).toHaveAttribute("href", evidence.source_url);
+        expect(link?.closest(".source-citation")).toHaveAttribute("data-locator", evidence.locator);
         expect(block.textContent).not.toContain(evidence.locator);
       }
     }
@@ -651,7 +654,8 @@ describe("WordSearch end of puzzle", () => {
     const panel = document.querySelector<HTMLElement>(".word-search-source")!;
     const word = puzzle.words[0]!;
     expect(panel).toHaveTextContent(`Clue: ${word.clue!.en}`);
-    expect(panel).toHaveTextContent(/revision \d+, in the /);
+    expect(panel).toHaveTextContent(/in the /);
+    expect(panel.textContent).not.toMatch(/revision\s+\d/);
     expect(panel.textContent).not.toContain(word.evidence[0]!.locator);
   });
 

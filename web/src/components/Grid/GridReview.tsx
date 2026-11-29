@@ -2,7 +2,7 @@ import type { GridCellData, IntersectionGrid, Locale } from "../../lib/quiz-type
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import type { Messages } from "../../i18n/catalog";
 import { cellKey, type GridCellState } from "./types";
-import { citedSite, SourceLink } from "../Source/SourceCitation";
+import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
 
 export interface GridReviewProps {
   grid: IntersectionGrid;
@@ -15,6 +15,7 @@ interface SourceLine {
   key: string;
   project: "Wikidata" | "Wikipedia";
   revision: number;
+  revisionTimestamp?: string | undefined;
   url: string;
   locators: string[];
 }
@@ -57,7 +58,14 @@ export function cellSources(
       try {
         if (new URL(evidence.source_url).hostname === "www.wikidata.org") project = "Wikidata";
       } catch {}
-      line = { key, project, revision: evidence.revision_id, url: evidence.source_url, locators: [] };
+      line = {
+        key,
+        project,
+        revision: evidence.revision_id,
+        revisionTimestamp: evidence.revision_timestamp,
+        url: evidence.source_url,
+        locators: [],
+      };
       group.lines.push(line);
     }
     if (!line.locators.includes(evidence.locator)) line.locators.push(evidence.locator);
@@ -156,8 +164,14 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
                         <ul>
                           {group.lines.map((line) => (
                             <li key={line.key}>
-                              {`${citedSite(line.url, messages.source.project(line.project), messages)}, ${messages.revision} ${line.revision}.`}{" "}
-                              <SourceLink url={line.url} messages={messages} />
+                              {`${citedRevisionLabel(
+                                citedSite(line.url, messages.source.project(line.project), messages)
+                                  ?? messages.source.project(line.project),
+                                line.revisionTimestamp,
+                                messages,
+                                locale,
+                              )}.`}{" "}
+                              <SourceLink url={line.url} revision={line.revision} messages={messages} />
                               <span class="grid-source-locator">
                                 {messages.gridSourceLocator}{" "}
                                 {line.locators.map((locator, i) => (

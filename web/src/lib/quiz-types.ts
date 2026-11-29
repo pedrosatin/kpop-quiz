@@ -4,6 +4,7 @@ import {
   isHash,
   isIntegerInRange,
   isIsoDate,
+  isIsoUtcInstant,
   isNonBlankString,
   isNonEmptyString,
   isQid,
@@ -30,6 +31,7 @@ export interface Evidence {
   revision_id: number;
   source_key: string;
   source_url: string;
+  revision_timestamp?: string;
 }
 
 export interface QuizClue {
@@ -134,7 +136,12 @@ function isOption(value: unknown): value is QuizOption {
 }
 
 function isEvidence(value: unknown, factBaseIds: string[]): value is Evidence {
-  if (!isRecord(value) || !hasExactKeys(value, ["fact_base_id", "locator", "revision_id", "source_key", "source_url"])) return false;
+  if (!isRecord(value) || !hasExactKeys(value, ["fact_base_id", "locator", "revision_id", "source_key", "source_url"], ["revision_timestamp"])) {
+    return false;
+  }
+  if (Object.hasOwn(value, "revision_timestamp") && !isIsoUtcInstant(value.revision_timestamp)) {
+    return false;
+  }
   return typeof value.fact_base_id === "string" && factBaseIds.includes(value.fact_base_id)
     && isNonEmptyString(value.locator)
     && isIntegerInRange(value.revision_id, 1)
@@ -320,6 +327,7 @@ export interface GridEvidence {
   revision_id: number;
   source_key: string;
   source_url: string;
+  revision_timestamp?: string;
 }
 
 export interface GridCellData {
@@ -378,6 +386,7 @@ const CELL_FIELDS = ["row_index", "col_index", "valid_entity_ids", "evidence"];
 const CANDIDATE_FIELDS = ["id", "canonical_name", "names"];
 const CANDIDATE_OPTIONAL_FIELDS = ["aliases", "matched_criterion_ids"] as const;
 const GRID_EVIDENCE_FIELDS = ["fact_base_id", "locator", "revision_id", "source_key", "source_url"];
+const GRID_EVIDENCE_OPTIONAL_FIELDS = ["revision_timestamp"];
 
 export type BilingualText = { "pt-BR": string; en: string };
 
@@ -416,12 +425,13 @@ function isAliasList(value: unknown): value is string[] {
 
 function isGridEvidence(value: unknown): value is GridEvidence {
   return isRecord(value)
-    && hasExactKeys(value, GRID_EVIDENCE_FIELDS)
+    && hasExactKeys(value, GRID_EVIDENCE_FIELDS, GRID_EVIDENCE_OPTIONAL_FIELDS)
     && isNonEmptyString(value.fact_base_id)
     && isNonEmptyString(value.locator)
     && isIntegerInRange(value.revision_id, 1)
     && isNonEmptyString(value.source_key)
-    && isHttpsUrl(value.source_url);
+    && isHttpsUrl(value.source_url)
+    && (!Object.hasOwn(value, "revision_timestamp") || isIsoUtcInstant(value.revision_timestamp));
 }
 
 function isGridCell(value: unknown, candidateQids: Set<string>): value is GridCellData {

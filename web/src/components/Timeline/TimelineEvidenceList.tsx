@@ -19,9 +19,11 @@ export function TimelineEvidenceList({ evidence, locale }: {
           <SourceCitation
             url={ev.source_url}
             revision={ev.revision_id}
+            revisionTimestamp={ev.revision_timestamp}
             locator={ev.locator}
             fallbackSite={ev.source_key}
             messages={messages}
+            locale={locale}
           />
         </li>
       ))}

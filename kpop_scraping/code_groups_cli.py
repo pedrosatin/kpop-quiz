@@ -50,13 +50,22 @@ def validate(puzzle: object) -> dict:
         if not isinstance(symbol["name"], str) or not symbol["name"].strip():
             raise ValueError("group name required")
         source = symbol["source"]
-        if not isinstance(source, dict) or set(source) != {"revision_id", "locator", "url"}:
+        if not isinstance(source, dict):
+            raise ValueError("classification source required")
+        required = {"revision_id", "locator", "url"}
+        if not required <= set(source) <= required | {"revision_timestamp"}:
             raise ValueError("classification source required")
         revision = source["revision_id"]
         if type(revision) is not int or revision < 1 or source["locator"] != "claims.P31":
             raise ValueError("invalid classification evidence")
         if source["url"] != f"https://www.wikidata.org/w/index.php?title={qid}&oldid={revision}":
             raise ValueError("classification URL does not match identity/revision")
+        if "revision_timestamp" in source:
+            timestamp = source["revision_timestamp"]
+            if not isinstance(timestamp, str) or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp
+            ):
+                raise ValueError("classification revision_timestamp must be an ISO-8601 UTC instant")
         ids.append(qid)
     if len(set(ids)) != 6:
         raise ValueError("six distinct groups required")

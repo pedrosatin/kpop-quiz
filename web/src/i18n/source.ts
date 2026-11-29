@@ -7,6 +7,13 @@ export interface SourceMessages {
   /** A project without its language, for a URL that is not linked. */
   project: (project: SourceProject) => string;
   revision: (id: number) => string;
+  /** Visible version clause: "versão de 15 de nov. de 2025". */
+  versionFrom: (date: string) => string;
+  /**
+   * Site label with an optional revision date in place of the raw revision
+   * id: "Wikipédia em inglês (versão de …)" or just the site when legacy.
+   */
+  citedWithVersion: (site: string, versionDate: string | null | undefined) => string;
   place: (place: SourcePlace) => string;
   /** Text of the link to the cited revision, naming its destination. */
   open: (site: SourceSite) => string;
@@ -18,6 +25,7 @@ interface SourceCopy {
   wikipediaCode: (code: string) => string;
   projects: Record<SourceProject, string>;
   revision: (id: number) => string;
+  versionFrom: (date: string) => string;
   places: Record<Exclude<SourcePlace["kind"], "statement">, string>;
   properties: Record<string, string>;
   statement: (property: string) => string;
@@ -34,6 +42,7 @@ const copies: Record<Locale, SourceCopy> = {
     wikipediaCode: (code) => `Wikipédia (${code})`,
     projects: { Wikipedia: "Wikipédia", Wikidata: "Wikidata" },
     revision: (id) => `revisão ${id}`,
+    versionFrom: (date) => `versão de ${date}`,
     places: { summary: "no resumo do artigo", infobox: "na caixa de informações do artigo", unknown: "no trecho citado" },
     properties: {
       P31: "tipo de item",
@@ -58,6 +67,7 @@ const copies: Record<Locale, SourceCopy> = {
     wikipediaCode: (code) => `Wikipedia (${code})`,
     projects: { Wikipedia: "Wikipedia", Wikidata: "Wikidata" },
     revision: (id) => `revision ${id}`,
+    versionFrom: (date) => `version from ${date}`,
     places: { summary: "in the article summary", infobox: "in the article infobox", unknown: "in the cited passage" },
     properties: {
       P31: "instance of",
@@ -103,6 +113,10 @@ function sourceMessages(locale: Locale): SourceMessages {
     site: (site) => siteLabel(copy, site),
     project: (project) => copy.projects[project],
     revision: copy.revision,
+    versionFrom: copy.versionFrom,
+    citedWithVersion: (site, versionDate) => (
+      versionDate ? `${site} (${copy.versionFrom(versionDate)})` : site
+    ),
     place: (place) => placeLabel(copy, place),
     open: (site) => openLabel(copy, site),
   };
