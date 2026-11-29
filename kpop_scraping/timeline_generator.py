@@ -21,6 +21,7 @@ from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE, meets_relevance_flo
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .stage_names import with_stage_names
 from .quiz_utils import ambiguous_release_ids, reference_date_today
 from .timeline_schema import (
     TIMELINE_MAX_YEAR,
@@ -212,7 +213,7 @@ def _build_birth_candidates(facts: list[Fact]) -> list[CandidateEvent]:
         raw_time, year = parsed
         seen_entities.add(qid)
 
-        entity_name = fact.subject.canonical_name
+        entity_name = fact.subject.display_name or fact.subject.canonical_name
         group_name = _stable_name(groups_by_person.get(qid, ()))
         if group_name:
             desc_pt = f"Nascimento de {entity_name}, integrante do grupo {group_name}."
@@ -235,7 +236,7 @@ def _build_birth_candidates(facts: list[Fact]) -> list[CandidateEvent]:
                 description={"pt-BR": desc_pt, "en": desc_en},
                 entity_id=qid,
                 entity_name=entity_name,
-                evidence=serialize_evidence(fact.evidence),
+                evidence=serialize_evidence((*fact.evidence, *fact.subject.display_evidence)),
             )
         )
     return candidates
@@ -445,7 +446,7 @@ def generate_timeline_puzzle(
     rng = random.Random(seed_digest)
 
     connection.row_factory = sqlite3.Row
-    entities = _load_entities(connection)
+    entities = with_stage_names(connection, _load_entities(connection))
     dataset_version = _dataset_version(connection, entities, ref_date)
     facts, _rejected = _load_facts(connection, entities)
 

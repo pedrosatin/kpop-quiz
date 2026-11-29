@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import date
 from typing import Any
 
-from .quiz_models import Draft, Entity, Fact, GENERATOR_VERSION
+from .quiz_models import Draft, Entity, Evidence, Fact, GENERATOR_VERSION
 from .quiz_templates import render
 from .quiz_utils import digest, hash_payload
 from .release_quiz_drafts import _contains_identity, _group_identities as _entity_identities
@@ -101,17 +101,25 @@ def _render_draft(
         raise ValueError(f"translated option labels are not distinct for {draft.key}")
     options.sort(key=lambda option: digest(logical_id, option["id"]))
     answer_option_id = hash_payload({"kind": answer_kind, "value": answer_value})
+    stage_evidence = _stage_name_evidence(draft, entities)
+    fact_base_ids = [*draft.fact_base_ids, *draft.identity_fact_base_ids]
+    fact_base_ids.extend(
+        fact_id
+        for fact_id in dict.fromkeys(item.fact_base_id for item in stage_evidence)
+        if fact_id not in fact_base_ids
+    )
     base_question = {
         "answer_option_id": answer_option_id,
         "base_logical_id": logical_id,
         "challenge_rating": draft.difficulty,
         "evidence": [
-            item.payload() for item in (*draft.evidence, *draft.identity_evidence)
+            item.payload()
+            for item in (*draft.evidence, *draft.identity_evidence, *stage_evidence)
         ],
         "explanation": render(
             draft.question_type, language, explanation_field, **values
         ),
-        "fact_base_ids": [*draft.fact_base_ids, *draft.identity_fact_base_ids],
+        "fact_base_ids": fact_base_ids,
         "group_ids": list(draft.group_ids),
         "decades": [],
         "id": hash_payload({"language": language, "logical_id": logical_id}),
@@ -163,6 +171,18 @@ def index_dated_facts(facts: list[Fact] | tuple[Fact, ...]) -> DatedFacts:
         ):
             indexed.setdefault((fact.predicate, fact.subject.wikidata_id), []).append(fact)
     return {key: tuple(value) for key, value in indexed.items()}
+
+def _stage_name_evidence(draft: Draft, entities: dict[str, Entity]) -> tuple[Evidence, ...]:
+    qids: list[str] = [str(draft.values.get("person_id") or "")]
+    qids.extend(value for value, kind in (draft.answer, *draft.alternatives) if kind == "person")
+    if draft.values.get("comparison_kind") == "person":
+        qids.extend(qid for qid, _date, _precision in draft.values.get("comparison_values", ()))
+    evidence: list[Evidence] = []
+    for qid in dict.fromkeys(qids):
+        entity = entities.get(qid)
+        if entity is not None and entity.display_name:
+            evidence.extend(entity.display_evidence)
+    return tuple(evidence)
 
 def render_play_mode_variants(
     draft: Draft,
