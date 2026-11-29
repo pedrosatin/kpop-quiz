@@ -41,7 +41,7 @@ CRITERION_FIELDS = frozenset({"id", "category", "label"})
 DIMENSIONS_FIELDS = frozenset({"rows", "cols"})
 CELL_FIELDS = frozenset({"row_index", "col_index", "valid_entity_ids", "evidence"})
 CANDIDATE_FIELDS = frozenset({"id", "canonical_name", "names"})
-CANDIDATE_OPTIONAL_FIELDS = frozenset({"aliases"})
+CANDIDATE_OPTIONAL_FIELDS = frozenset({"aliases", "matched_criterion_ids"})
 
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -106,6 +106,17 @@ def _validate_candidate(candidate: Any, context: str) -> None:
         _require(
             len(set(aliases)) == len(aliases),
             f"{context}.aliases must not repeat a name",
+        )
+    if "matched_criterion_ids" in candidate:
+        matched = candidate["matched_criterion_ids"]
+        _require(
+            isinstance(matched, list)
+            and all(isinstance(item, str) and len(item) > 0 for item in matched),
+            f"{context}.matched_criterion_ids must be a list of non-empty strings",
+        )
+        _require(
+            len(set(matched)) == len(matched),
+            f"{context}.matched_criterion_ids must not repeat an id",
         )
 
 def _validate_root_fields(payload: dict[str, Any]) -> None:
@@ -245,6 +256,40 @@ def validate_intersection_grid(payload: dict[str, Any]) -> None:
 
     candidate_qids = _validate_candidate_pool(payload.get("candidate_pool"))
     _validate_cells(payload.get("cells"), candidate_qids)
+    _validate_matched_criterion_ids(payload)
+
+def _validate_matched_criterion_ids(payload: dict[str, Any]) -> None:
+    board_ids = {criterion["id"] for criterion in payload["row_criteria"]} | {
+        criterion["id"] for criterion in payload["col_criteria"]
+    }
+    row_ids = [criterion["id"] for criterion in payload["row_criteria"]]
+    col_ids = [criterion["id"] for criterion in payload["col_criteria"]]
+    by_id = {candidate["id"]: candidate for candidate in payload["candidate_pool"]}
+    any_matched = False
+    for idx, candidate in enumerate(payload["candidate_pool"]):
+        matched = candidate.get("matched_criterion_ids")
+        if matched is None:
+            continue
+        any_matched = True
+        unknown = [item for item in matched if item not in board_ids]
+        _require(
+            not unknown,
+            f"candidate_pool[{idx}].matched_criterion_ids contains ids not on this board: {unknown}",
+        )
+    if not any_matched:
+        return
+    for idx, cell in enumerate(payload["cells"]):
+        row_id = row_ids[cell["row_index"]]
+        col_id = col_ids[cell["col_index"]]
+        for entity_idx, qid in enumerate(cell["valid_entity_ids"]):
+            matched = by_id[qid].get("matched_criterion_ids")
+            if matched is None:
+                continue
+            _require(
+                row_id in matched and col_id in matched,
+                f"cells[{idx}].valid_entity_ids[{entity_idx}] ({qid}) must list "
+                f"{row_id!r} and {col_id!r} in matched_criterion_ids",
+            )
 
 def write_intersection_grid_atomic(target_path: Path, payload: dict[str, Any]) -> bytes:
     """Validate and atomically write an intersection grid JSON file."""

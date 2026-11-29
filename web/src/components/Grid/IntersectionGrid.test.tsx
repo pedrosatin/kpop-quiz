@@ -342,7 +342,7 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(within(screen.getByRole("grid")).getByText("SHINee")).toBeInTheDocument();
 
     expect(status()).toHaveTextContent(
-      "Não aceita: SHINee. Sem fonte registrada aqui. Veja a FAQ. 8 palpites restantes. 0 de 9 casas certas.",
+      "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ. 8 palpites restantes. 0 de 9 casas certas.",
     );
     expect(document.querySelector(".game-actions")).toHaveClass("is-incorrect");
     await waitFor(() => expect(cellButton(0, 0)).toHaveFocus());
@@ -509,7 +509,9 @@ describe("IntersectionGrid orchestrator component", () => {
 
     const title = screen.getByRole("heading", { name: "Fim da partida" });
     // The verdict of the last guess opens the summary.
-    expect(title).toHaveAccessibleDescription("Não aceita: SHINee. 0 de 9 casas certas com 9 palpites");
+    expect(title).toHaveAccessibleDescription(
+      "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». 0 de 9 casas certas com 9 palpites",
+    );
     await waitFor(() => expect(title).toHaveFocus());
     // The result sits in the action bar, and the kicker of the intro is not repeated.
     expect(title.closest(".game-actions")).not.toBeNull();
@@ -583,7 +585,7 @@ describe("IntersectionGrid orchestrator component", () => {
     pick(0, 0, "SHINee");
 
     expect(status()).toHaveTextContent(
-      "Not accepted: SHINee. No recorded source here. See the FAQ. 8 guesses left. 0 of 9 squares correct.",
+      "Not accepted: SHINee. Fits neither “Formed in the 2010s” nor “JYP Entertainment”. No recorded source here. See the FAQ. 8 guesses left. 0 of 9 squares correct.",
     );
     expect(status().textContent).not.toMatch(/wrong|incorrect|false|errada|falsa/i);
     for (const answer of grid.cells[0]!.valid_entity_ids) {
@@ -592,6 +594,79 @@ describe("IntersectionGrid orchestrator component", () => {
     }
     // The refused guess is spent and stays on the saved board.
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).guessesUsed).toBe(1);
+  });
+
+  describe("refused guess names the failed criterion", () => {
+    async function renderLocale(locale: Locale) {
+      const messages = getMessages(locale);
+      render(<IntersectionGrid locale={locale} messages={messages} />);
+      await screen.findByRole("grid");
+      return messages;
+    }
+
+    it.each([
+      {
+        locale: "pt-BR" as const,
+        name: "BLACKPINK",
+        expected:
+          "Não aceita: BLACKPINK. Cumpre «Formado nos anos 2010», mas não «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ.",
+      },
+      {
+        locale: "en" as const,
+        name: "BLACKPINK",
+        expected:
+          "Not accepted: BLACKPINK. Fits “Formed in the 2010s”, but not “JYP Entertainment”. No recorded source here. See the FAQ.",
+      },
+    ])("says the row fit and column miss in $locale", async ({ locale, name, expected }) => {
+      await renderLocale(locale);
+      pick(0, 0, name);
+      expect(status()).toHaveAttribute("role", "status");
+      expect(status()).toHaveAttribute("aria-live", "polite");
+      expect(status()).toHaveTextContent(expected);
+      expect(screen.getByText(locale === "pt-BR" ? "8 palpites restantes" : "8 guesses left")).toBeInTheDocument();
+    });
+
+    it.each([
+      {
+        locale: "pt-BR" as const,
+        name: "Wonder Girls",
+        expected:
+          "Não aceita: Wonder Girls. Cumpre «JYP Entertainment», mas não «Formado nos anos 2010». Sem fonte registrada aqui. Veja a FAQ.",
+      },
+      {
+        locale: "en" as const,
+        name: "Wonder Girls",
+        expected:
+          "Not accepted: Wonder Girls. Fits “JYP Entertainment”, but not “Formed in the 2010s”. No recorded source here. See the FAQ.",
+      },
+    ])("says the column fit and row miss in $locale", async ({ locale, name, expected }) => {
+      await renderLocale(locale);
+      pick(0, 0, name);
+      expect(status()).toHaveAttribute("role", "status");
+      expect(status()).toHaveAttribute("aria-live", "polite");
+      expect(status()).toHaveTextContent(expected);
+    });
+
+    it.each([
+      {
+        locale: "pt-BR" as const,
+        name: "SHINee",
+        expected:
+          "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ.",
+      },
+      {
+        locale: "en" as const,
+        name: "SHINee",
+        expected:
+          "Not accepted: SHINee. Fits neither “Formed in the 2010s” nor “JYP Entertainment”. No recorded source here. See the FAQ.",
+      },
+    ])("says both criteria missed in $locale", async ({ locale, name, expected }) => {
+      await renderLocale(locale);
+      pick(0, 0, name);
+      expect(status()).toHaveAttribute("role", "status");
+      expect(status()).toHaveAttribute("aria-live", "polite");
+      expect(status()).toHaveTextContent(expected);
+    });
   });
 
   it("does not add the catalog note to an accepted guess", async () => {

@@ -7,6 +7,7 @@ import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from
 import { isDailyMatchRecorded } from "../../lib/player-stats";
 import type { CandidateEntity, IntersectionGrid, Locale } from "../../lib/quiz-types";
 import type { DailyRound } from "../../lib/use-record-daily-match";
+import { guessCriterionFit } from "./grid-criterion-fit";
 import {
   cellKey,
   type CellCoordinates,
@@ -294,6 +295,9 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
     if (isCorrect) newUsed.add(candidate.id);
 
     const finished = isFinished(updatedCells, newGuesses);
+    const fit = isCorrect
+      ? undefined
+      : guessCriterionFit(grid, selectedCell.row, selectedCell.col, candidate.id, locale);
 
     setCells(updatedCells);
     setUsedEntityIds(newUsed);
@@ -308,6 +312,13 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
       ...where,
       cells: updatedCells,
       finished,
+      ...(fit
+        ? {
+            fit: fit.fit,
+            rowLabel: fit.rowLabel,
+            colLabel: fit.colLabel,
+          }
+        : {}),
     };
   }, [selectedCell, grid, usedEntityIds, locale, guessesUsed, storedCells]);
 

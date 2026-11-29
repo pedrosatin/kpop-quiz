@@ -453,6 +453,33 @@ class IntersectionGridGeneratorTest(unittest.TestCase):
         self.assertEqual(pool["Q102"]["aliases"], [])
         validate_intersection_grid(grid)
 
+    def test_candidates_list_board_criteria_they_satisfy(self) -> None:
+        grid = generate_intersection_grid(self.connection, seed="matched-criteria-seed")
+        board_ids = {c["id"] for c in grid["row_criteria"]} | {
+            c["id"] for c in grid["col_criteria"]
+        }
+        by_cell = {
+            (cell["row_index"], cell["col_index"]): set(cell["valid_entity_ids"])
+            for cell in grid["cells"]
+        }
+        pool = {item["id"]: item for item in grid["candidate_pool"]}
+
+        for candidate in grid["candidate_pool"]:
+            self.assertIn("matched_criterion_ids", candidate)
+            matched = candidate["matched_criterion_ids"]
+            self.assertEqual(matched, sorted(matched))
+            self.assertTrue(set(matched) <= board_ids)
+
+        for (row, col), ids in by_cell.items():
+            row_id = grid["row_criteria"][row]["id"]
+            col_id = grid["col_criteria"][col]["id"]
+            for qid in ids:
+                matched = set(pool[qid]["matched_criterion_ids"])
+                self.assertIn(row_id, matched)
+                self.assertIn(col_id, matched)
+
+        validate_intersection_grid(grid)
+
     def test_mixed_axis_fallback_generates_evidenced_unique_grid(self) -> None:
         # Simulate a dataset for which none of the curated category partitions
         # are available. The broader search must still use accepted criteria,

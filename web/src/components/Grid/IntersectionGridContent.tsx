@@ -208,10 +208,19 @@ export function IntersectionGridContent({
     lastGuessAt.current = performance.now();
     playedHere.current = true;
     const n = ++announcements.current;
-    setFeedback({ kind: result.success ? "right" : "wrong", name: result.name!, n });
-    if (result.finished) {
-      setFinalVerdict(result.success ? messages.gridGuessRight(result.name!) : messages.gridGuessWrong(result.name!));
+    if (result.success) {
+      setFeedback({ kind: "right", name: result.name!, n });
+      if (result.finished) setFinalVerdict(messages.gridGuessRight(result.name!));
     } else {
+      const fit = result.fit ?? "neither";
+      const rowLabel = result.rowLabel ?? "";
+      const colLabel = result.colLabel ?? "";
+      setFeedback({ kind: "wrong", name: result.name!, n, rowLabel, colLabel, fit });
+      if (result.finished) {
+        setFinalVerdict(messages.gridGuessWrongFit(result.name!, rowLabel, colLabel, fit));
+      }
+    }
+    if (!result.finished) {
       const target = nextCellAfterGuess(result.cells!, result.row!, result.col!);
       if (target) setFocusCell({ ...target, n });
     }

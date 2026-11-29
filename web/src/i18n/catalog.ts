@@ -352,6 +352,12 @@ export interface Messages {
   gridHint: string;
   gridGuessRight: (groupName: string) => string;
   gridGuessWrong: (groupName: string) => string;
+  gridGuessWrongFit: (
+    groupName: string,
+    rowLabel: string,
+    colLabel: string,
+    fit: "row" | "col" | "neither",
+  ) => string;
   gridCatalogLimit: string;
   gridAlreadyTried: (groupName: string) => string;
   gridNoGuessSpent: string;
@@ -934,6 +940,15 @@ const catalogs: Record<Locale, Messages> = {
     gridHint: "Escolha uma casa e um grupo para ela.",
     gridGuessRight: (groupName) => `Certa: ${groupName}.`,
     gridGuessWrong: (groupName) => `Não aceita: ${groupName}.`,
+    gridGuessWrongFit: (groupName, rowLabel, colLabel, fit) => {
+      if (fit === "row") {
+        return `Não aceita: ${groupName}. Cumpre «${rowLabel}», mas não «${colLabel}».`;
+      }
+      if (fit === "col") {
+        return `Não aceita: ${groupName}. Cumpre «${colLabel}», mas não «${rowLabel}».`;
+      }
+      return `Não aceita: ${groupName}. Não cumpre «${rowLabel}» nem «${colLabel}».`;
+    },
     gridCatalogLimit: "Sem fonte registrada aqui. Veja a FAQ.",
     gridAlreadyTried: (groupName) => `Já tentado aqui: ${groupName}.`,
     gridNoGuessSpent: "Nenhum palpite gasto.",
@@ -1565,6 +1580,15 @@ const catalogs: Record<Locale, Messages> = {
     gridHint: "Pick a square, then a group for it.",
     gridGuessRight: (groupName) => `Correct: ${groupName}.`,
     gridGuessWrong: (groupName) => `Not accepted: ${groupName}.`,
+    gridGuessWrongFit: (groupName, rowLabel, colLabel, fit) => {
+      if (fit === "row") {
+        return `Not accepted: ${groupName}. Fits “${rowLabel}”, but not “${colLabel}”.`;
+      }
+      if (fit === "col") {
+        return `Not accepted: ${groupName}. Fits “${colLabel}”, but not “${rowLabel}”.`;
+      }
+      return `Not accepted: ${groupName}. Fits neither “${rowLabel}” nor “${colLabel}”.`;
+    },
     gridCatalogLimit: "No recorded source here. See the FAQ.",
     gridAlreadyTried: (groupName) => `Already tried here: ${groupName}.`,
     gridNoGuessSpent: "No guess spent.",
