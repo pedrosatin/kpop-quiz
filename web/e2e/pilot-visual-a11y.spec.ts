@@ -42,7 +42,7 @@ async function rejectMobileCrosswordConsent(page: Page) {
   if (await banner.count() === 0) return;
   await expect(banner).toBeVisible();
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
-  await banner.getByRole("button", { name: /^(Recusar|Reject) Google Analytics$/ }).click();
+  await banner.getByRole("button", { name: /^(Não|No)$/ }).click();
   await expect(banner).toHaveCount(0);
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
 }

@@ -158,7 +158,7 @@ for (const locale of ["pt-br", "en"]) {
     await page.goto(`/${locale}/`);
     const banner = page.locator(".consent-banner");
     await expect(banner).toBeVisible();
-    await banner.getByRole("button", { name: /Recusar|Reject/ }).click();
+    await banner.getByRole("button", { name: /^(Não|No)$/ }).click();
     await expect(banner).toBeHidden();
     await page.getByTestId("game-start").click();
     await page.locator(".option").first().click();
@@ -199,7 +199,7 @@ for (const locale of ["pt-br", "en"]) {
           const banner = page.locator(".consent-banner");
           await expect(banner, "build with the fictitious GA4 ID to exercise real consent").toBeVisible();
           if (consent === "rejected") {
-            await banner.getByRole("button", { name: /Recusar|Reject/ }).click();
+            await banner.getByRole("button", { name: /^(Não|No)$/ }).click();
             await expect(banner).toBeHidden();
           }
           const start = page.getByTestId("game-start");

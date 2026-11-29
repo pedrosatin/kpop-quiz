@@ -51,7 +51,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
           "No fim, a tela de respostas mostra os grupos aceitos em cada casa e a fonte de cada critério.",
         ],
         dataSourcesSummary:
-          "Cada resposta vem da Wikipédia, e a grade só vai ao ar se tiver uma única solução.",
+          "Cada resposta vem da Wikipédia e do Wikidata, e toda casa da grade tem pelo menos uma resposta certa.",
         dataSources: [
           "Os critérios saem da data de formação, da gravadora e da lista de integrantes de cada grupo. A contagem de integrantes só vale quando todos os integrantes atuais do grupo têm fonte aceita. Se algum estiver em disputa, o grupo fica fora dos critérios de contagem. O gerador descarta grades com alguma casa sem resposta válida e nunca usa a mesma categoria de critério nas linhas e nas colunas.",
           "Um programa consulta a Wikipédia e o Wikidata, guarda a revisão de cada página lida e registra de onde saiu cada fato. Um fato só entra nos jogos quando aponta para uma referência no Wikidata ou para um trecho de uma revisão específica da Wikipédia.",
@@ -80,7 +80,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
           "Você pode errar 4 vezes. Quando 3 dos 4 nomes escolhidos são da mesma categoria, o jogo avisa que faltou um. O botão Embaralhar muda a posição dos nomes, o que ajuda a enxergar outras combinações. Amarelo marca a categoria mais fácil e roxo, a mais difícil. No fim, o resultado para compartilhar mostra quantas categorias você fechou e quantos erros fez, sem entregar as categorias.",
         ],
         dataSourcesSummary:
-          "As categorias vêm da Wikipédia, e o tabuleiro só sai se houver um único jeito de separar os quatro grupos.",
+          "As categorias vêm da Wikipédia, e o tabuleiro só sai se houver um único jeito de separar os 16 nomes em quatro categorias.",
         dataSources: [
           "As categorias agrupam os nomes pela gravadora ou agência, pela década de formação ou pelo número de integrantes. O gerador só publica tabuleiros em que a separação em 4 grupos de 4 é única. A ordem de dificuldade sai da quantidade de nomes de fora que poderiam se confundir com cada categoria.",
           "As respostas vêm de fatos da Wikipédia e do Wikidata. No fim da partida, Ver fonte mostra a explicação de cada categoria, com links para as fontes e o número da revisão usada. O programa guarda a revisão de cada página e a origem de cada afirmação. A base é atualizada todo dia às 15:00 UTC, meio-dia em Brasília, e o tabuleiro do dia seguinte só vai ao ar depois de passar na checagem de formato.",
@@ -324,7 +324,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
           "When the game ends, the answers screen lists every group that would have counted in each square, along with the source behind each rule.",
         ],
         dataSourcesSummary:
-          "Every answer comes from Wikipedia, and the grid only goes live when it has a single solution.",
+          "Every answer comes from Wikipedia and Wikidata, and every square in the grid has at least one valid answer.",
         dataSources: [
           "The rules are built from each group's formation date, record label and member list. A member count is used only when every current member of the group has an accepted source. If any member is disputed, the group is left out of the member-count rules. The generator rejects any grid with an empty square and never uses the same kind of rule on both axes.",
           "A program reads the Wikipedia and Wikidata APIs, stores the revision of every page it reads and records where each fact came from. A fact reaches the games only if it points to a Wikidata reference or to a passage in a specific Wikipedia revision.",
@@ -353,7 +353,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
           "You can make 4 mistakes. When 3 of your 4 picks belong to the same category, the game tells you you're one away. Shuffle moves the names around, which can help you spot a different grouping. Yellow marks the easiest category and purple the hardest. At the end, the shareable result shows how many categories you solved and how many mistakes you made, without giving the categories away.",
         ],
         dataSourcesSummary:
-          "The categories come from Wikipedia, and the board only goes live when there is one way to split the four groups.",
+          "The categories come from Wikipedia, and the board only goes live when there is one way to split the 16 names into four categories.",
         dataSources: [
           "Categories group the names by record label or agency, by formation decade or by member count. The generator only publishes boards whose split into 4 groups of 4 is unique. The difficulty order comes from how many outside names could be confused with each category.",
           "The answers come from facts on Wikipedia and Wikidata. At the end of the game, Show source lists each category's explanation, links to its sources and the revision number used. The program stores the revision of every page and the origin of every claim. The database is refreshed every day at 15:00 UTC, noon in São Paulo, and the next board goes live only after its format check passes.",
