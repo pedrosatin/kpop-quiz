@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/word-search.css";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
-import { WordSearchArtifactError, loadWordSearchPuzzle } from "../../data/word-search-loader";
+import {
+  WordSearchArtifactError,
+  loadWordSearchArchivePuzzle,
+  loadWordSearchPuzzle,
+} from "../../data/word-search-loader";
 import { WordSearchGameContent } from "./WordSearchGameContent";
 import { getMessages } from "../../i18n/catalog";
+import { isArchivedDay } from "../../lib/daily-archive";
 import type { WordSearchGameProps } from "./types";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 
 export function WordSearchGame({
@@ -15,17 +22,22 @@ export function WordSearchGame({
   daily = true,
   shareUrl,
   headingLevel = 2,
+  archiveDate,
 }: WordSearchGameProps) {
   const t = getMessages(locale).wordSearch;
   const [loadedPuzzle, setLoadedPuzzle] = useState<WordSearchPuzzle | null>(
     initialPuzzle ?? null
   );
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    initialPuzzle ? "ready" : "loading"
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
+    initialPuzzle && !archiveDate ? "ready" : "loading"
   );
   const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setStatus("today");
+      return;
+    }
     if (initialPuzzle) {
       setLoadedPuzzle(initialPuzzle);
       setStatus("ready");
@@ -34,14 +46,16 @@ export function WordSearchGame({
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      const data = await loadWordSearchPuzzle(baseUrl);
+      const data = archiveDate
+        ? await loadWordSearchArchivePuzzle(archiveDate, baseUrl)
+        : await loadWordSearchPuzzle(baseUrl);
       setLoadedPuzzle(data);
       setStatus("ready");
     } catch (err) {
       setErrorKind(err instanceof WordSearchArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [initialPuzzle, locale, baseUrl]);
+  }, [initialPuzzle, locale, baseUrl, archiveDate]);
 
   useEffect(() => {
     loadData();
@@ -58,6 +72,14 @@ export function WordSearchGame({
         <span class="loader" aria-hidden="true" />
         <p class="loading-message">{t.loading}</p>
       </section>
+    );
+  }
+
+  if (status === "today") {
+    return (
+      <div id="word-search">
+        <ArchiveTodayNotice game="wordSearch" locale={locale} />
+      </div>
     );
   }
 
@@ -83,13 +105,15 @@ export function WordSearchGame({
     );
   }
 
+  const archive = Boolean(archiveDate);
   return (
     <>
-      {daily && <StaleDailyNotice board={loadedPuzzle} locale={locale} />}
+      {daily && !archive ? <StaleDailyNotice board={loadedPuzzle} locale={locale} /> : null}
       <WordSearchGameContent
         puzzle={loadedPuzzle}
         locale={locale}
         daily={daily}
+        archive={archive}
         headingLevel={headingLevel}
         {...(shareUrl !== undefined ? { shareUrl } : {})}
       />

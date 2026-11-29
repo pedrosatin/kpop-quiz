@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import type { CrosswordPuzzle } from "../../data/crossword";
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { isDailyMatchRecorded } from "../../lib/player-stats";
 import type { Locale } from "../../lib/quiz-types";
+import { archiveRound } from "../../lib/daily-archive";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import {
   clearCrosswordSave,
@@ -53,7 +54,12 @@ export function withoutSquares(marked: ReadonlySet<string>, edited: readonly str
   return rest;
 }
 
-export function useCrosswordGame(puzzle: CrosswordPuzzle, locale: Locale): UseCrosswordGame {
+export function useCrosswordGame(
+  puzzle: CrosswordPuzzle,
+  locale: Locale,
+  options: { archive?: boolean } = {},
+): UseCrosswordGame {
+  const archive = options.archive === true;
   const [initialSave] = useState(() => loadCrosswordSave(puzzle));
   const [values, setValues] = useState<Record<string, string>>(() => ({ ...(initialSave?.values ?? {}) }));
   const [status, setStatus] = useState<CrosswordStatus>(initialSave?.status ?? "playing");
@@ -67,7 +73,7 @@ export function useCrosswordGame(puzzle: CrosswordPuzzle, locale: Locale): UseCr
     {
       game: "crossword",
       locale,
-      isDaily: () => !isDailyMatchRecorded("crossword", puzzle.reference_date, crosswordMatchId(puzzle)),
+      isDaily: () => !archive && !isDailyMatchRecorded("crossword", puzzle.reference_date, crosswordMatchId(puzzle)),
       outcome: status === "won" ? "win" : status === "revealed" ? "give_up" : null,
     },
     finished,
@@ -80,7 +86,14 @@ export function useCrosswordGame(puzzle: CrosswordPuzzle, locale: Locale): UseCr
     storeCrosswordSave(puzzle, { values, status, checks });
   }, [puzzle, values, status, checks, finished]);
 
-  useRecordDailyMatch("crossword", { matchId: crosswordMatchId(puzzle), date: puzzle.reference_date }, finished, status === "won");
+  const round = useMemo(
+    () =>
+      archive
+        ? archiveRound("crossword", puzzle.reference_date, crosswordMatchId(puzzle))
+        : { matchId: crosswordMatchId(puzzle), date: puzzle.reference_date },
+    [archive, puzzle],
+  );
+  useRecordDailyMatch("crossword", round, finished, status === "won");
 
   const setLetters = useCallback(
     (updates: Record<string, string>) => {

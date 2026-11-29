@@ -1332,9 +1332,16 @@ class DailyPuzzlesRunnerTests(unittest.TestCase):
             code = web_publish_main([
                 "--output-dir", str(output_dir), "--verify", "--require-grid", "--require-connections",
                 "--require-name-guess", "--require-word-search", "--require-timeline",
-                "--require-connections-archive",
+                "--require-daily-archives",
             ])
         self.assertEqual(code, 0)
+        for game in ("grid", "connections", "name-guess", "word-search", "timeline", "code-groups", "crossword", "strands"):
+            for directory, day in ((output_dir, "2026-09-19"), (output_dir / "next", "2026-09-20")):
+                dated = directory / f"{game}.{day}.json"
+                if not dated.is_file():
+                    continue
+                daily = directory / f"{game}.daily.json"
+                self.assertEqual(dated.read_bytes(), daily.read_bytes(), msg=dated.name)
 
     def test_a_set_published_before_the_archive_gets_its_dated_copy(self):
         output_dir = self.temp_path / "archive-migration"

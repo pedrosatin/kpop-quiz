@@ -13,6 +13,7 @@ import {
   startingTimelineGame,
   submittedTimelineState,
 } from "./timeline-game-state";
+import { archiveShareUrl } from "../../lib/daily-archive";
 import {
   calculateScore,
   generateTimelineShareText,
@@ -35,8 +36,10 @@ function timelineOutcome(status: TimelineGameStatus, gaveUp: boolean, perfect: b
 
 export function useTimelineGame(
   puzzle: TimelinePuzzle,
-  locale: Locale
+  locale: Locale,
+  options: { archive?: boolean } = {},
 ) {
+  const archive = options.archive === true;
   const storageKey = `kpop-timeline-${puzzle.puzzle_id}`;
 
   const initialSaved = useMemo(
@@ -60,7 +63,7 @@ export function useTimelineGame(
     {
       game: "timeline",
       locale,
-      isDaily: () => isDailyBoardRound("timeline", puzzle, timelineMatchId(puzzle)),
+      isDaily: () => !archive && isDailyBoardRound("timeline", puzzle, timelineMatchId(puzzle)),
       outcome: timelineOutcome(gameStatus, gaveUp, score === puzzle.events.length),
     },
     gameStatus === "submitted",
@@ -146,8 +149,11 @@ export function useTimelineGame(
       totalEvents: puzzle.events.length,
       results,
       locale,
+      ...(archive
+        ? { shareUrl: archiveShareUrl("timeline", puzzle.reference_date, locale) }
+        : {}),
     });
-  }, [gameStatus, puzzle.reference_date, score, puzzle.events.length, results, locale, gaveUp]);
+  }, [gameStatus, puzzle.reference_date, score, puzzle.events.length, results, locale, gaveUp, archive]);
 
   return {
     orderedEvents,

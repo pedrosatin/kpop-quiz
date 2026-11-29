@@ -198,6 +198,7 @@ export interface GenerateTimelineShareTextParams {
   totalEvents: number;
   results: boolean[];
   locale: Locale;
+  shareUrl?: string;
 }
 
 function shareScoreLine(isPt: boolean, gaveUp: boolean, score: string): string {
@@ -217,10 +218,11 @@ export function generateTimelineShareText({
   totalEvents,
   results,
   locale,
+  shareUrl,
 }: GenerateTimelineShareTextParams): string {
   const isPt = locale === "pt-BR";
   const title = dailyShareHeader("timeline", getMessages(locale).gameTimeline, referenceDate);
   const scoreLine = shareScoreLine(isPt, gaveUp, `${score}/${totalEvents}`);
   const emojiLine = results.map((r) => (r ? "🟩" : "🟥")).join(" ");
-  return withShareUrl(`${title}\n${scoreLine}\n${emojiLine}`, seoShareUrl("timeline", locale));
+  return withShareUrl(`${title}\n${scoreLine}\n${emojiLine}`, shareUrl ?? seoShareUrl("timeline", locale));
 }

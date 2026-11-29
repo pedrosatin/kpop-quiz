@@ -2,6 +2,7 @@ import {
   isWordSearchPuzzle,
   type WordSearchPuzzle,
 } from "../lib/word-search-types";
+import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
@@ -57,4 +58,10 @@ export async function loadWordSearchPuzzle(
   }
 
   return preferNextDaily(payload, filename, effectiveBaseUrl, isWordSearchPuzzle, today);
+}
+
+
+/** Dated board of an archived day (`word-search.<date>.json`). */
+export async function loadWordSearchArchivePuzzle(date: string, baseUrl?: string): Promise<WordSearchPuzzle> {
+  return loadArchiveBoard("wordSearch", date, isWordSearchPuzzle, WordSearchArtifactError, baseUrl);
 }

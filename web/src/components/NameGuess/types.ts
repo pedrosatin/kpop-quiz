@@ -9,6 +9,7 @@ export interface NameGuessGameProps {
   puzzle?: NameGuessPuzzle;
   locale: Locale;
   baseUrl?: string;
+  archiveDate?: string;
 }
 
 export type NameGuessTranslations = NameGuessMessages;

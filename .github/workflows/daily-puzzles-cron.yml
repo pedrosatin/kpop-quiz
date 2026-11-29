@@ -254,12 +254,12 @@ jobs:
       # The commit below takes the whole directory, and the gate reads only
       # the files it knows. The first command refuses any file that is not
       # a regular *.json; the second is the gate of "Verify published artifacts"
-      # run again from master's code, which also needs the day's dated Connections.
+      # run again from master's code, which also needs the day's dated board copies.
       # A set that fails here stops the job before git add (ADR 040).
       - name: Verify downloaded data
         run: |
           python3 -m kpop_scraping.publish_file_set web/public/data --suffix .json
-          python3 -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline --require-connections-archive
+          python3 -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline --require-daily-archives
 
       # Branch protection on master requires changes to arrive via pull
       # request. Publish the generated data on an automation branch, then

@@ -90,9 +90,9 @@ from .grid_generator import generate_daily_grid, grid_incompatibility
 from .grid_publication import publication, read_publication, write_publication
 from .grid_schema import validate_intersection_grid, write_intersection_grid_atomic
 from .name_guess_generator import generate_name_guess_puzzle
-from .name_guess_schema import validate_name_guess_puzzle
+from .name_guess_schema import validate_name_guess_puzzle, write_name_guess_puzzle_atomic
 from .strands_generator import generate_strands_puzzle
-from .strands_schema import validate_strands_puzzle
+from .strands_schema import validate_strands_puzzle, write_strands_puzzle_atomic
 from .quiz_catalog import (
     build_catalog,
     build_catalog_manifest,
@@ -105,8 +105,9 @@ from .quiz_session import create_session
 from .quiz_schema import validate_session, write_json_atomic
 from .quiz_utils import reference_date_today
 from .timeline_generator import generate_timeline_puzzle
-from .timeline_schema import validate_timeline_puzzle
+from .timeline_schema import validate_timeline_puzzle, write_timeline_puzzle_atomic
 from .web_publish import (
+    ARCHIVE_BOARD_GAMES,
     CODE_GROUPS_DAILY_FILENAME,
     CONNECTIONS_DAILY_FILENAME,
     CROSSWORD_DAILY_FILENAME,
@@ -120,6 +121,7 @@ from .web_publish import (
     STRANDS_DAILY_FILENAME,
     TIMELINE_DAILY_FILENAME,
     WORD_SEARCH_DAILY_FILENAME,
+    archive_board_filename,
     connections_archive_filename,
     create_daily_sessions,
     create_decade_sessions,
@@ -129,7 +131,7 @@ from .web_publish import (
     verify_artifacts,
 )
 from .word_search_generator import generate_word_search_puzzle_with_fallback
-from .word_search_schema import validate_word_search_puzzle
+from .word_search_schema import validate_word_search_puzzle, write_word_search_puzzle_atomic
 
 NEXT_DIRNAME = "next"
 CROSSWORD_SEED = "kpop-crossword-daily"
@@ -809,6 +811,42 @@ def _published_result(output_dir: Path, reference_date: str, **flags: Any) -> di
         **flags,
     }
 
+def _archive_board_io() -> dict[str, tuple[Any, Any]]:
+    return {
+        "grid": (validate_intersection_grid, write_intersection_grid_atomic),
+        "connections": (validate_connections_puzzle, write_connections_puzzle_atomic),
+        "name-guess": (validate_name_guess_puzzle, write_name_guess_puzzle_atomic),
+        "word-search": (validate_word_search_puzzle, write_word_search_puzzle_atomic),
+        "timeline": (validate_timeline_puzzle, write_timeline_puzzle_atomic),
+        "code-groups": (
+            validate_code_groups_puzzle,
+            lambda path, payload: write_json_atomic(path, payload, validate_code_groups_puzzle),
+        ),
+        "crossword": (
+            validate_daily_crossword,
+            lambda path, payload: write_json_atomic(path, payload, validate_daily_crossword),
+        ),
+        "strands": (validate_strands_puzzle, write_strands_puzzle_atomic),
+    }
+
+def archive_daily_boards(directory: Path) -> list[str]:
+    """Write missing dated board copies for every archive game in ``directory``."""
+    written: list[str] = []
+    root = Path(directory)
+    for game, (validate, write) in _archive_board_io().items():
+        path = root / DAILY_GAME_FILES[game]
+        try:
+            puzzle = json.loads(path.read_text(encoding="utf-8"))
+            validate(puzzle)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        name = archive_board_filename(game, puzzle["reference_date"])
+        if (root / name).is_file():
+            continue
+        write(root / name, puzzle)
+        written.append(name)
+    return written
+
 def archive_connections_day(directory: Path) -> str | None:
     """Write the dated copy of the directory's Connections board when it is missing.
 
@@ -817,56 +855,61 @@ def archive_connections_day(directory: Path) -> str | None:
     steps that read the set; a copy that holds another board is left for the
     verifier to refuse.
     """
-    path = Path(directory) / CONNECTIONS_DAILY_FILENAME
-    try:
-        puzzle = json.loads(path.read_text(encoding="utf-8"))
-        validate_connections_puzzle(puzzle)
-    except (OSError, ValueError):
-        return None
-    name = connections_archive_filename(puzzle["reference_date"])
-    if (path.parent / name).is_file():
-        return None
-    write_connections_puzzle_atomic(path.parent / name, puzzle)
-    return name
+    before = {path.name for path in Path(directory).glob("connections.*.json")}
+    archive_daily_boards(directory)
+    after = {path.name for path in Path(directory).glob("connections.*.json")}
+    added = after - before
+    return next(iter(added), None)
 
-def adopt_served_next_connections(output_dir: Path, reference_date: str) -> str | None:
-    """Preserve a past day's Connections board from ``next/`` in ``output_dir``.
+def adopt_served_next_boards(output_dir: Path, reference_date: str) -> list[str]:
+    """Preserve past-day archive boards from ``next/`` in ``output_dir``.
 
-    When a cron run misses a day, players still receive the board published
-    ahead under ``next/``. The following run skips promoting that day and
-    prunes ``next/``; adopting its dated copy first keeps the served board in
-    the archive. Raises ValueError instead of overwriting a conflicting copy.
+    When a cron run misses a day, players still receive boards published ahead
+    under ``next/``. The following run skips promoting that day and prunes
+    ``next/``; adopting the dated copies first keeps the served boards in the
+    archive. Raises ValueError instead of overwriting a conflicting copy.
     """
     next_dir = Path(output_dir) / NEXT_DIRNAME
-    path = next_dir / CONNECTIONS_DAILY_FILENAME
-    try:
-        puzzle = json.loads(path.read_text(encoding="utf-8"))
-        validate_connections_puzzle(puzzle)
-    except (OSError, ValueError):
-        return None
-    served_date = puzzle["reference_date"]
-    if served_date >= reference_date:
-        return None
-    name = connections_archive_filename(served_date)
-    dated_in_next = next_dir / name
-    if dated_in_next.is_file():
-        next_dated = json.loads(dated_in_next.read_text(encoding="utf-8"))
-        validate_connections_puzzle(next_dated)
-        if next_dated != puzzle:
-            raise ValueError(
-                f"{dated_in_next} disagrees with {path} for served day {served_date}"
-            )
-    target = Path(output_dir) / name
-    if target.is_file():
-        existing = json.loads(target.read_text(encoding="utf-8"))
-        validate_connections_puzzle(existing)
-        if existing != puzzle:
-            raise ValueError(
-                f"{target} already exists with a different Connections board for {served_date}"
-            )
-        return None
-    write_connections_puzzle_atomic(target, puzzle)
-    return name
+    adopted: list[str] = []
+    for game, (validate, write) in _archive_board_io().items():
+        path = next_dir / DAILY_GAME_FILES[game]
+        try:
+            puzzle = json.loads(path.read_text(encoding="utf-8"))
+            validate(puzzle)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        served_date = puzzle["reference_date"]
+        if served_date >= reference_date:
+            continue
+        name = archive_board_filename(game, served_date)
+        dated_in_next = next_dir / name
+        if dated_in_next.is_file():
+            next_dated = json.loads(dated_in_next.read_text(encoding="utf-8"))
+            validate(next_dated)
+            if next_dated != puzzle:
+                raise ValueError(
+                    f"{dated_in_next} disagrees with {path} for served day {served_date}"
+                )
+        target = Path(output_dir) / name
+        if target.is_file():
+            existing = json.loads(target.read_text(encoding="utf-8"))
+            validate(existing)
+            if existing != puzzle:
+                raise ValueError(
+                    f"{target} already exists with a different {game} board for {served_date}"
+                )
+            continue
+        write(target, puzzle)
+        adopted.append(name)
+    return adopted
+
+def adopt_served_next_connections(output_dir: Path, reference_date: str) -> str | None:
+    """Preserve a past day's Connections board from ``next/`` in ``output_dir``."""
+    adopted = adopt_served_next_boards(output_dir, reference_date)
+    for name in adopted:
+        if name.startswith("connections."):
+            return name
+    return None
 
 def _check_connections_partition(
     directory: Path, connection: sqlite3.Connection | None
@@ -1069,8 +1112,8 @@ def run_daily_puzzles(
         if not dry_run:
             for directory in (output_dir_path, output_dir_path / NEXT_DIRNAME):
                 _recover_installation(directory)
-                archive_connections_day(directory)
-            adopt_served_next_connections(output_dir_path, iso_date)
+                archive_daily_boards(directory)
+            adopt_served_next_boards(output_dir_path, iso_date)
         result = None if dry_run or regenerate else keep_or_promote_day(output_dir_path, iso_date, connection)
         if result is None:
             previous_day = (date.fromisoformat(iso_date) - timedelta(days=1)).isoformat()

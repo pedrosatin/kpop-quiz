@@ -4,6 +4,7 @@ import {
   type StrandsPuzzle,
 } from "../lib/strands-types";
 import { isRecord } from "../lib/guards";
+import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
@@ -117,4 +118,10 @@ export async function loadStrandsPuzzle(
     throw new StrandsArtifactError("offline");
   }
   return accept(chosen);
+}
+
+
+/** Dated board of an archived day (`strands.<date>.json`). */
+export async function loadStrandsArchivePuzzle(date: string, baseUrl?: string) {
+  return loadArchiveBoard("strands", date, isStrandsPuzzle, StrandsArtifactError, baseUrl);
 }

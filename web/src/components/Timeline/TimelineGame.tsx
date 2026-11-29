@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/timeline.css";
 import type { TimelinePuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/catalog";
 import { QuizState } from "../Quiz/QuizState";
-import { TimelineArtifactError, loadTimelinePuzzle } from "../../data/timeline-loader";
+import { TimelineArtifactError, loadTimelineArchivePuzzle, loadTimelinePuzzle } from "../../data/timeline-loader";
 import { TimelineGameContent } from "./TimelineGameContent";
 import type { TimelineGameProps } from "./types";
+import { isArchivedDay } from "../../lib/daily-archive";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 
 export function TimelineGame({
@@ -14,13 +17,20 @@ export function TimelineGame({
   baseUrl,
   messages: propMessages,
   puzzle: initialPuzzle,
+  archiveDate,
 }: TimelineGameProps) {
   const messages = propMessages ?? getMessages(locale);
   const [loadedPuzzle, setLoadedPuzzle] = useState<TimelinePuzzle | null>(initialPuzzle ?? null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(initialPuzzle ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
+    initialPuzzle && !archiveDate ? "ready" : "loading",
+  );
   const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setStatus("today");
+      return;
+    }
     if (initialPuzzle) {
       setLoadedPuzzle(initialPuzzle);
       setStatus("ready");
@@ -29,14 +39,16 @@ export function TimelineGame({
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      const data = await loadTimelinePuzzle(baseUrl);
+      const data = archiveDate
+        ? await loadTimelineArchivePuzzle(archiveDate, baseUrl)
+        : await loadTimelinePuzzle(baseUrl);
       setLoadedPuzzle(data);
       setStatus("ready");
     } catch (err) {
       setErrorKind(err instanceof TimelineArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [initialPuzzle, locale, baseUrl]);
+  }, [initialPuzzle, locale, baseUrl, archiveDate]);
 
   useEffect(() => {
     loadData();
@@ -46,6 +58,14 @@ export function TimelineGame({
     return (
       <div id="timeline">
         <QuizState message={messages.loading} busy={true} wide className="timeline-loading" />
+      </div>
+    );
+  }
+
+  if (status === "today") {
+    return (
+      <div id="timeline">
+        <ArchiveTodayNotice game="timeline" locale={locale} />
       </div>
     );
   }
@@ -61,10 +81,11 @@ export function TimelineGame({
 
   return (
     <>
-      <StaleDailyNotice board={loadedPuzzle} locale={locale} />
+      {archiveDate ? null : <StaleDailyNotice board={loadedPuzzle} locale={locale} />}
       <TimelineGameContent
         puzzle={loadedPuzzle}
         locale={locale}
+        archive={Boolean(archiveDate)}
       />
     </>
   );

@@ -16,6 +16,7 @@ export interface CrosswordGameContentProps {
   puzzle: CrosswordPuzzle;
   locale: Locale;
   messages: Messages;
+  archive?: boolean;
 }
 
 export type ShareNote = { kind: "copied" | "shareFailed"; n: number } | null;
@@ -44,10 +45,11 @@ export function barMessage(
   return { message: <p class="game-actions-hint">{messages.crosswordHint}</p>, barState: "" };
 }
 
-export function CrosswordGameContent({ puzzle, locale, messages }: CrosswordGameContentProps) {
-  const game = useCrosswordGame(puzzle, locale);
+export function CrosswordGameContent({ puzzle, locale, messages, archive = false }: CrosswordGameContentProps) {
+  const game = useCrosswordGame(puzzle, locale, { archive });
   const { values, status, finished } = game;
-  const dayDone = useDailyMatchDone("crossword", puzzle.reference_date, crosswordMatchId(puzzle), finished);
+  const dailyDone = useDailyMatchDone("crossword", puzzle.reference_date, crosswordMatchId(puzzle), finished);
+  const dayDone = dailyDone && !archive;
   const [active, setActive] = useState(0);
   const inputs = useRef<CrosswordInputs>({});
   const cursor = useRef<string | null>(null);
@@ -158,7 +160,9 @@ export function CrosswordGameContent({ puzzle, locale, messages }: CrosswordGame
                 titleRef={resultTitle}
                 onCopied={() => setShareNote({ kind: "copied", n: ++shares.current })}
                 onShareFailed={() => setShareNote({ kind: "shareFailed", n: ++shares.current })}
-              />
+        archive={archive}
+        archive={archive}
+      />
             ) : (
               <div class="crossword-controls">
                 <button type="button" class="btn btn-primary" onClick={check}>

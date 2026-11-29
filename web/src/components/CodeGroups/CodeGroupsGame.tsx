@@ -1,28 +1,54 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/catalog";
-import { CodeGroupsArtifactError, loadCodeGroupsPuzzle, type CodeGroupsPuzzle } from "../../data/code-groups";
+import {
+  CodeGroupsArtifactError,
+  loadCodeGroupsArchivePuzzle,
+  loadCodeGroupsPuzzle,
+  type CodeGroupsPuzzle,
+} from "../../data/code-groups";
+import { isArchivedDay } from "../../lib/daily-archive";
 import { CodeGroupsGameContent } from "./CodeGroupsGameContent";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import "../../styles/archive.css";
 import "./code-groups.css";
 
-export function CodeGroupsGame({ locale, baseUrl }: { locale: Locale; baseUrl?: string }) {
+export function CodeGroupsGame({
+  locale,
+  baseUrl,
+  archiveDate,
+}: {
+  locale: Locale;
+  baseUrl?: string;
+  archiveDate?: string;
+}) {
   const messages = getMessages(locale);
   const [puzzle, setPuzzle] = useState<CodeGroupsPuzzle | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
+    archiveDate ? "loading" : "loading",
+  );
   const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setStatus("today");
+      return;
+    }
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      setPuzzle(await loadCodeGroupsPuzzle(baseUrl));
+      setPuzzle(
+        archiveDate
+          ? await loadCodeGroupsArchivePuzzle(archiveDate, baseUrl)
+          : await loadCodeGroupsPuzzle(baseUrl),
+      );
       setStatus("ready");
     } catch (err) {
       setErrorKind(err instanceof CodeGroupsArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [locale, baseUrl]);
+  }, [locale, baseUrl, archiveDate]);
 
   useEffect(() => {
     void loadData();
@@ -34,6 +60,14 @@ export function CodeGroupsGame({ locale, baseUrl }: { locale: Locale; baseUrl?: 
         <span class="loader" aria-hidden="true" />
         <p class="text-muted">{messages.loading}</p>
       </section>
+    );
+  }
+
+  if (status === "today") {
+    return (
+      <div id="code-groups">
+        <ArchiveTodayNotice game="code" locale={locale} />
+      </div>
     );
   }
 
@@ -57,8 +91,8 @@ export function CodeGroupsGame({ locale, baseUrl }: { locale: Locale; baseUrl?: 
 
   return (
     <>
-      <StaleDailyNotice board={puzzle} locale={locale} />
-      <CodeGroupsGameContent puzzle={puzzle} locale={locale} messages={messages} />
+      {archiveDate ? null : <StaleDailyNotice board={puzzle} locale={locale} />}
+      <CodeGroupsGameContent puzzle={puzzle} locale={locale} messages={messages} archive={Boolean(archiveDate)} />
     </>
   );
 }

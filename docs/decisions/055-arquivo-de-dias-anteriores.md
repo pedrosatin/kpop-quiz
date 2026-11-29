@@ -14,7 +14,7 @@ Quem chega por um diretório joga o tabuleiro do dia e não tem mais nada daquel
 
 Cada tabuleiro do Conexões sai também como `connections.<data>.json`, com os mesmos bytes de `connections.daily.json`. As cópias se acumulam em `web/public/data/`, como os registros da Grade e da Cruzadinha; em `next/` fica só a do dia seguinte. Um set publicado antes desta mudança ganha a cópia do próprio dia quando uma execução o mantém ou promove. Os dias anteriores à mudança não são reconstruídos a partir do histórico do git.
 
-O verificador dos artefatos diários (`web_publish --verify`) confere toda cópia datada presente: esquema do Conexões, data igual à do nome e, para o dia do set, o mesmo tabuleiro de `connections.daily.json`. O job de publicação do cron roda o mesmo verificador com `--require-connections-archive`, que exige a cópia do dia. O gate do deploy (Pages e staging) não exige a cópia, para que o primeiro deploy depois desta mudança não dependa do cron.
+O verificador dos artefatos diários (`web_publish --verify`) confere toda cópia datada presente: esquema do Conexões, data igual à do nome e, para o dia do set, o mesmo tabuleiro de `connections.daily.json`. O job de publicação do cron roda o mesmo verificador com `--require-daily-archives`, que exige a cópia datada de cada jogo diário presente no set (a flag `--require-connections-archive` do piloto continua válida só para o Conexões). O gate do deploy (Pages e staging) não exige a cópia, para que o primeiro deploy depois desta mudança não dependa do cron.
 
 ### Páginas
 
@@ -40,4 +40,4 @@ Quebraria o deploy de um master cujo dia publicado ainda não tem cópia. A exig
 
 ## Consequências
 
-Cada dia acrescenta ao deploy 3 arquivos: a cópia datada (cerca de 7,5 KB) e as duas páginas do dia (cerca de 123 KB cada, 24 KB com gzip). O Cloudflare Pages aceita 20.000 arquivos por deploy no plano gratuito; a medição está no ticket. Os outros jogos diários podem seguir o mesmo caminho reaproveitando o verificador e os componentes.
+No piloto do Conexões, cada dia acrescentava 3 arquivos: a cópia datada (cerca de 7,5 KB) e as duas páginas do dia (cerca de 123 KB cada, 24 KB com gzip). Com os oito jogos diários do runner, cada dia acrescenta 24 arquivos (8 cópias datadas + 16 páginas do dia); as 16 listas do arquivo são fixas. O Cloudflare Pages aceita 20.000 arquivos por deploy no plano gratuito; a medição está no ticket 03.

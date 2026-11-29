@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../styles/global.css";
+import "../../styles/archive.css";
+import GameIntro from "../GameIntro.astro";
+import { ArchiveList } from "./ArchiveList";
+import { listArchiveDates } from "../../data/archive-dates";
+import { getMessages } from "../../i18n/catalog";
+import { ARCHIVE_PATHS, type ArchiveGame } from "../../lib/daily-archive";
+import type { Locale } from "../../lib/quiz-types";
+import { seoGameName, seoRoute } from "../../lib/seo-routes";
+
+interface Props {
+  game: ArchiveGame;
+  locale: Locale;
+}
+
+const { game, locale } = Astro.props;
+const messages = getMessages(locale);
+const gameName = seoGameName(game, messages);
+const copy = messages.gameArchive;
+const other: Locale = locale === "pt-BR" ? "en" : "pt-BR";
+const dates = listArchiveDates(game);
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const paths = ARCHIVE_PATHS[game];
+---
+<BaseLayout
+  locale={locale}
+  route={game}
+  canonicalPath={paths[locale]}
+  alternatePath={paths[other]}
+  languageSwitchPath={paths[other]}
+  structuredData={false}
+  pageMeta={{ title: copy.metaTitle(gameName), description: copy.metaDescription(gameName) }}
+  skipTarget="#game-archive"
+  skipLinkText={copy.skipLink}
+>
+  <div class="page-shell" data-testid="game-shell">
+    <GameIntro kicker={copy.kicker} title={copy.title(gameName)} intro={copy.intro} />
+    <section id="game-archive" class="game-card game-archive" aria-labelledby="page-title" tabindex="-1">
+      <ArchiveList game={game} dates={dates} locale={locale} client:load />
+      <p class="game-archive-actions">
+        <a class="btn btn-primary" href={`${base}${seoRoute(game, locale).path}`}>{copy.playToday}</a>
+      </p>
+    </section>
+  </div>
+</BaseLayout>

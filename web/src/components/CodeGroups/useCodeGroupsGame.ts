@@ -38,7 +38,7 @@ export interface UseCodeGroupsGame {
   feedback: CodeGroupsFeedback;
 }
 
-export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale): UseCodeGroupsGame {
+export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, archive = false): UseCodeGroupsGame {
   const initialSave = useRef(loadCodeGroupsSave(puzzle));
 
   const [selection, setSelection] = useState<string[]>(() => startingSelection(initialSave.current?.selection));
@@ -56,7 +56,7 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale): Use
     {
       game: "code",
       locale,
-      isDaily: () => isDailyBoardRound("code", puzzle, codeGroupsMatchId(puzzle)),
+      isDaily: () => !archive && isDailyBoardRound("code", puzzle, codeGroupsMatchId(puzzle)),
       outcome: roundOutcome(won, finished),
     },
     finished,

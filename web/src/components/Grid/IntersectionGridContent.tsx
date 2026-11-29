@@ -14,6 +14,7 @@ import {
 import { CELL_GUARD_MS, nextCellAfterGuess } from "./next-cell-after-guess";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
+import { archiveRound } from "../../lib/daily-archive";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
@@ -42,6 +43,7 @@ export interface IntersectionGridContentProps {
   makeGuess: GridGameApi["makeGuess"];
   giveUp: GridGameApi["giveUp"];
   gaveUp: GridGameApi["gaveUp"];
+  archive?: boolean;
 }
 
 function triedInCell(cells: Record<string, GridCellState>, selected: CellCoordinates | null): Set<string> {
@@ -69,6 +71,7 @@ function GridSideColumn({
   locale,
   challengeDate,
   onGiveUp,
+  archive = false,
 }: {
   corrected: boolean;
   correctionText: string;
@@ -89,6 +92,7 @@ function GridSideColumn({
   locale: Locale;
   challengeDate: string;
   onGiveUp: () => void;
+  archive?: boolean;
 }) {
   return (
     <div class="game-layout-side">
@@ -124,6 +128,7 @@ function GridSideColumn({
             titleRef={titleRef}
             locale={locale}
             messages={messages}
+            archive={archive}
           />
         ) : (
           <>
@@ -156,6 +161,7 @@ export function IntersectionGridContent({
   makeGuess,
   giveUp,
   gaveUp,
+  archive = false,
 }: IntersectionGridContentProps) {
   const solvedCount = useMemo(() => {
     return Object.values(cells).filter((c) => c.solved).length;
@@ -182,8 +188,12 @@ export function IntersectionGridContent({
       ?.focus({ preventScroll: true });
   }, [focusCell, isComplete]);
 
-  useRecordDailyMatch("grid", gridDailyRound(grid, challengeDate), isComplete, !gaveUp && isGridWin(solvedCount));
-  const dayDone = useDailyMatchDone("grid", challengeDate, gridMatchId(grid, challengeDate), isComplete);
+  const round = archive
+    ? archiveRound("grid", challengeDate, gridMatchId(grid, challengeDate))
+    : gridDailyRound(grid, challengeDate);
+  useRecordDailyMatch("grid", round, isComplete, !gaveUp && isGridWin(solvedCount));
+  const dailyDone = useDailyMatchDone("grid", challengeDate, gridMatchId(grid, challengeDate), isComplete);
+  const dayDone = dailyDone && !archive;
 
   const openCell = useCallback((row: number, col: number, event?: MouseEvent) => {
     const fromKeyboard = event?.detail === 0;
@@ -287,6 +297,7 @@ export function IntersectionGridContent({
           locale={locale}
           challengeDate={challengeDate}
           onGiveUp={requestGiveUp}
+          archive={archive}
         />
       </div>
 

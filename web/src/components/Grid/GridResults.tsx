@@ -6,6 +6,7 @@ import { cellKey, type GridCellState } from "./types";
 import { GridReview } from "./GridReview";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
@@ -25,6 +26,7 @@ export interface GridResultsProps {
   titleRef?: Ref<HTMLHeadingElement>;
   locale: Locale;
   messages: Messages;
+  archive?: boolean;
 }
 
 export function gridShareText(
@@ -35,6 +37,7 @@ export function gridShareText(
   messages: Messages,
   locale: Locale,
   challengeDate: string = grid.reference_date,
+  shareUrl?: string,
 ): string {
   const lines: string[] = [];
   for (let r = 0; r < 3; r++) {
@@ -48,7 +51,7 @@ export function gridShareText(
   const correct = Object.values(cellStates).filter((c) => c.solved).length;
   return withShareUrl(
     `${messages.gridShareHeader(challengeDate, correct, guessesUsed)}\n${lines.join("\n")}`,
-    seoShareUrl("grid", locale),
+    shareUrl ?? seoShareUrl("grid", locale),
   );
 }
 
@@ -69,6 +72,7 @@ export function GridResults({
   titleRef,
   locale,
   messages,
+  archive = false,
 }: GridResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(gaveUp);
@@ -77,6 +81,7 @@ export function GridResults({
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
   const { guarded, ignoreRepeat } = useResultActionGuard();
+  const end = archiveEndActions("grid", challengeDate, locale, archive);
 
   useEffect(() => {
     if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
@@ -86,7 +91,7 @@ export function GridResults({
     () => Object.values(cellStates).filter((c) => c.solved).length,
     [cellStates],
   );
-  const shareText = gridShareText(grid, cellStates, guessesUsed, monochrome, messages, locale, challengeDate);
+  const shareText = gridShareText(grid, cellStates, guessesUsed, monochrome, messages, locale, challengeDate, end.shareUrl);
 
   return (
     <section class="grid-result" data-testid="game-result" aria-labelledby={titleId}>
@@ -110,25 +115,29 @@ export function GridResults({
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "grid", locale, daily: "yes" }}
+        analytics={{ game: "grid", locale, daily: end.analyticsDaily }}
         report={{
           game: "grid",
           referenceDate: challengeDate,
           puzzleId: grid.grid_id,
           sources: grid.cells.flatMap((cell) => cell.evidence.map((item) => item.source_url)),
         }}
-        daily={{ game: "grid", referenceDate: challengeDate }}
+        daily={end.daily}
+        secondary={end.secondary}
         links={
-          <button
-            type="button"
-            class={END_ACTION_LINK}
-            aria-expanded={sourceOpen}
-            aria-controls={sourceId}
-            onKeyDown={ignoreRepeat}
-            onClick={guarded(() => setSourceOpen((open) => !open))}
-          >
-            {sourceOpen ? messages.hideSource : messages.showSource}
-          </button>
+          <>
+            <button
+              type="button"
+              class={END_ACTION_LINK}
+              aria-expanded={sourceOpen}
+              aria-controls={sourceId}
+              onKeyDown={ignoreRepeat}
+              onClick={guarded(() => setSourceOpen((open) => !open))}
+            >
+              {sourceOpen ? messages.hideSource : messages.showSource}
+            </button>
+            {end.archiveLink}
+          </>
         }
         guard
         onCopied={onCopied}

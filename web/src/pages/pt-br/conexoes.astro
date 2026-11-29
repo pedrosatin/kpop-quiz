@@ -4,7 +4,8 @@ import GameAbout from "../../components/GameAbout.astro";
 import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getMessages } from "../../i18n/catalog";
-import { CONNECTIONS_ARCHIVE_PATHS } from "../../lib/connections-archive";
+import { ARCHIVE_PATHS } from "../../lib/daily-archive";
+import "../../styles/archive.css";
 
 const messages = getMessages("pt-BR");
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -20,8 +21,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       intro={messages.connectionsIntro}
     />
     <ConnectionsGame locale="pt-BR" client:load />
-    <p class="connections-archive-link">
-      <a href={`${base}${CONNECTIONS_ARCHIVE_PATHS["pt-BR"]}`}>{messages.connectionsArchive.link}</a>
+    <p class="game-archive-link">
+      <a href={`${base}${ARCHIVE_PATHS.connections["pt-BR"]}`}>{messages.gameArchive.link}</a>
     </p>
     <GameAbout locale="pt-BR" game="connections" />
   </div>

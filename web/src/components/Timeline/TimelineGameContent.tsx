@@ -1,5 +1,6 @@
-import { useCallback, useRef } from "preact/hooks";
+import { useCallback, useRef, useState } from "preact/hooks";
 import type { Locale, TimelinePuzzle } from "../../lib/quiz-types";
+import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { timelineMatchId, useTimelineGame } from "./useTimelineGame";
 import { TimelineBoard } from "./TimelineBoard";
@@ -13,11 +14,13 @@ import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 export interface TimelineGameContentProps {
   puzzle: TimelinePuzzle;
   locale: Locale;
+  archive?: boolean;
 }
 
 export function TimelineGameContent({
   puzzle,
   locale,
+  archive = false,
 }: TimelineGameContentProps) {
   const {
     orderedEvents,
@@ -32,7 +35,7 @@ export function TimelineGameContent({
     setOrder,
     submit,
     shareText,
-  } = useTimelineGame(puzzle, locale);
+  } = useTimelineGame(puzzle, locale, { archive });
 
   const playedHere = useRef(false);
   const resultTitle = useRef<HTMLHeadingElement>(null);
@@ -86,8 +89,13 @@ export function TimelineGameContent({
   };
 
   const isWin = !gaveUp && score === puzzle.events.length;
-  useRecordDailyMatch("timeline", dailyBoardRound(puzzle, timelineMatchId(puzzle)), gameStatus === "submitted", isWin);
-  const dayDone = useDailyMatchDone("timeline", puzzle.reference_date, timelineMatchId(puzzle), gameStatus === "submitted");
+  const [archiveMatch] = useState(() =>
+    archive ? archiveRound("timeline", puzzle.reference_date, timelineMatchId(puzzle)) : null,
+  );
+  const round = archive ? archiveMatch : dailyBoardRound(puzzle, timelineMatchId(puzzle));
+  useRecordDailyMatch("timeline", round, gameStatus === "submitted", isWin);
+  const dailyDone = useDailyMatchDone("timeline", puzzle.reference_date, timelineMatchId(puzzle), gameStatus === "submitted");
+  const dayDone = dailyDone && !archive;
 
   if (dayDone) {
     return <DailyDone game="timeline" locale={locale} referenceDate={puzzle.reference_date} />;
@@ -108,6 +116,7 @@ export function TimelineGameContent({
           shareText={shareText}
           locale={locale}
           titleRef={resultTitle}
+          archive={archive}
         />
       ) : (
         <TimelineBoard

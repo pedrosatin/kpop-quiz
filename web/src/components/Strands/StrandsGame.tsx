@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/word-search.css";
 import "../../styles/games/strands.css";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import {
   StrandsArtifactError,
   type StrandsArtifactKind,
+  loadStrandsArchivePuzzle,
   loadStrandsPuzzle,
 } from "../../data/strands-loader";
 import { getMessages } from "../../i18n/catalog";
+import { isArchivedDay } from "../../lib/daily-archive";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 import { StrandsGameContent } from "./StrandsGameContent";
 import type { StrandsGameProps } from "./types";
@@ -23,17 +27,22 @@ export function StrandsGame({
   baseUrl,
   daily = true,
   headingLevel = 2,
+  archiveDate,
 }: StrandsGameProps) {
   const t = getMessages(locale).strands;
   const [loadedPuzzle, setLoadedPuzzle] = useState<StrandsPuzzle | null>(
     initialPuzzle ?? null,
   );
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    initialPuzzle ? "ready" : "loading",
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
+    initialPuzzle && !archiveDate ? "ready" : "loading",
   );
   const [errorKind, setErrorKind] = useState<StrandsArtifactKind | undefined>();
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setStatus("today");
+      return;
+    }
     if (initialPuzzle) {
       setLoadedPuzzle(initialPuzzle);
       setStatus("ready");
@@ -42,14 +51,16 @@ export function StrandsGame({
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      const data = await loadStrandsPuzzle(baseUrl);
+      const data = archiveDate
+        ? await loadStrandsArchivePuzzle(archiveDate, baseUrl)
+        : await loadStrandsPuzzle(baseUrl);
       setLoadedPuzzle(data);
       setStatus("ready");
     } catch (err) {
       setErrorKind(err instanceof StrandsArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [initialPuzzle, locale, baseUrl]);
+  }, [initialPuzzle, locale, baseUrl, archiveDate]);
 
   useEffect(() => {
     loadData();
@@ -68,6 +79,14 @@ export function StrandsGame({
         <span class="loader" aria-hidden="true" />
         <p class="loading-message">{t.loading}</p>
       </section>
+    );
+  }
+
+  if (status === "today") {
+    return (
+      <div id="strands">
+        <ArchiveTodayNotice game="strands" locale={locale} />
+      </div>
     );
   }
 
@@ -102,13 +121,15 @@ export function StrandsGame({
     );
   }
 
+  const archive = Boolean(archiveDate);
   return (
     <>
-      {daily && <StaleDailyNotice board={loadedPuzzle} locale={locale} />}
+      {daily && !archive ? <StaleDailyNotice board={loadedPuzzle} locale={locale} /> : null}
       <StrandsGameContent
         puzzle={loadedPuzzle}
         locale={locale}
         daily={daily}
+        archive={archive}
         headingLevel={headingLevel}
       />
     </>

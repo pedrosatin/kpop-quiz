@@ -599,6 +599,60 @@ class WebPublishTests(unittest.TestCase):
             (output / CONNECTIONS_DAILY_FILENAME).unlink()
             verify(output, require_connections_archive=True)
 
+    
+    def test_publish_writes_dated_copies_for_every_archive_board(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            grid = self.valid_grid()
+            connections = self.connections()
+            name_guess = self.name_guess()
+            word_search = self.word_search()
+            timeline = self.timeline()
+            code_groups = self.code_groups()
+            strands = self.strands()
+            publish(
+                output,
+                self.sessions(),
+                grid=grid,
+                connections=connections,
+                name_guess=name_guess,
+                word_search=word_search,
+                timeline=timeline,
+                code_groups=code_groups,
+                strands=strands,
+            )
+            boards = {
+                "grid": (grid, GRID_DAILY_FILENAME),
+                "connections": (connections, CONNECTIONS_DAILY_FILENAME),
+                "name-guess": (name_guess, NAME_GUESS_DAILY_FILENAME),
+                "word-search": (word_search, WORD_SEARCH_DAILY_FILENAME),
+                "timeline": (timeline, TIMELINE_DAILY_FILENAME),
+                "code-groups": (code_groups, CODE_GROUPS_DAILY_FILENAME),
+                "strands": (strands, STRANDS_DAILY_FILENAME),
+            }
+            for game, (board, daily_name) in boards.items():
+                dated = output / web_publish.archive_board_filename(game, board["reference_date"])
+                self.assertEqual(dated.read_bytes(), (output / daily_name).read_bytes())
+            verify(output, require_daily_archives=True)
+
+    def test_verify_require_daily_archives_needs_every_present_board_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            name_guess = self.name_guess()
+            publish(output, self.sessions(), name_guess=name_guess)
+            (output / web_publish.archive_board_filename("name-guess", name_guess["reference_date"])).unlink()
+            verify(output, require_name_guess=True)
+            with self.assertRaisesRegex(ValueError, "missing dated copy of name-guess.daily.json"):
+                verify(output, require_daily_archives=True)
+            self.assertEqual(
+                main(["--output-dir", str(output), "--verify", "--require-daily-archives"]), 1
+            )
+
+    def test_cli_require_daily_archives_without_verify_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            code = main(["--output-dir", directory, "--require-daily-archives"])
+            self.assertEqual(code, 1)
+
     def test_cli_require_connections_archive_without_verify_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             code = main(["--output-dir", directory, "--require-connections-archive"])

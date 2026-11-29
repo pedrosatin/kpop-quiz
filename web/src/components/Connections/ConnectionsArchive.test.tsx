@@ -139,9 +139,9 @@ describe("Connections archive day", () => {
     onDay(day);
     render(<ConnectionsGame locale="pt-BR" messages={pt} archiveDate={day} />);
     const notice = await screen.findByTestId("archive-today");
-    expect(notice).toHaveTextContent(pt.connectionsArchive.todayNotice);
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.playToday })).toHaveAttribute("href", "/pt-br/conexoes/");
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.otherDays })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
+    expect(notice).toHaveTextContent(pt.gameArchive.todayNotice(pt.gameConnections));
+    expect(screen.getByRole("link", { name: pt.gameArchive.playToday })).toHaveAttribute("href", "/pt-br/conexoes/");
+    expect(screen.getByRole("link", { name: pt.gameArchive.otherDays })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -151,7 +151,7 @@ describe("Connections archive day", () => {
     await screen.findByRole("button", { name: "Enviar" });
     for (const category of puzzle.categories) guess(category.item_ids);
     await screen.findByTestId("game-result");
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.link })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
+    expect(screen.getByRole("link", { name: pt.gameArchive.link })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
     expect(screen.getByTestId("daily-next")).toBeInTheDocument();
     expect(isDailyMatchRecorded("connections", day)).toBe(true);
   });
@@ -178,6 +178,6 @@ describe("Connections archive list", () => {
   it("says so when no past day is published yet", async () => {
     onDay("2026-11-29");
     render(<ConnectionsArchiveList dates={["2026-11-29"]} locale="en" />);
-    expect(await screen.findByTestId("archive-empty")).toHaveTextContent(getMessages("en").connectionsArchive.empty);
+    expect(await screen.findByTestId("archive-empty")).toHaveTextContent(getMessages("en").gameArchive.empty);
   });
 });

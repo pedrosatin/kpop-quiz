@@ -3,6 +3,7 @@ import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Messages } from "../../i18n/catalog";
 import { formatRevisionTimestamp } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions } from "../Results/EndActions";
 
 export interface CodeGroupsResultProps {
@@ -14,6 +15,7 @@ export interface CodeGroupsResultProps {
   nameByQid: ReadonlyMap<string, string>;
   resultRef: Ref<HTMLElement>;
   shareText: string;
+  archive?: boolean;
 }
 
 function GroupSources({
@@ -42,8 +44,9 @@ function GroupSources({
 }
 
 /** The finished round: verdict, revealed code, the end actions and the cited groups. */
-export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, shareText }: CodeGroupsResultProps) {
+export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, shareText, archive = false }: CodeGroupsResultProps) {
   const label = (id: string) => nameByQid.get(id) ?? id;
+  const end = archiveEndActions("code", puzzle.reference_date, locale, archive);
   return (
     <section
       class="game-result code-result"
@@ -68,14 +71,16 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "code", locale, daily: "yes" }}
+        analytics={{ game: "code", locale, daily: end.analyticsDaily }}
         report={{
           game: "code",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
           sources: puzzle.symbols.map((symbol) => symbol.source.url),
         }}
-        daily={{ game: "code", referenceDate: puzzle.reference_date }}
+        daily={end.daily}
+        secondary={end.secondary}
+        links={end.archiveLink}
         guard
         announce
       />

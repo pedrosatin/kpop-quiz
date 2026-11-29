@@ -23,4 +23,6 @@ export interface StrandsGameProps {
   baseUrl?: string;
   daily?: boolean;
   headingLevel?: 2 | 3;
+  /** Past day from the archive: free play under `archive-<date>` (ADR 055). */
+  archiveDate?: string;
 }

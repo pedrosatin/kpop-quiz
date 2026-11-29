@@ -52,7 +52,6 @@ ENRICHED_MANIFEST_VERSION = "kpop-quiz-web-manifest-v3"
 ENRICHED_MANIFEST_FILENAME = "manifest-v3.json"
 GRID_DAILY_FILENAME = "grid.daily.json"
 CONNECTIONS_DAILY_FILENAME = "connections.daily.json"
-CONNECTIONS_ARCHIVE_PATTERN = re.compile(r"connections\.(\d{4}-\d{2}-\d{2})\.json")
 NAME_GUESS_DAILY_FILENAME = "name-guess.daily.json"
 WORD_SEARCH_DAILY_FILENAME = "word-search.daily.json"
 TIMELINE_DAILY_FILENAME = "timeline.daily.json"
@@ -78,6 +77,32 @@ DAILY_SET_FILES = (
     *SESSION_SHORTCUT_FILENAMES,
     DAILY_SET_FILENAME,
 )
+
+ARCHIVE_BOARD_GAMES = (
+    "grid",
+    "connections",
+    "name-guess",
+    "word-search",
+    "timeline",
+    "code-groups",
+    "crossword",
+    "strands",
+)
+ARCHIVE_BOARD_PREFIX = {
+    "grid": "grid",
+    "connections": "connections",
+    "name-guess": "name-guess",
+    "word-search": "word-search",
+    "timeline": "timeline",
+    "code-groups": "code-groups",
+    "crossword": "crossword",
+    "strands": "strands",
+}
+ARCHIVE_BOARD_PATTERN = re.compile(
+    r"^(?:grid|connections|name-guess|word-search|timeline|code-groups|crossword|strands)"
+    r"\.(\d{4}-\d{2}-\d{2})\.json$"
+)
+CONNECTIONS_ARCHIVE_PATTERN = re.compile(r"connections\.(\d{4}-\d{2}-\d{2})\.json")
 LOCALES = ("pt-BR", "en")
 DIFFICULTIES = ("assisted", "standard", "expert")
 BASE_KEYS = {f"{locale}.{difficulty}" for locale in LOCALES for difficulty in DIFFICULTIES}
@@ -176,9 +201,17 @@ def _read_crossword(path: Path) -> dict[str, Any]:
 def _read_strands(path: Path) -> dict[str, Any]:
     return _read_validated_json(path, validate_strands_puzzle, what="strands")
 
+def archive_board_filename(game: str, reference_date: str) -> str:
+    """Name of the dated board kept for a game's archive of past days."""
+    try:
+        prefix = ARCHIVE_BOARD_PREFIX[game]
+    except KeyError as exc:
+        raise ValueError(f"unknown archive board game: {game}") from exc
+    return f"{prefix}.{parse_daily_date(reference_date)}.json"
+
 def connections_archive_filename(reference_date: str) -> str:
     """Name of the dated Connections board kept for the archive of past days."""
-    return f"connections.{parse_daily_date(reference_date)}.json"
+    return archive_board_filename("connections", reference_date)
 
 def parse_daily_date(date_str: str | None) -> str:
     """Validate ISO YYYY-MM-DD date or return current UTC date."""
@@ -399,35 +432,46 @@ def publish(
         enriched_sessions: Optional copy of ``sessions`` whose questions may
             carry related decade clues (see ``validate_enrichment``). Written
             with ``manifest-v3.json``; when None, no v3 manifest is written.
-        grid: Optional intersection grid payload (written to grid.daily.json).
+        grid: Optional intersection grid payload (written to grid.daily.json and
+            to ``grid.<reference_date>.json``). ``grid-publication.<date>.json``
+            remains the identity record, not the board the archive serves.
             When provided, validated against intersection grid schema before writing.
             When None, grid artifact is omitted.
         connections: Optional connections puzzle payload (written to connections.daily.json
-            and to its dated copy, ``connections.<reference_date>.json``, which the
-            archive of past days serves after the day is over).
+            and to its dated copy, ``connections.<reference_date>.json``).
             When provided, validated against connections puzzle schema before writing.
             When None, connections artifact is omitted.
-        name_guess: Optional name guess puzzle payload (written to name-guess.daily.json).
+        name_guess: Optional name guess puzzle payload (written to name-guess.daily.json
+            and to ``name-guess.<reference_date>.json``).
             When provided, validated against name guess puzzle schema before writing.
             When None, name_guess artifact is omitted.
-        word_search: Optional word search puzzle payload (written to word-search.daily.json).
+        word_search: Optional word search puzzle payload (written to word-search.daily.json
+            and to ``word-search.<reference_date>.json``).
             When provided, validated against word search puzzle schema before writing.
             When None, word_search artifact is omitted.
-        timeline: Optional timeline puzzle payload (written to timeline.daily.json).
+        timeline: Optional timeline puzzle payload (written to timeline.daily.json
+            and to ``timeline.<reference_date>.json``).
             When provided, validated against timeline puzzle schema before writing.
             When None, timeline artifact is omitted.
-        code_groups: Optional group code pilot payload (written to code-groups.daily.json).
+        code_groups: Optional group code pilot payload (written to code-groups.daily.json
+            and to ``code-groups.<reference_date>.json``).
             When provided, validated against the code groups contract before writing.
             When None, code_groups artifact is omitted; the daily runner treats
             this as a partial publish and lets the other games of the day out.
         crossword: Optional ``crossword-daily-v1`` artifact, ready or omitted
-            (written to crossword.daily.json). The caller validates it against
-            the fact base and writes its publication record; here it passes the
-            rules that need no base. When None, the artifact is omitted.
-        strands: Optional ``strands-puzzle-v1`` payload (written to strands.daily.json).
+            (written to crossword.daily.json and to ``crossword.<reference_date>.json``).
+            The caller validates it against the fact base and writes its publication
+            record; here it passes the rules that need no base. When None, omitted.
+            ``crossword-publication.<date>.json`` remains the identity record, not
+            the board the archive serves.
+        strands: Optional ``strands-puzzle-v1`` payload (written to strands.daily.json
+            and to ``strands.<reference_date>.json``).
             When provided, validated against the Strands schema before writing.
             When None, the artifact is omitted; the daily runner treats a solver
             miss as a partial publish and lets the other games of the day out.
+            Each of these boards also keeps a dated copy for the archive of past
+            days; ``grid-publication.<date>.json`` is the Grade identity record,
+            not the board.
     """
     if sessions is None and enriched_sessions is not None:
         raise ValueError("enriched sessions need the sessions they enrich")
@@ -453,25 +497,53 @@ def publish(
     output_dir.mkdir(parents=True, exist_ok=True)
     if grid is not None:
         write_intersection_grid_atomic(output_dir / GRID_DAILY_FILENAME, grid)
+        write_intersection_grid_atomic(
+            output_dir / archive_board_filename("grid", grid["reference_date"]), grid
+        )
     if connections is not None:
         write_connections_puzzle_atomic(output_dir / CONNECTIONS_DAILY_FILENAME, connections)
         write_connections_puzzle_atomic(
-            output_dir / connections_archive_filename(connections["reference_date"]), connections
+            output_dir / archive_board_filename("connections", connections["reference_date"]),
+            connections,
         )
     if name_guess is not None:
         write_name_guess_puzzle_atomic(output_dir / NAME_GUESS_DAILY_FILENAME, name_guess)
+        write_name_guess_puzzle_atomic(
+            output_dir / archive_board_filename("name-guess", name_guess["reference_date"]),
+            name_guess,
+        )
     if word_search is not None:
         write_word_search_puzzle_atomic(output_dir / WORD_SEARCH_DAILY_FILENAME, word_search)
+        write_word_search_puzzle_atomic(
+            output_dir / archive_board_filename("word-search", word_search["reference_date"]),
+            word_search,
+        )
     if timeline is not None:
         write_timeline_puzzle_atomic(output_dir / TIMELINE_DAILY_FILENAME, timeline)
+        write_timeline_puzzle_atomic(
+            output_dir / archive_board_filename("timeline", timeline["reference_date"]), timeline
+        )
     if code_groups is not None:
         write_json_atomic(
             output_dir / CODE_GROUPS_DAILY_FILENAME, code_groups, validate_code_groups_puzzle
         )
+        write_json_atomic(
+            output_dir / archive_board_filename("code-groups", code_groups["reference_date"]),
+            code_groups,
+            validate_code_groups_puzzle,
+        )
     if crossword is not None:
         write_json_atomic(output_dir / CROSSWORD_DAILY_FILENAME, crossword, validate_crossword_daily)
+        write_json_atomic(
+            output_dir / archive_board_filename("crossword", crossword["reference_date"]),
+            crossword,
+            validate_crossword_daily,
+        )
     if strands is not None:
         write_strands_puzzle_atomic(output_dir / STRANDS_DAILY_FILENAME, strands)
+        write_strands_puzzle_atomic(
+            output_dir / archive_board_filename("strands", strands["reference_date"]), strands
+        )
     if sessions is None or manifest is None:
         return
     for key in sorted(sessions):
@@ -500,6 +572,7 @@ def verify(
     require_crossword: bool = False,
     require_strands: bool = False,
     require_connections_archive: bool = False,
+    require_daily_archives: bool = False,
 ) -> None:
     """Verify published static quiz artifacts, manifest and daily puzzle files.
 
@@ -570,13 +643,20 @@ def verify(
             present file must pass the Strands schema. When True the file is
             mandatory unless ``daily-set.json`` lists the game as omitted.
         require_connections_archive: Policy flag for the dated copy of the
-            day's Connections board (``connections.<date>.json``). Every dated
-            copy in the directory is always checked: it must pass the
-            connections schema and be for the date in its name, and the copy
-            of the day of ``connections.daily.json`` must hold the same board.
-            When True, a directory that publishes ``connections.daily.json``
-            must also hold its dated copy. The cron passes it after the runner,
-            which writes the copy for every day it publishes, keeps or promotes.
+            day's Connections board (``connections.<date>.json``). Kept for the
+            Connections pilot; prefer ``require_daily_archives`` for every
+            archive board. When True on its own, only the Connections copy of
+            the day is required.
+        require_daily_archives: Policy flag for the dated board copy of every
+            archive game present as ``*.daily.json`` (Grade, Connections, Name
+            guess, Word search, Timeline, Group code, Crossword, Strands).
+            Every dated board copy in the directory is always checked: schema,
+            date in the name, and equality with that day's daily file when the
+            daily is present. The deploy gate leaves this False so a master
+            whose day predates the copies still verifies; the cron job that
+            publishes the day sets it. ``grid-publication`` /
+            ``crossword-publication`` records are identity only and are not
+            these board copies.
     """
     day_set = read_daily_set(output_dir)
     omitted = day_set["omitted"] if day_set is not None else {}
@@ -633,29 +713,74 @@ def verify(
     }
     if day_set is not None:
         _verify_dates(output_dir, day, payloads, sessions, shortcuts)
-    _verify_connections_archive(output_dir, payloads.get("connections"), require_connections_archive)
+    _verify_daily_archives(
+        output_dir,
+        payloads,
+        require_connections=require_connections_archive,
+        require_all=require_daily_archives,
+    )
     verify_crossword_history(output_dir)
+
+def _archive_board_readers() -> dict[str, Callable[[Path], dict[str, Any]]]:
+    return {
+        "grid": _read_grid,
+        "connections": _read_connections,
+        "name-guess": _read_name_guess,
+        "word-search": _read_word_search,
+        "timeline": _read_timeline,
+        "code-groups": _read_code_groups,
+        "crossword": _read_crossword_archive,
+        "strands": _read_strands,
+    }
+
+def _read_crossword_archive(path: Path) -> dict[str, Any]:
+    return _read_validated_json(path, validate_crossword_daily, what="crossword")
+
+def _verify_daily_archives(
+    output_dir: Path,
+    payloads: dict[str, dict[str, Any]],
+    *,
+    require_connections: bool = False,
+    require_all: bool = False,
+) -> None:
+    readers = _archive_board_readers()
+    prefix_to_game = {prefix: game for game, prefix in ARCHIVE_BOARD_PREFIX.items()}
+    for path in sorted(output_dir.iterdir()):
+        if not path.is_file():
+            continue
+        match = ARCHIVE_BOARD_PATTERN.fullmatch(path.name)
+        if match is None:
+            continue
+        prefix = path.name.rsplit(".", 2)[0]
+        game = prefix_to_game.get(prefix)
+        if game is None:
+            continue
+        with _located(path):
+            payload = readers[game](path)
+            if payload["reference_date"] != match.group(1):
+                raise ValueError(f"is for {payload['reference_date']}, not the date in its name")
+    required_games = set(ARCHIVE_BOARD_GAMES) if require_all else set()
+    if require_connections:
+        required_games.add("connections")
+    for game in ARCHIVE_BOARD_GAMES:
+        today = payloads.get(game)
+        if today is None:
+            continue
+        dated = output_dir / archive_board_filename(game, today["reference_date"])
+        if not dated.is_file():
+            if game in required_games:
+                raise ValueError(f"missing dated copy of {DAILY_GAME_FILES[game]}: {dated}")
+            continue
+        if json.loads(dated.read_text(encoding="utf-8")) != today:
+            raise ValueError(f"{dated} holds another board than {output_dir / DAILY_GAME_FILES[game]}")
 
 def _verify_connections_archive(
     output_dir: Path, today: dict[str, Any] | None, required: bool
 ) -> None:
-    for path in sorted(output_dir.glob("connections.*.json")):
-        match = CONNECTIONS_ARCHIVE_PATTERN.fullmatch(path.name)
-        if match is None:
-            continue
-        with _located(path):
-            payload = _read_connections(path)
-            if payload["reference_date"] != match.group(1):
-                raise ValueError(f"is for {payload['reference_date']}, not the date in its name")
-    if today is None:
-        return
-    dated = output_dir / connections_archive_filename(today["reference_date"])
-    if not dated.is_file():
-        if required:
-            raise ValueError(f"missing dated copy of {CONNECTIONS_DAILY_FILENAME}: {dated}")
-        return
-    if json.loads(dated.read_text(encoding="utf-8")) != today:
-        raise ValueError(f"{dated} holds another board than {output_dir / CONNECTIONS_DAILY_FILENAME}")
+    payloads = {"connections": today} if today is not None else {}
+    _verify_daily_archives(
+        output_dir, payloads, require_connections=required, require_all=False
+    )
 
 def _verify_dates(
     output_dir: Path,
@@ -849,6 +974,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Require the dated copy of connections.daily.json (connections.<date>.json) during --verify",
     )
     parser.add_argument(
+        "--require-daily-archives",
+        action="store_true",
+        help=(
+            "Require the dated board copy of every archive game present as *.daily.json "
+            "(grid|connections|name-guess|word-search|timeline|code-groups|crossword|strands.<date>.json) "
+            "during --verify"
+        ),
+    )
+    parser.add_argument(
         "--require-catalog",
         action="store_true",
         help="Require the question catalog to exist and verify completely during --verify",
@@ -912,6 +1046,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--require-strands can only be used with --verify")
         if args.require_connections_archive and not args.verify:
             raise ValueError("--require-connections-archive can only be used with --verify")
+        if args.require_daily_archives and not args.verify:
+            raise ValueError("--require-daily-archives can only be used with --verify")
         if args.require_catalog and not args.verify:
             raise ValueError("--require-catalog can only be used with --verify")
         if args.catalog and args.verify:
@@ -944,6 +1080,7 @@ def main(argv: list[str] | None = None) -> int:
                         require_crossword=args.require_crossword,
                         require_strands=args.require_strands,
                         require_connections_archive=args.require_connections_archive,
+                        require_daily_archives=args.require_daily_archives,
                     )
             verify_crossword_history(args.output_dir, next_dir)
         elif args.catalog_only:

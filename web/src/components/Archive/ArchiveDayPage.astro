@@ -1,0 +1,74 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../styles/archive.css";
+import GameIntro from "../GameIntro.astro";
+import { ConnectionsGame } from "../Connections/ConnectionsGame";
+import { IntersectionGrid } from "../Grid/IntersectionGrid";
+import { NameGuessGame } from "../NameGuess/NameGuessGame";
+import { WordSearchGame } from "../WordSearch/WordSearchGame";
+import { TimelineGame } from "../Timeline/TimelineGame";
+import { CodeGroupsGame } from "../CodeGroups/CodeGroupsGame";
+import { CrosswordGame } from "../Crossword/CrosswordGame";
+import { StrandsGame } from "../Strands/StrandsGame";
+import { getMessages } from "../../i18n/catalog";
+import { ARCHIVE_PATHS, archiveDayPath, type ArchiveGame } from "../../lib/daily-archive";
+import { dailyChallengeNumber } from "../../lib/daily-challenge";
+import { formatCalendarDate } from "../../lib/format-date";
+import type { Locale } from "../../lib/quiz-types";
+import { seoGameName } from "../../lib/seo-routes";
+
+interface Props {
+  game: ArchiveGame;
+  locale: Locale;
+  date: string;
+}
+
+const { game, locale, date } = Astro.props;
+const messages = getMessages(locale);
+const gameName = seoGameName(game, messages);
+const copy = messages.gameArchive;
+const other: Locale = locale === "pt-BR" ? "en" : "pt-BR";
+const number = dailyChallengeNumber(game, date);
+const shown = formatCalendarDate(date, locale);
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const howTo =
+  game === "grid" ? messages.gridHowToPlay
+  : game === "connections" ? messages.connectionsHowToPlay
+  : game === "nameGuess" ? messages.nameGuessHowToPlay
+  : game === "wordSearch" ? messages.wordSearchHowToPlay
+  : game === "timeline" ? messages.timelineHowToPlay
+  : game === "code" ? messages.codeHowToPlay
+  : game === "crossword" ? messages.crosswordHowToPlay
+  : messages.strandsHowToPlay;
+---
+<BaseLayout
+  locale={locale}
+  route={game}
+  canonicalPath={archiveDayPath(game, date, locale)}
+  alternatePath={archiveDayPath(game, date, other)}
+  languageSwitchPath={archiveDayPath(game, date, other)}
+  indexable={false}
+  pageMeta={{ title: copy.dayMetaTitle(gameName, number, shown), description: copy.dayMetaDescription(gameName, shown) }}
+>
+  <div class="page-shell" data-testid="game-shell">
+    <GameIntro
+      wide
+      kicker={copy.kicker}
+      title={copy.dayTitle(gameName, number, shown)}
+      howToPlayTitle={messages.howToPlayTitle}
+      howToPlaySteps={howTo}
+      intro={copy.dayNotice(number, shown)}
+    />
+    {game === "grid" && <IntersectionGrid locale={locale} archiveDate={date} client:load />}
+    {game === "connections" && <ConnectionsGame locale={locale} archiveDate={date} client:load />}
+    {game === "nameGuess" && <NameGuessGame locale={locale} archiveDate={date} client:load />}
+    {game === "wordSearch" && <WordSearchGame locale={locale} archiveDate={date} client:load />}
+    {game === "timeline" && <TimelineGame locale={locale} archiveDate={date} client:load />}
+    {game === "code" && <CodeGroupsGame locale={locale} archiveDate={date} client:load />}
+    {game === "crossword" && <CrosswordGame locale={locale} archiveDate={date} client:load />}
+    {game === "strands" && <StrandsGame locale={locale} archiveDate={date} client:load />}
+    <p class="game-archive-link">
+      <a href={`${base}${ARCHIVE_PATHS[game][locale]}`}>{copy.otherDays}</a>
+    </p>
+  </div>
+</BaseLayout>

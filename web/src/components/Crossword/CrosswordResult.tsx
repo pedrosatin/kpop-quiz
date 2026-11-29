@@ -6,6 +6,7 @@ import type { Messages } from "../../i18n/catalog";
 import type { Locale } from "../../lib/quiz-types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 import { isEntrySolved, type CrosswordStatus } from "./crossword-save";
@@ -22,6 +23,7 @@ export function generateCrosswordShareText(
   checks: number,
   messages: Messages,
   locale: Locale,
+  shareUrl?: string,
 ): string {
   const solved = puzzle.entries.map((entry) => status === "won" || isEntrySolved(entry, values));
   const verdict = status === "won"
@@ -30,7 +32,7 @@ export function generateCrosswordShareText(
   const squares = solved.map((ok) => (ok ? "🟩" : "⬜")).join("");
   return withShareUrl(
     `${dailyShareHeader("crossword", messages.gameCrossword, puzzle.reference_date)}\n${verdict}\n${squares}`,
-    seoShareUrl("crossword", locale),
+    shareUrl ?? seoShareUrl("crossword", locale),
   );
 }
 
@@ -45,6 +47,7 @@ interface CrosswordResultProps {
   titleRef?: Ref<HTMLHeadingElement>;
   onCopied: () => void;
   onShareFailed: () => void;
+  archive?: boolean;
 }
 
 /**
@@ -63,13 +66,15 @@ export function CrosswordResult({
   titleRef,
   onCopied,
   onShareFailed,
+  archive = false,
 }: CrosswordResultProps) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
-  const shareText = generateCrosswordShareText(puzzle, values, status, checks, messages, locale);
+  const end = archiveEndActions("crossword", puzzle.reference_date, locale, archive);
+  const shareText = generateCrosswordShareText(puzzle, values, status, checks, messages, locale, end.shareUrl);
   const won = status === "won";
 
   useEffect(() => {
@@ -97,24 +102,28 @@ export function CrosswordResult({
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "crossword", locale, daily: "yes" }}
+        analytics={{ game: "crossword", locale, daily: end.analyticsDaily }}
         report={{
           game: "crossword",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
           sources: puzzle.entries.flatMap((entry) => entry.sources.map((source) => source.url)),
         }}
-        daily={{ game: "crossword", referenceDate: puzzle.reference_date }}
+        daily={end.daily}
+        secondary={end.secondary}
         links={
-          <button
-            type="button"
-            class={END_ACTION_LINK}
-            aria-expanded={sourceOpen}
-            aria-controls={sourceId}
-            onClick={() => setSourceOpen((open) => !open)}
-          >
-            {sourceOpen ? messages.hideSource : messages.showSource}
-          </button>
+          <>
+            <button
+              type="button"
+              class={END_ACTION_LINK}
+              aria-expanded={sourceOpen}
+              aria-controls={sourceId}
+              onClick={() => setSourceOpen((open) => !open)}
+            >
+              {sourceOpen ? messages.hideSource : messages.showSource}
+            </button>
+            {end.archiveLink}
+          </>
         }
         guard
         fallbackRows={3}

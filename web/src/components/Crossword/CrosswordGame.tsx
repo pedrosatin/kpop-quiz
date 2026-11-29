@@ -1,29 +1,55 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/crossword.css";
-import { CrosswordArtifactError, loadCrosswordPuzzle, type CrosswordErrorKind, type CrosswordPuzzle } from "../../data/crossword";
+import {
+  CrosswordArtifactError,
+  loadCrosswordArchivePuzzle,
+  loadCrosswordPuzzle,
+  type CrosswordErrorKind,
+  type CrosswordPuzzle,
+} from "../../data/crossword";
 import { getMessages } from "../../i18n/catalog";
 import type { Locale } from "../../lib/quiz-types";
+import { isArchivedDay } from "../../lib/daily-archive";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
+import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 import { CrosswordGameContent } from "./CrosswordGameContent";
 
 /** Loads today's board and shows the loading, missing, omitted, unavailable and error states around it. */
-export function CrosswordGame({ locale, baseUrl }: { locale: Locale; baseUrl?: string }) {
+export function CrosswordGame({
+  locale,
+  baseUrl,
+  archiveDate,
+}: {
+  locale: Locale;
+  baseUrl?: string;
+  archiveDate?: string;
+}) {
   const messages = getMessages(locale);
   const [puzzle, setPuzzle] = useState<CrosswordPuzzle | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">("loading");
   const [errorKind, setErrorKind] = useState<CrosswordErrorKind | undefined>();
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setStatus("today");
+      return;
+    }
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      setPuzzle(await loadCrosswordPuzzle(baseUrl));
+      setPuzzle(
+        archiveDate
+          ? await loadCrosswordArchivePuzzle(archiveDate, baseUrl)
+          : await loadCrosswordPuzzle(baseUrl),
+      );
       setStatus("ready");
     } catch (err) {
       setErrorKind(err instanceof CrosswordArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [baseUrl]);
+  }, [baseUrl, archiveDate]);
 
   useEffect(() => {
     void loadData();
@@ -35,6 +61,14 @@ export function CrosswordGame({ locale, baseUrl }: { locale: Locale; baseUrl?: s
         <span class="loader" aria-hidden="true" />
         <p class="text-muted">{messages.loading}</p>
       </section>
+    );
+  }
+
+  if (status === "today") {
+    return (
+      <div id="crossword">
+        <ArchiveTodayNotice game="crossword" locale={locale} />
+      </div>
     );
   }
 
@@ -56,5 +90,10 @@ export function CrosswordGame({ locale, baseUrl }: { locale: Locale; baseUrl?: s
     );
   }
 
-  return <CrosswordGameContent puzzle={puzzle} locale={locale} messages={messages} />;
+  return (
+    <>
+      {archiveDate ? null : <StaleDailyNotice board={puzzle} locale={locale} />}
+      <CrosswordGameContent puzzle={puzzle} locale={locale} messages={messages} archive={Boolean(archiveDate)} />
+    </>
+  );
 }
