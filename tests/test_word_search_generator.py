@@ -423,6 +423,70 @@ def add_star_empire_theme(conn: sqlite3.Connection) -> None:
     )
 
 
+BTS_QID = "Q13580495"
+BTS_MEMBERS = (
+    ("Q16236223", "J-Hope"),
+    ("Q20514446", "RM"),
+    ("Q20947093", "Jimin"),
+    ("Q21075020", "Suga"),
+    ("Q22338877", "Jung Kook"),
+    ("Q24276424", "Kim Seok-jin"),
+    ("Q2000007", "V"),
+)
+APINK_QID = "Q483286"
+APINK_MEMBERS = (
+    ("Q2495400", "Yoon Bo-mi"),
+    ("Q4460516", "Kim Nam-joo"),
+    ("Q4798670", "Oh Ha-young"),
+    ("Q487831", "Jeong Eun-ji"),
+    ("Q492738", "Park Cho-rong"),
+    ("Q2000016", "Hong Yoo-kyung"),
+)
+
+
+def add_member_roster(
+    conn: sqlite3.Connection,
+    group_qid: str,
+    canonical_name: str,
+    labels: dict[str, str],
+    members: tuple[tuple[str, str], ...],
+) -> None:
+    group_id = conn.execute(
+        "INSERT INTO entities(wikidata_id, entity_type, canonical_name) VALUES (?, 'group', ?)",
+        (group_qid, canonical_name),
+    ).lastrowid
+    for language, label in labels.items():
+        conn.execute(
+            "INSERT INTO entity_aliases VALUES (?, ?, ?, 'label')", (group_id, language, label)
+        )
+    for person_qid, name in members:
+        person_id = conn.execute(
+            "INSERT INTO entities(wikidata_id, entity_type, canonical_name) VALUES (?, 'person', ?)",
+            (person_qid, name),
+        ).lastrowid
+        conn.execute(
+            "INSERT INTO entity_aliases VALUES (?, 'en', ?, 'label')", (person_id, name)
+        )
+        fact = conn.execute(
+            """
+            INSERT INTO facts(
+                statement_id, subject_entity_id, predicate, property_id, rank,
+                value_wikidata_id, value_entity_id, status, quality_flags_json
+            ) VALUES (?, ?, 'has_member', 'P527', 'normal', ?, ?, 'accepted', '[]')
+            """,
+            (f"member-{group_qid}-{person_qid}", group_id, person_qid, person_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO fact_evidence(
+                fact_id, evidence_type, source_key, locator, reference_hash,
+                wikidata_snapshot_id
+            ) VALUES (?, 'wikidata_reference', 'wikidata', 'P527/hash1', 'ref1', 1)
+            """,
+            (fact.lastrowid,),
+        )
+
+
 class TestWordNormalization(unittest.TestCase):
     def test_normalize_plain_words(self) -> None:
         self.assertEqual(normalize_word("TWICE"), "TWICE")
@@ -723,15 +787,16 @@ class TestWordSearchThemeFallback(unittest.TestCase):
 
     REFERENCE = date(2026, 10, 28)
     # First-choice theme ids under quiz-generator-v11 and quiz-templates-v7.
-    # The shared dataset digest includes both versions.
+    # The shared dataset digest includes both versions. golden-3 and golden-7
+    # draw part of the TWICE roster, so their title names the cut (ADR 028 B6.3).
     RECORDED_GENERATOR_VERSION = "quiz-generator-v11"
     UNCHANGED_PUZZLE_IDS = (
         ("golden-0", "c119d782b0b128c8fdaccc51cdd9bafdddc82460bfa25ffd9a960fee764ddf06"),
         ("golden-1", "5f1a6a23b8eada04fe71920778a27e180f2cf93bc0330bfb3816a1d2ef0285cc"),
         ("golden-2", "3e50df3c3144e931446bf07301d1ddd7e8f9f4364662116c0ed594639d95185a"),
-        ("golden-3", "7f9b821f20e4590b4d6891bce9ee48a5f077ed769579f398c95c507fb6dabf7e"),
+        ("golden-3", "9a023091b41d4e8502b14cd51bec70d713babb0e9205c3bac979e04a59fc45b2"),
         ("golden-4", "ebfc5b4a48cf3d0600028369e8221284113b615b4bd3523376fd997150e66e15"),
-        ("golden-7", "18d53ad46671aa69e43fded5b0fdc74ff450c40e97c49f9fdae2b8912205f993"),
+        ("golden-7", "3237fa4835691d67be8ec60d743dcc3636c86ac65e008823aca0e04be4808526"),
         ("golden-8", "b79ca6ec028a2127a75efc3b2862163a4c551037f2c575162937fbe09012514b"),
         ("golden-9", "13fa634252c403a0fa4badef3ff81a63a9ddc153bd0151988aff9109e69a2820"),
     )
@@ -1001,6 +1066,110 @@ class TestWordSearchRealDatabase(unittest.TestCase):
         name, word = display
         self.assertEqual(name, "Shortie")
         self.assertEqual(word, "SHORTIE")
+
+
+class TestMemberRosterCut(unittest.TestCase):
+    REFERENCE = date(2026, 11, 29)
+
+    def setUp(self) -> None:
+        self.conn = build_word_search_test_database()
+
+    def tearDown(self) -> None:
+        self.conn.close()
+
+    def generate(self, theme_filter: str, rows: int = 12, cols: int = 12) -> dict:
+        puzzle, _fallback = generate_word_search_puzzle_with_fallback(
+            self.conn, "roster-cut", self.REFERENCE, theme_filter=theme_filter, rows=rows, cols=cols
+        )
+        return puzzle
+
+    def themes(self, rows: int = 12, cols: int = 12):
+        from kpop_scraping.quiz_repository import _load_entities, _load_facts
+
+        entities = _load_entities(self.conn)
+        facts, _rejected = _load_facts(self.conn, entities)
+        return {t.theme_id: t for t in extract_viable_themes(entities, facts, rows, cols)}
+
+    def add_bts(self) -> None:
+        add_member_roster(self.conn, BTS_QID, "BTS", {"en": "BTS", "pt": "BTS"}, BTS_MEMBERS)
+        self.conn.commit()
+
+    def add_apink(self) -> None:
+        add_member_roster(
+            self.conn, APINK_QID, "Apink", {"en": "Apink", "pt": "A Pink"}, APINK_MEMBERS
+        )
+        self.conn.commit()
+
+    def test_partial_bts_roster_names_the_cut_in_both_languages(self) -> None:
+        self.add_bts()
+        puzzle = self.generate("members_q13580495")
+        self.assertEqual(len(puzzle["words"]), 5)
+        self.assertEqual(
+            puzzle["theme"], {"pt-BR": "5 integrantes do BTS", "en": "5 BTS members"}
+        )
+        self.assertEqual(
+            puzzle["theme_description"],
+            {
+                "pt-BR": "Recorte de 5 de 7 integrantes documentados do grupo BTS.",
+                "en": "A selection of 5 of 7 documented members of BTS.",
+            },
+        )
+        self.assertEqual(
+            {word["labels"]["en"] for word in puzzle["words"]},
+            {"J-Hope", "Jimin", "Suga", "Jung Kook", "Kim Seok-jin"},
+        )
+
+    def test_full_roster_keeps_the_master_title_and_description(self) -> None:
+        self.add_apink()
+        puzzle = self.generate("members_q483286")
+        self.assertEqual(len(puzzle["words"]), 6)
+        self.assertEqual(
+            puzzle["theme"], {"pt-BR": "Integrantes do grupo Apink", "en": "Members of Apink"}
+        )
+        self.assertEqual(
+            puzzle["theme_description"],
+            {
+                "pt-BR": "Integrantes documentados do grupo Apink.",
+                "en": "Documented members of the group Apink.",
+            },
+        )
+
+    def test_partial_roster_keeps_the_canonical_group_name(self) -> None:
+        self.add_apink()
+        puzzle = self.generate("members_q483286", rows=11, cols=11)
+        self.assertEqual(len(puzzle["words"]), 5)
+        self.assertEqual(
+            puzzle["theme"], {"pt-BR": "5 integrantes do Apink", "en": "5 Apink members"}
+        )
+        self.assertNotIn("A Pink", puzzle["theme_description"]["pt-BR"])
+
+    def test_cut_counts_the_placed_words_not_the_candidates(self) -> None:
+        twice = self.themes()["members_q21480414"]
+        self.assertEqual(twice.roster_size, 9)
+        self.assertEqual(len(twice.candidates), 9)
+        cuts = set()
+        for seed in ("golden-3", "golden-7"):
+            puzzle, _fallback = generate_word_search_puzzle_with_fallback(
+                self.conn, seed, date(2026, 10, 28), theme_filter="members_q21480414"
+            )
+            placed = len(puzzle["words"])
+            self.assertLess(placed, 9)
+            self.assertEqual(puzzle["theme"]["pt-BR"], f"{placed} integrantes do TWICE")
+            self.assertEqual(puzzle["theme"]["en"], f"{placed} TWICE members")
+            self.assertIn(f"{placed} de 9", puzzle["theme_description"]["pt-BR"])
+            self.assertIn(f"{placed} of 9", puzzle["theme_description"]["en"])
+            cuts.add(placed)
+        self.assertGreater(len(cuts), 1)
+
+    def test_extracted_theme_and_filter_keep_the_master_title(self) -> None:
+        self.add_bts()
+        bts = self.themes()["members_q13580495"]
+        self.assertEqual(
+            bts.theme, {"pt-BR": "Integrantes do grupo BTS", "en": "Members of BTS"}
+        )
+        self.assertEqual(bts.roster_size, 7)
+        puzzle = self.generate("integrantes do grupo bts")
+        self.assertEqual(puzzle["theme"]["pt-BR"], "5 integrantes do BTS")
 
 
 if __name__ == "__main__":

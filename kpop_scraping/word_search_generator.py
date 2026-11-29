@@ -91,6 +91,7 @@ class ThemeDefinition(NamedTuple):
     theme: dict[str, str]
     theme_description: dict[str, str] | None
     candidates: list[WordCandidate]
+    roster_size: int | None = None
 
 class PlacedWord(NamedTuple):
     candidate: WordCandidate
@@ -476,10 +477,47 @@ def extract_viable_themes(
                         "en": f"Documented members of the group {group_en}.",
                     },
                     candidates=_assign_clues(pairs, theme),
+                    roster_size=len({member.wikidata_id for member, _facts in member_entries}),
                 )
             )
 
     return viable_themes
+
+def _published_theme_labels(
+    theme: ThemeDefinition,
+    entities: dict[int, Entity],
+    placed_count: int,
+) -> tuple[dict[str, str], dict[str, str] | None]:
+    if (
+        theme.category != "has_member"
+        or theme.roster_size is None
+        or placed_count >= theme.roster_size
+    ):
+        return theme.theme, theme.theme_description
+    group = next(
+        (entity for entity in entities.values() if entity.wikidata_id == theme.target_id),
+        None,
+    )
+    if group is None:
+        return theme.theme, theme.theme_description
+    group_pt = group.name("pt-BR")
+    group_en = group.name("en")
+    return (
+        {
+            "pt-BR": f"{placed_count} integrantes do {group_pt}",
+            "en": f"{placed_count} {group_en} members",
+        },
+        {
+            "pt-BR": (
+                f"Recorte de {placed_count} de {theme.roster_size} integrantes "
+                f"documentados do grupo {group_pt}."
+            ),
+            "en": (
+                f"A selection of {placed_count} of {theme.roster_size} documented "
+                f"members of {group_en}."
+            ),
+        },
+    )
 
 def place_words_on_grid(
     candidates: list[WordCandidate],
@@ -817,6 +855,9 @@ def generate_word_search_puzzle_with_fallback(
             word_entry["clue"] = candidate.clue
         words_payload.append(word_entry)
 
+    theme_labels, theme_description = _published_theme_labels(
+        chosen_theme, entities, len(words_payload)
+    )
     reference_date_str = reference_date.isoformat()
     dimensions = {"rows": rows, "cols": cols}
 
@@ -826,11 +867,11 @@ def generate_word_search_puzzle_with_fallback(
         "grid": final_grid,
         "reference_date": reference_date_str,
         "schema_version": WORD_SEARCH_SCHEMA_VERSION,
-        "theme": chosen_theme.theme,
+        "theme": theme_labels,
         "words": words_payload,
     }
-    if chosen_theme.theme_description is not None:
-        hashable_payload["theme_description"] = chosen_theme.theme_description
+    if theme_description is not None:
+        hashable_payload["theme_description"] = theme_description
 
     puzzle_id = hash_payload(hashable_payload)
 
@@ -839,13 +880,13 @@ def generate_word_search_puzzle_with_fallback(
         "puzzle_id": puzzle_id,
         "dataset_version": dataset_version,
         "reference_date": reference_date_str,
-        "theme": chosen_theme.theme,
+        "theme": theme_labels,
         "dimensions": dimensions,
         "grid": final_grid,
         "words": words_payload,
     }
-    if chosen_theme.theme_description is not None:
-        puzzle["theme_description"] = chosen_theme.theme_description
+    if theme_description is not None:
+        puzzle["theme_description"] = theme_description
 
     validate_word_search_puzzle(puzzle)
     validate_word_search_clues(puzzle)

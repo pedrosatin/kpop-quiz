@@ -91,3 +91,7 @@ Quando o tema lista só parte dos integrantes de um grupo, o título ou o subtí
 2. Grupo sem sobrescrita: cada idioma mantém o rótulo publicado da fonte, depois da limpeza de largura zero e da remoção segura de desambiguadores (ADR 050).
 3. Integrante com `P742` ou evidência de nome artístico curto: usa esse nome; senão, o nome civil disponível.
 4. Artefato já publicado: `puzzle_id`, identidades e saves permanecem; só a exibição muda via limpeza e sobrescritas revisadas.
+
+### Nota de implementação (2026-11-29)
+
+A B6.3 entrou no passo 3 do ticket `prod-playtest/18`, só no Caça-palavras: depois da colocação, quando a grade traz menos palavras que o elenco documentado do grupo (QIDs únicos de `has_member` e `member_of`), o título e a descrição publicados dizem o recorte ("5 integrantes do BTS", "Recorte de 5 de 7 integrantes documentados do grupo BTS."). Com o elenco completo, título e descrição não mudam. O tema extraído, o Strands e o filtro de tema seguem com o título "Integrantes do grupo …". A B6.2 e a extração de `P742` ficaram para o ticket `auditoria-2026-11-29/22`.
