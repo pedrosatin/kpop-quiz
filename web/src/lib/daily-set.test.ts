@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildDailySetShareText,
-  dailySetNumber,
+  dailySetLine,
   isDailySetComplete,
   recordDailySetComplete,
   rememberDailySetLine,
-  SITE_FIRST_DAILY_DATE,
   stripShareUrl,
 } from "./daily-set";
 import { DAILY_GAMES, statsGameId } from "./daily-progress";
-import type { SeoRouteKey } from "../i18n/catalog";
+import { dailyReferenceDate } from "../data/daily-artifact";
+import { getMessages, type SeoRouteKey } from "../i18n/catalog";
+import { seoShareUrl } from "./seo-routes";
 import {
   ALL_GAME_IDS,
   createInitialPlayerStats,
@@ -39,22 +40,34 @@ function rememberAllLines(date: string): void {
     rememberDailySetLine(
       date,
       statsGameId(key),
-      `K-pop Quiz · ${key}\nline\nhttps://kpopquiz.online/pt-br/?s=quiz`,
+      `K-pop Quiz #55 · ${key}\nline\nhttps://kpopquiz.online/pt-br/?s=quiz`,
     );
   }
+}
+
+function gameShares(date: string, locale: "pt-BR" | "en"): Record<SeoRouteKey, string> {
+  const m = getMessages(locale);
+  const header = {
+    quiz: m.shareDailyHeader(date, 8, 10),
+    grid: m.gridShareHeader(date, 7, 9),
+    connections: m.connectionsShareHeader(date),
+    nameGuess: m.nameGuessShareHeader(date, "3/6"),
+    wordSearch: m.wordSearchShareHeader(date, 5, 5, "02:15"),
+    mapPilot: m.mapShareHeader(date),
+    timeline: `K-pop Quiz #53 · ${m.gameTimeline}`,
+    code: m.codeShareHeader(date),
+    crossword: `K-pop Quiz #8 · ${m.gameCrossword}`,
+    strands: m.strandsShareHeader(date, 6, 6, "03:00"),
+  } satisfies Record<SeoRouteKey, string>;
+  const shares = {} as Record<SeoRouteKey, string>;
+  for (const key of DAILY_GAMES) shares[key] = `${header[key]}\n🟩🟩\n${seoShareUrl(key, locale)}`;
+  return shares;
 }
 
 describe("daily set", () => {
   afterEach(() => {
     localStorage.clear();
     vi.useRealTimers();
-  });
-
-  it("numbers the set from the earliest published daily board", () => {
-    expect(SITE_FIRST_DAILY_DATE).toBe("2026-09-17");
-    expect(dailySetNumber("2026-09-17")).toBe(1);
-    expect(dailySetNumber("2026-11-10")).toBe(55);
-    expect(dailySetNumber("2026-09-16")).toBeNull();
   });
 
   it("is complete only when every daily game of the date is finished", () => {
@@ -140,7 +153,7 @@ describe("daily set", () => {
     finishAllDaily(TODAY);
     rememberAllLines(TODAY);
     const text = buildDailySetShareText(TODAY, "pt-BR");
-    expect(text).toContain("K-pop Quiz · strands");
+    expect(text).toContain("\nstrands\nline\n");
   });
 
   it("leaves an omitted game out of the day share", () => {
@@ -160,7 +173,7 @@ describe("daily set", () => {
       );
     }
     const text = buildDailySetShareText(TODAY, "pt-BR", false, omitted);
-    expect(text).toContain("K-pop Quiz · crossword");
+    expect(text).toContain("\ncrossword\nline\n");
     expect(text).not.toContain("strands");
   });
 
@@ -169,11 +182,79 @@ describe("daily set", () => {
     finishAllDaily(TODAY);
     rememberAllLines(TODAY);
     const text = buildDailySetShareText(TODAY, "pt-BR");
-    expect(text).toContain("K-pop Quiz #55 · Set do dia");
-    expect(text).toContain("K-pop Quiz · quiz");
-    expect(text).toContain("K-pop Quiz · crossword");
-    expect(text?.endsWith("https://kpopquiz.online/pt-br/?s=quiz")).toBe(true);
+    expect(text?.split("\n")[0]).toBe("K-pop Quiz · 10 de nov. de 2026");
+    expect(text).toContain("\nquiz\nline\n");
+    expect(text).toContain("\ncrossword\nline\n");
+    expect(text).not.toMatch(/#\d+/);
+    expect(text?.endsWith("\nhttps://kpopquiz.online/pt-br/?s=quiz")).toBe(true);
     expect(text?.match(/https:\/\//g)?.length).toBe(1);
+  });
+
+  it("drops only the leading K-pop Quiz #N from a game's line", () => {
+    expect(dailySetLine("K-pop Quiz #73 · Grade\n7/9")).toBe("Grade\n7/9");
+    expect(dailySetLine("K-pop Quiz · Grade\n7/9")).toBe("Grade\n7/9");
+    expect(dailySetLine("Grade\nK-pop Quiz #2 · x")).toBe("Grade\nK-pop Quiz #2 · x");
+  });
+
+  for (const [locale, header, url] of [
+    ["pt-BR", "K-pop Quiz · 10 de nov. de 2026", "https://kpopquiz.online/pt-br/?s=quiz"],
+    ["en", "K-pop Quiz · Nov 10, 2026", "https://kpopquiz.online/en/?s=quiz"],
+  ] as const) {
+    it(`${locale}: opens the day with the date and lists each game without #N`, () => {
+      finishAllDaily(TODAY);
+      const shares = gameShares(TODAY, locale);
+      for (const key of DAILY_GAMES) rememberDailySetLine(TODAY, statsGameId(key), shares[key]);
+      const text = buildDailySetShareText(TODAY, locale) ?? "";
+      const lines = text.split("\n");
+      expect(lines[0]).toBe(header);
+      expect(lines.filter((line) => /#\d+/.test(line))).toEqual([]);
+      expect(lines.filter((line) => line.startsWith("K-pop Quiz"))).toEqual([header]);
+      expect(lines.at(-1)).toBe(url);
+      expect(text.match(/https:\/\//g)).toHaveLength(1);
+      const m = getMessages(locale);
+      for (const name of [m.gameGrid, m.gameCrossword, m.gameTimeline]) expect(lines).toContain(name);
+    });
+
+    it(`${locale}: each game's own share keeps K-pop Quiz #N · <Jogo>`, () => {
+      finishAllDaily(TODAY);
+      const shares = gameShares(TODAY, locale);
+      for (const key of DAILY_GAMES) rememberDailySetLine(TODAY, statsGameId(key), shares[key]);
+      buildDailySetShareText(TODAY, locale);
+      const m = getMessages(locale);
+      expect(shares.grid.split("\n")[0]).toBe(`K-pop Quiz #55 · ${m.gameGrid}`);
+      expect(shares.quiz.split("\n")[0]).toBe(`K-pop Quiz #54 · ${m.gameQuiz}`);
+      for (const key of DAILY_GAMES) expect(shares[key]).toMatch(/^K-pop Quiz #\d+ · \S/);
+      expect(loadPlayerStats().dailySetLines?.[TODAY]?.grid).toBe(stripShareUrl(shares.grid));
+    });
+  }
+
+  it("dates the day in Brasilia even when the device is in another time zone", () => {
+    const previousTz = process.env.TZ;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (const [tz, instant] of [
+        ["Asia/Tokyo", "2026-11-11T01:30:00Z"],
+        ["Pacific/Honolulu", "2026-11-11T03:30:00Z"],
+      ] as const) {
+        localStorage.clear();
+        process.env.TZ = tz;
+        vi.setSystemTime(new Date(instant));
+        const date = dailyReferenceDate();
+        expect(new Date().getDate()).not.toBe(Number(date.slice(8)));
+        finishAllDaily(date);
+        rememberAllLines(date);
+        const day = Number(date.slice(8));
+        expect(buildDailySetShareText(date, "pt-BR")?.split("\n")[0]).toBe(`K-pop Quiz · ${day} de nov. de 2026`);
+        expect(buildDailySetShareText(date, "en")?.split("\n")[0]).toBe(`K-pop Quiz · Nov ${day}, 2026`);
+      }
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+    }
+  });
+
+  it("returns no day text for an impossible date", () => {
+    expect(buildDailySetShareText("2026-02-30", "pt-BR", true)).toBeNull();
   });
 
   it("round-trips the new fields through exportPlayerStatsJson and parsePlayerStatsJson", () => {
@@ -204,8 +285,8 @@ describe("daily set", () => {
     expect(isDailySetComplete(TODAY)).toBe(false);
     expect(buildDailySetShareText(TODAY, "pt-BR")).toBeNull();
     const text = buildDailySetShareText(TODAY, "pt-BR", true);
-    expect(text).toContain("K-pop Quiz #55 · Set do dia");
-    expect(text).toContain("K-pop Quiz · crossword");
+    expect(text?.split("\n")[0]).toBe("K-pop Quiz · 10 de nov. de 2026");
+    expect(text).toContain("\ncrossword\nline\n");
   });
 
   it("records the board date even after Sao Paulo midnight on the clock", () => {

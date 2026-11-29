@@ -1,4 +1,5 @@
 import { dailyShareHeader } from "../lib/daily-challenge";
+import { formatCalendarDate } from "../lib/format-date";
 import type { GameId } from "../lib/player-stats";
 import type { Locale, PlayMode } from "../lib/quiz-types";
 import { gameAbout, type GameAboutMessages } from "./game-about";
@@ -453,10 +454,8 @@ export interface Messages {
   dailySetCompleteBody: (sets: number) => string;
   /** Share button on the set celebration. */
   dailySetShare: string;
-  /** Header of the day summary with the site-wide day number. */
-  dailySetShareHeader: (n: number) => string;
-  /** Header when the day number cannot be computed. */
-  dailySetShareHeaderPlain: string;
+  /** Header of the day summary with the set's `YYYY-MM-DD` date; no `#N`, unlike a game's share. */
+  dailySetShareHeader: (date: string) => string;
   /** Label of completed sets in the overall stats tab. */
   statsDailySets: string;
   /** Shown instead of a new board when the date's board was republished after the player finished it. */
@@ -1136,8 +1135,7 @@ const catalogs: Record<Locale, Messages> = {
     dailySetCompleteBody: (sets) =>
       sets === 1 ? "1 set completo nas estatísticas." : `${sets} sets completos nas estatísticas.`,
     dailySetShare: "Compartilhar o dia",
-    dailySetShareHeader: (n) => `K-pop Quiz #${n} · Set do dia`,
-    dailySetShareHeaderPlain: "K-pop Quiz · Set do dia",
+    dailySetShareHeader: (date) => `K-pop Quiz · ${formatCalendarDate(date, "pt-BR")}`,
     statsDailySets: "Sets do dia",
     dailyDoneTitle: "Desafio de hoje concluído",
     dailyDoneBody: "O tabuleiro de hoje foi atualizado depois da sua partida. Ela continua nas suas estatísticas, e a nova versão não conta como outra partida.",
@@ -1737,8 +1735,7 @@ const catalogs: Record<Locale, Messages> = {
     dailySetCompleteBody: (sets) =>
       sets === 1 ? "1 completed set in your stats." : `${sets} completed sets in your stats.`,
     dailySetShare: "Share the day",
-    dailySetShareHeader: (n) => `K-pop Quiz #${n} · Daily set`,
-    dailySetShareHeaderPlain: "K-pop Quiz · Daily set",
+    dailySetShareHeader: (date) => `K-pop Quiz · ${formatCalendarDate(date, "en")}`,
     statsDailySets: "Daily sets",
     dailyDoneTitle: "Today's challenge is done",
     dailyDoneBody: "Today's board was updated after you played it. Your game stays in your stats, and the new version does not count as another game.",
