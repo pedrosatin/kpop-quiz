@@ -384,13 +384,12 @@
 
 .grid-message p:is(.grid-refused, .grid-repeat) {
   display: block;
+  overflow: visible;
 }
 
 :is(.grid-refused, .grid-repeat) :is(.grid-verdict, .grid-catalog-limit) {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .grid-catalog-limit {
@@ -565,11 +564,6 @@
 
   .grid-message {
     flex: none;
-  }
-
-  :is(.grid-refused, .grid-repeat) :is(.grid-verdict, .grid-catalog-limit) {
-    overflow: visible;
-    white-space: normal;
   }
 
   .grid-progress {
