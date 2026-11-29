@@ -523,6 +523,8 @@ export interface Messages {
   statsWinRate: string;
   statsCurrentStreak: string;
   statsMaxStreak: string;
+  statsGraceDayUsed: string;
+  statsGraceDayHelp: string;
   statsOverallStreakHelp: string;
   statsGameStreakHelp: string;
   /** What counts as a win, per stats tab: the overall tab explains how the tabs add up. */
@@ -1149,6 +1151,8 @@ const catalogs: Record<Locale, Messages> = {
     statsWinRate: "% de vitórias",
     statsCurrentStreak: "Sequência atual",
     statsMaxStreak: "Maior sequência",
+    statsGraceDayUsed: "1 dia de folga usado",
+    statsGraceDayHelp: "Cada sequência perdoa um dia sem partida diária, com virada à meia-noite de Brasília; ao recomeçar, o perdão volta.",
     statsOverallStreakHelp: "A sequência geral conta os dias seguidos com pelo menos um desafio diário concluído, com vitória ou derrota.",
     statsGameStreakHelp: "A sequência de cada jogo conta as vitórias seguidas em desafios diários, e uma derrota volta a zero.",
     statsWinRule: {
@@ -1748,6 +1752,8 @@ const catalogs: Record<Locale, Messages> = {
     statsWinRate: "Win %",
     statsCurrentStreak: "Current streak",
     statsMaxStreak: "Best streak",
+    statsGraceDayUsed: "1 grace day used",
+    statsGraceDayHelp: "Each streak forgives one missed daily challenge day, changing at midnight in São Paulo; starting a new streak restores the grace day.",
     statsOverallStreakHelp: "The overall streak counts consecutive days with at least one daily challenge finished, win or lose.",
     statsGameStreakHelp: "Each game's streak counts consecutive daily challenge wins, and a loss sets it back to zero.",
     statsWinRule: {

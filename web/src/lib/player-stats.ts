@@ -9,6 +9,8 @@ export interface GameStats {
   currentStreak: number;
   maxStreak: number;
   lastPlayedDate?: string;
+  /** Missing or false means the current streak still has its grace day. */
+  graceDayUsed?: boolean;
   guessDistribution?: Record<number, number>;
 }
 
@@ -18,6 +20,8 @@ export interface OverallStats {
   currentStreak: number;
   maxStreak: number;
   lastPlayedDate?: string;
+  /** Missing or false means the current streak still has its grace day. */
+  graceDayUsed?: boolean;
 }
 
 export interface DailySetLines {
@@ -150,6 +154,7 @@ function normalizeGameStats(raw: Partial<GameStats> | undefined, isNameGuess: bo
     won,
     currentStreak,
     maxStreak,
+    ...(raw.graceDayUsed === true && currentStreak > 0 ? { graceDayUsed: true } : {}),
     ...(lastPlayedDate ? { lastPlayedDate } : {}),
     ...(guessDistribution ? { guessDistribution } : {}),
   };
@@ -172,6 +177,7 @@ function normalizeOverallStats(raw: Partial<OverallStats> | undefined): OverallS
     won,
     currentStreak,
     maxStreak,
+    ...(raw.graceDayUsed === true && currentStreak > 0 ? { graceDayUsed: true } : {}),
     ...(lastPlayedDate ? { lastPlayedDate } : {}),
   };
 }
@@ -215,39 +221,58 @@ export function savePlayerStats(stats: PlayerStats): void {
   setLocalStorageItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(stats));
 }
 
-/**
- * Consecutive days with at least one finished daily challenge. A loss counts
- * as much as a win. A date before the last recorded one changes nothing.
- */
+function advanceStreak(
+  prevStreak: number,
+  lastPlayedDate: string | undefined,
+  currentDate: string,
+  graceDayUsed: boolean,
+  isWin: boolean,
+  overall: boolean,
+): Pick<GameStats, "currentStreak" | "graceDayUsed"> {
+  const diff = lastPlayedDate ? getDaysDifference(lastPlayedDate, currentDate) : undefined;
+  const unchanged = { currentStreak: prevStreak, ...(graceDayUsed ? { graceDayUsed: true } : {}) };
+  if (diff !== undefined && diff < 0) return unchanged;
+  if (!isWin && !overall) return { currentStreak: 0 };
+  if (diff === 0) {
+    return overall && prevStreak === 0 ? { currentStreak: 1 } : unchanged;
+  }
+  if (prevStreak > 0 && (diff === 1 || (diff === 2 && !graceDayUsed))) {
+    return {
+      currentStreak: prevStreak + 1,
+      ...(graceDayUsed || diff === 2 ? { graceDayUsed: true } : {}),
+    };
+  }
+  return { currentStreak: 1 };
+}
+
+/** Daily participation, including losses, with one missed day forgiven. */
 export function calculateOverallStreak(
   prevStreak: number,
   lastPlayedDate: string | undefined,
-  currentDate: string
+  currentDate: string,
+  graceDayUsed = false,
 ): number {
-  if (!lastPlayedDate) return 1;
-  const diff = getDaysDifference(lastPlayedDate, currentDate);
-  if (diff < 0) return prevStreak;
-  if (diff === 0) return Math.max(prevStreak, 1);
-  return diff === 1 ? prevStreak + 1 : 1;
+  return advanceStreak(prevStreak, lastPlayedDate, currentDate, graceDayUsed, true, true).currentStreak;
 }
 
-/**
- * Consecutive daily wins of one game. A loss resets it, and a later win on
- * the same day neither adds to it nor recovers it: the day's result stands.
- * A date before the last recorded one changes nothing.
- */
+/** Daily wins with one missed day forgiven; a loss always resets the streak. */
 export function calculateGameStreak(
   prevStreak: number,
   lastPlayedDate: string | undefined,
   currentDate: string,
-  isWin: boolean
+  isWin: boolean,
+  graceDayUsed = false,
 ): number {
-  if (!lastPlayedDate) return isWin ? 1 : 0;
-  const diff = getDaysDifference(lastPlayedDate, currentDate);
-  if (diff < 0) return prevStreak;
-  if (!isWin) return 0;
-  if (diff === 0) return prevStreak;
-  return diff === 1 ? prevStreak + 1 : 1;
+  return advanceStreak(prevStreak, lastPlayedDate, currentDate, graceDayUsed, isWin, false).currentStreak;
+}
+
+function updateStreak(stats: OverallStats, date: string, isWin: boolean, overall: boolean): void {
+  const next = advanceStreak(stats.currentStreak, stats.lastPlayedDate, date, stats.graceDayUsed === true, isWin, overall);
+  stats.currentStreak = next.currentStreak;
+  if (next.graceDayUsed) stats.graceDayUsed = true;
+  else delete stats.graceDayUsed;
+  stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+  stats.lastPlayedDate = latestDate(stats.lastPlayedDate, date);
 }
 
 function latestDate(lastPlayedDate: string | undefined, currentDate: string): string {
@@ -270,14 +295,10 @@ export function recordGameFinish(
   const game = stats.games[gameId] || createDefaultGameStats(gameId === "name-guess");
 
   if (dailyDate) {
-    game.currentStreak = calculateGameStreak(game.currentStreak, game.lastPlayedDate, dailyDate, isWin);
-    game.maxStreak = Math.max(game.maxStreak, game.currentStreak);
-    game.lastPlayedDate = latestDate(game.lastPlayedDate, dailyDate);
+    updateStreak(game, dailyDate, isWin, false);
 
     const { overall } = stats;
-    overall.currentStreak = calculateOverallStreak(overall.currentStreak, overall.lastPlayedDate, dailyDate);
-    overall.maxStreak = Math.max(overall.maxStreak, overall.currentStreak);
-    overall.lastPlayedDate = latestDate(overall.lastPlayedDate, dailyDate);
+    updateStreak(overall, dailyDate, true, true);
   }
 
   game.played += 1;
@@ -325,6 +346,7 @@ function validateStatsBlock(raw: unknown, today: string): raw is Record<string, 
   const maxStreak = record["maxStreak"] as number;
   if (maxStreak < currentStreak) return false;
   if (currentStreak > played) return false;
+  if (record["graceDayUsed"] !== undefined && typeof record["graceDayUsed"] !== "boolean") return false;
   const lastPlayedDate = record["lastPlayedDate"];
   if (lastPlayedDate !== undefined) {
     if (typeof lastPlayedDate !== "string" || !isCalendarDate(lastPlayedDate)) return false;
@@ -404,6 +426,7 @@ function buildImportedOverall(overallRaw: Record<string, unknown>): OverallStats
     won: overallRaw["won"] as number,
     currentStreak: overallRaw["currentStreak"] as number,
     maxStreak: overallRaw["maxStreak"] as number,
+    ...(overallRaw["graceDayUsed"] === true && (overallRaw["currentStreak"] as number) > 0 ? { graceDayUsed: true } : {}),
     ...(typeof overallRaw["lastPlayedDate"] === "string" ? { lastPlayedDate: overallRaw["lastPlayedDate"] } : {}),
   };
 }
@@ -414,6 +437,7 @@ function buildImportedGameStats(gameId: GameId, record: Record<string, unknown>)
     won: record["won"] as number,
     currentStreak: record["currentStreak"] as number,
     maxStreak: record["maxStreak"] as number,
+    ...(record["graceDayUsed"] === true && (record["currentStreak"] as number) > 0 ? { graceDayUsed: true } : {}),
     ...(typeof record["lastPlayedDate"] === "string" ? { lastPlayedDate: record["lastPlayedDate"] } : {}),
   };
   if (gameId === "name-guess") {

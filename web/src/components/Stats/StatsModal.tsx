@@ -109,6 +109,7 @@ export function StatsModal({
         currentStreak,
         maxStreak,
         dailySetsCompleted: currentStats.dailySetsCompleted ?? 0,
+        graceDayUsed: currentStats.overall.graceDayUsed === true,
       };
     }
     const game = currentStats.games[activeTab];
@@ -117,7 +118,7 @@ export function StatsModal({
     const currentStreak = game?.currentStreak ?? 0;
     const maxStreak = game?.maxStreak ?? 0;
     const winRate = played > 0 ? Math.round((won / played) * 100) : 0;
-    return { played, won, winRate, currentStreak, maxStreak };
+    return { played, won, winRate, currentStreak, maxStreak, graceDayUsed: game?.graceDayUsed === true };
   }, [activeTab, currentStats]);
 
   if (!isOpen) return null;
@@ -164,6 +165,7 @@ export function StatsModal({
           <p class="stats-streak-help">
             {activeTab === "overall" ? messages.statsOverallStreakHelp : messages.statsGameStreakHelp}
           </p>
+          <p class="stats-streak-help">{messages.statsGraceDayHelp}</p>
           {activeTab === "name-guess" && (
             <StatsDistribution stats={currentStats} locale={locale} />
           )}
