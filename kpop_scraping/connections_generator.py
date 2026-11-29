@@ -110,6 +110,33 @@ KNOWN_RECORD_LABELS: dict[str, tuple[str, dict[str, str]]] = {
     "Q487053": ("label_dsp", {"pt-BR": "DSP Media", "en": "DSP Media"}),
 }
 
+FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS = frozenset(
+    {
+        "Q1988428",
+        "Q846383",
+        "Q1328605",
+        "Q513712",
+        "Q38903",
+        "Q2723301",
+        "Q1202628",
+        "Q21077",
+        "Q874433",
+        "Q231694",
+        "Q202585",
+        "Q4413456",
+    }
+)
+
+_FOREIGN_RECORD_LABEL_NAME_MARKERS = (
+    "japan",
+    "japanese",
+    "japão",
+    "japao",
+    "japonês",
+    "japones",
+    "japonesa",
+)
+
 MEMBER_COUNT_CRITERIA: dict[int, dict[str, Any]] = {
     n: {
         "id": f"members_{n}",
@@ -128,6 +155,17 @@ MEMBER_COUNT_CRITERIA: dict[int, dict[str, Any]] = {
 }
 
 CATEGORY_TYPE_ORDER = {"record_label": 1, "formed_on": 2, "has_member": 3}
+
+def _is_korean_origin_record_label(entity: Entity) -> bool:
+    if entity.wikidata_id in FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS:
+        return False
+    haystack = " ".join(
+        part.casefold()
+        for part in (entity.canonical_name, *entity.names.values(), *entity.aliases)
+        if part
+    )
+    return not any(marker in haystack for marker in _FOREIGN_RECORD_LABEL_NAME_MARKERS)
+
 
 def _get_record_label_criterion(entity: Entity) -> dict[str, Any]:
     if entity.wikidata_id in KNOWN_RECORD_LABELS:
@@ -255,6 +293,8 @@ def evaluate_connections_criteria(
         if group_qid not in candidate_groups:
             continue
         if fact.value_entity is None:
+            continue
+        if not _is_korean_origin_record_label(fact.value_entity):
             continue
         crit = _get_record_label_criterion(fact.value_entity)
         crit_id = crit["id"]

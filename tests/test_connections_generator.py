@@ -18,8 +18,11 @@ from unittest.mock import patch
 
 from kpop_scraping.connections_cli import main as cli_main
 from kpop_scraping.connections_generator import (
+    FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS,
     MEMBER_COUNT_CRITERIA,
     _find_disjoint_assignment,
+    _get_record_label_criterion,
+    _is_korean_origin_record_label,
     _load_criterion_groups,
     _SearchBudget,
     count_valid_partitions,
@@ -27,6 +30,7 @@ from kpop_scraping.connections_generator import (
     generate_connections_puzzle,
     member_count_conflicts,
 )
+from kpop_scraping.quiz_models import Entity
 from kpop_scraping.connections_schema import validate_connections_puzzle
 from kpop_scraping.quiz_repository import (
     _groups_with_complete_members,
@@ -269,19 +273,18 @@ def build_connections_test_database(reverse: bool = False) -> sqlite3.Connection
     return conn
 
 
-# The connections board published for 2026-11-11, by category, with the member
-# statements the database held for each group (local base of 2026-10-19; the
-# same claims Wikidata serves today). Statuses list one entry per current
-# has_member statement; an empty list means the group has none.
+# Playtest 2026-11-11 board shape (member statements from the 2026-10-19 base).
+# Published labels Avex Trax / Universal Music Group are filtered (ADR 056);
+# the fair fixture keeps the same groups under Korean agencies.
 PLAYTEST_2026_11_11_LABELS = {
     "Q50595": "YG Entertainment",
-    "Q1988428": "Avex Trax",
-    "Q38903": "Universal Music Group",
+    "Q483938": "SM Entertainment",
+    "Q483238": "JYP Entertainment",
 }
 PLAYTEST_2026_11_11_BOARD = {
     "label_yg": ("Q50595", ["Q10728972", "Q15116397", "Q18551384", "Q282104"]),
-    "label_q1988428": ("Q1988428", ["Q120998562", "Q239693", "Q344286", "Q483706"]),
-    "label_q38903": ("Q38903", ["Q16097371", "Q487638", "Q489225", "Q7374722"]),
+    "label_sm": ("Q483938", ["Q120998562", "Q239693", "Q344286", "Q483706"]),
+    "label_jyp": ("Q483238", ["Q16097371", "Q487638", "Q489225", "Q7374722"]),
     "members_3": (None, ["Q130546361", "Q483172", "Q6460281", "Q65269682"]),
 }
 PLAYTEST_2026_11_11_NAMES = {
@@ -791,6 +794,153 @@ class MemberCountCategoryUniquenessTest(unittest.TestCase):
         del bounds["A"]
         bounds.update({qid: (5, 5) for qid in "BCD"})
         self.assertEqual(member_count_conflicts(assignment, bounds, criteria), [("members_3", "A")])
+
+
+class KoreanOriginRecordLabelTest(unittest.TestCase):
+
+    FOREIGN_SAMPLES = {
+        "Q1988428": "Avex Trax",
+        "Q38903": "Universal Music Group",
+        "Q874433": "Warner Music Japan",
+        "Q513712": "Pony Canyon",
+        "Q1328605": "King Records",
+        "Q21077": "Warner Music Group",
+    }
+    KOREAN_SAMPLES = {
+        "Q50595": "YG Entertainment",
+        "Q483938": "SM Entertainment",
+        "Q483238": "JYP Entertainment",
+        "Q16161254": "HYBE",
+        "Q106296918": "Big Hit Music",
+        "Q255363": "Starship Entertainment",
+        "Q484449": "Cube Entertainment",
+        "Q50596": "Woollim Entertainment",
+        "Q489428": "DSP Media",
+        "Q12581039": "FNC Entertainment",
+        "Q45282": "Pledis Entertainment",
+        "Q31179359": "KQ Entertainment",
+        "Q21709935": "Source Music",
+        "Q16174772": "Rainbow Bridge World",
+        "Q16180845": "Jellyfish Entertainment",
+        "Q12599305": "Brand New Music",
+        "Q19794482": "WM Entertainment",
+        "Q13424955": "Fantagio",
+    }
+
+    def _org(self, qid: str, name: str, *, aliases: tuple[str, ...] = ()) -> Entity:
+        return Entity(
+            wikidata_id=qid,
+            entity_type="organization",
+            canonical_name=name,
+            names={"en": name, "pt": name},
+            aliases=aliases,
+        )
+
+    def test_denylist_covers_playtest_and_db_foreign_labels(self) -> None:
+        for qid in self.FOREIGN_SAMPLES:
+            self.assertIn(qid, FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS)
+        for qid in self.KOREAN_SAMPLES:
+            self.assertNotIn(qid, FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS)
+
+    def test_avex_and_universal_are_rejected(self) -> None:
+        for qid, name in self.FOREIGN_SAMPLES.items():
+            self.assertFalse(_is_korean_origin_record_label(self._org(qid, name)), name)
+
+    def test_korean_agencies_are_kept(self) -> None:
+        for qid, name in self.KOREAN_SAMPLES.items():
+            self.assertTrue(_is_korean_origin_record_label(self._org(qid, name)), name)
+
+    def test_japan_in_name_is_rejected_even_without_denylist_qid(self) -> None:
+        entity = self._org("Q9999999", "Sony Music Japan")
+        self.assertNotIn(entity.wikidata_id, FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS)
+        self.assertFalse(_is_korean_origin_record_label(entity))
+
+    def test_evaluate_skips_foreign_labels_and_keeps_korean(self) -> None:
+        conn = sqlite3.connect(":memory:")
+        conn.row_factory = sqlite3.Row
+        conn.executescript(CONNECTIONS_TEST_SCHEMA)
+        conn.execute("INSERT INTO wikidata_entity_snapshots VALUES (1, 'QSOURCE', 1001)")
+
+        def add_entity(qid: str, etype: str, name: str) -> int:
+            cur = conn.execute(
+                "INSERT INTO entities(wikidata_id, entity_type, canonical_name) VALUES (?, ?, ?)",
+                (qid, etype, name),
+            )
+            for language in ("en", "pt"):
+                conn.execute(
+                    "INSERT INTO entity_aliases VALUES (?, ?, ?, 'label')",
+                    (cur.lastrowid, language, name),
+                )
+            return cur.lastrowid
+
+        yg_id = add_entity("Q50595", "organization", "YG Entertainment")
+        avex_id = add_entity("Q1988428", "organization", "Avex Trax")
+        umg_id = add_entity("Q38903", "organization", "Universal Music Group")
+        groups = {
+            "Q1": yg_id,
+            "Q2": yg_id,
+            "Q3": yg_id,
+            "Q4": yg_id,
+            "Q5": avex_id,
+            "Q6": avex_id,
+            "Q7": avex_id,
+            "Q8": avex_id,
+            "Q9": umg_id,
+            "Q10": umg_id,
+            "Q11": umg_id,
+            "Q12": umg_id,
+        }
+        for qid in groups:
+            add_entity(qid, "group", qid)
+        for qid, label_row_id in groups.items():
+            label_qid = conn.execute(
+                "SELECT wikidata_id FROM entities WHERE id=?", (label_row_id,)
+            ).fetchone()[0]
+            group_row_id = conn.execute(
+                "SELECT id FROM entities WHERE wikidata_id=?", (qid,)
+            ).fetchone()[0]
+            cur = conn.execute(
+                """
+                INSERT INTO facts(
+                    statement_id, subject_entity_id, predicate, property_id, rank,
+                    value_wikidata_id, value_entity_id, status, quality_flags_json
+                ) VALUES (?, ?, 'record_label', 'P264', 'normal', ?, ?, 'accepted', '[]')
+                """,
+                (f"label-{qid}", group_row_id, label_qid, label_row_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO fact_evidence(
+                    fact_id, evidence_type, source_key, locator, reference_hash,
+                    wikidata_snapshot_id
+                ) VALUES (?, 'wikidata_reference', 'wikidata', ?, 'refhash', 1)
+                """,
+                (cur.lastrowid, f"claims/P264/{qid}"),
+            )
+        conn.commit()
+        try:
+            entities = _load_entities(conn)
+            facts, _rejected = _load_facts(conn, entities)
+            candidates = {
+                e.wikidata_id: e for e in entities.values() if e.entity_type == "group"
+            }
+            group_criteria, _evidence, all_criteria = evaluate_connections_criteria(
+                facts, candidates
+            )
+            self.assertIn("label_yg", all_criteria)
+            self.assertEqual(all_criteria["label_yg"]["category"], "record_label")
+            self.assertNotIn("label_q1988428", all_criteria)
+            self.assertNotIn("label_q38903", all_criteria)
+            for qid in ("Q1", "Q2", "Q3", "Q4"):
+                self.assertIn("label_yg", group_criteria[qid])
+            for qid in ("Q5", "Q6", "Q7", "Q8", "Q9", "Q10", "Q11", "Q12"):
+                self.assertFalse(
+                    any(crit.startswith("label_") for crit in group_criteria[qid])
+                )
+            yg_entity = next(e for e in entities.values() if e.wikidata_id == "Q50595")
+            self.assertEqual(_get_record_label_criterion(yg_entity)["id"], "label_yg")
+        finally:
+            conn.close()
 
 
 if __name__ == '__main__':
