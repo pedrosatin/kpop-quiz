@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from .catalog import MUSICAL_GROUP_CLASSES
+from .daily_relevance import daily_target_ids, load_daily_relevance_scores, prefer_floor
 
 VERSION = "code-groups-pilot-v1"
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
@@ -103,7 +104,24 @@ def generate(connection: sqlite3.Connection, seed: str, reference_date: date) ->
     vocabulary = list(eligible.values())
     dataset_version = hashlib.sha256(json.dumps(vocabulary, sort_keys=True).encode()).hexdigest()
     rng = random.Random(f"{VERSION}:{dataset_version}:{reference_date}:{seed}")
-    symbols = rng.sample(vocabulary, 6)
+    scores = load_daily_relevance_scores(connection)
+    draw_pool = vocabulary
+    if scores:
+        high_ids = daily_target_ids(scores)
+        high_vocabulary = [symbol for symbol in vocabulary if symbol["qid"] in high_ids]
+        if len(high_vocabulary) >= 6:
+            draw_pool = high_vocabulary
+        else:
+            draw_pool, _ = prefer_floor(
+                [],
+                vocabulary,
+                game="code-groups",
+                detail=(
+                    f"only {len(high_vocabulary)} groups meet the daily target floor "
+                    f"(need 6)"
+                ),
+            )
+    symbols = rng.sample(draw_pool, 6)
     secret = rng.sample([s["qid"] for s in symbols], 4)
     identity = hashlib.sha256(json.dumps([VERSION, dataset_version, str(reference_date), seed, symbols, secret], sort_keys=True).encode()).hexdigest()
     return validate({"schema_version": VERSION, "mode": "pilot", "puzzle_id": identity,

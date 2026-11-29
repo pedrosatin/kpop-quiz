@@ -12,10 +12,27 @@ ALGORITHM_VERSION = "group-relevance-pageview-percentiles-v1"
 MAX_SCORE = 10_000
 ASSISTED_MIN_SCORE = 6_667
 EXPERT_MAX_SCORE = 3_333
+DAILY_TARGET_MIN_SCORE = 7_500
+HIGH_RELEVANCE_MIN_SCORE = ASSISTED_MIN_SCORE
+RELEVANCE_FALLBACK_LOG = "relevance floor fallback: %s"
 
 
 class RelevanceScoreError(ValueError):
     """The stored inputs cannot produce a complete relevance snapshot."""
+
+
+def meets_relevance_floor(score: int | None, floor: int) -> bool:
+    """True when ``score`` is known and at least ``floor`` (ADR 014 / 056)."""
+    return score is not None and score >= floor
+
+
+def scores_above_floor(
+    scores: Mapping[str, int], floor: int
+) -> frozenset[str]:
+    """Wikidata IDs whose relevance score meets ``floor``."""
+    return frozenset(
+        qid for qid, score in scores.items() if meets_relevance_floor(score, floor)
+    )
 
 
 def percentile_scores(values: Mapping[str, int]) -> dict[str, int]:

@@ -10,6 +10,13 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 from typing import Any
 
+from .daily_relevance import (
+    entity_relevance_score,
+    group_scores_for_people,
+    load_daily_relevance_scores,
+    prefer_floor,
+)
+from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE, meets_relevance_floor
 from .name_guess_schema import (
     NAME_GUESS_SCHEMA_VERSION,
     normalize_name,
@@ -244,6 +251,30 @@ def generate_name_guess_puzzle(
 
     target_pool = by_length[chosen_length]
     target_pool.sort(key=lambda item: (item[1], item[0].wikidata_id))
+    group_scores = load_daily_relevance_scores(connection)
+    if group_scores:
+        person_scores = group_scores_for_people(facts, group_scores)
+
+        def _score(item: tuple[Entity, str, list[Fact]]) -> int | None:
+            entity, _norm, _facts = item
+            return entity_relevance_score(
+                entity.wikidata_id, entity.entity_type, group_scores, person_scores
+            )
+
+        above_floor = [
+            item
+            for item in target_pool
+            if meets_relevance_floor(_score(item), DAILY_TARGET_MIN_SCORE)
+        ]
+        target_pool, _ = prefer_floor(
+            above_floor,
+            target_pool,
+            game="name-guess",
+            detail=(
+                f"no target of length {chosen_length} meets score "
+                f">={DAILY_TARGET_MIN_SCORE}"
+            ),
+        )
     target_entity, target_normalized, target_facts = rng.choice(target_pool)
 
     clues, serialized_evidence = _extract_clues_and_evidence(

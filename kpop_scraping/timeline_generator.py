@@ -11,6 +11,13 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Iterable
 
+from .daily_relevance import (
+    daily_target_ids,
+    group_scores_for_people,
+    load_daily_relevance_scores,
+    log_relevance_fallback,
+)
+from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE, meets_relevance_floor
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
@@ -326,7 +333,10 @@ def _select_events_from_pool(
     pool: list[CandidateEvent],
     rng: random.Random,
     seed: str,
+    allowed_entity_ids: frozenset[str] | None = None,
 ) -> list[CandidateEvent]:
+    if allowed_entity_ids is not None:
+        pool = [cand for cand in pool if cand.entity_id in allowed_entity_ids]
     by_year: dict[int, list[CandidateEvent]] = defaultdict(list)
     for cand in pool:
         by_year[cand.year].append(cand)
@@ -396,6 +406,24 @@ def _puzzle_from_theme(
     puzzle_candidate["puzzle_id"] = compute_timeline_puzzle_id(puzzle_candidate)
     validate_timeline_puzzle(puzzle_candidate)
     return puzzle_candidate
+
+def _high_timeline_entity_ids(
+    facts: list[Fact], scores: dict[str, int]
+) -> frozenset[str]:
+    high = set(daily_target_ids(scores))
+    for person_id, score in group_scores_for_people(facts, scores).items():
+        if meets_relevance_floor(score, DAILY_TARGET_MIN_SCORE):
+            high.add(person_id)
+    for fact in facts:
+        if (
+            fact.subject.entity_type in RELEASE_ENTITY_TYPES
+            and fact.predicate == "performed_by"
+            and fact.value_entity is not None
+            and fact.value_entity.wikidata_id in high
+        ):
+            high.add(fact.subject.wikidata_id)
+    return frozenset(high)
+
 
 def generate_timeline_puzzle(
     connection: sqlite3.Connection,
@@ -476,16 +504,31 @@ def generate_timeline_puzzle(
         },
     ]
 
+    scores = load_daily_relevance_scores(connection)
+    high_entity_ids: frozenset[str] | None = (
+        _high_timeline_entity_ids(facts, scores) if scores else None
+    )
+
     chosen_theme = rng.choice(themes)
     theme_order = [chosen_theme] + [theme for theme in themes if theme is not chosen_theme]
     last_error: Exception | None = None
-    for theme in theme_order:
-        try:
-            chosen_events = _select_events_from_pool(theme["pool"], rng, actual_seed)
-            return _puzzle_from_theme(theme, chosen_events, dataset_version, ref_date_str)
-        except ValueError as exc:
-            last_error = exc
-            continue
+    for use_floor in (True, False) if high_entity_ids is not None else (False,):
+        allowed = high_entity_ids if use_floor else None
+        for theme in theme_order:
+            try:
+                chosen_events = _select_events_from_pool(
+                    theme["pool"], rng, actual_seed, allowed_entity_ids=allowed
+                )
+                if not use_floor and high_entity_ids is not None:
+                    log_relevance_fallback(
+                        "timeline",
+                        f"no theme yields 5 events at score >={DAILY_TARGET_MIN_SCORE}; "
+                        "using prior selection",
+                    )
+                return _puzzle_from_theme(theme, chosen_events, dataset_version, ref_date_str)
+            except ValueError as exc:
+                last_error = exc
+                continue
 
     if last_error is not None:
         raise last_error

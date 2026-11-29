@@ -11,6 +11,8 @@ from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable, NamedTuple
 
 from .connections_generator import KNOWN_RECORD_LABELS
+from .daily_relevance import daily_target_ids, load_daily_relevance_scores, log_relevance_fallback
+from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
@@ -721,18 +723,60 @@ def generate_word_search_puzzle_with_fallback(
 
     viable_themes.sort(key=lambda t: (t.category, t.theme_id))
 
+    scores = load_daily_relevance_scores(connection)
+    high_ids = daily_target_ids(scores) if scores else None
+
+    def theme_meets_floor(theme: ThemeDefinition) -> bool:
+        if high_ids is None:
+            return True
+        if theme.category == "has_member":
+            return theme.target_id in high_ids
+        high_candidates = sum(1 for cand in theme.candidates if cand.id in high_ids)
+        return high_candidates >= 3
+
+    preferred_themes = (
+        [theme for theme in viable_themes if theme_meets_floor(theme)]
+        if high_ids is not None
+        else list(viable_themes)
+    )
+    theme_pools = (
+        [preferred_themes, viable_themes]
+        if high_ids is not None and preferred_themes
+        else [viable_themes]
+    )
+    if high_ids is not None and not preferred_themes:
+        log_relevance_fallback(
+            "word-search",
+            f"no viable theme meets score >={DAILY_TARGET_MIN_SCORE}; using prior selection",
+        )
+
     seed_bytes = hashlib.sha256(seed.encode("utf-8")).digest()
-    rng = random.Random(seed_bytes)
+    seed_rng = random.Random(seed_bytes)
+    if high_ids is None:
+        draw_pool = viable_themes
+    elif preferred_themes:
+        draw_pool = preferred_themes
+    else:
+        draw_pool = viable_themes
 
-    chosen_theme = rng.choice(viable_themes)
-
-    placed_theme = _place_theme(chosen_theme, rows, cols, rng)
+    chosen_theme = seed_rng.choice(draw_pool)
+    placed_theme = _place_theme(chosen_theme, rows, cols, seed_rng)
     fallback: WordSearchFallback | None = None
     if placed_theme is None:
         failed = [chosen_theme.theme_id]
-        for other in _fallback_order(seed, viable_themes, chosen_theme):
+        search_pool = viable_themes
+        for other in _fallback_order(seed, search_pool, chosen_theme):
             placed_theme = _place_theme(other, rows, cols, _fallback_rng(seed, other))
             if placed_theme is not None:
+                if (
+                    high_ids is not None
+                    and preferred_themes
+                    and other.theme_id not in {theme.theme_id for theme in preferred_themes}
+                ):
+                    log_relevance_fallback(
+                        "word-search",
+                        "preferred high-relevance themes failed to place; using prior selection",
+                    )
                 fallback = WordSearchFallback(
                     requested_theme_id=chosen_theme.theme_id,
                     used_theme_id=other.theme_id,
