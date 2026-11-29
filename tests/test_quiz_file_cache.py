@@ -47,15 +47,34 @@ print(hashlib.sha256(quiz_file_cache.load_or_generate(directory, "same-key", gen
 """
 
 
-def _start_workers(script: str, directory: Path, arguments: list[list[str]]) -> tuple[Path, list[subprocess.Popen]]:
+def _stop_worker(worker: subprocess.Popen) -> None:
+    if worker.poll() is None:
+        worker.terminate()
+        try:
+            worker.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            worker.kill()
+            worker.wait(timeout=5)
+    for stream in (worker.stdout, worker.stderr):
+        if stream is not None:
+            stream.close()
+
+
+def _start_workers(
+    test: unittest.TestCase,
+    script: str,
+    directory: Path,
+    arguments: list[list[str]],
+) -> tuple[Path, list[subprocess.Popen]]:
     start = directory.parent / "start"
     env = {
         **os.environ,
         quiz_file_cache.CACHE_DIR_ENV: str(directory),
         "PYTHONPATH": str(ROOT),
     }
-    workers = [
-        subprocess.Popen(
+    workers: list[subprocess.Popen] = []
+    for argv in arguments:
+        worker = subprocess.Popen(
             [sys.executable, "-c", script, *argv],
             cwd=ROOT,
             env=env,
@@ -63,17 +82,22 @@ def _start_workers(script: str, directory: Path, arguments: list[list[str]]) -> 
             stderr=subprocess.PIPE,
             text=True,
         )
-        for argv in arguments
-    ]
+        test.addCleanup(_stop_worker, worker)
+        workers.append(worker)
     return start, workers
 
 
 def _finish(test: unittest.TestCase, workers: list[subprocess.Popen]) -> list[str]:
     outputs = []
-    for worker in workers:
-        stdout, stderr = worker.communicate(timeout=300)
-        test.assertEqual(worker.returncode, 0, stderr)
-        outputs.append(stdout)
+    try:
+        for worker in workers:
+            stdout, stderr = worker.communicate(timeout=300)
+            test.assertEqual(worker.returncode, 0, stderr)
+            outputs.append(stdout)
+    except BaseException:
+        for worker in workers:
+            _stop_worker(worker)
+        raise
     return outputs
 
 
@@ -89,6 +113,7 @@ class QuizFileCacheProcessTests(unittest.TestCase):
         database = self.root / "kpop.db"
         build_test_database(database).close()
         start, workers = _start_workers(
+            self,
             QUIZ_WORKER,
             self.directory,
             [[str(database), str(self.root / "start"), *(DAYS if index % 2 else DAYS[::-1])] for index in range(4)],
@@ -123,6 +148,7 @@ class QuizFileCacheProcessTests(unittest.TestCase):
         reader.start()
         try:
             start, workers = _start_workers(
+                self,
                 SLOW_WORKER,
                 self.directory,
                 [[str(self.directory), str(self.root / "start"), str(size)] for _ in range(2)],
@@ -207,7 +233,9 @@ class QuizFileCacheTests(unittest.TestCase):
                 path.write_text(source, encoding="utf-8")
 
         call = "validate_quiz_sessions(sessions, enriched_sessions)"
-        self.assertIn(call, (package / "daily_puzzles_runner.py").read_text(encoding="utf-8"))
+        runner_source = (package / "daily_puzzles_runner.py").read_text(encoding="utf-8")
+        self.assertIn(call, runner_source)
+        self.assertIn("create_daily_sessions,", runner_source)
 
         def append(source: str) -> str:
             return source + "\nCHANGED = True\n"
@@ -218,6 +246,13 @@ class QuizFileCacheTests(unittest.TestCase):
             digest_after(
                 "daily_puzzles_runner",
                 lambda source: source.replace(call, "validate_quiz_sessions(enriched_sessions, sessions)"),
+            ),
+            original,
+        )
+        self.assertNotEqual(
+            digest_after(
+                "daily_puzzles_runner",
+                lambda source: source.replace("create_daily_sessions,", "create_decade_sessions as create_daily_sessions,"),
             ),
             original,
         )

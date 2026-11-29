@@ -38,27 +38,34 @@ def _module_path(package_dir: Path, module: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def _imported_modules(tree: ast.Module) -> dict[str, str]:
+def _import_bindings(tree: ast.Module) -> dict[str, list[tuple[str | None, str]]]:
     prefix = f"{PACKAGE}."
-    names: dict[str, str] = {}
+    bindings: dict[str, list[tuple[str | None, str]]] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             if node.level == 1:
                 source = node.module
+                is_package = True
             elif node.level == 0 and node.module == PACKAGE:
                 source = None
+                is_package = True
             elif node.level == 0 and node.module and node.module.startswith(prefix):
                 source = node.module.removeprefix(prefix)
+                is_package = True
             else:
-                continue
+                source = None
+                is_package = False
             for alias in node.names:
-                names[alias.asname or alias.name] = source or alias.name
+                local = alias.asname or alias.name
+                module = (source or alias.name) if is_package else None
+                bindings.setdefault(local, []).append((module, f"from:{node.level}:{node.module}:{alias.name}->{local}"))
         elif isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name.startswith(prefix):
-                    names[alias.asname or alias.name] = alias.name.removeprefix(prefix)
-    names.pop("*", None)
-    return names
+                local = alias.asname or alias.name
+                module = alias.name.removeprefix(prefix) if alias.name.startswith(prefix) else None
+                bindings.setdefault(local, []).append((module, f"import:{alias.name}->{local}"))
+    bindings.pop("*", None)
+    return bindings
 
 
 def _module_closure(package_dir: Path, roots: set[str]) -> dict[str, bytes]:
@@ -71,7 +78,13 @@ def _module_closure(package_dir: Path, roots: set[str]) -> dict[str, bytes]:
             continue
         sources[module] = path.read_bytes()
         tree = ast.parse(sources[module])
-        pending.extend(set(_imported_modules(tree).values()) - sources.keys())
+        imported = {
+            target
+            for entries in _import_bindings(tree).values()
+            for target, _ in entries
+            if target is not None
+        }
+        pending.extend(imported - sources.keys())
     return sources
 
 
@@ -79,7 +92,7 @@ def _runner_parts(package_dir: Path) -> tuple[list[str], set[str]]:
     path = package_dir / f"{RUNNER_MODULE}.py"
     text = path.read_text(encoding="utf-8")
     tree = ast.parse(text)
-    imports = _imported_modules(tree)
+    imports = _import_bindings(tree)
     definitions: dict[str, ast.stmt] = {}
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -102,7 +115,10 @@ def _runner_parts(package_dir: Path) -> tuple[list[str], set[str]]:
             continue
         seen.add(name)
         if name in imports:
-            modules.add(imports[name])
+            for module, binding in imports[name]:
+                segments.append(binding)
+                if module is not None:
+                    modules.add(module)
         elif name in definitions:
             node = definitions[name]
             segments.append(ast.get_source_segment(text, node) or "")
