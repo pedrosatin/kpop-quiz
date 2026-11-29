@@ -1,0 +1,55 @@
+name: Measure Wikidata lag
+
+# One request an hour reads the lag Wikidata reports
+# (python -m kpop_scraping.wikidata_lag, maxlag=-1, with timeout and
+# User-Agent). The reading goes to the job summary and to the wikidata-lag
+# artifact; nothing is committed. A few days of readings choose the hour of
+# the refresh schedules in daily-puzzles-cron.yml and refresh-retry.yml.
+# Remove this workflow once the hour is chosen.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikidata-lag
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A failed reading is recorded as error=... and a warning; the job
+      # still succeeds, so a Wikimedia outage does not page anyone hourly.
+      - name: Read the lag once
+        env:
+          SCHEDULED: ${{ github.event.schedule }}
+        run: |
+          reading="$RUNNER_TEMP/wikidata-lag.txt"
+          if ! python3 -m kpop_scraping.wikidata_lag >"$reading" 2>&1; then
+            python3 -c 'import sys; from kpop_scraping.workflow_commands import warning; warning(sys.argv[1], title="Wikidata lag not read")' "$(tr '\n' ' ' <"$reading")"
+          fi
+          echo "run_started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ) schedule=${SCHEDULED:-manual}" >>"$reading"
+          cat "$reading"
+          {
+            echo '```'
+            cat "$reading"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the reading
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wikidata-lag
+          path: ${{ runner.temp }}/wikidata-lag.txt
+          retention-days: 14
+          if-no-files-found: error

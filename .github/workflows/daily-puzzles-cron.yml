@@ -3,6 +3,9 @@ name: Generate and publish daily K-pop puzzles
 on:
   # 15:00 UTC is noon in Sao Paulo. GitHub has been starting scheduled runs
   # about 5 hours late, so the next day's set still lands before midnight.
+  # Provisional: the hour moves to the lowest Wikidata lag window once
+  # wikidata-lag.yml has measured it for a few days; refresh-retry.yml
+  # holds the second schedule and moves with it.
   schedule:
     - cron: '0 15 * * *'
   workflow_dispatch:
@@ -115,6 +118,11 @@ jobs:
       # time); the other nights check the stored revisions with no request. To turn the rule off, remove the three
       # --person-evidence flags: the facts it accepted are kept from the
       # stored revisions.
+      # --lag-limit 10 reads the Wikidata lag once before the first attempt.
+      # Above 10 s the step gives up in seconds instead of spending two
+      # 15-minute maxlag budgets, the day uses the cached database, and
+      # refresh-retry.yml tries the refresh again later. When the lag cannot
+      # be read the refresh runs as before.
       - name: Rebuild database from Wikipedia and Wikidata
         id: rebuild
         continue-on-error: true
@@ -122,7 +130,7 @@ jobs:
         run: |
           mode=--incremental
           if [ "$(date -u +%u)" = 7 ]; then mode=--full-refresh; fi
-          exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db -- \
+          exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db --lag-limit 10 -- \
             python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db \
             --person-evidence=born_on --person-pages-max-age 7 --person-evidence-on-default-database
 
