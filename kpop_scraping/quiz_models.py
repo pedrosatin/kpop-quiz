@@ -30,6 +30,9 @@ class Entity:
     names: dict[str, str]
     aliases: tuple[str, ...] = ()
 
+    release_kind: str | None = None
+    release_revision: int | None = None
+
     def name(self, language: str) -> str:
         if self.entity_type in {"person", "group"}:
             return self.canonical_name

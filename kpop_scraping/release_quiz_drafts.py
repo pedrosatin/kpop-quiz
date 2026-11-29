@@ -5,6 +5,7 @@ from __future__ import annotations
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from dataclasses import replace
 from itertools import chain
 
 from .quiz_models import Draft, Entity, Evidence, Fact
@@ -52,7 +53,52 @@ def build_release_drafts(
             dates_by_release, performers_by_release, ambiguous_release_ids, rejected
         )
     )
-    return sorted(drafts, key=lambda draft: draft.key), rejected
+    releases = {
+        fact.subject.wikidata_id: fact.subject for fact in facts
+        if fact.subject.entity_type in {"album", "release"}
+    }
+    enriched = [_with_release_details(draft, releases, dates_by_release) for draft in drafts]
+    return sorted(enriched, key=lambda draft: draft.key), rejected
+
+
+def _with_release_details(
+    draft: Draft,
+    releases: dict[str, Entity],
+    dates_by_release: dict[str, dict[tuple[str, int], list[Fact]]],
+) -> Draft:
+    release_ids = (
+        [qid for qid, _value, _precision in draft.values["comparison_values"]]
+        if draft.question_type == "earliest_release"
+        else [draft.values.get("release_id", draft.answer[0])]
+    )
+    details = {}
+    evidence = list(draft.evidence)
+    for qid in release_ids:
+        entity = releases[qid]
+        kind = entity.release_kind
+        if kind is None and entity.entity_type == "album" and entity.release_revision is None:
+            kind = "album"
+        dated = dates_by_release.get(qid, {})
+        years = {value[:4] for value, _precision in dated}
+        year = next(iter(years)) if len(years) == 1 else None
+        details[qid] = (kind, year)
+        if year and draft.question_type in {"release_for_group", "group_for_release"}:
+            evidence.extend(item for pair in dated.values() for fact in pair for item in fact.evidence)
+        if kind and entity.release_revision:
+            revision = entity.release_revision
+            evidence.append(Evidence(
+                f"{qid}:P31:{revision}", f"wikidata:{qid}", "claims.P31",
+                f"https://www.wikidata.org/w/index.php?title=Special:EntityPage/{qid}&oldid={revision}",
+                revision,
+            ))
+    unique = {(item.fact_base_id, item.source_url, item.locator): item for item in evidence}
+    merged = tuple(unique[key] for key in sorted(unique))
+    return replace(
+        draft,
+        values={**draft.values, "release_details": details},
+        evidence=merged,
+        fact_base_ids=tuple(sorted({*draft.fact_base_ids, *(item.fact_base_id for item in merged)})),
+    )
 
 
 def _release_for_group_drafts(

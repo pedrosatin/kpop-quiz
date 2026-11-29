@@ -62,6 +62,25 @@ async function answerAll(page: Page, submit: string, next: RegExp) {
   throw new Error("did not reach game-result");
 }
 
+async function savedRoundSignature(page: Page): Promise<{ sessionId: string; logicalIds: string[] }> {
+  return page.evaluate(() => {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key?.startsWith("kpop-quiz-progress")) continue;
+      const parsed = JSON.parse(window.localStorage.getItem(key) ?? "null") as {
+        session?: { session_id?: string; questions?: { logical_id: string }[] };
+      } | null;
+      if (parsed?.session?.questions?.length) {
+        return {
+          sessionId: parsed.session.session_id ?? "",
+          logicalIds: parsed.session.questions.map((q) => q.logical_id),
+        };
+      }
+    }
+    throw new Error("no saved quiz progress found in localStorage");
+  });
+}
+
 for (const locale of [
   { id: "pt", path: "/pt-br/?theme=history", start: "Começar partida", submit: "Responder", next: /Próxima pergunta|Ver resultado/, restart: "Jogar novamente", unavailable: /Não há perguntas suficientes/ },
   { id: "en", path: "/en/?theme=history", start: "Start game", submit: "Submit answer", next: /Next question|See results/, restart: "Play again", unavailable: /There are not enough questions/ },
@@ -75,12 +94,16 @@ for (const locale of [
       await page.goto(joinBaseUrl(baseURL!, locale.path));
       await expect(page.getByTestId("game-start")).toBeEnabled({ timeout: 30_000 });
       await page.getByTestId("game-start").click();
-      const firstPrompt = (await page.getByTestId("game-board").getByRole("heading", { level: 2 }).textContent())!;
+      await expect(page.getByTestId("game-board").getByRole("heading", { level: 2 })).toBeVisible();
+      const firstRound = await savedRoundSignature(page);
       await answerAll(page, locale.submit, locale.next);
       await expect(page.getByTestId("game-result")).toBeVisible();
       await page.getByRole("button", { name: locale.restart }).click();
       await expect(page.getByTestId("game-board")).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByTestId("game-board").getByRole("heading", { level: 2 })).not.toHaveText(firstPrompt);
+      await expect(page.getByTestId("game-board").getByRole("heading", { level: 2 })).toBeVisible();
+      const secondRound = await savedRoundSignature(page);
+      expect(secondRound.sessionId).not.toBe(firstRound.sessionId);
+      expect(secondRound.logicalIds).not.toEqual(firstRound.logicalIds);
     });
   }
 }

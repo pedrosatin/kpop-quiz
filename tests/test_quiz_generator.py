@@ -53,7 +53,9 @@ class QuizGeneratorTest(unittest.TestCase):
             clue for question in enabled["questions"] for clue in question["clues_available"]
             if not set(clue["fact_base_ids"]) <= set(question["fact_base_ids"])
         ]
-        self.assertTrue(outside)
+        self.assertFalse(outside)
+        self.assertTrue(any(q["clues_available"] for q in enabled["questions"]
+                            if q["type"] == "release_for_group"))
         self.assertEqual(len(enabled["questions"]), len(default["questions"]))
 
     def test_generates_supported_types_with_four_distinct_typed_options(self):
@@ -339,6 +341,7 @@ class QuizGeneratorTest(unittest.TestCase):
             "person": "person_id",
             "group": "group_id",
             "release": "release_id",
+            "release_description": "release_id",
             "record_label": "record_label_id",
         }
         non_entity_placeholders = {"date", "answer", "comparison", "born_on"}
@@ -523,6 +526,89 @@ class QuizGeneratorTest(unittest.TestCase):
         )
         option_values = {option["value"] for option in group_one["options"]}
         self.assertEqual(option_values & {"QR1"}, {"QR1"})
+
+    def test_questions_use_common_language_and_keep_relation_cautious(self):
+        from kpop_scraping.quiz_templates import TEMPLATES
+        for translations in TEMPLATES.values():
+            for fields in translations.values():
+                for text in fields.values():
+                    for jargon in ("vínculo documentado", "documented connection", "documented link", "documented tie"):
+                        self.assertNotIn(jargon, text)
+        dataset, _ = generate_dataset(self.connection)
+        for question in dataset["questions"]:
+            if question["type"] in {"member_for_group", "group_for_member"}:
+                self.assertIn("ligado" if question["language"] == "pt-BR" else "linked", question["prompt"])
+                self.assertNotIn("member", question["prompt"])
+            self.assertTrue(question["evidence"])
+            for evidence in question["evidence"]:
+                self.assertTrue(evidence["locator"])
+                self.assertIn(f"oldid={evidence['revision_id']}", evidence["source_url"])
+
+    def test_release_type_year_and_provenance_follow_database(self):
+        self.connection.executescript("""
+            CREATE TABLE wikidata_type_checks(id, wikidata_id, external_revision_id, instance_of_json);
+            INSERT INTO wikidata_type_checks VALUES (1, 'QR2', 456789, '["Q134556"]');
+            UPDATE entities SET entity_type='release' WHERE wikidata_id IN ('QR2', 'QR3', 'QR4');
+            UPDATE entities SET canonical_name='Neutral title' WHERE wikidata_id='QR3';
+            UPDATE entity_aliases SET name='Neutral title' WHERE entity_id=(SELECT id FROM entities WHERE wikidata_id='QR3');
+            DELETE FROM facts WHERE statement_id='released-4';
+        """)
+        dataset, _ = generate_dataset(self.connection)
+        seen = set()
+        for question in dataset["questions"]:
+            if question["type"] != "group_for_release":
+                continue
+            pt = question["language"] == "pt-BR"
+            for qid, title, kind, year in (
+                ('QR1', 'Release 1', 'álbum' if pt else 'album', '2008'),
+                ('QR2', 'Release 2', 'single', '2009'),
+                ('QR3', 'Neutral title', None, '2012'),
+                ('QR4', 'Release 4', None, None),
+            ):
+                if title not in question["prompt"]:
+                    continue
+                seen.add((qid, question["language"]))
+                if kind:
+                    self.assertIn(f"{'lançou o' if pt else 'released the'} {kind} {title}", question["prompt"])
+                    self.assertIn(f"{kind} {title}", question["explanation"])
+                else:
+                    self.assertIn(f"{'lançou' if pt else 'released'} {title}", question["prompt"])
+                    for term in ('álbum', 'album', 'single'):
+                        self.assertNotIn(term, question["explanation"])
+                if year:
+                    self.assertIn(year, question["explanation"])
+                    self.assertIn(f"released-{qid[2:]}", question["fact_base_ids"])
+                if qid == 'QR2':
+                    self.assertTrue(any(e['revision_id'] == 456789 and e['locator'] == 'claims.P31' for e in question['evidence']))
+                self.assertTrue(any(e['revision_id'] == 987654 and e['locator'] for e in question['evidence']))
+        self.assertEqual(len(seen), 8)
+
+    def test_release_explanations_include_known_type_and_year_in_both_languages(self):
+        dataset, _ = generate_dataset(self.connection)
+        seen = set()
+        for question in dataset["questions"]:
+            if question["type"] not in {"release_for_group", "release_year", "earliest_release"}:
+                continue
+            seen.add((question["type"], question["language"]))
+            kind = "álbum" if question["language"] == "pt-BR" else "album"
+            self.assertIn(kind, question["explanation"])
+            self.assertRegex(question["explanation"], r"20[0-9]{2}")
+        self.assertEqual(len(seen), 6)
+
+    def test_generic_and_conflicting_classes_do_not_claim_a_release_type(self):
+        self.connection.executescript("""
+            CREATE TABLE wikidata_type_checks(id, wikidata_id, external_revision_id, instance_of_json);
+            INSERT INTO wikidata_type_checks VALUES (1, 'QR1', 456789, '["Q169930"]');
+            INSERT INTO wikidata_type_checks VALUES (2, 'QR2', 456789, '["Q134556", "Q482994"]');
+        """)
+        dataset, _ = generate_dataset(self.connection)
+        questions = [q for q in dataset["questions"] if q["type"] == "group_for_release"
+                     and any(title in q["prompt"] for title in ("Release 1", "Release 2"))]
+        self.assertEqual(len(questions), 12)
+        for question in questions:
+            for term in ("álbum", "album", "single"):
+                self.assertNotIn(term, question["prompt"])
+                self.assertNotIn(term, question["explanation"])
 
     def test_release_with_two_performers_has_no_single_answer_group_question(self):
         release_id = self.connection.execute(
@@ -1260,32 +1346,32 @@ def _named_prompt_patterns():
             r"In which year was (.+) formed\?", r"Em que ano (.+) foi formado\?",
         ),
         "group_for_member": (
-            r"Which of these groups has a documented connection to (.+)\?",
-            r"Com qual destes grupos (.+) tem vínculo documentado\?",
+            r"Which of these groups is (.+) linked to\?",
+            r"Qual destes grupos aparece ligado a (.+)\?",
         ),
         "group_for_record_label": (
-            r"Which of these groups has a documented connection to (.+)\?",
-            r"Qual destes grupos tem vínculo documentado com a gravadora (.+)\?",
+            r"Which of these groups is linked to the record label (.+)\?",
+            r"Qual destes grupos aparece ligado à gravadora (.+)\?",
         ),
         "group_for_release": (
-            r"Which of these groups released (.+)\?", r"Qual destes grupos lançou (.+)\?",
+            r"Which of these groups released (?:the (?:album|single) )?(.+)\?", r"Qual destes grupos lançou (?:o (?:álbum|single) )?(.+)\?",
         ),
         "member_at_date": (
             r"Who was a member of (.+) on .+", r"Quem fazia parte de (.+) em .+",
         ),
         "member_for_group": (
-            r"Which of these artists has a documented connection to (.+)\?",
-            r"Qual destes artistas tem vínculo documentado com (.+)\?",
+            r"Which of these artists is linked to the group (.+)\?",
+            r"Qual destes artistas aparece ligado ao grupo (.+)\?",
         ),
         "record_label_for_group": (
-            r"Which of these record labels has a documented connection to (.+)\?",
-            r"Qual destas gravadoras tem vínculo documentado com (.+)\?",
+            r"Which of these record labels is linked to the group (.+)\?",
+            r"Qual destas gravadoras aparece ligada ao grupo (.+)\?",
         ),
         "release_for_group": (
             r"Which of these releases is by (.+)\?", r"Qual destes lançamentos é de (.+)\?",
         ),
         "release_year": (
-            r"In which year was (.+) released\?", r"Qual o ano de lançamento de (.+)\?",
+            r"In which year was (?:the (?:album|single) )?(.+) released\?", r"Em que ano (?:o (?:álbum|single) )?(.+) foi lançado\?",
         ),
     }
     return prompts

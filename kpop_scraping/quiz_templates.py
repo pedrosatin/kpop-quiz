@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 
-TEMPLATE_VERSION = "quiz-templates-v6"
+TEMPLATE_VERSION = "quiz-templates-v7"
 SUPPORTED_LANGUAGES = ("pt-BR", "en")
 
 
@@ -52,42 +52,42 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
     },
     "group_for_member": {
         "pt-BR": {
-            "prompt": "Com qual destes grupos {person} tem vínculo documentado?",
-            "explanation": "A fonte documenta um vínculo entre {person} e {answer}.",
+            "prompt": "Qual destes grupos aparece ligado a {person}?",
+            "explanation": "A fonte mostra uma ligação entre {person} e {answer}.",
         },
         "en": {
-            "prompt": "Which of these groups has a documented connection to {person}?",
-            "explanation": "The source documents a connection between {person} and {answer}.",
+            "prompt": "Which of these groups is {person} linked to?",
+            "explanation": "The source shows a connection between {person} and {answer}.",
         },
     },
     "member_for_group": {
         "pt-BR": {
-            "prompt": "Qual destes artistas tem vínculo documentado com {group}?",
-            "explanation": "A fonte documenta um vínculo entre {answer} e {group}.",
+            "prompt": "Qual destes artistas aparece ligado ao grupo {group}?",
+            "explanation": "A fonte mostra uma ligação entre {answer} e {group}.",
         },
         "en": {
-            "prompt": "Which of these artists has a documented connection to {group}?",
-            "explanation": "The source documents a connection between {answer} and {group}.",
+            "prompt": "Which of these artists is linked to the group {group}?",
+            "explanation": "The source shows a connection between {answer} and {group}.",
         },
     },
     "group_for_record_label": {
         "pt-BR": {
-            "prompt": "Qual destes grupos tem vínculo documentado com a gravadora {record_label}?",
-            "explanation": "A fonte documenta um vínculo entre {answer} e a gravadora {record_label}.",
+            "prompt": "Qual destes grupos aparece ligado à gravadora {record_label}?",
+            "explanation": "A fonte mostra uma ligação entre {answer} e a gravadora {record_label}.",
         },
         "en": {
-            "prompt": "Which of these groups has a documented connection to {record_label}?",
-            "explanation": "The source documents a connection between {answer} and the record label {record_label}.",
+            "prompt": "Which of these groups is linked to the record label {record_label}?",
+            "explanation": "The source shows a connection between {answer} and the record label {record_label}.",
         },
     },
     "record_label_for_group": {
         "pt-BR": {
-            "prompt": "Qual destas gravadoras tem vínculo documentado com {group}?",
-            "explanation": "A fonte documenta um vínculo entre {group} e a gravadora {answer}.",
+            "prompt": "Qual destas gravadoras aparece ligada ao grupo {group}?",
+            "explanation": "A fonte mostra uma ligação entre {group} e a gravadora {answer}.",
         },
         "en": {
-            "prompt": "Which of these record labels has a documented connection to {group}?",
-            "explanation": "The source documents a connection between {group} and the record label {answer}.",
+            "prompt": "Which of these record labels is linked to the group {group}?",
+            "explanation": "The source shows a connection between {group} and the record label {answer}.",
         },
     },
     "chronological_comparison": {
@@ -107,31 +107,31 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
     "release_for_group": {
         "pt-BR": {
             "prompt": "Qual destes lançamentos é de {group}?",
-            "explanation": "A fonte associa {answer} a {group}.",
+            "explanation": "A fonte associa {answer_description}{release_year_suffix} a {group}.",
         },
         "en": {
             "prompt": "Which of these releases is by {group}?",
-            "explanation": "The source associates {answer} with {group}.",
+            "explanation": "The source associates {answer_description}{release_year_suffix} with {group}.",
         },
     },
     "group_for_release": {
         "pt-BR": {
-            "prompt": "Qual destes grupos lançou {release}?",
-            "explanation": "A fonte associa {release} a {answer}.",
+            "prompt": "Qual destes grupos lançou {release_description}?",
+            "explanation": "A fonte associa {release_description}{release_year_suffix} a {answer}.",
         },
         "en": {
-            "prompt": "Which of these groups released {release}?",
-            "explanation": "The source associates {release} with {answer}.",
+            "prompt": "Which of these groups released {release_description}?",
+            "explanation": "The source associates {release_description}{release_year_suffix} with {answer}.",
         },
     },
     "release_year": {
         "pt-BR": {
-            "prompt": "Qual o ano de lançamento de {release}?",
-            "explanation": "A fonte registra o lançamento de {release} em {answer}.",
+            "prompt": "Em que ano {release_description} foi lançado?",
+            "explanation": "A fonte registra que {release_description} foi lançado em {answer}.",
         },
         "en": {
-            "prompt": "In which year was {release} released?",
-            "explanation": "The source records {release} as released in {answer}.",
+            "prompt": "In which year was {release_description} released?",
+            "explanation": "The source records {release_description} as released in {answer}.",
         },
     },
     "earliest_release": {

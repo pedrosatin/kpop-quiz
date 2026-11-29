@@ -59,6 +59,15 @@ def _render_draft(
     answer_value, answer_kind = draft.answer
     answer_label = _option_label(answer_value, answer_kind, language, entities)
     values["answer"] = answer_label
+    details = values.get("release_details", {})
+    if details:
+        release_id = values.get("release_id", answer_value)
+        kind, year = details.get(release_id, (None, None))
+        values["release_description"] = _release_description(values.get("release", ""), kind, language)
+        values["answer_description"] = _release_description(answer_label, kind, language)
+        values["release_year_suffix"] = (
+            (f", lançado em {year}" if language == "pt-BR" else f", released in {year}") if year else ""
+        )
     if draft.question_type == "chronological_comparison":
         field = f"{values['comparison_kind']}_prompt"
         explanation_field = f"{values['comparison_kind']}_explanation"
@@ -73,7 +82,7 @@ def _render_draft(
         field = "prompt"
         explanation_field = "explanation"
         values["comparison"] = "; ".join(
-            f"{entities[qid].name(language)} ({_format_date(raw_date, precision, language)})"
+            f"{_release_description(entities[qid].name(language), details.get(qid, (None, None))[0], language)} ({_format_date(raw_date, precision, language)})"
             for qid, raw_date, precision in draft.values["comparison_values"]
         )
     else:
@@ -119,6 +128,13 @@ def _render_draft(
     if score is not None:
         base_question["group_relevance_score"] = score
     return base_question
+
+def _release_description(label: str, kind: str | None, language: str) -> str:
+    if kind not in {"album", "single"}:
+        return label
+    if language == "pt-BR":
+        return f"o {'álbum' if kind == 'album' else 'single'} {label}"
+    return f"the {kind} {label}"
 
 _DATED_PREDICATE_BY_KIND = {
     "group": "formed_on",

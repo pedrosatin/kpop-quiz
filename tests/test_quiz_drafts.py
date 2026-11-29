@@ -156,7 +156,7 @@ class BuildDraftsCharacterizationTest(unittest.TestCase):
         )
         self.assertEqual(
             hashlib.sha256(repr((drafts, list(rejected.items()))).encode()).hexdigest(),
-            "2a5095826c2a510d50664cbb7a265bb779f0c908f15da358ad5894f3de2b559b",
+            "fc7deb006f81e9e1079c282b1b2ab232f92ba8ed7b5b5994ae4402f0d426f3a2",
         )
 
     def test_sparse_facts_record_every_rejection_in_order(self):
