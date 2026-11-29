@@ -680,7 +680,7 @@ const catalogs: Record<Locale, Messages> = {
         description: "Jogue uma cruzadinha de K-pop: descubra grupos por pistas de formação, gravadora e integrantes. Cada pista cita uma revisão da Wikipédia.",
       },
       strands: {
-        title: "Palavras conectadas de K-pop: tema do dia",
+        title: "Palavras conectadas de K-pop: tema e spangram",
         description: "Ligue letras vizinhas e ache as palavras do tema e a palavra-chave do tema na grade do dia. Cada nome cita uma revisão da Wikipédia ou do Wikidata.",
       },
     },
@@ -710,7 +710,7 @@ const catalogs: Record<Locale, Messages> = {
         quiz: { title: "Quiz de K-pop", description: "Responda 10 perguntas de múltipla escolha sobre grupos, integrantes e datas, com a fonte de cada resposta." },
         grid: { title: "Grade de grupos de K-pop", description: "Encontre grupos que atendam às regras de cada linha e coluna, como agência, década de formação e número de integrantes. São 9 casas e 9 palpites." },
         connections: { title: "Conexões de K-pop", description: "Separe 16 nomes em 4 categorias de 4. Descubra o que os nomes têm em comum antes de cometer 4 erros." },
-        nameGuess: { title: "Adivinhe o nome", description: "Descubra o artista ou grupo do dia em até 6 palpites. As cores indicam quais letras estão no nome e na posição certa." },
+        nameGuess: { title: "Adivinhe o nome de K-pop", description: "Descubra o artista ou grupo do dia em até 6 palpites. As cores indicam quais letras estão no nome e na posição certa." },
         wordSearch: { title: "Caça-palavras de K-pop", description: "Procure nomes de K-pop na horizontal, vertical ou diagonal. Se precisar de ajuda, revele a lista de palavras." },
         mapPilot: { title: "Mapa da turnê BLACKPINK", description: "Encontre os países de 10 datas da turnê DEADLINE no mapa. Confira a agenda oficial nas fontes de cada resposta." },
         timeline: { title: "Linha do tempo do K-pop", description: "Coloque acontecimentos do K-pop em ordem cronológica. Depois de conferir a ordem, veja as datas e fontes dos fatos." },
@@ -984,8 +984,8 @@ const catalogs: Record<Locale, Messages> = {
     gridCorrected: "Este desafio foi corrigido. O progresso da versão anterior não pode ser retomado. Os novos palpites são salvos nesta versão corrigida.",
     gridDailyMissing: "A grade de hoje não pôde ser gerada ou está temporariamente indisponível.",
     connectionsTitle: "Conexões de K-pop",
-    connectionsEyebrow: "4 categorias · 16 grupos de K-pop",
-    connectionsIntro: "Separe os 16 grupos de K-pop em 4 categorias de 4. Você pode errar 4 vezes.",
+    connectionsEyebrow: "4 categorias · 16 grupos de K\u2011pop",
+    connectionsIntro: "Separe os 16 grupos de K\u2011pop em 4 categorias de 4. Você pode errar 4 vezes.",
     connectionsMistakesRemaining: (count) => (count === 1 ? "1 erro restante" : `${count} erros restantes`),
     connectionsOneAway: "Quase. 3 desses nomes são da mesma categoria.",
     connectionsAlreadyGuessed: "Você já tentou essa combinação.",
@@ -1013,7 +1013,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsSourceItem: (name, site) => `${name}, ${site}.`,
     nameGuessTitle: "Adivinhe o nome de K-pop",
     nameGuessEyebrow: "6 palpites · 1 nome por dia",
-    nameGuessIntro: "Descubra o artista ou grupo de K-pop do dia. A cada palpite, as cores mostram quais letras estão certas.",
+    nameGuessIntro: "Descubra o artista ou grupo de K\u2011pop do dia. A cada palpite, as cores mostram quais letras estão certas.",
     nameGuess: {
       title: "Adivinhe o nome",
       subtitle: "Nome do dia",
@@ -1109,7 +1109,7 @@ const catalogs: Record<Locale, Messages> = {
     crosswordUnavailable: "A cruzadinha de hoje está indisponível: não foi possível gerá-la. Volte amanhã.",
     timelineTitle: "Linha do Tempo do K-pop",
     timelineEyebrow: "Desafio diário",
-    timelineIntro: "Ordene os acontecimentos do K-pop do mais antigo para o mais recente.",
+    timelineIntro: "Ordene os acontecimentos do K\u2011pop do mais antigo para o mais recente.",
     wordSearch: {
       title: "Caça-palavras",
       gridLabel: "Grade de letras",
@@ -1327,7 +1327,7 @@ const catalogs: Record<Locale, Messages> = {
         description: "Play a K-pop crossword: find groups from clues about formation year, record label and members. Every clue cites a Wikipedia revision.",
       },
       strands: {
-        title: "K-pop Strands: theme words and theme phrase",
+        title: "K-pop Strands: theme words and spangram",
         description: "Link neighboring letters to find the theme words and the theme phrase on today's grid. Every name cites a Wikipedia or Wikidata revision.",
       },
     },
@@ -1356,7 +1356,7 @@ const catalogs: Record<Locale, Messages> = {
         quiz: { title: "K-pop quiz", description: "Answer 10 multiple-choice questions about groups, members and dates, with a source for every answer." },
         grid: { title: "K-pop Group Grid", description: "Find groups that match each row and column rule, such as agency, formation decade and member count. You have 9 squares and 9 guesses." },
         connections: { title: "K-pop Connections", description: "Sort 16 names into 4 categories of 4. Find what the names have in common before making 4 mistakes." },
-        nameGuess: { title: "Name Guess", description: "Find today's artist or group in up to 6 guesses. Colors show which letters belong in the name and which are in the right position." },
+        nameGuess: { title: "K-pop Name Guess", description: "Find today's artist or group in up to 6 guesses. Colors show which letters belong in the name and which are in the right position." },
         wordSearch: { title: "K-pop Word Search", description: "Find K-pop names across, down or diagonally. Reveal the word list if you need help." },
         mapPilot: { title: "BLACKPINK tour map", description: "Locate the countries for 10 dates on BLACKPINK's DEADLINE tour. Check the official schedule in the sources for each answer." },
         timeline: { title: "K-pop Timeline", description: "Put K-pop events in chronological order. After checking your order, see the dates and sources behind the facts." },
@@ -1630,8 +1630,8 @@ const catalogs: Record<Locale, Messages> = {
     gridCorrected: "This challenge was corrected. Progress from the previous version cannot be resumed. New guesses are saved in this corrected version.",
     gridDailyMissing: "Today's grid could not be generated or is temporarily unavailable.",
     connectionsTitle: "K-pop Connections",
-    connectionsEyebrow: "4 categories · 16 K-pop groups",
-    connectionsIntro: "Sort the 16 K-pop groups into 4 categories of 4. You can make 4 mistakes.",
+    connectionsEyebrow: "4 categories · 16 K\u2011pop groups",
+    connectionsIntro: "Sort the 16 K\u2011pop groups into 4 categories of 4. You can make 4 mistakes.",
     connectionsMistakesRemaining: (count) => (count === 1 ? "1 mistake left" : `${count} mistakes left`),
     connectionsOneAway: "Close. 3 of these names share a category.",
     connectionsAlreadyGuessed: "You already tried this combination.",
@@ -1659,7 +1659,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsSourceItem: (name, site) => `${name}: ${site}.`,
     nameGuessTitle: "K-pop Name Guess",
     nameGuessEyebrow: "6 guesses · 1 name a day",
-    nameGuessIntro: "Find today's K-pop artist or group. After each guess, colors show which letters are right.",
+    nameGuessIntro: "Find today's K\u2011pop artist or group. After each guess, colors show which letters are right.",
     nameGuess: {
       title: "Guess the name",
       subtitle: "Today's name",
@@ -1754,7 +1754,7 @@ const catalogs: Record<Locale, Messages> = {
     crosswordUnavailable: "Today's crossword is unavailable: it could not be generated. Come back tomorrow.",
     timelineTitle: "K-pop Timeline",
     timelineEyebrow: "Daily challenge",
-    timelineIntro: "Order the K-pop events from earliest to latest.",
+    timelineIntro: "Order the K\u2011pop events from earliest to latest.",
     wordSearch: {
       title: "Word search",
       gridLabel: "Letter grid",
@@ -1934,50 +1934,6 @@ const catalogs: Record<Locale, Messages> = {
     statsLastPlayedNone: "None",
   },
 };
-
-const ASCII_KPOP_KEYS = new Set([
-  "meta",
-  "metaTitle",
-  "metaDescription",
-  "dayMetaTitle",
-  "dayMetaDescription",
-  "reportAnswer",
-]);
-
-function keepAsciiKpop(key: string): boolean {
-  return ASCII_KPOP_KEYS.has(key) || key.endsWith("ShareHeader");
-}
-
-function applyUiNonBreakingKpop(value: unknown, key = ""): void {
-  if (keepAsciiKpop(key)) return;
-  if (typeof value === "string") return;
-  if (typeof value === "function" || value === null || value === undefined) return;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i += 1) {
-      const entry = value[i];
-      if (typeof entry === "string") {
-        value[i] = entry.replaceAll("K-pop", "K\u2011pop");
-      } else {
-        applyUiNonBreakingKpop(entry, key);
-      }
-    }
-    return;
-  }
-  if (typeof value === "object") {
-    for (const [childKey, child] of Object.entries(value)) {
-      if (keepAsciiKpop(childKey)) continue;
-      if (typeof child === "string") {
-        (value as Record<string, unknown>)[childKey] = child.replaceAll("K-pop", "K\u2011pop");
-      } else {
-        applyUiNonBreakingKpop(child, childKey);
-      }
-    }
-  }
-}
-
-for (const locale of Object.keys(catalogs) as Locale[]) {
-  applyUiNonBreakingKpop(catalogs[locale]);
-}
 
 export function getMessages(locale: Locale): Messages {
   return catalogs[locale];

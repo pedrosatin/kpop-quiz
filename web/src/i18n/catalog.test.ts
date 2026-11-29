@@ -139,12 +139,17 @@ describe("game page copy", () => {
     }
   });
 
-  it("uses U+2011 in visible K-pop copy and keeps ASCII in meta and share text", () => {
+  it("uses U+2011 in narrow UI eyebrows/intros and keeps ASCII in SEO, JSON-LD and share text", () => {
     for (const locale of ["pt-BR", "en"] as const) {
       const messages = getMessages(locale);
       expect(messages.connectionsEyebrow).toContain("K\u2011pop");
-      expect(messages.connectionsTitle).toContain("K\u2011pop");
-      expect(messages.gameNavLabel).toContain("K\u2011pop");
+      expect(messages.connectionsIntro).toContain("K\u2011pop");
+      expect(messages.nameGuessIntro).toContain("K\u2011pop");
+      expect(messages.timelineIntro).toContain("K\u2011pop");
+      expect(messages.connectionsTitle).toContain("K-pop");
+      expect(messages.connectionsTitle).not.toContain("\u2011");
+      expect(messages.gameNavLabel).toContain("K-pop");
+      expect(messages.gameNavLabel).not.toContain("\u2011");
       expect(messages.meta.nameGuess.title).toContain("K-pop");
       expect(messages.meta.nameGuess.title).not.toContain("\u2011");
       expect(messages.meta.nameGuess.description).not.toContain("\u2011");
@@ -156,7 +161,11 @@ describe("game page copy", () => {
       expect(messages.connectionsArchive.metaTitle).not.toContain("\u2011");
       expect(messages.reportAnswer.intro).toContain("K-pop");
       expect(messages.reportAnswer.intro).not.toContain("\u2011");
-      for (const text of collectStrings(messages.meta)) {
+      for (const text of [
+        ...collectStrings(messages.meta),
+        ...collectStrings(messages.overview),
+        ...collectStrings(messages.about),
+      ]) {
         expect(text).not.toContain("\u2011");
       }
     }

@@ -26,7 +26,9 @@ import { ConsentBanner } from "../components/Consent/ConsentBanner";
 import { StickyBarSpace } from "../components/StickyBarSpace/StickyBarSpace";
 
 function escapeJsonLd(obj: any): string {
-  return JSON.stringify(obj).replace(/[<>&]/g, (c) => (c === '<' ? '\\u003c' : c === '>' ? '\\u003e' : '\\u0026'));
+  return JSON.stringify(obj)
+    .replaceAll("\u2011", "-")
+    .replace(/[<>&]/g, (c) => (c === '<' ? '\\u003c' : c === '>' ? '\\u003e' : '\\u0026'));
 }
 
 type CanonicalProps =
