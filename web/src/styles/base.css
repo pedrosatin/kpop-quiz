@@ -505,11 +505,16 @@ footer p {
   margin: 0;
 }
 
+footer a {
+  white-space: nowrap;
+}
+
 .footer-privacy-preferences {
   padding: 0;
   color: var(--color-link);
   font: inherit;
   text-decoration: underline;
+  white-space: nowrap;
   background: transparent;
   border: 0;
   cursor: pointer;
