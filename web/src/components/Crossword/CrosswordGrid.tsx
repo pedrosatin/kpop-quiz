@@ -119,14 +119,17 @@ function keepSquareVisible(input: HTMLInputElement): void {
  * active clue and the whole grid back on screen when both fit above the
  * bar. The room counts the bar as stuck to the foot of the screen, where it
  * sits once the board is in view, even if the list scrolled it into its own
- * place. A taller board is left to keepSquareVisible, which shows the square.
+ * place. A board taller than the room, as a wide grid of 48px squares under
+ * an open consent banner, still shows the clue on top when the focused
+ * square lands above the bar; otherwise keepSquareVisible shows the square.
  */
-export function revealBoard(board: HTMLElement): void {
+export function revealBoard(board: HTMLElement, square: Element | null = null): void {
   const rect = board.getBoundingClientRect();
   const overlays = overlaysOver(rect, board);
-  if (rect.top >= 0 && rect.bottom <= topOf(overlays)) return;
-  const room = window.innerHeight - overlays.reduce((sum, box) => sum + box.height, 0);
-  if (rect.height + 16 > room) return;
+  const room = window.innerHeight - overlays.reduce((sum, box) => sum + box.height, 0) - 16;
+  const bottom = rect.height <= room ? rect.bottom : square?.getBoundingClientRect().bottom;
+  if (bottom === undefined || bottom - rect.top > room) return;
+  if (rect.top >= 0 && bottom <= topOf(overlays)) return;
   window.scrollBy({ top: rect.top - 8, behavior: 'instant' });
 }
 

@@ -109,7 +109,7 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 for (const board of BOARDS) {
   for (const width of CROSSWORD_WIDTHS) {
-    test(`crossword ${board.cols} columns at ${width}px: the grid fits the screen`, async ({ page, baseURL }) => {
+    test(`crossword ${board.cols} columns at ${width}px: the grid frame fits the card and the page does not widen`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
       await routeCrosswordDaily(page, board);
       await page.goto(joinBaseUrl(baseURL!, "/pt-br/cruzadinha/"));

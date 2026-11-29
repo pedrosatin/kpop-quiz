@@ -51,12 +51,16 @@ function focusedSquare(page: Page) {
   return page.evaluate(() => {
     const input = document.activeElement as HTMLInputElement;
     const square = input.closest(".crossword-cell")!.getBoundingClientRect();
-    const frame = input.closest(".crossword-grid-frame")!.getBoundingClientRect();
+    const marked = input.closest<HTMLElement>(".crossword-grid-frame")!;
+    const frame = marked.getBoundingClientRect();
+    const fadeWidth = parseFloat(getComputedStyle(marked, "::after").width) || 0;
+    const start = frame.left + (marked.hasAttribute("data-more-start") ? fadeWidth : 0);
+    const end = frame.right - (marked.hasAttribute("data-more-end") ? fadeWidth : 0);
     const bar = document.querySelector(".crossword-actions")!.getBoundingClientRect();
     const bottom = getComputedStyle(document.querySelector(".crossword-actions")!).position === "sticky" ? Math.min(bar.top, innerHeight) : innerHeight;
     return {
       label: input.getAttribute("aria-label"),
-      inside: square.left >= frame.left - 0.5 && square.right <= frame.right + 0.5,
+      inside: square.left >= start - 0.5 && square.right <= end + 0.5,
       onScreen: square.top >= -0.5 && square.bottom <= bottom + 0.5,
       scrollX: window.scrollX,
     };

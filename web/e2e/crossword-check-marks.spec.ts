@@ -161,7 +161,19 @@ for (const phone of phones) {
     expect(clueTop, "the active clue is on screen").toBeGreaterThanOrEqual(0);
     const grid = await gridUncovered(page);
     expect(grid.top, "the first row is on screen").toBeGreaterThanOrEqual(0);
-    expect(grid.bottom, "the bar does not cover the grid").toBeLessThanOrEqual(grid.edge + 0.5);
+    const focused = await board.getByRole("textbox", { name: t.square(CROSS_ROW, CROSS_COL) }).evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(focused, "the bar does not cover the focused square").toBeLessThanOrEqual(grid.edge + 0.5);
+    // At 360x740 the open consent banner (builds with PUBLIC_GA4_ID, as in CI)
+    // and the bar leave 443px; the clue and eight rows of 48px squares need
+    // 469px, so the whole grid shows above the bar only when it fits with the
+    // 8px margins above and below it.
+    const room = await page.evaluate(() => {
+      const banner = document.querySelector(".consent-banner")?.getBoundingClientRect().height ?? 0;
+      return innerHeight - banner - document.querySelector(".crossword-actions")!.getBoundingClientRect().height;
+    });
+    if (grid.bottom - clueTop + 16 <= room) {
+      expect(grid.bottom, "the bar does not cover the grid").toBeLessThanOrEqual(grid.edge + 0.5);
+    }
     await context.close();
   });
 }
