@@ -19,9 +19,6 @@ const STORAGE_TIMER_ENABLED = "kpop-quiz-timer-enabled";
  */
 export const QUIZ_PROGRESS_LEGACY_STORAGE_KEY = "kpop-quiz-progress";
 
-/** @deprecated Use QUIZ_PROGRESS_LEGACY_STORAGE_KEY or quizProgressStorageKey(). */
-export const QUIZ_PROGRESS_STORAGE_KEY = QUIZ_PROGRESS_LEGACY_STORAGE_KEY;
-
 /** Prefix for per-config progress slots: `${prefix}${slotId}`. */
 export const QUIZ_PROGRESS_STORAGE_PREFIX = "kpop-quiz-progress:";
 
@@ -537,14 +534,6 @@ export function saveQuizProgress(save: QuizProgressSave): QuizProgressWriteResul
 /** Clear only the slot for the given config. Other configs stay intact. */
 export function clearQuizProgress(config: QuizProgressConfigIdentity): QuizProgressWriteResult {
   return removeRaw(quizProgressStorageKey(config));
-}
-
-/**
- * Remove a corrupt or unusable payload from the current config's slot only.
- * Does not touch the legacy key or other configs.
- */
-export function clearQuizProgressSlot(config: QuizProgressConfigIdentity): QuizProgressWriteResult {
-  return clearQuizProgress(config);
 }
 
 export function loadStoredPreferences(): {

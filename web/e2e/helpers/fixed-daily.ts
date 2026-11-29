@@ -118,7 +118,6 @@ export const fixedTimeline: TimelinePuzzle = rawTimeline;
 export const fixedCodeGroups: CodeGroupsPuzzle = rawCode;
 export const fixedStrands: StrandsPuzzle = rawStrands;
 export const fixedQuizManifest: QuizManifest = rawManifest;
-export const fixedCrosswordPilot = crosswordPilot;
 
 /** Sao Paulo afternoon on the board's own date, so the loader treats it as today. */
 export function fixedDailyInstant(referenceDate: string = FIXED_REFERENCE_DATE): Date {

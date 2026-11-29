@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total_comments": 2501,
+  "total_comments": 2497,
   "files": {
     "tests/conftest.py": 3,
     "tests/daily_fixtures.py": 6,
@@ -117,12 +117,11 @@
     "web/e2e/header-one-line.spec.ts": 5,
     "web/e2e/helpers/boot.ts": 11,
     "web/e2e/helpers/crossword-daily.ts": 6,
-    "web/e2e/helpers/daily-artifact.ts": 3,
     "web/e2e/helpers/fixed-daily.ts": 19,
     "web/e2e/helpers/guard-clock.ts": 4,
     "web/e2e/helpers/pairwise.ts": 10,
     "web/e2e/helpers/passive-effects.ts": 3,
-    "web/e2e/helpers/published.ts": 2,
+    "web/e2e/helpers/published.ts": 1,
     "web/e2e/helpers/timeline-board.ts": 2,
     "web/e2e/helpers/visible-names.ts": 5,
     "web/e2e/map-small-countries.spec.ts": 20,
