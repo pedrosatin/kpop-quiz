@@ -48,6 +48,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable, Sequence
 
+from .daily_relevance import (
+    daily_target_ids,
+    load_daily_relevance_scores,
+    log_relevance_fallback,
+)
+from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
@@ -312,6 +318,18 @@ def build_strands_themes(entities: dict[int, Entity], facts: list[Fact]) -> list
             themes.append(_build_theme(theme, facts))
     themes.sort(key=lambda t: (t.category, t.theme_id))
     return themes
+
+
+def theme_meets_daily_floor(theme: StrandsTheme, high_ids: frozenset[str]) -> bool:
+    """Roster themes need the group; decade themes need enough high-score words."""
+    if theme.category == "has_member":
+        return theme.target_id in high_ids
+    high_words = [
+        word
+        for word in theme.words
+        if word.entity_id is not None and word.entity_id in high_ids
+    ]
+    return len(high_words) >= STRANDS_MIN_WORDS - 1
 
 def _subset_sums_possible(
     lengths: Sequence[int], target: int, min_count: int, max_count: int,
@@ -988,34 +1006,76 @@ def generate_strands_puzzle(
             f"({len(themes)} themes checked; reasons: {', '.join(reasons) or 'no themes'})"
         )
 
+    scores = load_daily_relevance_scores(connection)
+    high_ids = daily_target_ids(scores) if scores else None
+    preferred = (
+        [t for t in feasible if theme_meets_daily_floor(t, high_ids)]
+        if high_ids is not None
+        else list(feasible)
+    )
+    theme_passes: list[list[StrandsTheme]]
+    if high_ids is not None and preferred:
+        theme_passes = [preferred, list(feasible)]
+    elif high_ids is not None:
+        log_relevance_fallback(
+            "strands",
+            f"no feasible theme meets score >={DAILY_TARGET_MIN_SCORE}; using prior selection",
+        )
+        theme_passes = [list(feasible)]
+    else:
+        theme_passes = [list(feasible)]
+
     rng = random.Random(hashlib.sha256(seed.encode("utf-8")).digest())
-    order = list(feasible)
-    rng.shuffle(order)
     area = rows * cols
-    for theme in order:
-        assert theme.spangram is not None
-        target = area - len(theme.spangram.word)
-        for _ in range(subsets_per_theme):
-            chosen = choose_word_subset(theme.words, target, rng, theme.spangram.word, deadline=deadline)
-            if chosen is None:
-                stats.events.append(f"{theme.theme_id}: no word subset")
-                break
-            words = [theme.spangram.word, *(w.word for w in chosen)]
-            solved = solve_strands_grid(
-                words, rows, cols, rng, attempts=attempts, node_budget=node_budget,
-                deadline=deadline, stats=stats, uniqueness_node_budget=uniqueness_node_budget,
-            )
-            if solved is None:
-                stats.events.append(f"{theme.theme_id}: solver gave up on {words}")
-                continue
-            payload = build_strands_payload(
-                theme, chosen, solved, rows, cols, dataset_version, reference_date
-            )
-            validate_strands_puzzle(payload)
-            _check_deadline(deadline)
-            verify_strands_uniqueness(payload, node_budget=uniqueness_node_budget, deadline=deadline)
-            _check_deadline(deadline)
-            return payload
+    for pass_index, pass_themes in enumerate(theme_passes):
+        order = list(pass_themes)
+        rng.shuffle(order)
+        for theme in order:
+            assert theme.spangram is not None
+            target = area - len(theme.spangram.word)
+            word_pool = theme.words
+            if high_ids is not None and pass_index == 0 and theme.category != "has_member":
+                floored = tuple(
+                    word
+                    for word in theme.words
+                    if word.entity_id is not None and word.entity_id in high_ids
+                )
+                if floored:
+                    word_pool = floored
+            for _ in range(subsets_per_theme):
+                chosen = choose_word_subset(
+                    word_pool, target, rng, theme.spangram.word, deadline=deadline
+                )
+                if chosen is None and word_pool is not theme.words:
+                    chosen = choose_word_subset(
+                        theme.words, target, rng, theme.spangram.word, deadline=deadline
+                    )
+                if chosen is None:
+                    stats.events.append(f"{theme.theme_id}: no word subset")
+                    break
+                words = [theme.spangram.word, *(w.word for w in chosen)]
+                solved = solve_strands_grid(
+                    words, rows, cols, rng, attempts=attempts, node_budget=node_budget,
+                    deadline=deadline, stats=stats, uniqueness_node_budget=uniqueness_node_budget,
+                )
+                if solved is None:
+                    stats.events.append(f"{theme.theme_id}: solver gave up on {words}")
+                    continue
+                payload = build_strands_payload(
+                    theme, chosen, solved, rows, cols, dataset_version, reference_date
+                )
+                validate_strands_puzzle(payload)
+                _check_deadline(deadline)
+                verify_strands_uniqueness(
+                    payload, node_budget=uniqueness_node_budget, deadline=deadline
+                )
+                _check_deadline(deadline)
+                if pass_index > 0 and high_ids is not None and preferred:
+                    log_relevance_fallback(
+                        "strands",
+                        "preferred high-relevance themes failed to place; using prior selection",
+                    )
+                return payload
     _check_deadline(deadline)
     raise StrandsGenerationError(
         f"Strands solver found no unique {rows}x{cols} grid for "

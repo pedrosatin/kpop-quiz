@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from math import comb
 from typing import Any, Callable, Iterable
 
+from .daily_relevance import high_relevance_ids, load_daily_relevance_scores, log_relevance_fallback
 from .grid_membership import grid_member_facts
 from .grid_schema import GRID_SCHEMA_VERSION, validate_intersection_grid
 from .lazy_order import combination_at, shuffled_blocks, shuffled_combinations
@@ -200,6 +201,20 @@ def _to_criterion_payload(criterion: dict[str, Any]) -> dict[str, Any]:
             "en": criterion["label"]["en"],
         },
     }
+
+def cells_meet_high_relevance(
+    cells_valid: dict[tuple[int, int], list[str]],
+    high_ids: frozenset[str] | None,
+) -> bool:
+    """True when every cell has at least one high-relevance answer (ADR 056)."""
+    if high_ids is None:
+        return True
+    for r in range(3):
+        for c in range(3):
+            if not any(qid in high_ids for qid in cells_valid[(r, c)]):
+                return False
+    return True
+
 
 def has_distinct_assignment(cell_options: list[list[str]]) -> bool:
     """Return True if there is a distinct assignment for each of the 9 cells.
@@ -490,6 +505,7 @@ def _find_mixed_axis_grid(
     seed: str,
     avoid: frozenset[frozenset[str]] = frozenset(),
     budget: _AxisSearchBudget | None = None,
+    high_ids: frozenset[str] | None = None,
 ) -> tuple[
     tuple[dict[str, Any], ...],
     tuple[dict[str, Any], ...],
@@ -559,7 +575,9 @@ def _find_mixed_axis_grid(
             cell_options = [
                 cells_valid[(r, c)] for r in range(3) for c in range(3)
             ]
-            if has_distinct_assignment(cell_options):
+            if has_distinct_assignment(cell_options) and cells_meet_high_relevance(
+                cells_valid, high_ids
+            ):
                 return row_axis, col_axis, cells_valid
 
     return None
@@ -637,6 +655,7 @@ def _select_axes(
     seed: str,
     avoid: frozenset[frozenset[str]] = frozenset(),
     max_search_steps: int = MAX_AXIS_SEARCH_STEPS,
+    high_ids: frozenset[str] | None = None,
 ) -> tuple[
     tuple[dict[str, Any], ...],
     tuple[dict[str, Any], ...],
@@ -682,11 +701,18 @@ def _select_axes(
         cells_options_list = [cells_valid[(r, c)] for r in range(3) for c in range(3)]
         if not has_distinct_assignment(cells_options_list):
             continue
+        if not cells_meet_high_relevance(cells_valid, high_ids):
+            continue
 
         return row_criteria, col_criteria, cells_valid
 
     return _find_mixed_axis_grid(
-        list(active_criteria.values()), criterion_groups, seed, avoid, budget
+        list(active_criteria.values()),
+        criterion_groups,
+        seed,
+        avoid,
+        budget,
+        high_ids=high_ids,
     )
 
 def _candidate_payload(
@@ -729,7 +755,24 @@ def generate_intersection_grid(
         _eligible_criteria(connection, reference_date)
     )
 
-    selection = _select_axes(all_criteria, criterion_groups, seed, avoid, max_search_steps)
+    scores = load_daily_relevance_scores(connection)
+    preferred_high_ids = high_relevance_ids(scores) if scores else None
+    selection = _select_axes(
+        all_criteria,
+        criterion_groups,
+        seed,
+        avoid,
+        max_search_steps,
+        high_ids=preferred_high_ids,
+    )
+    if selection is None and preferred_high_ids is not None:
+        log_relevance_fallback(
+            "grid",
+            "no solvable board has >=1 high-relevance answer per cell; using prior selection",
+        )
+        selection = _select_axes(
+            all_criteria, criterion_groups, seed, avoid, max_search_steps, high_ids=None
+        )
     if (
         selection is None
         and avoid
@@ -829,7 +872,15 @@ def _daily_seed(day: date) -> str:
 
 def _drawn_criteria(connection: sqlite3.Connection, day: date) -> frozenset[str] | None:
     _, criterion_groups, _, all_criteria, _ = _eligible_criteria(connection, day)
-    selection = _select_axes(all_criteria, criterion_groups, _daily_seed(day))
+    scores = load_daily_relevance_scores(connection)
+    preferred_high_ids = high_relevance_ids(scores) if scores else None
+    selection = _select_axes(
+        all_criteria, criterion_groups, _daily_seed(day), high_ids=preferred_high_ids
+    )
+    if selection is None and preferred_high_ids is not None:
+        selection = _select_axes(
+            all_criteria, criterion_groups, _daily_seed(day), high_ids=None
+        )
     return None if selection is None else _criteria_set(selection[0], selection[1])
 
 def generate_daily_grid(
