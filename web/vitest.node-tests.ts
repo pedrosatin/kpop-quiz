@@ -35,6 +35,7 @@ export const nodeTestFiles = [
   "src/lib/source-label.test.ts",
   "src/lib/visible-names-contract.test.ts",
   "src/tests/analytics-beacon.test.ts",
+  "src/tests/cache-headers.test.ts",
   "src/tests/csp-policy.test.ts",
   "src/tests/e2e-shards.test.ts",
   "src/tests/ga4-consent.test.ts",
