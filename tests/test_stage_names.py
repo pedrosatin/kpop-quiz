@@ -244,6 +244,44 @@ class StageNameRuleTests(unittest.TestCase):
         )
         self.assertEqual(stage_name_from_lead(the8, confirm("The8"), "Xu Minghao").name, "The8")
 
+    def test_parenthesis_with_an_alternative_or_a_date_refuses_the_name(self) -> None:
+        for inside in (
+            "or Jichu",
+            "until 2016",
+            "also Jichu",
+            "2016–2020",
+            "formerly Jichu",
+            "aka Jichu",
+            "Jisoo/Jichu",
+            "지수, Jichu",
+            "Korean: 지수; since 2016",
+            '"Jichu"',
+            "stylized as JICHU",
+        ):
+            lead = (
+                f"Kim Ji-soo (born 1995), known professionally as Jisoo ({inside}), "
+                "is a singer."
+            )
+            with self.subTest(inside=inside):
+                self.assertIsNone(stage_name_from_lead(lead, confirm("Jisoo"), "Kim Ji-soo"))
+
+    def test_parenthesis_with_a_transcription_keeps_the_name(self) -> None:
+        for inside in (
+            "지수",
+            "Korean: 지수",
+            "Korean: 지수; Japanese: ジス",
+            "Korean: 쯔위, Korean pronunciation: [t͈ɕɯ.y]",
+            '"Jisoo"',
+        ):
+            lead = (
+                f"Kim Ji-soo (born 1995), known professionally as Jisoo ({inside}), "
+                "is a singer."
+            )
+            with self.subTest(inside=inside):
+                stage = stage_name_from_lead(lead, confirm("Jisoo"), "Kim Ji-soo")
+                self.assertEqual(stage.name, "Jisoo")
+                self.assertEqual(lead[stage.start : stage.end], "Jisoo")
+
     def test_name_must_be_a_confirmed_spelling(self) -> None:
         self.assertIsNone(stage_name_from_lead(CHANYEOL_LEAD, confirm("Loey"), "Park Chan-yeol"))
         self.assertIsNone(stage_name_from_lead(CHANYEOL_LEAD, confirm("chanyeol"), "Park Chan-yeol"))

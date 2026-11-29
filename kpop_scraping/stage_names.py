@@ -7,7 +7,13 @@ known by her stage name X", "known mononymously as X") and the same spelling
 is one of the person's names in the Wikidata revision (label, alias or
 ``P742``) or the title of that page. When the same parenthesis declares a
 stylization of those letters ("Choa (stylized as ChoA)"), the stylized
-spelling is the one shown. Everything else keeps the canonical name:
+spelling is the one shown; "also stylized as" only confirms the name. Each
+part of that parenthesis, split at ";" and ",", must be a transcription in
+hangul, kana, hanzi or Thai script (optionally labelled "Korean:"), a
+"Korean pronunciation: [...]", the same letters in quotes or a stylization
+of the same letters: anything else, such as an alternative ("or Jichu",
+"also Jichu"), a date ("until 2016", "2016–2020") or a former name, refuses
+the name. Everything else keeps the canonical name:
 "also known as", "formerly known as", a name followed by "or"/"and" another
 one, a name qualified by a place ("in South Korea"), a romanization of the
 civil name and a name another published person or group already uses.
@@ -51,8 +57,21 @@ _REFUSED_BEFORE = re.compile(
 _MAIN_VERB = re.compile(r"\s(?:is|was|are|were)\s")
 _NAME_CHAR = re.compile(r"[\w\-'’]")
 _PARENTHESIS = re.compile(r"\s*\((?P<inside>[^()]*)\)")
+_SCRIPT = (
+    "\u1100-\u11ff\u3130-\u318f\uac00-\ud7af"
+    "\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f"
+    "\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
+    "\u0e00-\u0e7f"
+)
+_LANGUAGE = r"(?:Korean|Japanese|Chinese|Mandarin|Cantonese|Thai|Hangul|Hanja|Kanji|Katakana|Hiragana)"
+_PARENTHESIS_PART = re.compile(r"(?:\[[^\[\]]*\]|[^;,\[\]])+")
+_TRANSCRIPTION = re.compile(
+    rf"(?:{_LANGUAGE}\s*:\s*)?[{_SCRIPT}](?:[\s·・]*[{_SCRIPT}])*", re.IGNORECASE
+)
+_PRONUNCIATION = re.compile(rf"{_LANGUAGE}\s+pronunciation\s*:\s*\[[^\[\]]*\]", re.IGNORECASE)
+_QUOTED = re.compile(r"[\"“](?P<name>[^\"“”]+)[\"”]")
 _STYLIZED = re.compile(
-    r"(?:^|;\s*)styli[sz]ed\s+(?:as\s+(?P<name>[^;,]+?)|in\s+all\s+caps)\s*(?:[;,]|$)",
+    r"(?P<also>also\s+)?styli[sz]ed\s+(?:as\s+(?P<name>\S(?:.*\S)?)|(?P<caps>in\s+all\s+caps))",
     re.IGNORECASE,
 )
 _DISAMBIGUATOR = re.compile(r"\s+\([^)]*\)$")
@@ -288,29 +307,50 @@ def _name_at(
         return None
     if following.startswith(".") and "." in name:
         return None
-    styled: StageName | None = None
+    accepted = StageName(name, position, end, confirmations[name])
     parenthesis = _PARENTHESIS.match(following)
     if parenthesis:
-        stylized = _STYLIZED.search(parenthesis.group("inside"))
-        if stylized and stylized.group("name"):
-            inside = end + parenthesis.start("inside")
-            styled_start = inside + stylized.start("name")
-            styled = StageName(
-                stylized.group("name").strip(),
-                styled_start,
-                styled_start + len(stylized.group("name").strip()),
-                confirmations[name],
-            )
-        elif stylized:
-            styled = StageName(name.upper(), position, end, confirmations[name])
+        inside = end + parenthesis.start("inside")
+        styled = _parenthesis_spelling(parenthesis.group("inside"), inside, accepted)
+        if styled is None:
+            return None
+        accepted = styled
         following = following[parenthesis.end():]
     if not (following.strip() == "" or following.lstrip().startswith(",")):
         return None
     if re.match(r"\s*,?\s*(?:or|and)\b", following):
         return None
-    if styled is not None and name_key(styled.name) == name_key(name):
-        return styled
-    return StageName(name, position, end, confirmations[name])
+    return accepted
+
+
+def _parenthesis_spelling(inside: str, offset: int, stage: StageName) -> StageName | None:
+    shown = stage
+    for part in _PARENTHESIS_PART.finditer(inside):
+        text = part.group().strip()
+        if not text:
+            continue
+        if _TRANSCRIPTION.fullmatch(text) or _PRONUNCIATION.fullmatch(text):
+            continue
+        quoted = _QUOTED.fullmatch(text)
+        if quoted:
+            if name_key(quoted.group("name")) != name_key(stage.name):
+                return None
+            continue
+        stylized = _STYLIZED.fullmatch(text)
+        if stylized is None:
+            return None
+        if stylized.group("caps"):
+            styled = StageName(stage.name.upper(), stage.start, stage.end, stage.confirmed_by)
+        else:
+            start = offset + part.start() + (len(part.group()) - len(part.group().lstrip()))
+            start += stylized.start("name")
+            styled_name = stylized.group("name")
+            styled = StageName(styled_name, start, start + len(styled_name), stage.confirmed_by)
+        if name_key(styled.name) != name_key(stage.name):
+            return None
+        if not stylized.group("also") and shown is stage:
+            shown = styled
+    return shown
 
 
 def _lead_subject(extract: str) -> str:
