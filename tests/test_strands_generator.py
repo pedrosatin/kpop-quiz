@@ -34,7 +34,12 @@ from kpop_scraping.strands_generator import (
     verify_strands_uniqueness,
 )
 from kpop_scraping.strands_schema import find_crossing, validate_strands_puzzle
-from tests.test_word_search_generator import build_word_search_test_database
+from tests.test_word_search_generator import (
+    BTS_MEMBERS,
+    BTS_QID,
+    add_member_roster,
+    build_word_search_test_database,
+)
 
 ROSTER_GROUP = ("Q990001000", "Starlight Orchard", 2016)
 # STARLIGHTORCHARD (16) + these seven names (65) = 81 letters, a full 9x9 grid.
@@ -137,6 +142,13 @@ class TestThemes(unittest.TestCase):
             sorted(w.word for w in theme.words),
             sorted(classify_name(name)[0] for _qid, name in ROSTER_MEMBERS),
         )
+
+    def test_partial_roster_keeps_the_extracted_title(self) -> None:
+        add_member_roster(self.conn, BTS_QID, "BTS", {"en": "BTS", "pt": "BTS"}, BTS_MEMBERS)
+        self.conn.commit()
+        bts = _themes(self.conn)["members_q13580495"]
+        self.assertEqual(bts.theme, {"pt-BR": "Integrantes do grupo BTS", "en": "Members of BTS"})
+        self.assertTrue(strands_generator._matches_filter(bts, "integrantes do grupo bts"))
 
     def test_discarded_names_carry_a_reason(self) -> None:
         theme = self.themes[ROSTER_THEME_ID]
