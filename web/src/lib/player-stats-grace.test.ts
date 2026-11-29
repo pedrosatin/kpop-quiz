@@ -10,6 +10,14 @@ describe("one grace day per streak", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
+  it("crossword streak survives an omitted day via the forgiven gap", () => {
+    recordGameFinish("crossword", true, "2026-09-01");
+    const stats = recordGameFinish("crossword", true, "2026-09-03");
+    expect(stats.games.crossword.currentStreak).toBe(2);
+    expect(stats.games.crossword.graceDayUsed).toBe(true);
+    expect(stats.games.crossword.lastPlayedDate).toBe("2026-09-03");
+  });
+
   it("forgives one missing day, preserves use on the same and next day, and restores it after a second gap", () => {
     recordGameFinish("quiz", true, "2026-09-01");
     for (const date of ["2026-09-03", "2026-09-03", "2026-09-04"]) {

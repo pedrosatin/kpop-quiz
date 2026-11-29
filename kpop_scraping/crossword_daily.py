@@ -14,6 +14,9 @@ from .crossword_daily_repository import FactBase, clue_text, digest
 
 SCHEMA = 'crossword-daily-v1'
 DEFAULT_LIMITS = {'attempts': 200, 'placement_nodes': 5000, 'proof_nodes': 10000}
+DAILY_MIN_ENTRIES = 4
+DAILY_MAX_ENTRIES = 5
+HISTORICAL_MIN_ENTRIES = 3
 ROOT_KEYS = {'schema_version', 'reference_date', 'seed', 'base_id', 'previous', 'limits',
              'status', 'attempts', 'rejections', 'eligible_group_count', 'connected_group_count',
              'puzzle', 'dataset_version'}
@@ -36,7 +39,8 @@ def history_context(reference_date: str, previous: dict) -> dict:
     if (not isinstance(qids, list) or any(not isinstance(q, str) or not re.fullmatch(r'Q[1-9][0-9]*', q)
                                           for q in qids) or len(set(qids)) != len(qids)):
         raise ValueError('invalid historical QIDs')
-    if (state == 'played' and not 3 <= len(qids) <= 5) or (state != 'played' and qids):
+    if (state == 'played' and not HISTORICAL_MIN_ENTRIES <= len(qids) <= DAILY_MAX_ENTRIES) or (
+            state != 'played' and qids):
         raise ValueError('history state and QIDs disagree')
     return dict(state=state, date=expected.isoformat(), qids=sorted(qids))
 
@@ -127,6 +131,8 @@ def validate_published(p: dict) -> None:
         if sum(p['rejections'].values()) != p['attempts'] - 1:
             raise ValueError('attempt accounting')
         check_board(p['puzzle'], p['reference_date'])
+        if not DAILY_MIN_ENTRIES <= len(p['puzzle']['entries']) <= DAILY_MAX_ENTRIES:
+            raise ValueError('entry count')
         if set(p['puzzle']['vocabulary']) & set(previous['qids']):
             raise ValueError('ineligible or consecutive group')
     else:
@@ -162,9 +168,14 @@ def generate(base: FactBase, reference_date: str, seed: str, previous: dict,
     for attempt in range(1, limits['attempts'] + 1):
         payload['attempts'] = attempt
         try:
-            if len(eligible) < 3:
+            if len(eligible) < DAILY_MIN_ENTRIES:
                 raise ValueError('insufficient eligible groups')
-            entries = place(eligible, rng, rng.randint(3, min(5, len(eligible))), limits['placement_nodes'])
+            max_size = min(DAILY_MAX_ENTRIES, len(eligible))
+            if max_size > DAILY_MIN_ENTRIES and attempt > (limits['attempts'] * 3) // 4:
+                size = DAILY_MIN_ENTRIES
+            else:
+                size = max_size
+            entries = place(eligible, rng, size, limits['placement_nodes'])
         except BudgetExhausted:
             rejected['budget'] += 1
             continue

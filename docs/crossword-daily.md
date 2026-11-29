@@ -5,8 +5,13 @@ rede nem migra banco. O runner diário o chama para publicar
 `crossword.daily.json` e o registro `crossword-publication.<data>.json`
 (seed `kpop-crossword-daily`); a política de falha e o histórico durável estão
 em [Cruzadinha](crossword-game.md). Regras na
-[ADR 024](decisions/024-cruzadinha-diaria-e-unicidade.md). A CLI abaixo continua
-servindo para gerar, verificar e medir fora do runner.
+[ADR 024](decisions/024-cruzadinha-diaria-e-unicidade.md). A Cruzadinha diária
+exige pelo menos 4 palavras (preferindo 5 quando o gerador consegue); abaixo
+disso o dia sai `status: omitted`, não bloqueia o conjunto do dia
+(`daily-set.json`, ADR 051), e um dia isolado de omissão fica coberto pelo dia
+perdoado da sequência (ADR 054) — dois dias omitidos seguidos ou uma omissão
+após o perdão já usado ainda reiniciam a sequência individual do jogo. A CLI
+abaixo continua servindo para gerar, verificar e medir fora do runner.
 
 ## CLI
 

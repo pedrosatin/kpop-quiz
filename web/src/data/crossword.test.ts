@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import published from "../../public/data/crossword-pilot.json";
+import dailyBoardJson from "../tests/fixtures/crossword-daily-board.json";
 import {
   CROSSWORD_CELL_KEYS,
   CROSSWORD_ENTRY_KEYS,
@@ -19,6 +20,7 @@ import {
   validateCrosswordDaily,
   validateCrosswordPuzzle,
   CROSSWORD_DAILY_BOARD_KEYS,
+  CROSSWORD_DAILY_MIN_ENTRIES,
   CROSSWORD_DAILY_ROOT_KEYS,
   CROSSWORD_DAILY_SCHEMA_VERSION,
   type CrosswordPuzzle,
@@ -31,7 +33,7 @@ const REPO = join(import.meta.dirname, "../../..");
 const schema = JSON.parse(readFileSync(join(REPO, "schemas/crossword-pilot-v1.json"), "utf-8"));
 const dailySchema = JSON.parse(readFileSync(join(REPO, "schemas/crossword-daily-v1.json"), "utf-8"));
 const TODAY = "2026-10-29";
-const board = published as unknown as CrosswordPuzzle;
+const board = dailyBoardJson as unknown as CrosswordPuzzle;
 const { cases } = JSON.parse(readFileSync(join(REPO, "tests/fixtures/crossword_invalid_cases.json"), "utf-8")) as {
   cases: Array<{ name: string; rehash?: boolean; ops: Array<{ op: "set" | "append"; path: Array<string | number>; value: unknown }> }>;
 };
@@ -85,6 +87,11 @@ describe("crossword artifact contract", () => {
     await expect(validateCrosswordPuzzle(numeric)).resolves.toBe(numeric);
   });
 
+  it("keeps the pilot board at three words while the daily schema requires four", () => {
+    expect(published.entries).toHaveLength(CROSSWORD_MIN_ENTRIES);
+    expect(board.entries.length).toBeGreaterThanOrEqual(CROSSWORD_DAILY_MIN_ENTRIES);
+  });
+
   it.each(cases.map((c) => [c.name, c] as const))("rejects %s like the Python validator", async (_name, testCase) => {
     const payload = await applyCase(published, testCase);
     await expect(validateCrosswordPuzzle(payload)).rejects.toBeInstanceOf(CrosswordArtifactError);
@@ -93,10 +100,12 @@ describe("crossword artifact contract", () => {
   it("uses the constants and field sets of the daily JSON schema", () => {
     expect(dailySchema.properties.schema_version.const).toBe(CROSSWORD_DAILY_SCHEMA_VERSION);
     expect([...dailySchema.required].sort()).toEqual([...CROSSWORD_DAILY_ROOT_KEYS].sort());
+    expect(dailySchema.$defs.board.properties.entries.minItems).toBe(CROSSWORD_DAILY_MIN_ENTRIES);
+    expect(dailySchema.$defs.board.properties.entries.maxItems).toBe(CROSSWORD_MAX_ENTRIES);
   });
 
   it("accepts a ready envelope and plays it under the envelope checksum", async () => {
-    const daily = await buildCrosswordDaily(board, TODAY, ["Q1", "Q2", "Q3"]);
+    const daily = await buildCrosswordDaily(board, TODAY, ["Q1", "Q2", "Q3", "Q4"]);
     const result = await validateCrosswordDaily(daily);
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
@@ -104,6 +113,24 @@ describe("crossword artifact contract", () => {
     expect(result.puzzle.reference_date).toBe(TODAY);
     expect(result.puzzle.entries).toEqual(board.entries);
     await expect(validateCrosswordDaily(await buildOmittedCrosswordDaily(TODAY))).resolves.toEqual({ status: "omitted", reference_date: TODAY });
+  });
+
+  it("rejects a ready daily board with fewer than 4 words", async () => {
+    const thin = structuredClone(board);
+    thin.entries = thin.entries.slice(0, 3);
+    thin.vocabulary = thin.entries.map((e) => e.qid).sort();
+    thin.cells = thin.cells.filter((c) =>
+      thin.entries.some((e) => {
+        const len = e.answer.length;
+        for (let i = 0; i < len; i++) {
+          const row = e.row + (e.direction === "down" ? i : 0);
+          const col = e.col + (e.direction === "across" ? i : 0);
+          if (c.row === row && c.col === col) return true;
+        }
+        return false;
+      }),
+    );
+    await expect(validateCrosswordDaily(await buildCrosswordDaily(thin, TODAY))).rejects.toBeInstanceOf(CrosswordArtifactError);
   });
 
   it("rejects a tampered envelope, a repeated group of the eve and a bad board", async () => {
