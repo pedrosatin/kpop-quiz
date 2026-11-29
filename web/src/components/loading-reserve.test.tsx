@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/preact";
-import type { ComponentChild } from "preact";
+import { act, cleanup, render, screen } from "@testing-library/preact";
+import { hydrate, render as preactRender, type ComponentChild } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeGroupsGame } from "./CodeGroups/CodeGroupsGame";
@@ -68,11 +68,21 @@ describe.each(Object.entries(FETCHED_ISLANDS))("reserva de altura: %s", (_patter
 describe("reserva de altura: dados locais sem fetch", () => {
   it("Mapa entrega map-pilot-loading no HTML do servidor e solta a classe na hidratação", () => {
     const host = document.createElement("div");
-    host.innerHTML = renderToString(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />);
-    expect(host.firstElementChild).toHaveClass("map-pilot-loading");
+    document.body.appendChild(host);
+    try {
+      host.innerHTML = renderToString(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />);
+      expect(host.firstElementChild).toHaveClass("map-pilot-loading");
 
-    const { container } = render(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />);
-    expect(container.firstElementChild).not.toHaveClass("map-pilot-loading");
-    expect(container.querySelector(".map-pilot-loading")).toBeNull();
+      act(() => {
+        hydrate(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />, host);
+      });
+      expect(host.firstElementChild).not.toHaveClass("map-pilot-loading");
+      expect(host.querySelector(".map-pilot-loading")).toBeNull();
+    } finally {
+      act(() => {
+        preactRender(null, host);
+      });
+      host.remove();
+    }
   });
 });
