@@ -7,6 +7,7 @@ import { ScoreSummary } from "../Results/ScoreSummary";
 import { generateShareText } from "../Results/ShareResult";
 import { ReviewAnswers } from "../Results/ReviewAnswers";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { quizScoreReading } from "./score-reading";
 
 export interface QuizResultProps {
   score: number;
@@ -128,7 +129,11 @@ export function QuizResult({
           elapsedSeconds={elapsedSeconds}
           cluesUsedCount={clues}
           messages={messages}
-        />
+        >
+          <p class="quiz-score-reading" role="status" data-testid="quiz-score-reading">
+            {quizScoreReading(messages, correct, total)}
+          </p>
+        </ScoreSummary>
         {notice && <p class="game-actions-message" role="status" data-testid="quiz-replay-notice">{notice}</p>}
         {generalNote && (
           <p class="quiz-daily-done-note" role="status" data-testid="quiz-daily-done-general-note">
