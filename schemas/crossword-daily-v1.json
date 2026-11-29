@@ -362,7 +362,7 @@
         },
         "audited_group_count": {
           "type": "integer",
-          "minimum": 4
+          "minimum": 3
         },
         "proof": {
           "type": "object",

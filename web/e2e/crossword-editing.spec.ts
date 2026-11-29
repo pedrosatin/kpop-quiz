@@ -12,6 +12,8 @@ const evidence = process.env.CROSSWORD_EVIDENCE;
 const phase = process.env.CROSSWORD_PHASE ?? 'after';
 const prefix = process.env.ASTRO_BASE?.replace(/\/$/, '') ?? '';
 const puzzle = pilotBoard;
+const cellIndex = (row: number, col: number) =>
+  puzzle.cells.findIndex((c: { row: number; col: number }) => c.row === row && c.col === col);
 const locales = {
   pt: { path: '/pt-br/cruzadinha/', down: 'Vertical', across: 'Horizontal', reject: 'Não' },
   en: { path: '/en/crossword/', down: 'Down', across: 'Across', reject: 'No' },
@@ -69,7 +71,7 @@ for (const row of crosswordMatrix) {
         const page = await context.newPage();
         await freezeCrosswordClock(page);
         await page.goto(joinBaseUrl(baseURL!, prefix + t.path));
-        await expect(page.locator('#crossword input')).toHaveCount(11);
+        await expect(page.locator('#crossword input')).toHaveCount(puzzle.cells.length);
         // Builds without analytics configuration have no consent banner.
         const hasBanner = await page.locator('.consent-banner').isVisible();
         if (consent === 'rejected' && hasBanner) await page.getByRole('button', { name: t.reject, exact: true }).click();
@@ -79,7 +81,7 @@ for (const row of crosswordMatrix) {
           await page.keyboard.type(letter);
           await expect.poll(async () => geometry(page.locator('#crossword input:focus')).then(r => r.visible)).toBe(true);
         }
-        const last = page.locator('#crossword input').last();
+        const last = page.locator('#crossword input').nth(cellIndex(5, 2));
         await expect(last).toBeFocused();
         await expect(last).toHaveValue('R');
         const measured = await capture(page, id, last);
@@ -87,16 +89,16 @@ for (const row of crosswordMatrix) {
         // Scroll, then return through a native tap/click and edit the last square.
         await page.mouse.wheel(0, 280);
         await last.scrollIntoViewIfNeeded();
-        if (width! < 600) await last.tap(); else await last.click();
+        if (width! < 600) { await last.tap(); await last.tap(); } else { await last.click(); await last.click(); }
         await page.keyboard.type('7');
         await expect(last).toHaveValue('7');
         expect((await geometry(last)).visible).toBe(true);
         await page.keyboard.press('Backspace');
         await expect(last).toHaveValue('');
         await page.keyboard.press('Backspace');
-        await expect(page.locator('#crossword input').nth(9)).toBeFocused();
-        await expect(page.locator('#crossword input').nth(9)).toHaveValue('');
-        expect((await geometry(page.locator('#crossword input').nth(9))).visible).toBe(true);
+        await expect(page.locator('#crossword input').nth(cellIndex(4, 2))).toBeFocused();
+        await expect(page.locator('#crossword input').nth(cellIndex(4, 2))).toHaveValue('');
+        expect((await geometry(page.locator('#crossword input').nth(cellIndex(4, 2)))).visible).toBe(true);
         await expect(page.locator('.crossword-actions')).toHaveCSS('position', width! >= 960 ? 'relative' : 'sticky');
         if (consent === 'open' && hasBanner) await expect(page.locator('.consent-banner')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -106,7 +108,7 @@ for (const row of crosswordMatrix) {
         })).toBe('');
         await reloadPersisted(page);
         await expect(last).toHaveValue('');
-        await expect(page.locator('#crossword input').nth(8)).toHaveValue('T');
+        await expect(page.locator('#crossword input').nth(cellIndex(3, 2))).toHaveValue('T');
         const board = page.locator('#crossword');
         for (const entry of puzzle.entries) {
           await board.getByRole('button', { name: new RegExp(`^${entry.number} ${entry.direction === 'across' ? t.across : t.down}:`) }).click();
@@ -137,7 +139,7 @@ for (const [locale, t] of Object.entries(locales)) {
     await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
     await routeCrosswordDaily(page);
     await page.goto(joinBaseUrl(baseURL!, prefix + t.path));
-    await expect(page.locator('#crossword input')).toHaveCount(11);
+    await expect(page.locator('#crossword input')).toHaveCount(puzzle.cells.length);
     if (await page.locator('.consent-banner').isVisible()) await page.getByRole('button', { name: t.reject, exact: true }).click();
     const board = page.locator('#crossword');
     const cells = board.locator('input');
@@ -169,12 +171,12 @@ for (const [locale, t] of Object.entries(locales)) {
     await expect(board.getByTestId('crossword-active-clue')).toContainText(`2 ${t.down}`);
     await page.keyboard.type('sistar');
     await page.keyboard.press('Backspace');
-    await expect(cells.last()).toBeFocused();
-    await expect(cells.last()).toHaveValue('');
+    await expect(cells.nth(cellIndex(5, 2))).toBeFocused();
+    await expect(cells.nth(cellIndex(5, 2))).toHaveValue('');
     await page.keyboard.press('Backspace');
-    await expect(cells.nth(9)).toBeFocused();
-    await expect(cells.nth(9)).toHaveValue('');
-    await expect(cells.nth(8)).toHaveValue('T');
+    await expect(cells.nth(cellIndex(4, 2))).toBeFocused();
+    await expect(cells.nth(cellIndex(4, 2))).toHaveValue('');
+    await expect(cells.nth(cellIndex(3, 2))).toHaveValue('T');
     // Same crossing, explicitly selected across direction.
     await board.getByRole('button', { name: new RegExp(`^1 ${t.across}:`) }).click();
     await page.keyboard.type('bt');
@@ -185,9 +187,11 @@ for (const [locale, t] of Object.entries(locales)) {
     await expect(board.getByTestId('crossword-active-clue')).toContainText(`1 ${t.across}`);
     // Arrow navigation retains its existing block-skipping behavior.
     await page.keyboard.press('ArrowDown');
-    await expect(cells.nth(1)).toBeFocused();
+    await expect(cells.nth(cellIndex(5, 1))).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(cells.nth(cellIndex(0, 1))).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(cells.nth(2)).toBeFocused();
+    await expect(cells.nth(cellIndex(0, 2))).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(cells.nth(3)).toBeFocused();
     await expect(board.getByTestId('crossword-active-clue')).toContainText(`1 ${t.down}`);
@@ -202,7 +206,7 @@ for (const [locale, t] of Object.entries(locales)) {
     await routeCrosswordDaily(page);
     await page.goto(joinBaseUrl(baseURL!, prefix + t.path));
     const board = page.locator('#crossword');
-    await expect(board.locator('input')).toHaveCount(11);
+    await expect(board.locator('input')).toHaveCount(puzzle.cells.length);
     if (await page.locator('.consent-banner').isVisible()) await page.getByRole('button', { name: t.reject, exact: true }).click();
     await board.getByRole('button', { name: locale === 'pt' ? 'Revelar respostas' : 'Reveal answers', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: locale === 'pt' ? 'Sim, revelar' : 'Yes, reveal', exact: true }).click();
