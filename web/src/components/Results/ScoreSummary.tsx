@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { Messages } from "../../i18n/catalog";
 import { formatDuration } from "./ShareResult";
 
@@ -8,6 +9,8 @@ export interface ScoreSummaryProps {
   elapsedSeconds: number;
   cluesUsedCount: number;
   messages: Messages;
+  /** Optional line under the stats (Quiz correct-answer reading). */
+  children?: ComponentChildren;
 }
 
 export function ScoreSummary({
@@ -17,6 +20,7 @@ export function ScoreSummary({
   elapsedSeconds,
   cluesUsedCount,
   messages,
+  children,
 }: ScoreSummaryProps) {
   return (
     <div class="score-summary">
@@ -38,6 +42,7 @@ export function ScoreSummary({
           <strong class="result-stat-value">{cluesUsedCount}</strong>
         </div>
       </div>
+      {children}
     </div>
   );
 }

@@ -1,10 +1,34 @@
 import { computeAwardedPoints } from "./scoring";
+import { quizDailyDate } from "./daily-seed";
+import { recordQuizDailyResult } from "./daily-result";
 import { computeDeadline } from "./quiz-round-state";
 import { saveStoredPlayMode, saveStoredTimerEnabled } from "./storage";
 import type { QuestionResult, QuizPlayContext } from "./types";
 import type { QuizMatch } from "./useQuizMatch";
 import { freshRoundProgress } from "./useQuizProgress";
 import { updateUrlParams } from "./url-params";
+
+function persistDailyPlacar(
+  ctx: QuizPlayContext,
+  history: QuestionResult[],
+  score: number,
+  elapsedSeconds: number,
+): void {
+  const { match, settings } = ctx;
+  if (!match.session || settings.theme !== "daily") return;
+  const referenceDate = quizDailyDate(match.session, settings.theme);
+  if (!referenceDate) return;
+  recordQuizDailyResult({
+    referenceDate,
+    playMode: settings.playMode,
+    results: history.map((entry) => entry.isCorrect),
+    correctCount: history.filter((entry) => entry.isCorrect).length,
+    totalQuestions: match.session.questions.length,
+    score,
+    elapsedSeconds,
+    cluesUsedCount: history.reduce((count, entry) => count + entry.cluesUsedCount, 0),
+  });
+}
 
 function isLastQuestion({ session, questionIndex }: QuizMatch): boolean {
   return questionIndex === (session?.questions.length ?? 0) - 1;
@@ -85,13 +109,15 @@ export function submitAnswer({ match, question, persistProgress, analytics }: Qu
   });
 }
 
-function showResults({ match, persistProgress }: QuizPlayContext): void {
+function showResults(ctx: QuizPlayContext): void {
+  const { match, persistProgress } = ctx;
   const nextElapsed = settleElapsed(match, match.elapsedSeconds === 0);
   match.setState("results");
   persistProgress("results", {
     questionDeadlineMs: null,
     elapsedSeconds: nextElapsed,
   });
+  persistDailyPlacar(ctx, match.history, match.score, nextElapsed);
 }
 
 export function advanceRound(ctx: QuizPlayContext): void {
@@ -122,7 +148,8 @@ export function advanceRound(ctx: QuizPlayContext): void {
   });
 }
 
-function giveUp({ match, question, persistProgress, analytics }: QuizPlayContext): void {
+function giveUp(ctx: QuizPlayContext): void {
+  const { match, question, persistProgress, analytics } = ctx;
   const { session, state, questionIndex, revealedClues, history, gaveUpRef } = match;
   if (!session || state === "results" || gaveUpRef.current) return;
   analytics.start();
@@ -146,6 +173,7 @@ function giveUp({ match, question, persistProgress, analytics }: QuizPlayContext
     elapsedSeconds: nextElapsed,
     gaveUp: true,
   });
+  persistDailyPlacar(ctx, nextHistory, match.score, nextElapsed);
 }
 
 export function confirmGiveUp(ctx: QuizPlayContext): void {

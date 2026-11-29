@@ -54,7 +54,8 @@ O gate do #359 já recusa a troca não declarada. As trocas declaradas corrigem 
 
 - Uma republicação não muda `played`, `won`, as sequências nem o evento `daily` de quem já terminou a data.
 - Quem terminou o dia no tabuleiro anterior vê o dia concluído, sem o resultado detalhado.
-- Desde 14/11/2026, quem terminou o Quiz do dia em outro modo do mesmo idioma vê aquele resultado. Quem terminou no outro idioma vê o dia concluído, sem o resultado detalhado.
+- Desde 14/11/2026, quem terminou o Quiz do dia em outro modo do mesmo idioma vê aquele resultado. Quem terminou no outro idioma via o dia concluído, sem o resultado detalhado.
+- **Nota de 29/11/2026.** O placar compacto do Quiz do dia passou a ser gravado em `kpop-quiz-daily-result-<data>` (schema `kpop-quiz-daily-result-v1`, com `play_mode`, `results`, acertos, total, pontuação, tempo e dicas), preservando a primeira partida concluída da data. Ao voltar à página do Quiz no outro idioma, em outro modo ou após republicação do tabuleiro, o jogador vê esse placar salvo com a leitura por faixa e o compartilhamento do modo jogado, sem a revisão pergunta a pergunta. `DailyDone` segue como fallback apenas quando não há placar nem save de progresso no `localStorage`.
 - Quem estava no meio de uma partida quando o tabuleiro mudou começa o tabuleiro novo do zero, e essa partida conta normalmente.
 - O jogo não distingue tabuleiro trocado de save apagado. Quem apaga o save do tabuleiro e mantém o registro da partida também vê o dia concluído, em vez de uma partida que não contaria.
 - O save do Código gravado antes desta mudança não tem `puzzle_id` e é descartado uma vez. Se a partida já estava registrada, o jogo mostra o dia concluído. Se estava em andamento, o jogador recomeça o dia.

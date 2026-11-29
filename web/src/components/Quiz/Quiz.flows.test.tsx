@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMessages } from "../../i18n/catalog";
 import { setGameAnalyticsConsent } from "../../lib/game-analytics";
@@ -18,6 +18,7 @@ import { dailySeedDate } from "./daily-seed";
 import { formatCalendarDate } from "../../lib/format-date";
 import { dayAfter, onDay } from "../../test/stale-daily";
 import { Quiz } from "./Quiz";
+import { quizScoreReading } from "./score-reading";
 import {
   buildQuizProgressSave,
   QUIZ_PROGRESS_LEGACY_STORAGE_KEY,
@@ -895,7 +896,7 @@ describe("Quiz flows", () => {
       expect(isGameMatchRecorded("quiz", `daily-${dailyDate()}`)).toBe(true);
     });
 
-    it("shows DailyDone when the finished save is from another mode's published session", async () => {
+    it("shows the day's placar when the finished save is from another mode's published session", async () => {
       onDailyDate();
       saveQuizProgress(finishedDailySave(dailyPtSession as QuizSession));
       recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
@@ -904,15 +905,18 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: messages.dailyDoneTitle })).toBeInTheDocument();
-      expect(screen.getByText(messages.quizDailyDoneBody)).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(messages.quizScoreReadingLow);
       expect(screen.getByRole("button", { name: messages.quizOpenSetup })).toBeInTheDocument();
       expect(screen.queryByTestId("game-start")).toBeNull();
+      expect(screen.queryByText(messages.quizDailyDoneBody)).toBeNull();
       expect(window.localStorage.getItem(quizProgressStorageKey({ ...historyConfig, playMode: "assisted", theme: "daily", decades: [] }))).toBeNull();
       expect(loadPlayerStats()).toEqual(stats);
     });
 
-    it("ignores a finished save from an earlier board of the same date in another mode", async () => {
+    it("shows the day's placar from an earlier board of the same date without its question review", async () => {
       onDailyDate();
       const oldBoard = structuredClone(dailyVariants["pt-BR.assisted"].session) as QuizSession;
       oldBoard.session_id = "c".repeat(64);
@@ -923,8 +927,10 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: messages.dailyDoneTitle })).toBeInTheDocument();
-      expect(screen.queryByText(messages.quizDailyDoneResult)).toBeNull();
+      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.queryByText(messages.reviewTitle)).toBeNull();
       expect(screen.getByRole("button", { name: messages.quizOpenSetup })).toBeInTheDocument();
     });
 
@@ -1113,7 +1119,7 @@ describe("Quiz flows", () => {
       expect(screen.queryByRole("button", { name: en.start })).toBeNull();
     });
 
-    it("says the day is done in English when the Portuguese round is the one saved", async () => {
+    it("shows the Portuguese day's placar in English without the not-saved notice", async () => {
       onDailyDate();
       const en = getMessages("en");
       saveQuizProgress(finishedDailySave(dailyPtSession as QuizSession));
@@ -1122,9 +1128,120 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="en" />);
 
-      expect(await screen.findByRole("heading", { name: en.dailyDoneTitle })).toBeInTheDocument();
-      expect(screen.getByText(en.quizDailyDoneBody)).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText(en.quizDailyDoneResult)).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
+      expect(screen.queryByText(en.quizDailyDoneBody)).toBeNull();
       expect(screen.getByRole("button", { name: en.quizPlayGeneral })).toBeInTheDocument();
+    });
+
+    it("shows the English day's placar in Portuguese after finishing in English", async () => {
+      onDailyDate();
+      const en = getMessages("en");
+      const session = dailyVariants["en.standard"].session;
+      saveQuizProgress(finishedDailySave(session, { locale: "en" }));
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", "/?theme=daily&mode=standard");
+
+      render(<Quiz locale="pt-BR" />);
+
+      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(messages.quizScoreReadingLow);
+      expect(screen.queryByText(messages.quizDailyDoneBody)).toBeNull();
+      expect(screen.queryByText(en.quizDailyDoneBody)).toBeNull();
+    });
+
+    it("shares the played mode and result squares when loaded from the dedicated daily key in another locale", async () => {
+      onDailyDate();
+      const en = getMessages("en");
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const { recordQuizDailyResult } = await import("./daily-result");
+      recordQuizDailyResult({
+        referenceDate: dailyDate(),
+        playMode: "expert",
+        results: [true, true, true, false, false, false, false, false, false, false],
+        correctCount: 3,
+        totalQuestions: 10,
+        score: 450,
+        elapsedSeconds: 88,
+        cluesUsedCount: 0,
+      });
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", "/?theme=daily&mode=standard");
+
+      render(<Quiz locale="en" />);
+
+      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
+      fireEvent.click(screen.getByTestId("end-actions-share"));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const shared = String(writeText.mock.calls[0]![0]);
+      expect(shared).toContain("■■■□□ □□□□□");
+      expect(shared).toContain(en.difficultyName("expert"));
+      expect(shared).not.toContain(en.difficultyName("standard"));
+    });
+
+    it("does not show yesterday's placar as today's result", async () => {
+      onDailyDate();
+      const today = dailyDate();
+      const yesterdayDate = new Date(`${today}T00:00:00Z`);
+      yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+      const yesterday = yesterdayDate.toISOString().slice(0, 10);
+      const { recordQuizDailyResult } = await import("./daily-result");
+      recordQuizDailyResult({
+        referenceDate: yesterday,
+        playMode: "standard",
+        results: Array.from({ length: 10 }, () => true),
+        correctCount: 10,
+        totalQuestions: 10,
+        score: 1000,
+        elapsedSeconds: 30,
+        cluesUsedCount: 0,
+      });
+      recordMatchOnce("quiz", `daily-${today}`, true, today);
+      window.history.replaceState(null, "", "/?theme=daily&mode=standard");
+
+      render(<Quiz locale="pt-BR" />);
+
+      expect(await screen.findByRole("heading", { name: messages.dailyDoneTitle })).toBeInTheDocument();
+      expect(screen.getByText(messages.quizDailyDoneBody)).toBeInTheDocument();
+      expect(screen.queryByText("10/10")).toBeNull();
+      expect(screen.queryByText(messages.quizScoreReadingPerfect)).toBeNull();
+    });
+
+    it("writes the day's placar to localStorage when the daily quiz ends", async () => {
+      onDailyDate();
+      window.history.replaceState(null, "", "/?theme=daily&mode=standard");
+      await renderSetup();
+      startRound();
+      await screen.findByRole("heading", { name: dailyPtSession.questions[0]!.prompt });
+      const fetchMock = vi.mocked(globalThis.fetch);
+      const urlsBefore = new Set(fetchMock.mock.calls.map(([url]) => String(url)));
+      await playToResults();
+      const { loadQuizDailyResult, quizDailyResultStorageKey } = await import("./daily-result");
+      const saved = loadQuizDailyResult(dailyDate());
+      expect(saved).toMatchObject({
+        reference_date: dailyDate(),
+        total_questions: 10,
+      });
+      expect(window.localStorage.getItem(quizDailyResultStorageKey(dailyDate()))).toContain("kpop-quiz-daily-result-v1");
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(
+        quizScoreReading(messages, saved!.correct_count, saved!.total_questions),
+      );
+      for (const [url] of fetchMock.mock.calls) {
+        expect(String(url)).not.toMatch(/daily-result|score-band|average|leaderboard/i);
+      }
+      for (const [url] of fetchMock.mock.calls) {
+        const href = String(url);
+        if (!urlsBefore.has(href)) {
+          expect(href).toMatch(/\/(data|assets|_astro)\//);
+        }
+      }
     });
   });
 

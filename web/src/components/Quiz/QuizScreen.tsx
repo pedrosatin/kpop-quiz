@@ -6,6 +6,7 @@ import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { GameSetup } from "../GameSetup/GameSetup";
 import { DailyDone } from "../Results/DailyDone";
 import { quizDailyDate } from "./daily-seed";
+import { loadQuizDailyResult } from "./daily-result";
 import { QuizResult } from "./QuizResult";
 import { findFinishedDailySave } from "./saved-rounds";
 import { expandHistory } from "./storage";
@@ -172,33 +173,61 @@ function QuizDailyDoneScreen({
     [locale, date, settings.playMode, published],
   );
   const history = save ? expandHistory(save.history, save.session) : null;
-  if (!save || !history) {
+  const dailyResult = useMemo(() => loadQuizDailyResult(date), [date]);
+  const generalNote = dailyDoneGeneralResume
+    ? messages.quizDailyDoneGeneralNote(dailyDoneGeneralResume.question, dailyDoneGeneralResume.total)
+    : undefined;
+
+  if (save && history) {
     return (
-      <DailyDone game="quiz" locale={locale} body={messages.quizDailyDoneBody} wide referenceDate={date}>
-        <DailyDoneActions
-          messages={messages}
-          actions={actions}
-          {...(dailyDoneGeneralResume != null ? { generalResume: dailyDoneGeneralResume } : {})}
-        />
-      </DailyDone>
+      <QuizResult
+        score={save.score} totalQuestions={save.session.questions.length} messages={messages} locale={locale}
+        correctCount={history.filter((h) => h.isCorrect).length} elapsedSeconds={save.elapsed_seconds}
+        cluesUsedCount={history.reduce((acc, h) => acc + h.cluesUsedCount, 0)}
+        playMode={save.play_mode} history={history}
+        onRestart={actions.playGeneral}
+        dailyDate={date} feedbackEligible={false}
+        session={save.session}
+        notice={messages.quizDailyDoneResult}
+        onPlayGeneral={actions.playGeneral}
+        onOpenSetup={actions.openSetup}
+        generalNote={generalNote}
+      />
     );
   }
+
+  if (dailyResult) {
+    return (
+      <QuizResult
+        score={dailyResult.score}
+        totalQuestions={dailyResult.total_questions}
+        messages={messages}
+        locale={locale}
+        correctCount={dailyResult.correct_count}
+        elapsedSeconds={dailyResult.elapsed_seconds}
+        cluesUsedCount={dailyResult.clues_used_count}
+        playMode={dailyResult.play_mode}
+        history={[]}
+        results={dailyResult.results}
+        onRestart={actions.playGeneral}
+        dailyDate={date}
+        feedbackEligible={false}
+        notice={messages.quizDailyDoneResult}
+        onPlayGeneral={actions.playGeneral}
+        onOpenSetup={actions.openSetup}
+        generalNote={generalNote}
+      />
+    );
+  }
+
   return (
-    <QuizResult
-      score={save.score} totalQuestions={save.session.questions.length} messages={messages} locale={locale}
-      correctCount={history.filter((h) => h.isCorrect).length} elapsedSeconds={save.elapsed_seconds}
-      cluesUsedCount={history.reduce((acc, h) => acc + h.cluesUsedCount, 0)}
-      playMode={save.play_mode} history={history}
-      onRestart={actions.playGeneral}
-      dailyDate={date} feedbackEligible={false}
-      session={save.session}
-      notice={messages.quizDailyDoneResult}
-      onPlayGeneral={actions.playGeneral}
-      onOpenSetup={actions.openSetup}
-      generalNote={dailyDoneGeneralResume
-        ? messages.quizDailyDoneGeneralNote(dailyDoneGeneralResume.question, dailyDoneGeneralResume.total)
-        : undefined}
-    />
+    <DailyDone game="quiz" locale={locale} body={messages.quizDailyDoneBody} wide referenceDate={date}>
+      <DailyDoneActions
+        messages={messages}
+        actions={actions}
+        {...(dailyDoneGeneralResume != null ? { generalResume: dailyDoneGeneralResume } : {})}
+      />
+    </DailyDone>
   );
 }
 
