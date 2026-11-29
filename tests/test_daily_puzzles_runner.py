@@ -1376,6 +1376,37 @@ class DailyPuzzlesRunnerTests(unittest.TestCase):
         run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-19", dry_run=True)
         self.assertEqual(list(output_dir.glob("connections.2026-*.json")), [])
 
+    def test_served_next_day_is_archived_when_a_cron_day_is_missed(self):
+        output_dir = self.temp_path / "archive-missed-day"
+        self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))
+        served_next_bytes = (output_dir / "next" / "connections.2026-09-19.json").read_bytes()
+
+        run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-20", ahead=True)
+
+        self.assertTrue((output_dir / "connections.2026-09-18.json").is_file())
+        self.assertEqual((output_dir / "connections.2026-09-19.json").read_bytes(), served_next_bytes)
+        self.assertTrue((output_dir / "connections.2026-09-20.json").is_file())
+        self.assertTrue((output_dir / "next" / "connections.2026-09-21.json").is_file())
+        self.assertFalse((output_dir / "next" / "connections.2026-09-19.json").exists())
+        verify_artifacts(
+            output_dir,
+            require_grid=False,
+            require_code_groups=False,
+        )
+
+    def test_served_next_day_adoption_refuses_conflicting_root_copy(self):
+        output_dir = self.temp_path / "archive-missed-conflict"
+        self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))
+        served = json.loads((output_dir / "next" / "connections.2026-09-19.json").read_text(encoding="utf-8"))
+        conflicting = {**served, "puzzle_id": "0" * 64}
+        root_copy = output_dir / "connections.2026-09-19.json"
+        root_copy.write_text(json.dumps(conflicting), encoding="utf-8")
+        before = root_copy.read_bytes()
+
+        with self.assertRaisesRegex(ValueError, "different Connections board for 2026-09-19"):
+            run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-20", ahead=True)
+        self.assertEqual(root_copy.read_bytes(), before)
+
     def test_next_directory_keeps_only_one_day(self):
         output_dir = self.temp_path / "prune"
         self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))

@@ -829,6 +829,45 @@ def archive_connections_day(directory: Path) -> str | None:
     write_connections_puzzle_atomic(path.parent / name, puzzle)
     return name
 
+def adopt_served_next_connections(output_dir: Path, reference_date: str) -> str | None:
+    """Preserve a past day's Connections board from ``next/`` in ``output_dir``.
+
+    When a cron run misses a day, players still receive the board published
+    ahead under ``next/``. The following run skips promoting that day and
+    prunes ``next/``; adopting its dated copy first keeps the served board in
+    the archive. Raises ValueError instead of overwriting a conflicting copy.
+    """
+    next_dir = Path(output_dir) / NEXT_DIRNAME
+    path = next_dir / CONNECTIONS_DAILY_FILENAME
+    try:
+        puzzle = json.loads(path.read_text(encoding="utf-8"))
+        validate_connections_puzzle(puzzle)
+    except (OSError, ValueError):
+        return None
+    served_date = puzzle["reference_date"]
+    if served_date >= reference_date:
+        return None
+    name = connections_archive_filename(served_date)
+    dated_in_next = next_dir / name
+    if dated_in_next.is_file():
+        next_dated = json.loads(dated_in_next.read_text(encoding="utf-8"))
+        validate_connections_puzzle(next_dated)
+        if next_dated != puzzle:
+            raise ValueError(
+                f"{dated_in_next} disagrees with {path} for served day {served_date}"
+            )
+    target = Path(output_dir) / name
+    if target.is_file():
+        existing = json.loads(target.read_text(encoding="utf-8"))
+        validate_connections_puzzle(existing)
+        if existing != puzzle:
+            raise ValueError(
+                f"{target} already exists with a different Connections board for {served_date}"
+            )
+        return None
+    write_connections_puzzle_atomic(target, puzzle)
+    return name
+
 def _check_connections_partition(
     directory: Path, connection: sqlite3.Connection | None
 ) -> dict[str, Any]:
@@ -1031,6 +1070,7 @@ def run_daily_puzzles(
             for directory in (output_dir_path, output_dir_path / NEXT_DIRNAME):
                 _recover_installation(directory)
                 archive_connections_day(directory)
+            adopt_served_next_connections(output_dir_path, iso_date)
         result = None if dry_run or regenerate else keep_or_promote_day(output_dir_path, iso_date, connection)
         if result is None:
             previous_day = (date.fromisoformat(iso_date) - timedelta(days=1)).isoformat()
