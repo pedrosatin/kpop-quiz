@@ -760,6 +760,35 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ALTER TABLE wikidata_entity_snapshots ADD COLUMN revision_timestamp TEXT",
         ),
     ),
+    (
+        14,
+        "entity_alias_pseudonym",
+        (
+            "ALTER TABLE entity_aliases RENAME TO entity_aliases_v13",
+            """
+            CREATE TABLE entity_aliases (
+                id INTEGER PRIMARY KEY,
+                entity_id INTEGER NOT NULL REFERENCES entities(id),
+                name TEXT NOT NULL, language TEXT NOT NULL,
+                alias_type TEXT NOT NULL CHECK(alias_type IN (
+                    'label','alias','native_name','romanization','pseudonym'
+                )),
+                source_property TEXT,
+                snapshot_id INTEGER NOT NULL REFERENCES wikidata_entity_snapshots(id),
+                UNIQUE(entity_id, language, alias_type, name),
+                CHECK(alias_type != 'pseudonym' OR source_property IS 'P742')
+            )
+            """,
+            """
+            INSERT INTO entity_aliases(
+                id, entity_id, name, language, alias_type, source_property, snapshot_id
+            )
+            SELECT id, entity_id, name, language, alias_type, source_property, snapshot_id
+            FROM entity_aliases_v13
+            """,
+            "DROP TABLE entity_aliases_v13",
+        ),
+    ),
 )
 
 def utc_now() -> str:

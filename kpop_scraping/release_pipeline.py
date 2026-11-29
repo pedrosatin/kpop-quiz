@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .catalog import MUSICAL_GROUP_CLASSES
-from .entities import extract_aliases, instance_of, matching_names
+from .entities import PSEUDONYM_ALIAS_TYPE, extract_aliases, instance_of, matching_names
 from .evidence import page_title_name
 from .fact_store import FactRunTotals, FactStore, count_statuses
 from .release_facts import EXTRACTOR_VERSION, release_entity_type, release_fact_candidates
@@ -246,8 +246,8 @@ def _catalog_group_names(connection, entity_id: int) -> tuple[str, ...]:
     aliases = [
         row["name"]
         for row in connection.execute(
-            "SELECT name FROM entity_aliases WHERE entity_id=? ORDER BY name",
-            (entity_id,),
+            "SELECT name FROM entity_aliases WHERE entity_id=? AND alias_type != ? ORDER BY name",
+            (entity_id, PSEUDONYM_ALIAS_TYPE),
         )
     ]
     known = {alias.casefold() for alias in aliases}

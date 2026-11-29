@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .crossword_cli import normalize, validate_source
+from .entities import PSEUDONYM_ALIAS_TYPE
 from .quiz_repository import _has_open_conflict, _open_conflict_index
 from .storage import canonical_json
 
@@ -116,8 +117,8 @@ def _read_base(c: sqlite3.Connection) -> FactBase:
         SELECT a.entity_id, a.name
         FROM entity_aliases a
         JOIN entities e ON e.id = a.entity_id
-        WHERE e.entity_type='group'
-    ''').fetchall():
+        WHERE e.entity_type='group' AND a.alias_type != ?
+    ''', (PSEUDONYM_ALIAS_TYPE,)).fetchall():
         aliases_by_id[entity_id].add(name)
 
     for r in c.execute("SELECT * FROM entities WHERE entity_type='group' ORDER BY wikidata_id").fetchall():
