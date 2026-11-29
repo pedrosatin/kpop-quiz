@@ -281,6 +281,7 @@ def _validate_matched_criterion_ids(payload: dict[str, Any]) -> None:
     for idx, cell in enumerate(payload["cells"]):
         row_id = row_ids[cell["row_index"]]
         col_id = col_ids[cell["col_index"]]
+        valid_set = set(cell["valid_entity_ids"])
         for entity_idx, qid in enumerate(cell["valid_entity_ids"]):
             matched = by_id[qid].get("matched_criterion_ids")
             if matched is None:
@@ -290,6 +291,16 @@ def _validate_matched_criterion_ids(payload: dict[str, Any]) -> None:
                 f"cells[{idx}].valid_entity_ids[{entity_idx}] ({qid}) must list "
                 f"{row_id!r} and {col_id!r} in matched_criterion_ids",
             )
+        for cand_idx, candidate in enumerate(payload["candidate_pool"]):
+            matched = candidate.get("matched_criterion_ids")
+            if matched is None:
+                continue
+            if row_id in matched and col_id in matched:
+                _require(
+                    candidate["id"] in valid_set,
+                    f"candidate_pool[{cand_idx}] ({candidate['id']}) lists both "
+                    f"{row_id!r} and {col_id!r} so it must appear in cells[{idx}].valid_entity_ids",
+                )
 
 def write_intersection_grid_atomic(target_path: Path, payload: dict[str, Any]) -> bytes:
     """Validate and atomically write an intersection grid JSON file."""

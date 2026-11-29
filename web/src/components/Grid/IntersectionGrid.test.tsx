@@ -342,7 +342,7 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(within(screen.getByRole("grid")).getByText("SHINee")).toBeInTheDocument();
 
     expect(status()).toHaveTextContent(
-      "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ. 8 palpites restantes. 0 de 9 casas certas.",
+      "Não aceita: SHINee. Não cumpre “Formado nos anos 2010” nem “JYP Entertainment”. Sem fonte registrada aqui. Veja a FAQ. 8 palpites restantes. 0 de 9 casas certas.",
     );
     expect(document.querySelector(".game-actions")).toHaveClass("is-incorrect");
     await waitFor(() => expect(cellButton(0, 0)).toHaveFocus());
@@ -510,7 +510,7 @@ describe("IntersectionGrid orchestrator component", () => {
     const title = screen.getByRole("heading", { name: "Fim da partida" });
     // The verdict of the last guess opens the summary.
     expect(title).toHaveAccessibleDescription(
-      "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». 0 de 9 casas certas com 9 palpites",
+      "Não aceita: SHINee. Não cumpre “Formado nos anos 2010” nem “JYP Entertainment”. 0 de 9 casas certas com 9 palpites",
     );
     await waitFor(() => expect(title).toHaveFocus());
     // The result sits in the action bar, and the kicker of the intro is not repeated.
@@ -609,7 +609,7 @@ describe("IntersectionGrid orchestrator component", () => {
         locale: "pt-BR" as const,
         name: "BLACKPINK",
         expected:
-          "Não aceita: BLACKPINK. Cumpre «Formado nos anos 2010», mas não «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ.",
+          "Não aceita: BLACKPINK. Cumpre “Formado nos anos 2010”, mas não “JYP Entertainment”. Sem fonte registrada aqui. Veja a FAQ.",
       },
       {
         locale: "en" as const,
@@ -631,7 +631,7 @@ describe("IntersectionGrid orchestrator component", () => {
         locale: "pt-BR" as const,
         name: "Wonder Girls",
         expected:
-          "Não aceita: Wonder Girls. Cumpre «JYP Entertainment», mas não «Formado nos anos 2010». Sem fonte registrada aqui. Veja a FAQ.",
+          "Não aceita: Wonder Girls. Cumpre “JYP Entertainment”, mas não “Formado nos anos 2010”. Sem fonte registrada aqui. Veja a FAQ.",
       },
       {
         locale: "en" as const,
@@ -652,7 +652,7 @@ describe("IntersectionGrid orchestrator component", () => {
         locale: "pt-BR" as const,
         name: "SHINee",
         expected:
-          "Não aceita: SHINee. Não cumpre «Formado nos anos 2010» nem «JYP Entertainment». Sem fonte registrada aqui. Veja a FAQ.",
+          "Não aceita: SHINee. Não cumpre “Formado nos anos 2010” nem “JYP Entertainment”. Sem fonte registrada aqui. Veja a FAQ.",
       },
       {
         locale: "en" as const,
@@ -666,6 +666,29 @@ describe("IntersectionGrid orchestrator component", () => {
       expect(status()).toHaveAttribute("role", "status");
       expect(status()).toHaveAttribute("aria-live", "polite");
       expect(status()).toHaveTextContent(expected);
+    });
+
+    it("falls back to the generic refusal on legacy grids when neither union contains the guess", async () => {
+      const legacyGrid = {
+        ...validGridJson,
+        candidate_pool: validGridJson.candidate_pool.map(
+          ({ matched_criterion_ids: _ignored, ...rest }) => rest,
+        ),
+      };
+      vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith("grid.daily.json")) {
+          return new Response(JSON.stringify(legacyGrid), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response("not found", { status: 404 });
+      });
+      await renderLocale("pt-BR");
+      pick(0, 0, "SHINee");
+      expect(status()).toHaveTextContent("Não aceita: SHINee. Sem fonte registrada aqui. Veja a FAQ.");
+      expect(status().textContent).not.toContain("Não cumpre");
     });
   });
 

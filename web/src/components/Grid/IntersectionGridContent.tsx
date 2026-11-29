@@ -212,7 +212,7 @@ export function IntersectionGridContent({
       setFeedback({ kind: "right", name: result.name!, n });
       if (result.finished) setFinalVerdict(messages.gridGuessRight(result.name!));
     } else {
-      const fit = result.fit ?? "neither";
+      const fit = result.fit ?? "unknown";
       const rowLabel = result.rowLabel ?? "";
       const colLabel = result.colLabel ?? "";
       setFeedback({ kind: "wrong", name: result.name!, n, rowLabel, colLabel, fit });

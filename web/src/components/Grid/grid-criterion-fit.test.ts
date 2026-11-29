@@ -44,4 +44,19 @@ describe("guessCriterionFit", () => {
       colLabel: "JYP Entertainment",
     });
   });
+
+  it("keeps row and col matches on legacy grids without matched_criterion_ids and falls back to unknown on neither", () => {
+    const legacy: IntersectionGrid = {
+      ...grid,
+      candidate_pool: grid.candidate_pool.map(({ matched_criterion_ids: _ignored, ...rest }) => rest),
+    };
+    expect(guessCriterionFit(legacy, 0, 0, idOf("BLACKPINK"), "pt-BR").fit).toBe("row");
+    expect(guessCriterionFit(legacy, 0, 0, idOf("Wonder Girls"), "en").fit).toBe("col");
+    expect(guessCriterionFit(legacy, 0, 0, idOf("SHINee"), "pt-BR").fit).toBe("unknown");
+  });
+
+  it("returns unknown defensively if both criteria appear true on a refused guess", () => {
+    const fit = guessCriterionFit(grid, 0, 0, idOf("TWICE"), "pt-BR");
+    expect(fit).toMatchObject({ rowOk: true, colOk: true, fit: "unknown" });
+  });
 });

@@ -640,6 +640,19 @@ class IntersectionGridSchemaTest(unittest.TestCase):
             self.assertEqual(len(loaded["cells"]), 9)
             validate_intersection_grid(loaded)
 
+    def test_matched_criterion_ids_listing_cell_row_and_col_requires_cell_membership(self):
+        fixture = sample_intersection_grid()
+        row_id = fixture["row_criteria"][0]["id"]
+        col_id = fixture["col_criteria"][0]["id"]
+        target = next(
+            cand
+            for cand in fixture["candidate_pool"]
+            if cand["id"] not in fixture["cells"][0]["valid_entity_ids"]
+        )
+        target["matched_criterion_ids"] = [row_id, col_id]
+        with self.assertRaises(ValueError):
+            validate_intersection_grid(fixture)
+
 
 if __name__ == "__main__":
     unittest.main()

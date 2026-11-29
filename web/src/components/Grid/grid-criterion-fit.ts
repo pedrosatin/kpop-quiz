@@ -1,6 +1,6 @@
 import type { IntersectionGrid, Locale } from "../../lib/quiz-types";
 
-export type CriterionFit = "row" | "col" | "neither";
+export type CriterionFit = "row" | "col" | "neither" | "unknown";
 
 export interface GuessCriterionFit {
   rowOk: boolean;
@@ -24,20 +24,6 @@ function idsMatchingCriterion(
   return ids;
 }
 
-function candidateMatches(
-  grid: IntersectionGrid,
-  candidateId: string,
-  criterionId: string,
-  axis: "row" | "col",
-  index: number,
-): boolean {
-  const candidate = grid.candidate_pool.find((item) => item.id === candidateId);
-  if (candidate?.matched_criterion_ids) {
-    return candidate.matched_criterion_ids.includes(criterionId);
-  }
-  return idsMatchingCriterion(grid, axis, index).has(candidateId);
-}
-
 export function guessCriterionFit(
   grid: IntersectionGrid,
   row: number,
@@ -47,9 +33,19 @@ export function guessCriterionFit(
 ): GuessCriterionFit {
   const rowCriterion = grid.row_criteria[row]!;
   const colCriterion = grid.col_criteria[col]!;
-  const rowOk = candidateMatches(grid, candidateId, rowCriterion.id, "row", row);
-  const colOk = candidateMatches(grid, candidateId, colCriterion.id, "col", col);
-  const fit: CriterionFit = rowOk && !colOk ? "row" : colOk && !rowOk ? "col" : "neither";
+  const candidate = grid.candidate_pool.find((item) => item.id === candidateId);
+  const hasMatchedIds = Array.isArray(candidate?.matched_criterion_ids);
+  const rowOk = hasMatchedIds
+    ? candidate!.matched_criterion_ids!.includes(rowCriterion.id)
+    : idsMatchingCriterion(grid, "row", row).has(candidateId);
+  const colOk = hasMatchedIds
+    ? candidate!.matched_criterion_ids!.includes(colCriterion.id)
+    : idsMatchingCriterion(grid, "col", col).has(candidateId);
+  let fit: CriterionFit;
+  if (rowOk && !colOk) fit = "row";
+  else if (colOk && !rowOk) fit = "col";
+  else if (!rowOk && !colOk && hasMatchedIds) fit = "neither";
+  else fit = "unknown";
   return {
     rowOk,
     colOk,

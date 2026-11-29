@@ -356,7 +356,7 @@ export interface Messages {
     groupName: string,
     rowLabel: string,
     colLabel: string,
-    fit: "row" | "col" | "neither",
+    fit: "row" | "col" | "neither" | "unknown",
   ) => string;
   gridCatalogLimit: string;
   gridAlreadyTried: (groupName: string) => string;
@@ -942,12 +942,15 @@ const catalogs: Record<Locale, Messages> = {
     gridGuessWrong: (groupName) => `Não aceita: ${groupName}.`,
     gridGuessWrongFit: (groupName, rowLabel, colLabel, fit) => {
       if (fit === "row") {
-        return `Não aceita: ${groupName}. Cumpre «${rowLabel}», mas não «${colLabel}».`;
+        return `Não aceita: ${groupName}. Cumpre “${rowLabel}”, mas não “${colLabel}”.`;
       }
       if (fit === "col") {
-        return `Não aceita: ${groupName}. Cumpre «${colLabel}», mas não «${rowLabel}».`;
+        return `Não aceita: ${groupName}. Cumpre “${colLabel}”, mas não “${rowLabel}”.`;
       }
-      return `Não aceita: ${groupName}. Não cumpre «${rowLabel}» nem «${colLabel}».`;
+      if (fit === "neither") {
+        return `Não aceita: ${groupName}. Não cumpre “${rowLabel}” nem “${colLabel}”.`;
+      }
+      return `Não aceita: ${groupName}.`;
     },
     gridCatalogLimit: "Sem fonte registrada aqui. Veja a FAQ.",
     gridAlreadyTried: (groupName) => `Já tentado aqui: ${groupName}.`,
@@ -1587,7 +1590,10 @@ const catalogs: Record<Locale, Messages> = {
       if (fit === "col") {
         return `Not accepted: ${groupName}. Fits “${colLabel}”, but not “${rowLabel}”.`;
       }
-      return `Not accepted: ${groupName}. Fits neither “${rowLabel}” nor “${colLabel}”.`;
+      if (fit === "neither") {
+        return `Not accepted: ${groupName}. Fits neither “${rowLabel}” nor “${colLabel}”.`;
+      }
+      return `Not accepted: ${groupName}.`;
     },
     gridCatalogLimit: "No recorded source here. See the FAQ.",
     gridAlreadyTried: (groupName) => `Already tried here: ${groupName}.`,
