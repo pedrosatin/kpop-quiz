@@ -9,12 +9,29 @@ not a new generation of everything:
 - ``published_set`` copies into the test a set published by real runs,
   made once per process in a temporary directory;
 - ``reuse_quiz`` serves the quiz of a run from a copy generated once per
-  database content and day, so the run under test still generates, checks
-  and publishes the other games for real.
+  database content, arguments and generator source, so the run under test
+  still generates, checks and publishes the other games for real.
 
 Each test gets its own copy of both, and nothing a test changes reaches
 another one. The generation and determinism tests do not use this module,
 and each flow keeps at least one test that generates for real.
+
+The quiz copy also goes to a file (``tests.quiz_file_cache``), so the
+pytest-xdist workers of a run generate each quiz once between them, not once
+each. ``tests/conftest.py`` creates the directory of the run, hands it to the
+workers in ``KPOP_TEST_QUIZ_CACHE`` and counts the generations in the run
+summary; ``python -m unittest`` without the variable keeps the files in a
+directory of its own process. A directory already named in the variable is
+kept after the run, and later runs reuse what it holds.
+
+The file key covers the database content (``Connection.serialize``, schema
+included), the arguments of ``_generate_quiz`` and the source of the
+generator: the runner functions that build the quiz, the module-level names
+they read, and every ``kpop_scraping`` module they import, followed through
+its own imports. A change to any of them names a new file. A file is written
+beside its final name and moved there with ``os.replace``, so a reader finds
+the whole quiz or nothing; a lock file per key makes a second worker asking
+for the same key wait and read the file instead of generating it again.
 
 The daily runner fixture database does not hold a roster that fills a 9x9
 Strands grid, so ``published_set`` and ``reuse_quiz`` stub
@@ -42,11 +59,12 @@ from unittest.mock import patch
 from kpop_scraping import daily_puzzles_runner
 from kpop_scraping.daily_puzzles_runner import run_daily_puzzles
 from kpop_scraping.strands_schema import compute_strands_puzzle_id, validate_strands_puzzle
+from tests import quiz_file_cache
 
 _real_generate_quiz = daily_puzzles_runner._generate_quiz
 _workspace: tempfile.TemporaryDirectory | None = None
 _sets: dict[tuple, tuple[Path, list[dict[str, Any]]]] = {}
-_quizzes: dict[tuple, bytes] = {}
+_quizzes: dict[str, bytes] = {}
 _STRANDS_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "strands_puzzle_valid.json"
 _strands_template: dict[str, Any] | None = None
 
@@ -84,6 +102,15 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _quiz_directory() -> Path:
+    shared = quiz_file_cache.shared_directory()
+    if shared is not None:
+        return shared
+    directory = _root() / "quiz"
+    directory.mkdir(exist_ok=True)
+    return directory
+
+
 def _generate_quiz_once(
     connection: sqlite3.Connection,
     iso_date: str,
@@ -91,14 +118,20 @@ def _generate_quiz_once(
     timer_seconds: int | None,
     related_clues: bool,
 ) -> dict[str, Any]:
-    """``_generate_quiz`` keyed by the database content and its arguments.
+    """``_generate_quiz`` keyed by the database content, arguments and code.
 
     A test that changes its database gets a quiz generated from the change.
     """
-    key = (_digest(connection.serialize()), iso_date, base_seed, timer_seconds, related_clues)
+    key = quiz_file_cache.quiz_key(
+        connection.serialize(), iso_date, base_seed, timer_seconds, related_clues
+    )
     if key not in _quizzes:
-        _quizzes[key] = pickle.dumps(
-            _real_generate_quiz(connection, iso_date, base_seed, timer_seconds, related_clues)
+        _quizzes[key] = quiz_file_cache.load_or_generate(
+            _quiz_directory(),
+            key,
+            lambda: pickle.dumps(
+                _real_generate_quiz(connection, iso_date, base_seed, timer_seconds, related_clues)
+            ),
         )
     return pickle.loads(_quizzes[key])
 
