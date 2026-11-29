@@ -20,6 +20,8 @@ function persistDailyPlacar(
   if (!referenceDate) return;
   recordQuizDailyResult({
     referenceDate,
+    playMode: settings.playMode,
+    results: history.map((entry) => entry.isCorrect),
     correctCount: history.filter((entry) => entry.isCorrect).length,
     totalQuestions: match.session.questions.length,
     score,

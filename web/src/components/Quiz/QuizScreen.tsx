@@ -206,8 +206,9 @@ function QuizDailyDoneScreen({
         correctCount={dailyResult.correct_count}
         elapsedSeconds={dailyResult.elapsed_seconds}
         cluesUsedCount={dailyResult.clues_used_count}
-        playMode={settings.playMode}
+        playMode={dailyResult.play_mode}
         history={[]}
+        results={dailyResult.results}
         onRestart={actions.playGeneral}
         dailyDate={date}
         feedbackEligible={false}

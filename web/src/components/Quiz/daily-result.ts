@@ -1,5 +1,6 @@
 import { ISO_DATE_PATTERN, isIntegerInRange, isRecord, matchesPattern } from "../../lib/guards";
 import { readLocalStorage, setLocalStorageItem } from "../../lib/local-storage";
+import type { PlayMode } from "../../lib/quiz-types";
 import { dailySeedDate } from "./daily-seed";
 import { listQuizProgressSaves, type QuizProgressSave } from "./storage";
 
@@ -16,6 +17,8 @@ export const QUIZ_DAILY_RESULT_STORAGE_PREFIX = "kpop-quiz-daily-result-";
 export type QuizDailyResult = {
   schema_version: typeof QUIZ_DAILY_RESULT_SCHEMA;
   reference_date: string;
+  play_mode: PlayMode;
+  results: boolean[];
   correct_count: number;
   total_questions: number;
   score: number;
@@ -33,20 +36,33 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+function isPlayMode(value: unknown): value is PlayMode {
+  return value === "assisted" || value === "standard" || value === "expert";
+}
+
+function isBooleanList(value: unknown): value is boolean[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "boolean");
+}
+
 /** Parse a stored placar; null when the payload is missing fields or corrupted. */
 export function parseQuizDailyResult(raw: unknown): QuizDailyResult | null {
   if (!isRecord(raw)) return null;
   if (raw.schema_version !== QUIZ_DAILY_RESULT_SCHEMA) return null;
   if (!matchesPattern(raw.reference_date, ISO_DATE_PATTERN)) return null;
+  if (!isPlayMode(raw.play_mode)) return null;
   if (!isIntegerInRange(raw.correct_count, 0)) return null;
   if (!isIntegerInRange(raw.total_questions, 1)) return null;
   if (raw.correct_count > raw.total_questions) return null;
+  if (!isBooleanList(raw.results) || raw.results.length !== raw.total_questions) return null;
+  if (raw.results.filter(Boolean).length !== raw.correct_count) return null;
   if (!isFiniteNumber(raw.score)) return null;
   if (!isFiniteNumber(raw.elapsed_seconds) || raw.elapsed_seconds < 0) return null;
   if (!isIntegerInRange(raw.clues_used_count, 0)) return null;
   return {
     schema_version: QUIZ_DAILY_RESULT_SCHEMA,
     reference_date: raw.reference_date,
+    play_mode: raw.play_mode,
+    results: [...raw.results],
     correct_count: raw.correct_count,
     total_questions: raw.total_questions,
     score: raw.score,
@@ -58,11 +74,14 @@ export function parseQuizDailyResult(raw: unknown): QuizDailyResult | null {
 function resultFromProgressSave(save: QuizProgressSave, referenceDate: string): QuizDailyResult | null {
   const total = save.session.questions.length;
   if (total < 1 || save.history.length !== total) return null;
-  const correct = save.history.reduce((count, entry) => count + (entry.is_correct ? 1 : 0), 0);
+  const results = save.history.map((entry) => entry.is_correct);
+  const correct = results.filter(Boolean).length;
   const clues = save.history.reduce((count, entry) => count + entry.clues_used_count, 0);
   return {
     schema_version: QUIZ_DAILY_RESULT_SCHEMA,
     reference_date: referenceDate,
+    play_mode: save.play_mode,
+    results,
     correct_count: correct,
     total_questions: total,
     score: save.score,
@@ -71,23 +90,26 @@ function resultFromProgressSave(save: QuizProgressSave, referenceDate: string): 
   };
 }
 
+function parseStoredPlacar(value: string, referenceDate: string): QuizDailyResult | null {
+  try {
+    const parsed = parseQuizDailyResult(JSON.parse(value));
+    return parsed && parsed.reference_date === referenceDate ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Placar of the daily Quiz for `referenceDate`. Prefers the dedicated key;
- * otherwise derives one from any finished progress save of that date (any
- * language or mode) so a locale switch still finds today's score after an
- * older finish that only wrote the progress slot.
+ * otherwise derives one from the earliest finished progress save of that date
+ * (any language or mode) so it stays aligned with the match counted in stats.
  */
 export function loadQuizDailyResult(referenceDate: string): QuizDailyResult | null {
   const read = readLocalStorage(quizDailyResultStorageKey(referenceDate));
   if (read.status === "unavailable") return null;
   if (read.value !== null) {
-    let parsed: QuizDailyResult | null = null;
-    try {
-      parsed = parseQuizDailyResult(JSON.parse(read.value));
-    } catch {
-      parsed = null;
-    }
-    if (parsed && parsed.reference_date === referenceDate) return parsed;
+    const parsed = parseStoredPlacar(read.value, referenceDate);
+    if (parsed) return parsed;
   }
 
   const finished = listQuizProgressSaves()
@@ -95,7 +117,7 @@ export function loadQuizDailyResult(referenceDate: string): QuizDailyResult | nu
       save.theme === "daily"
       && save.machine_state === "results"
       && dailySeedDate(save.session) === referenceDate)
-    .sort((a, b) => b.started_at_ms - a.started_at_ms);
+    .sort((a, b) => a.started_at_ms - b.started_at_ms);
   for (const save of finished) {
     const derived = resultFromProgressSave(save, referenceDate);
     if (derived) return derived;
@@ -103,15 +125,22 @@ export function loadQuizDailyResult(referenceDate: string): QuizDailyResult | nu
   return null;
 }
 
-/** Persist the day's placar. Overwrites an earlier write for the same date. */
+/** Persist the day's first placar. Keeps an existing valid record for the same date. */
 export function saveQuizDailyResult(result: QuizDailyResult): QuizDailyResultWriteResult {
   const key = quizDailyResultStorageKey(result.reference_date);
+  const existing = readLocalStorage(key);
+  if (existing.status === "unavailable") return "unavailable";
+  if (existing.value !== null && parseStoredPlacar(existing.value, result.reference_date)) {
+    return "ok";
+  }
   return setLocalStorageItem(key, JSON.stringify(result)) ? "ok" : "unavailable";
 }
 
 /** Build and store the placar from a finished daily round. */
 export function recordQuizDailyResult(input: {
   referenceDate: string;
+  playMode: PlayMode;
+  results: boolean[];
   correctCount: number;
   totalQuestions: number;
   score: number;
@@ -121,6 +150,8 @@ export function recordQuizDailyResult(input: {
   return saveQuizDailyResult({
     schema_version: QUIZ_DAILY_RESULT_SCHEMA,
     reference_date: input.referenceDate,
+    play_mode: input.playMode,
+    results: [...input.results],
     correct_count: input.correctCount,
     total_questions: input.totalQuestions,
     score: input.score,

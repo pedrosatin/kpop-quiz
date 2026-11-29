@@ -22,6 +22,8 @@ export interface QuizResultProps {
   cluesUsedCount?: number;
   playMode?: PlayMode;
   history?: QuestionResult[];
+  /** Per-question hit list when rendering a compact saved daily result without full history. */
+  results?: boolean[];
   dailyDate?: string | null | undefined;
   feedbackEligible?: boolean;
   /** Notice above the actions (e.g. replay will repeat the only ten questions). */
@@ -84,6 +86,7 @@ export function QuizResult({
   cluesUsedCount,
   playMode = "standard",
   history = [],
+  results: savedResults,
   dailyDate,
   feedbackEligible = true,
   notice,
@@ -96,7 +99,7 @@ export function QuizResult({
   const total = totalQuestions ?? (history.length > 0 ? history.length : 10);
   const correct = correctCount ?? history.filter((h) => h.isCorrect).length;
   const clues = cluesUsedCount ?? history.reduce((acc, h) => acc + h.cluesUsedCount, 0);
-  const results = history.map((h) => h.isCorrect);
+  const results = savedResults ?? history.map((h) => h.isCorrect);
   const shareText = generateShareText({
     correctCount: correct,
     totalQuestions: total,
@@ -130,7 +133,7 @@ export function QuizResult({
           cluesUsedCount={clues}
           messages={messages}
         >
-          <p class="quiz-score-reading" role="status" data-testid="quiz-score-reading">
+          <p class="quiz-score-reading" data-testid="quiz-score-reading">
             {quizScoreReading(messages, correct, total)}
           </p>
         </ScoreSummary>

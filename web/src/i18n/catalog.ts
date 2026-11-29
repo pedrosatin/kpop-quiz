@@ -316,7 +316,7 @@ export interface Messages {
   quizOpenSetup: string;
   /** Above the saved result shown when the daily quiz is picked after the day was finished. */
   quizDailyDoneResult: string;
-  /** Daily quiz finished today with no saved result to show (another language, an earlier board). */
+  /** Daily quiz finished today with no saved result in localStorage (e.g. from before compact saves existed). */
   quizDailyDoneBody: string;
   /** End-of-quiz reading for 0–3 correct answers out of 10 (scaled for other totals). */
   quizScoreReadingLow: string;
@@ -908,8 +908,8 @@ const catalogs: Record<Locale, Messages> = {
     quizOpenSetup: "Montar partida",
     quizDailyDoneResult: "Você já concluiu o Quiz do dia de hoje. Este é o resultado salvo, e ele conta uma vez nas estatísticas.",
     quizDailyDoneBody: "Você já concluiu o Quiz do dia de hoje, e a partida conta uma vez nas estatísticas. O resultado detalhado não ficou salvo aqui.",
-    quizScoreReadingLow: "Começo difícil: as fontes de cada resposta ajudam na próxima",
-    quizScoreReadingMid: "Metade certa",
+    quizScoreReadingLow: "Começo difícil",
+    quizScoreReadingMid: "Perto da metade",
     quizScoreReadingHigh: "Muito bem",
     quizScoreReadingPerfect: "Gabaritou",
     generalGameDescription: "Perguntas sobre história, lançamentos e integrantes.",
@@ -1543,7 +1543,7 @@ const catalogs: Record<Locale, Messages> = {
     quizOpenSetup: "Set up a round",
     quizDailyDoneResult: "You already finished today's daily quiz. This is your saved result, and it counts once in your stats.",
     quizDailyDoneBody: "You already finished today's daily quiz, and it counts once in your stats. The detailed result is not saved here.",
-    quizScoreReadingLow: "A rough start: each answer's sources help next time",
+    quizScoreReadingLow: "A rough start",
     quizScoreReadingMid: "About half right",
     quizScoreReadingHigh: "Well done",
     quizScoreReadingPerfect: "Perfect score",

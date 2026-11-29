@@ -25,6 +25,16 @@ describe("quizScoreBand", () => {
     expect(quizScoreBand(3, 5)).toBe("mid");
     expect(quizScoreBand(4, 5)).toBe("high");
     expect(quizScoreBand(5, 5)).toBe("perfect");
+    expect(quizScoreBand(10, 11)).toBe("high");
+    expect(quizScoreBand(11, 11)).toBe("perfect");
+    expect(quizScoreBand(14, 15)).toBe("high");
+    expect(quizScoreBand(15, 15)).toBe("perfect");
+    expect(quizScoreBand(6, 20)).toBe("low");
+    expect(quizScoreBand(7, 20)).toBe("mid");
+    expect(quizScoreBand(12, 20)).toBe("mid");
+    expect(quizScoreBand(13, 20)).toBe("high");
+    expect(quizScoreBand(19, 20)).toBe("high");
+    expect(quizScoreBand(20, 20)).toBe("perfect");
   });
 
   it("treats an empty round as the low band", () => {

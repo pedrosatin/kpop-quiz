@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMessages } from "../../i18n/catalog";
 import { setGameAnalyticsConsent } from "../../lib/game-analytics";
@@ -1154,6 +1154,38 @@ describe("Quiz flows", () => {
       expect(screen.queryByText(en.quizDailyDoneBody)).toBeNull();
     });
 
+    it("shares the played mode and result squares when loaded from the dedicated daily key in another locale", async () => {
+      onDailyDate();
+      const en = getMessages("en");
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const { recordQuizDailyResult } = await import("./daily-result");
+      recordQuizDailyResult({
+        referenceDate: dailyDate(),
+        playMode: "expert",
+        results: [true, true, true, false, false, false, false, false, false, false],
+        correctCount: 3,
+        totalQuestions: 10,
+        score: 450,
+        elapsedSeconds: 88,
+        cluesUsedCount: 0,
+      });
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", "/?theme=daily&mode=standard");
+
+      render(<Quiz locale="en" />);
+
+      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
+      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
+      fireEvent.click(screen.getByTestId("end-actions-share"));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const shared = String(writeText.mock.calls[0]![0]);
+      expect(shared).toContain("■■■□□ □□□□□");
+      expect(shared).toContain(en.difficultyName("expert"));
+      expect(shared).not.toContain(en.difficultyName("standard"));
+    });
+
     it("does not show yesterday's placar as today's result", async () => {
       onDailyDate();
       const today = dailyDate();
@@ -1163,6 +1195,8 @@ describe("Quiz flows", () => {
       const { recordQuizDailyResult } = await import("./daily-result");
       recordQuizDailyResult({
         referenceDate: yesterday,
+        playMode: "standard",
+        results: Array.from({ length: 10 }, () => true),
         correctCount: 10,
         totalQuestions: 10,
         score: 1000,

@@ -16,10 +16,14 @@ import { dailySeedDate } from "./daily-seed";
 const session = dailyPtSession as QuizSession;
 const today = dailySeedDate(session)!;
 
+const tenResults = [true, true, true, true, true, false, false, false, false, false];
+
 function placar(overrides: Partial<QuizDailyResult> = {}): QuizDailyResult {
   return {
     schema_version: QUIZ_DAILY_RESULT_SCHEMA,
     reference_date: today,
+    play_mode: "standard",
+    results: [...tenResults],
     correct_count: 5,
     total_questions: 10,
     score: 500,
@@ -38,6 +42,9 @@ describe("parseQuizDailyResult", () => {
     expect(parseQuizDailyResult(null)).toBeNull();
     expect(parseQuizDailyResult({ ...placar(), schema_version: "other" })).toBeNull();
     expect(parseQuizDailyResult({ ...placar(), reference_date: "29-11-2026" })).toBeNull();
+    expect(parseQuizDailyResult({ ...placar(), play_mode: "hard" })).toBeNull();
+    expect(parseQuizDailyResult({ ...placar(), results: [true] })).toBeNull();
+    expect(parseQuizDailyResult({ ...placar(), results: tenResults.map(() => false) })).toBeNull();
     expect(parseQuizDailyResult({ ...placar(), correct_count: 11 })).toBeNull();
     expect(parseQuizDailyResult({ ...placar(), total_questions: 0 })).toBeNull();
     expect(parseQuizDailyResult({ ...placar(), score: Number.NaN })).toBeNull();
@@ -55,8 +62,11 @@ describe("quiz daily result storage", () => {
   });
 
   it("round-trips a placar by reference date", () => {
+    const sevenHits = [true, true, true, true, true, true, true, false, false, false];
     expect(recordQuizDailyResult({
       referenceDate: today,
+      playMode: "expert",
+      results: sevenHits,
       correctCount: 7,
       totalQuestions: 10,
       score: 700,
@@ -64,6 +74,8 @@ describe("quiz daily result storage", () => {
       cluesUsedCount: 0,
     })).toBe("ok");
     expect(loadQuizDailyResult(today)).toEqual(placar({
+      play_mode: "expert",
+      results: sevenHits,
       correct_count: 7,
       score: 700,
       elapsed_seconds: 120,
@@ -72,46 +84,82 @@ describe("quiz daily result storage", () => {
     expect(localStorage.getItem(quizDailyResultStorageKey(today))).toContain(QUIZ_DAILY_RESULT_SCHEMA);
   });
 
+  it("keeps the first finished placar for the date instead of overwriting it", () => {
+    const first = placar({ play_mode: "expert", score: 500 });
+    const second = placar({
+      play_mode: "assisted",
+      results: tenResults.map(() => true),
+      correct_count: 10,
+      score: 1000,
+    });
+    expect(saveQuizDailyResult(first)).toBe("ok");
+    expect(saveQuizDailyResult(second)).toBe("ok");
+    expect(loadQuizDailyResult(today)).toEqual(first);
+  });
+
   it("does not treat yesterday's placar as today's", () => {
     const yesterday = "2026-11-28";
-    saveQuizDailyResult(placar({ reference_date: yesterday, correct_count: 10, score: 1000 }));
+    saveQuizDailyResult(placar({
+      reference_date: yesterday,
+      results: tenResults.map(() => true),
+      correct_count: 10,
+      score: 1000,
+    }));
     expect(loadQuizDailyResult(today)).toBeNull();
     expect(loadQuizDailyResult(yesterday)?.correct_count).toBe(10);
   });
 
-  it("ignores a corrupted dedicated key and falls back to a finished progress save", () => {
+  it("ignores a corrupted dedicated key and falls back to the earliest finished progress save", () => {
     localStorage.setItem(quizDailyResultStorageKey(today), "{not-json");
     const total = session.questions.length;
-    saveQuizProgress(buildQuizProgressSave({
+    const base = {
       session,
-      sessionSource: "published",
-      locale: "pt-BR",
-      playMode: "standard",
-      theme: "daily",
+      sessionSource: "published" as const,
+      locale: "pt-BR" as const,
+      theme: "daily" as const,
       decades: [],
       timerEnabled: false,
-      machineState: "results",
+      machineState: "results" as const,
       questionIndex: total - 1,
       selectedId: null,
       timedOut: false,
-      score: 300,
       revealedClues: [],
+      questionDeadlineMs: null,
+      gaveUp: false,
+      replayNotice: null,
+    };
+    saveQuizProgress(buildQuizProgressSave({
+      ...base,
+      playMode: "expert",
+      score: 300,
+      startedAtMs: 1_000,
+      elapsedSeconds: 42,
       history: session.questions.map((question, index) => ({
         question,
         selectedOptionId: question.answer_option_id,
         isCorrect: index < 3,
         cluesUsedCount: 0,
       })),
-      questionDeadlineMs: null,
-      startedAtMs: Date.now(),
-      elapsedSeconds: 42,
-      gaveUp: false,
-      replayNotice: null,
+    }));
+    saveQuizProgress(buildQuizProgressSave({
+      ...base,
+      playMode: "assisted",
+      score: 800,
+      startedAtMs: 2_000,
+      elapsedSeconds: 55,
+      history: session.questions.map((question, index) => ({
+        question,
+        selectedOptionId: question.answer_option_id,
+        isCorrect: index < 8,
+        cluesUsedCount: 0,
+      })),
     }));
 
     expect(loadQuizDailyResult(today)).toEqual({
       schema_version: QUIZ_DAILY_RESULT_SCHEMA,
       reference_date: today,
+      play_mode: "expert",
+      results: session.questions.map((_, index) => index < 3),
       correct_count: 3,
       total_questions: total,
       score: 300,
