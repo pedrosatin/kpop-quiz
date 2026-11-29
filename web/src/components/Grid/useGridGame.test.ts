@@ -164,7 +164,7 @@ describe("reused Grade of 2026-11-13 (publication fixture)", () => {
     expect(reusedGrid.reference_date).toBe(originDay);
   });
 
-  it("does not extend the streak over the missed origin day when the player finishes on the reuse day", () => {
+  it("forgives the missed origin day without counting it when the player finishes on the reuse day", () => {
     // Played connections on 11/11, missed 12/11, finishes the reused Grade on 13/11.
     recordGameFinish("connections", true, "2026-11-11");
     expect(loadPlayerStats().overall.currentStreak).toBe(1);
@@ -176,8 +176,9 @@ describe("reused Grade of 2026-11-13 (publication fixture)", () => {
     const stats = loadPlayerStats();
     expect(stats.games.grid.lastPlayedDate).toBe(reuseDay);
     expect(stats.overall.lastPlayedDate).toBe(reuseDay);
-    // Gap from 11/11 to 13/11 resets the overall streak to 1 (not 3 via 12/11).
-    expect(stats.overall.currentStreak).toBe(1);
+    // The missed 12/11 uses grace but does not add a played day.
+    expect(stats.overall.currentStreak).toBe(2);
+    expect(stats.overall.graceDayUsed).toBe(true);
     expect(matchMarkers()).toEqual([`kpop-match-recorded-grid-daily-${reuseDay}`]);
     expect(matchMarkers()).not.toContain(`kpop-match-recorded-grid-daily-${originDay}`);
   });

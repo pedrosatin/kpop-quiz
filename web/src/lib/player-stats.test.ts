@@ -380,22 +380,22 @@ describe("player-stats module", () => {
       expect(stats.games.connections.maxStreak).toBe(1);
     });
 
-    it("restarts both streaks after a one-day gap", () => {
+    it("forgives the first one-day gap in both streaks", () => {
       recordGameFinish("grid", true, "2026-09-16");
       recordGameFinish("grid", true, "2026-09-17");
 
       const stats = recordGameFinish("grid", true, "2026-09-19");
-      expect(stats.overall.currentStreak).toBe(1);
-      expect(stats.overall.maxStreak).toBe(2);
-      expect(stats.games.grid.currentStreak).toBe(1);
-      expect(stats.games.grid.maxStreak).toBe(2);
+      expect(stats.overall.currentStreak).toBe(3);
+      expect(stats.overall.maxStreak).toBe(3);
+      expect(stats.games.grid.currentStreak).toBe(3);
+      expect(stats.games.grid.maxStreak).toBe(3);
     });
 
-    it("restarts the overall streak at 1 and the game streak at 0 on a loss after a gap", () => {
+    it("forgives the overall gap while a loss resets the game streak", () => {
       recordGameFinish("grid", true, "2026-09-16");
 
       const stats = recordGameFinish("grid", false, "2026-09-18");
-      expect(stats.overall.currentStreak).toBe(1);
+      expect(stats.overall.currentStreak).toBe(2);
       expect(stats.games.grid.currentStreak).toBe(0);
     });
 

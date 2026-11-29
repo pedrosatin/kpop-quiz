@@ -6,6 +6,7 @@ export interface StatsMetrics {
   winRate: number;
   currentStreak: number;
   maxStreak: number;
+  graceDayUsed?: boolean;
   /** Overall tab only: completed daily sets. */
   dailySetsCompleted?: number;
 }
@@ -30,6 +31,9 @@ export function StatsSummary({ metrics, locale }: StatsSummaryProps) {
       <div class="result-stat">
         <span class="result-stat-value">{metrics.currentStreak}</span>
         <span class="result-stat-label">{messages.statsCurrentStreak}</span>
+        {metrics.currentStreak > 0 && metrics.graceDayUsed ? (
+          <span class="result-stat-label">{messages.statsGraceDayUsed}</span>
+        ) : null}
       </div>
       <div class="result-stat">
         <span class="result-stat-value">{metrics.maxStreak}</span>

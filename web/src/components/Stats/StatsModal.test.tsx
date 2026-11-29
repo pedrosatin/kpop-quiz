@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatsModal } from "./StatsModal";
+import { getMessages } from "../../i18n/catalog";
 import type { PlayerStats } from "../../lib/player-stats";
 
 const sampleStats: PlayerStats = {
@@ -87,6 +88,24 @@ const sampleStats: PlayerStats = {
 describe("StatsModal component", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it.each(["pt-BR", "en"] as const)("shows grace use only for the active streak in %s", (locale) => {
+    const stats = structuredClone(sampleStats);
+    stats.overall.graceDayUsed = true;
+    stats.games.grid.graceDayUsed = true;
+    const messages = getMessages(locale);
+    const view = render(<StatsModal isOpen={true} onClose={vi.fn()} locale={locale} stats={stats} />);
+    expect(screen.getByText(locale === "en" ? "1 grace day used" : "1 dia de folga usado")).toBeInTheDocument();
+    expect(screen.getByText(messages.statsGraceDayHelp)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Quiz" }));
+    expect(screen.queryByText(messages.statsGraceDayUsed)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: messages.gameGrid }));
+    expect(screen.getByText(messages.statsGraceDayUsed)).toBeInTheDocument();
+    view.unmount();
+    stats.overall.currentStreak = 0;
+    render(<StatsModal isOpen={true} onClose={vi.fn()} locale={locale} stats={stats} />);
+    expect(screen.queryByText(messages.statsGraceDayUsed)).not.toBeInTheDocument();
   });
 
   it("does not render when isOpen is false", () => {
