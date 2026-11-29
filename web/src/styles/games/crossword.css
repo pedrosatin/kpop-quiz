@@ -19,15 +19,67 @@
   text-align: center;
 }
 
+.crossword-grid-frame {
+  --crossword-fade: 1.5rem;
+  position: relative;
+  min-width: 0;
+  max-width: 100cqi;
+}
+
+.crossword-grid-frame::before,
+.crossword-grid-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: var(--crossword-fade);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+.crossword-grid-frame::before {
+  left: 0;
+  background: linear-gradient(to right, var(--color-surface), transparent);
+}
+
+.crossword-grid-frame::after {
+  right: 0;
+  background: linear-gradient(to left, var(--color-surface), transparent);
+}
+
+.crossword-grid-frame[data-more-start]::before,
+.crossword-grid-frame[data-more-end]::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crossword-grid-frame::before,
+  .crossword-grid-frame::after {
+    transition: none;
+  }
+}
+
 .crossword-grid {
   --crossword-gap: 0.25rem;
-  --crossword-square: min(
-    var(--crossword-cell),
-    (100cqi - (var(--crossword-cols, 3) - 1) * var(--crossword-gap)) / var(--crossword-cols, 3)
+  --crossword-outline-room: 4px;
+  --crossword-square: max(
+    48px,
+    min(
+      var(--crossword-cell),
+      (100cqi - (var(--crossword-cols, 3) - 1) * var(--crossword-gap)) / var(--crossword-cols, 3)
+    )
   );
   display: grid;
   grid-template-columns: repeat(var(--crossword-cols, 3), var(--crossword-square));
   gap: var(--crossword-gap);
+  margin: calc(-1 * var(--crossword-outline-room));
+  padding: var(--crossword-outline-room);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .crossword-block {
@@ -263,6 +315,18 @@
   .crossword-cell.is-wrong::after {
     forced-color-adjust: none;
     background: linear-gradient(to bottom left, CanvasText 50%, transparent 50%);
+  }
+
+  .crossword-grid-frame::before {
+    forced-color-adjust: none;
+    background: linear-gradient(to right, Canvas, transparent);
+    border-left: 3px solid CanvasText;
+  }
+
+  .crossword-grid-frame::after {
+    forced-color-adjust: none;
+    background: linear-gradient(to left, Canvas, transparent);
+    border-right: 3px solid CanvasText;
   }
 }
 

@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import publishedJson from '../../../public/data/crossword-pilot.json';
 import type { CrosswordPuzzle } from '../../data/crossword';
 import { getMessages } from '../../i18n/catalog';
-import { CrosswordGrid, revealBoard, type CrosswordInputs } from './CrosswordGrid';
+import { CrosswordGrid, hiddenSides, revealBoard, sidewaysOffset, type CrosswordInputs } from './CrosswordGrid';
 
 const puzzle = publishedJson as unknown as CrosswordPuzzle;
 function Grid({ wrongCells = new Set<string>() }: { wrongCells?: ReadonlySet<string> } = {}) {
@@ -178,4 +178,19 @@ it('leaves a board already on screen, or one taller than the room above the bar,
     revealBoard(board);
     expect(scroll).not.toHaveBeenCalled();
   }
+});
+
+it('scrolls a square hidden past either side of the frame back in, clear of the fade', () => {
+  const frame = { left: 20, right: 300 };
+  expect(sidewaysOffset({ left: 270, right: 318 }, frame, 24)).toBe(42);
+  expect(sidewaysOffset({ left: -30, right: 18 }, frame, 24)).toBe(-74);
+  expect(sidewaysOffset({ left: 100, right: 148 }, frame, 24)).toBe(0);
+  expect(sidewaysOffset({ left: 44, right: 252 }, frame, 24)).toBe(0);
+});
+
+it('marks the sides of a scrolled grid that hide squares', () => {
+  expect(hiddenSides(0, 400, 400)).toEqual({ start: false, end: false });
+  expect(hiddenSides(0, 464, 296)).toEqual({ start: false, end: true });
+  expect(hiddenSides(80, 464, 296)).toEqual({ start: true, end: true });
+  expect(hiddenSides(167.5, 464, 296)).toEqual({ start: true, end: false });
 });
