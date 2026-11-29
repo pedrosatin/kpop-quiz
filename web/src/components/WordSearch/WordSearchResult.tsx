@@ -112,6 +112,12 @@ export function WordSearchResult({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "word-search", locale, daily: daily ? "yes" : "no" }}
+        report={{
+          game: "wordSearch",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.words.flatMap((word) => word.evidence.map((item) => item.source_url)),
+        }}
         daily={daily ? { game: "wordSearch", referenceDate: puzzle.reference_date } : undefined}
         links={
           <button

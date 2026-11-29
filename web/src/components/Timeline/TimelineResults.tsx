@@ -15,6 +15,7 @@ export function TimelineResults({
   canonicalEvents,
   events,
   referenceDate,
+  puzzleId,
   shareText,
   locale = "pt-BR",
   onCopied,
@@ -84,6 +85,12 @@ export function TimelineResults({
         messages={getMessages(locale)}
         shareText={shareText}
         analytics={{ game: "timeline", locale, daily: "yes" }}
+        report={{
+          game: "timeline",
+          referenceDate,
+          puzzleId,
+          sources: chronologicalEvents.flatMap((event) => event.evidence.map((item) => item.source_url)),
+        }}
         daily={{ game: "timeline", referenceDate }}
         guard
         announce

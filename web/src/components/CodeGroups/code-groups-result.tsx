@@ -56,6 +56,12 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         messages={messages}
         shareText={shareText}
         analytics={{ game: "code", locale, daily: "yes" }}
+        report={{
+          game: "code",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.symbols.map((symbol) => symbol.source.url),
+        }}
         daily={{ game: "code", referenceDate: puzzle.reference_date }}
         guard
         announce

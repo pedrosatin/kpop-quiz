@@ -924,6 +924,26 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   text-decoration-thickness: 0.14em;
 }
 
+.end-actions-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.end-actions-report .end-actions-link {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.end-actions-report-note {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
 .end-actions-fallback {
   display: grid;
   gap: var(--space-2);

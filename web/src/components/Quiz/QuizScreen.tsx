@@ -124,6 +124,7 @@ function QuizResultScreen({
         ? messages.quizDailyDoneGeneralNote(dailyDoneGeneralResume.question, dailyDoneGeneralResume.total)
         : undefined}
       {...(shareUrl !== undefined ? { shareUrl } : {})}
+      session={session}
     />
   );
 }
@@ -190,6 +191,7 @@ function QuizDailyDoneScreen({
       playMode={save.play_mode} history={history}
       onRestart={actions.playGeneral}
       dailyDate={date} feedbackEligible={false}
+      session={save.session}
       notice={messages.quizDailyDoneResult}
       onPlayGeneral={actions.playGeneral}
       onOpenSetup={actions.openSetup}

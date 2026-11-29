@@ -154,6 +154,12 @@ export function ConnectionsResults({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "connections", locale, daily: archive ? "no" : "yes" }}
+        report={{
+          game: "connections",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.categories.flatMap((category) => category.evidence.map((item) => item.source_url)),
+        }}
         daily={archive ? undefined : { game: "connections", referenceDate: puzzle.reference_date }}
         secondary={
           <a class="btn btn-secondary" data-testid="archive-next" href={`${base}${seoRoute("connections", locale).path}`}>

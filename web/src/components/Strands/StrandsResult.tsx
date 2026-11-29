@@ -104,6 +104,12 @@ export function StrandsResult({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "strands", locale, daily: daily ? "yes" : "no" }}
+        report={{
+          game: "strands",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.words.flatMap((word) => (word.evidence ?? []).map((item) => item.source_url)),
+        }}
         daily={daily ? { game: "strands", referenceDate: puzzle.reference_date } : undefined}
         links={
           <button

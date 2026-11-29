@@ -1,6 +1,6 @@
 import { Feedback } from "../Feedback/Feedback";
 import type { RefObject } from "preact";
-import type { Locale, PlayMode } from "../../lib/quiz-types";
+import type { Locale, PlayMode, QuizSession } from "../../lib/quiz-types";
 import type { Messages } from "../../i18n/catalog";
 import type { QuestionResult } from "./types";
 import { ScoreSummary } from "../Results/ScoreSummary";
@@ -36,6 +36,8 @@ export interface QuizResultProps {
   generalNote?: string | undefined;
   /** Overrides the default home-quiz share URL (used by group landing pages). */
   shareUrl?: string | undefined;
+  /** The round played, for the wrong-answer report: its id and the sources of its questions. */
+  session?: Pick<QuizSession, "session_id" | "questions"> | undefined;
 }
 
 function quizEndLinks({
@@ -88,6 +90,7 @@ export function QuizResult({
   onOpenSetup,
   generalNote,
   shareUrl,
+  session,
 }: QuizResultProps) {
   const total = totalQuestions ?? (history.length > 0 ? history.length : 10);
   const correct = correctCount ?? history.filter((h) => h.isCorrect).length;
@@ -137,6 +140,12 @@ export function QuizResult({
           messages={messages}
           shareText={shareText}
           analytics={{ game: "quiz", locale, mode: playMode, daily: dailyDate ? "yes" : "no" }}
+          report={{
+            game: "quiz",
+            referenceDate: dailyDate ?? session?.questions[0]?.reference_date,
+            puzzleId: session?.session_id,
+            sources: session?.questions.flatMap((question) => question.evidence.map((item) => item.source_url)),
+          }}
           daily={dailyDate ? { game: "quiz", referenceDate: dailyDate } : undefined}
           links={quizEndLinks({ dailyDate, messages, onRestart, onOpenSetup, onPlayGeneral })}
           announce

@@ -8,6 +8,12 @@ import { setGameAnalyticsConsent } from "../../lib/game-analytics";
 const pt = getMessages("pt-BR");
 const en = getMessages("en");
 const TEXT = "K-pop Quiz 8/10\nhttps://kpopquiz.online/pt-br/?s=quiz";
+const REPORT = {
+  game: "connections",
+  referenceDate: "2026-11-28",
+  puzzleId: "f".repeat(64),
+  sources: ["https://en.wikipedia.org/w/index.php?curid=4248909&oldid=1377238242"],
+} as const;
 
 function renderActions(props: Partial<Parameters<typeof EndActions>[0]> = {}) {
   return render(
@@ -16,6 +22,7 @@ function renderActions(props: Partial<Parameters<typeof EndActions>[0]> = {}) {
       messages={pt}
       shareText={TEXT}
       analytics={{ game: "quiz", locale: "pt-BR", daily: "no" }}
+      report={REPORT}
       {...props}
     />,
   );
@@ -59,11 +66,36 @@ describe("EndActions", () => {
     });
     const actions = screen.getByTestId("end-actions");
     const controls = [...actions.querySelectorAll<HTMLElement>("button, a")];
-    expect(controls.map((el) => el.textContent)).toEqual([pt.copyResult, "Jogar o de hoje", "Outros dias"]);
+    expect(controls.map((el) => el.textContent)).toEqual([pt.copyResult, "Jogar o de hoje", "Outros dias", pt.reportAnswer.link]);
     expect(controls[0]).toHaveClass("btn-primary");
     expect(controls[1]).toHaveClass("btn-secondary");
     expect(controls[2]).toHaveClass(END_ACTION_LINK);
     expect(controls[2]).not.toHaveClass("btn");
+    expect(controls[3]).toHaveClass(END_ACTION_LINK);
+  });
+
+  it.each([
+    ["pt-BR", pt, "Resposta errada: Conexões · 2026-11-28", "Esta resposta está errada?", "O relato abre no GitHub e pede uma conta lá."],
+    ["en", en, "Wrong answer: Connections · 2026-11-28", "Is this answer wrong?", "The report opens on GitHub and needs an account there."],
+  ] as const)("links to a filled GitHub issue and says it needs an account in %s", (locale, messages, title, link, notice) => {
+    renderActions({ locale, messages, shareText: "K-pop Quiz #42 · 7/10 🟩🟥" });
+    const report = screen.getByRole("link", { name: link });
+    expect(report).toHaveAttribute("target", "_blank");
+    expect(report).toHaveAttribute("rel", "noopener noreferrer");
+    expect(report).toHaveAccessibleDescription(notice);
+
+    const url = new URL(report.getAttribute("href")!);
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/pedrosatin/kpop-quiz/issues/new");
+    expect(url.searchParams.get("template")).toBe("resposta-incorreta.md");
+    expect(url.searchParams.get("labels")).toBe("resposta-incorreta");
+    expect(url.searchParams.get("title")).toBe(title);
+    const body = url.searchParams.get("body")!;
+    expect(body).toContain("2026-11-28");
+    expect(body).toContain(REPORT.puzzleId);
+    expect(body).toContain(locale);
+    expect(body).toContain(REPORT.sources[0]);
+    expect(report.getAttribute("href")).not.toContain("7%2F10");
+    expect(body).not.toContain("🟩");
   });
 
   it("shares the whole text through the share sheet", async () => {
