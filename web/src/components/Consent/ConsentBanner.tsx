@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { setGameAnalyticsConsent } from "../../lib/game-analytics";
 import { getLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import type { Locale } from "../../lib/quiz-types";

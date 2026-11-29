@@ -338,7 +338,7 @@
         },
         "entries": {
           "type": "array",
-          "minItems": 3,
+          "minItems": 4,
           "maxItems": 5,
           "items": {
             "$ref": "#/$defs/entry"
@@ -346,7 +346,7 @@
         },
         "vocabulary": {
           "type": "array",
-          "minItems": 3,
+          "minItems": 4,
           "maxItems": 5,
           "uniqueItems": true,
           "items": {

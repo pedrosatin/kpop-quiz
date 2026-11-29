@@ -1,4 +1,4 @@
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import "../../styles/global.css";
 import "../../styles/games/quiz.css";
 import type { Locale, QuizQuestion, QuizSession } from "../../lib/quiz-types";

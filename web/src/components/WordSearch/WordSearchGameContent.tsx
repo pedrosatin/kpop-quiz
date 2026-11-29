@@ -1,7 +1,7 @@
 import { useRef } from "preact/hooks";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { useWordSearchGame, wordSearchMatchId } from "./useWordSearchGame";
 import { WordSearchHeader } from "./WordSearchHeader";

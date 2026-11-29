@@ -1,6 +1,7 @@
 import type { CodeGroupsGuess, CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages, type Messages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
+import type { Messages } from "../../i18n/catalog-types";
 import { resolveDisplayLabels } from "../../lib/display-name";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { StatsTabId } from "./StatsModal";
 
 export interface StatsTabsProps {

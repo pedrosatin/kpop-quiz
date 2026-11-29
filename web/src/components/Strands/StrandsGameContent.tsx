@@ -1,7 +1,7 @@
 import { useRef } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { WordSearchGrid } from "../WordSearch/WordSearchGrid";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";

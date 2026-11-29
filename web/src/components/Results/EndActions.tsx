@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
-import type { Messages, SeoRouteKey } from "../../i18n/catalog";
+import type {  Messages, SeoRouteKey  } from "../../i18n/catalog-types";
 import type { GameAnalyticsContext } from "../../lib/game-analytics";
 import type { Locale } from "../../lib/quiz-types";
 import { DailyNext } from "./DailyNext";

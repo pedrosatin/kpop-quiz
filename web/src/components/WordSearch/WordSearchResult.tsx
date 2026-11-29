@@ -2,7 +2,7 @@ import type { Ref } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { formatTime, generateWordSearchShareSummary } from "./utils";
 import { archiveEndActions } from "../Archive/archive-end-actions";

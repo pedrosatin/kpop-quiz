@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { ARCHIVE_PATHS, archiveShareUrl, type ArchiveGame } from "../../lib/daily-archive";
 import { seoRoute, seoShareUrl } from "../../lib/seo-routes";
 import type { Locale } from "../../lib/quiz-types";

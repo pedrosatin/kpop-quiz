@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import type { SeoRouteKey } from "../../i18n/catalog";
-import { getMessages } from "../../i18n/catalog";
+import type {  SeoRouteKey  } from "../../i18n/catalog-types";
+import { getMessages } from "../../i18n/registry";
 import { dailyReferenceDate } from "../../data/daily-artifact";
 import { completedDailyGames, DAILY_DONE_EVENT } from "../../lib/daily-progress";
 import type { Locale } from "../../lib/quiz-types";

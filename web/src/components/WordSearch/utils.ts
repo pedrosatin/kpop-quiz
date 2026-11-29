@@ -1,7 +1,7 @@
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import type { CellCoord } from "./types";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
 

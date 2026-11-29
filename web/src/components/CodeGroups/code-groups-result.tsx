@@ -1,6 +1,6 @@
 import type { Ref } from "preact";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { formatRevisionTimestamp } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 import { archiveEndActions } from "../Archive/archive-end-actions";

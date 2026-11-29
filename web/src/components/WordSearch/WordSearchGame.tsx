@@ -9,7 +9,7 @@ import {
   loadWordSearchPuzzle,
 } from "../../data/word-search-loader";
 import { WordSearchGameContent } from "./WordSearchGameContent";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { isArchivedDay } from "../../lib/daily-archive";
 import type { WordSearchGameProps } from "./types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";

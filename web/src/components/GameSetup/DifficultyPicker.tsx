@@ -1,5 +1,5 @@
 import type { PlayMode } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 export interface DifficultyPickerProps {
   playMode: PlayMode;

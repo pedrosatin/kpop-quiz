@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { NEXT_GUARD_MS } from "./answer-feedback-constants";
 
 export function AnswerFeedbackActions({

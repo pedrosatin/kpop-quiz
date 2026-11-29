@@ -1,4 +1,4 @@
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { QuestionResult } from "../Quiz/types";
 import { groupEvidence } from "../Quiz/AnswerFeedback";
 import { LicensedMedia } from "../Quiz/LicensedMedia";

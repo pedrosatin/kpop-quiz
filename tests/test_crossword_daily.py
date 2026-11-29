@@ -8,8 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kpop_scraping.crossword_daily import (DEFAULT_LIMITS, generate, history_context,
-                                         next_context, validate)
+from kpop_scraping.crossword_daily import (DAILY_MIN_ENTRIES, DEFAULT_LIMITS, generate,
+                                         history_context, next_context, validate,
+                                         validate_published)
 from kpop_scraping.crossword_daily_cli import benchmark, protected_output
 from kpop_scraping.crossword_daily_layout import (BudgetExhausted, canonical_board,
                                                 count_assignments, geometry)
@@ -183,6 +184,37 @@ class DailyCrosswordTests(unittest.TestCase):
             validate(p, self.base)
         p = generate(self.base, DAY, 'fixture', BOOT, dict(DEFAULT_LIMITS, attempts=2, placement_nodes=1))
         self.assertEqual(p['status'], 'omitted')
+
+    def test_ready_board_has_at_least_four_words(self):
+        self.assertGreaterEqual(len(self.p['puzzle']['entries']), DAILY_MIN_ENTRIES)
+        thin = copy.deepcopy(self.p)
+        thin['puzzle']['entries'] = thin['puzzle']['entries'][:3]
+        thin['puzzle']['vocabulary'] = sorted(e['qid'] for e in thin['puzzle']['entries'])
+        thin['puzzle'] = canonical_board(thin['puzzle']['entries'])
+        thin['puzzle']['audited_group_count'] = self.p['puzzle']['audited_group_count']
+        thin['puzzle']['proof'] = dict(solutions=1, complete=True, nodes=1)
+        rehash(thin)
+        with self.assertRaisesRegex(ValueError, 'entry count'):
+            validate_published(thin)
+
+    def test_three_eligible_groups_omit_the_day(self):
+        keep = {f'Q{i}' for i in range(1, 4)}
+        small = FactBase(
+            {qid: self.base.groups[qid] for qid in keep},
+            {atom: {qid for qid in qids if qid in keep}
+             for atom, qids in self.base.matches.items()
+             if any(qid in keep for qid in qids)},
+            {qid: self.base.sources[qid] for qid in keep},
+        )
+        p = generate(small, DAY, 'fixture', BOOT, dict(DEFAULT_LIMITS, attempts=5))
+        self.assertEqual(p['status'], 'omitted')
+        self.assertIsNone(p['puzzle'])
+        self.assertEqual(p['attempts'], 5)
+        self.assertEqual(sum(p['rejections'].values()), 5)
+
+    def test_history_still_accepts_three_word_previous_days(self):
+        context = dict(state='played', date='2026-10-20', qids=['Q1', 'Q2', 'Q3'])
+        self.assertEqual(history_context(DAY, context), context)
 
     def test_schema_and_python_contract(self):
         schema = json.loads((ROOT / 'schemas/crossword-daily-v1.json').read_text())

@@ -1,7 +1,7 @@
 import type { Ref } from "preact";
 import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
 import type { IntersectionGrid, Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { cellKey, type GridCellState } from "./types";
 import { GridReview } from "./GridReview";
 import { seoShareUrl } from "../../lib/seo-routes";

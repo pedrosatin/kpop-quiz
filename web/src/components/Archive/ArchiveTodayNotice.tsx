@@ -1,4 +1,4 @@
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { ARCHIVE_PATHS, type ArchiveGame } from "../../lib/daily-archive";
 import type { Locale } from "../../lib/quiz-types";
 import { seoGameName, seoRoute } from "../../lib/seo-routes";

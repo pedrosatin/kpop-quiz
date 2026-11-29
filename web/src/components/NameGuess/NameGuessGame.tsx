@@ -9,7 +9,7 @@ import {
   loadNameGuessPuzzle,
 } from "../../data/name-guess-loader";
 import { NameGuessGameContent } from "./NameGuessGameContent";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { isArchivedDay } from "../../lib/daily-archive";
 import type { NameGuessGameProps } from "./types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";

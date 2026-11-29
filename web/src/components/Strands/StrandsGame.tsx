@@ -10,7 +10,7 @@ import {
   loadStrandsArchivePuzzle,
   loadStrandsPuzzle,
 } from "../../data/strands-loader";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { isArchivedDay } from "../../lib/daily-archive";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";

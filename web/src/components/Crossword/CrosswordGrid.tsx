@@ -7,7 +7,7 @@ import {
   type CrosswordEntry,
   type CrosswordPuzzle,
 } from "../../data/crossword";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],

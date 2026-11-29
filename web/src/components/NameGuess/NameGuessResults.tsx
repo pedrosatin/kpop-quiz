@@ -1,7 +1,7 @@
 import type { RefObject } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { Locale, NameGuessPuzzle } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { alignLoneLabel } from "../../lib/display-name";
 import type { GameStatus, LetterStatus, NameGuessTranslations } from "./types";
 import { withShareUrl } from "../Results/share-text";

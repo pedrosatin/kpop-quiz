@@ -1,4 +1,4 @@
-import type { SeoRouteKey } from "../i18n/catalog";
+import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { hasExactKeys, isIsoDate, isNonEmptyString, isRecord } from "../lib/guards";
 import {
   dailyReferenceDate,

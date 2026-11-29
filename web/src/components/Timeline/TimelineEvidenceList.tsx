@@ -1,5 +1,5 @@
 import type { Locale, TimelineEvidence } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { SourceCitation } from "../Source/SourceCitation";
 
 /**

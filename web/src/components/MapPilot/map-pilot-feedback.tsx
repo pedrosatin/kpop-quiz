@@ -1,7 +1,7 @@
 import type { MapPilotCountry, MapPilotEvent } from "../../data/map-pilot";
 import { mapPilotCountryLabel } from "../../data/map-pilot";
 import type { Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { formatMapDate } from "./MapPilotResult";
 import type { MapPilotCopy } from "./map-pilot-copy";
 

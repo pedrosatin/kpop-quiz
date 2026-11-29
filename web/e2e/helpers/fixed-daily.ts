@@ -104,7 +104,7 @@ for (const entry of Object.values(rawManifest.sessions)) {
   }
 }
 
-const crosswordPilot = readJson("crossword-pilot.json") as Pick<
+const crosswordDailyBoard = readJson("crossword-daily-board.json") as Pick<
   CrosswordPuzzle,
   "rows" | "cols" | "entries" | "vocabulary" | "cells" | "audited_group_count"
 >;
@@ -291,9 +291,9 @@ export async function serveFixedCode(
 
 export async function serveFixedCrossword(
   page: Page,
-  options: FixedClockOptions & { board?: typeof crosswordPilot } = {},
+  options: FixedClockOptions & { board?: typeof crosswordDailyBoard } = {},
 ): Promise<Record<string, unknown>> {
-  const board = options.board ?? crosswordPilot;
+  const board = options.board ?? crosswordDailyBoard;
   // First published crossword day so the sealed board and share #N match.
   const day = "2026-11-03";
   const daily = await buildCrosswordDaily(board, day);
@@ -458,7 +458,7 @@ export async function serveFixedDaily(
   game: FixedGame,
   options: FixedGridServeOptions & FixedQuizServeOptions & {
     puzzle?: ConnectionsPuzzle | NameGuessPuzzle | WordSearchPuzzle | TimelinePuzzle | CodeGroupsPuzzle | StrandsPuzzle;
-    board?: typeof crosswordPilot;
+    board?: typeof crosswordDailyBoard;
     grid?: IntersectionGrid;
   } = {},
 ): Promise<FixedDailyResult> {

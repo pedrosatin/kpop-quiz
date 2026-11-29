@@ -3,7 +3,7 @@ import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/timeline.css";
 import type { TimelinePuzzle } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { QuizState } from "../Quiz/QuizState";
 import { TimelineArtifactError, loadTimelineArchivePuzzle, loadTimelinePuzzle } from "../../data/timeline-loader";
 import { TimelineGameContent } from "./TimelineGameContent";

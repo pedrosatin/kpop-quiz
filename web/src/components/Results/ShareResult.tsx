@@ -1,5 +1,5 @@
 import type { Locale, PlayMode } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "./share-text";
 

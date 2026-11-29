@@ -69,6 +69,7 @@ export const CROSSWORD_PUZZLE_ID = "crossword-audited-01";
 export const CROSSWORD_MAX_SIDE = 9;
 export const CROSSWORD_MIN_ENTRIES = 3;
 export const CROSSWORD_MAX_ENTRIES = 5;
+export const CROSSWORD_DAILY_MIN_ENTRIES = 4;
 export const CROSSWORD_ROOT_KEYS = ["schema_version", "mode", "puzzle_id", "dataset_version", "reference_date", "rows", "cols", "vocabulary", "audited_group_count", "entries", "cells"] as const;
 export const CROSSWORD_ENTRY_KEYS = ["qid", "canonical_name", "aliases", "answer", "row", "col", "direction", "number", "clue", "matching_qids", "sources"] as const;
 export const CROSSWORD_SOURCE_KEYS = ["url", "locator", "snippet", "statement_id", "predicate", "value"] as const;
@@ -311,7 +312,11 @@ function checkHistory(referenceDate: string, value: unknown): { qids: string[] }
   ensure(state === "bootstrap" || state === "played" || state === "omitted");
   ensure(date === (state === "bootstrap" ? referenceDate : dayBefore(referenceDate)));
   ensure(isQidList(qids) && JSON.stringify(qids) === JSON.stringify([...qids].sort()));
-  ensure(state === "played" ? qids.length >= 3 && qids.length <= 5 : qids.length === 0);
+  ensure(
+    state === "played"
+      ? qids.length >= CROSSWORD_MIN_ENTRIES && qids.length <= CROSSWORD_MAX_ENTRIES
+      : qids.length === 0,
+  );
   return { qids };
 }
 
@@ -376,6 +381,10 @@ export async function validateCrosswordDaily(value: unknown): Promise<CrosswordD
     cells: board.cells,
   } as CrosswordPuzzle;
   checkBoard(puzzle);
+  ensure(
+    puzzle.entries.length >= CROSSWORD_DAILY_MIN_ENTRIES
+    && puzzle.entries.length <= CROSSWORD_MAX_ENTRIES,
+  );
   ensure(puzzle.vocabulary.every((q) => !previous.qids.includes(q)));
   return { status: "ready", reference_date: referenceDate, puzzle };
 }
@@ -403,8 +412,11 @@ function validateCrosswordRecord(value: unknown, referenceDate: string): "played
   ensure(value.source === "daily" || value.source === "pilot");
   const { state, qids } = value;
   ensure(isQidList(qids));
-  if (state === "played") ensure(qids.length >= 3 && qids.length <= 5);
-  else ensure(state === "omitted" && qids.length === 0 && isText(value.reason));
+  if (state === "played") {
+    ensure(qids.length >= CROSSWORD_MIN_ENTRIES && qids.length <= CROSSWORD_MAX_ENTRIES);
+  } else {
+    ensure(state === "omitted" && qids.length === 0 && isText(value.reason));
+  }
   return state as "played" | "omitted";
 }
 

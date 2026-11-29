@@ -9,7 +9,7 @@ import {
   type CrosswordErrorKind,
   type CrosswordPuzzle,
 } from "../../data/crossword";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
 import { isArchivedDay } from "../../lib/daily-archive";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";

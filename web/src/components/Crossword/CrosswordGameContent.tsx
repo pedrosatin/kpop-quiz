@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { entryCellKey, type CrosswordPuzzle } from "../../data/crossword";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import type { CrosswordStatus } from "./crossword-save";

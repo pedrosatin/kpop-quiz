@@ -4,7 +4,7 @@ import type { TimelineResultsProps } from "./types";
 import { DEFAULT_TIMELINE_MESSAGES } from "./types";
 import { getCanonicalChronologicalOrder } from "./timeline-utils";
 import { TimelineEvidenceList } from "./TimelineEvidenceList";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions } from "../Results/EndActions";
 

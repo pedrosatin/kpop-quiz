@@ -1,5 +1,5 @@
 import type { Locale, NameGuessPuzzle } from "../../lib/quiz-types";
-import type { NameGuessMessages } from "../../i18n/catalog";
+import type {  NameGuessMessages  } from "../../i18n/catalog-types";
 
 export type LetterStatus = "correct" | "present" | "absent";
 export type TileStatus = LetterStatus | "empty" | "active";

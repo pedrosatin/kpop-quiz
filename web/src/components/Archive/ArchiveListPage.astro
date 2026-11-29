@@ -3,7 +3,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import GameIntro from "../GameIntro.astro";
-import { ArchiveList } from "./ArchiveList";
+import { ArchiveList as ArchiveListEn } from "./ArchiveList.en";
+import { ArchiveList as ArchiveListPt } from "./ArchiveList.pt-BR";
 import { listArchiveDates } from "../../data/archive-dates";
 import { getMessages } from "../../i18n/catalog";
 import { ARCHIVE_PATHS, type ArchiveGame } from "../../lib/daily-archive";
@@ -37,7 +38,9 @@ const paths = ARCHIVE_PATHS[game];
   <div class="page-shell" data-testid="game-shell">
     <GameIntro kicker={copy.kicker} title={copy.title(game)} intro={copy.intro} />
     <section id="game-archive" class="game-card game-archive" aria-labelledby="page-title" tabindex="-1">
-      <ArchiveList game={game} dates={dates} locale={locale} client:load />
+      {locale === "pt-BR"
+        ? <ArchiveListPt game={game} dates={dates} locale={locale} client:load />
+        : <ArchiveListEn game={game} dates={dates} locale={locale} client:load />}
       <p class="game-archive-actions">
         <a class="btn btn-primary" href={`${base}${seoRoute(game, locale).path}`}>{copy.playToday}</a>
       </p>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { type LicensedMedia as LicensedMediaType, isLicensedMedia } from "../../lib/quiz-types";
 
 export interface LicensedMediaProps {

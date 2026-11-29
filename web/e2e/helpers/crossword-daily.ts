@@ -13,13 +13,50 @@ import { join } from "node:path";
  */
 export const FIXED_CROSSWORD_DATE = FIRST_DAILY_DATE.crossword;
 
-/**
- * The audited pilot board, frozen under e2e/fixtures/fixed-data. Behaviour
- * specs seal it for FIXED_CROSSWORD_DATE; route smoke still proves the live day.
- */
-export const pilotBoard = JSON.parse(
+const auditedPilotBoard = JSON.parse(
   readFileSync(join(FIXED_DATA_DIR, "crossword-pilot.json"), "utf8"),
 );
+
+// 4-entry 6x4 daily board keeping entries 1 Across, 1 Down and 2 Down intact.
+const fourthDailyEntry = {
+  aliases: ["Kara", "KARA", "카라"],
+  answer: "KARA",
+  canonical_name: "Kara",
+  clue: { en: "Group from South Korea.", "pt-BR": "Grupo da Coreia do Sul." },
+  col: 0,
+  direction: "across",
+  matching_qids: ["Q124459"],
+  number: 3,
+  qid: "Q124459",
+  row: 5,
+  sources: [
+    {
+      locator: "wikipedia:en:pageid=16176403:revid=1375506060#extract[66:78]",
+      predicate: "origin_country",
+      snippet: "Kara (Korean: 카라; Japanese: カラ; often stylized in all caps)  is a South Korean girl group formed by DSP Media in 2007.",
+      statement_id: "Q124459$5478a875-485a-6562-478a-d410d191cbae",
+      url: "https://en.wikipedia.org/w/index.php?curid=16176403&oldid=1375506060",
+      value: "South Korea",
+    },
+  ],
+};
+
+export const dailyBoard = JSON.parse(
+  readFileSync(join(FIXED_DATA_DIR, "crossword-daily-board.json"), "utf8"),
+);
+
+export const pilotBoard = {
+  ...auditedPilotBoard,
+  cols: 4,
+  cells: [
+    ...auditedPilotBoard.cells,
+    { answer: "K", col: 0, row: 5 },
+    { answer: "A", col: 1, row: 5 },
+    { answer: "A", col: 3, row: 5 },
+  ].sort((a: { row: number; col: number }, b: { row: number; col: number }) => a.row - b.row || a.col - b.col),
+  entries: [...auditedPilotBoard.entries, fourthDailyEntry],
+  vocabulary: [...auditedPilotBoard.vocabulary, "Q124459"].sort(),
+};
 
 /** Fixed-day envelope around board, sealed with its checksum. */
 export function crosswordDaily(board = pilotBoard): Promise<Record<string, unknown>> {

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { formatDuration } from "./ShareResult";
 
 export interface ScoreSummaryProps {

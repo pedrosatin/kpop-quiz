@@ -1,4 +1,4 @@
-import type { SeoRouteKey } from "../i18n/catalog";
+import type {  SeoRouteKey  } from "../i18n/catalog-types";
 
 /** First reference dates shipped in the published artifacts. See ADR 021 for history. */
 export const FIRST_DAILY_DATE = {

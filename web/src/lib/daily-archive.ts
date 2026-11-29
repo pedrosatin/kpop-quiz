@@ -1,7 +1,7 @@
 import { dailyReferenceDate } from "../data/daily-artifact";
 import { isDailyMatchRecorded, type GameId } from "./player-stats";
 import type { Locale } from "./quiz-types";
-import type { SeoRouteKey } from "../i18n/catalog";
+import type { SeoRouteKey } from "../i18n/catalog-types";
 import { seoAbsoluteUrl, seoShareCampaign } from "./seo-routes";
 import type { SitemapRoute } from "./sitemap";
 import type { DailyRound } from "./use-record-daily-match";

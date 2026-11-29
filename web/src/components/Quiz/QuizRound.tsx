@@ -1,7 +1,7 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { PlayMode, QuizQuestion, QuizSession } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { ProgressHeader } from "./ProgressHeader";
 import { QuestionCard } from "./QuestionCard";
 import { LicensedMedia } from "./LicensedMedia";

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { DisplayEvidence } from "./answer-evidence";
 import { SourceCitation } from "../Source/SourceCitation";
 
