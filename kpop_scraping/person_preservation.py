@@ -7,7 +7,9 @@ would turn each fact the rule had accepted into ``missing_evidence``. This
 module replays the rule for those facts only, from the revision and wikitext
 already stored, without the network. When it cannot, the run fails instead of
 downgrading. It also serves the predicates enabled in a run without a person
-client: they are checked against the revision the last collection kept.
+client: they are checked against the revision the last collection kept, and a
+fact that revision accepted fails the run when the page is gone or no longer
+the person's own.
 """
 
 from __future__ import annotations
@@ -191,6 +193,48 @@ def assert_none_downgraded(
             f"evidence without --person-evidence (first: {', '.join(lost[:3])}); "
             "no fact was changed"
         )
+
+def assert_stored_pages_hold(
+    guarded: Sequence[PreservedFact],
+    pages: Mapping[str, WikipediaPage],
+    titles: Mapping[str, str],
+) -> None:
+    """Fail when an enabled fact the page accepted cannot be checked against its stored page.
+
+    A run without a person client checks the enabled predicates against the
+    page the last collection kept. For a fact that page already accepted, a
+    missing page, another revision or a page that is no longer the person's
+    own (a redirect, or a title or QID that does not match) would turn it into
+    ``missing_evidence`` with nothing to rerun it; the run fails instead.
+    """
+    for fact in guarded:
+        qid = fact.subject_qid
+        page = pages.get(qid)
+        if page is None:
+            problem = "has no accepted page kept by the last collection"
+        elif page.source_revision_id != fact.source_revision_id:
+            problem = (
+                f"kept revision {page.source_revision_id}, not the revision "
+                f"{fact.source_revision_id} that evidences it"
+            )
+        elif page.is_redirect:
+            problem = f"kept page {page.title!r}, which is now a redirect"
+        elif page.wikidata_id != qid:
+            problem = f"kept page {page.title!r}, which declares {page.wikidata_id or 'no item'}"
+        elif _title(page.title) != _title(titles.get(qid, "")):
+            problem = (
+                f"kept page {page.title!r}, but Wikidata now links {titles.get(qid) or 'no page'}"
+            )
+        else:
+            continue
+        raise PersonEvidenceUnavailable(
+            f"{qid} {problem}, and {fact.statement_id} ({fact.predicate}) depends on it; "
+            "collect the person pages again (--person-evidence without --person-pages-max-age) "
+            "to settle it; no fact was changed"
+        )
+
+def _title(title: str) -> str:
+    return " ".join(title.replace("_", " ").split())
 
 def restrict_to(
     preserved: Iterable[PreservedFact], subjects: Collection[str]

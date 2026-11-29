@@ -348,6 +348,38 @@ class PredicateScopeTest(GateTestCase):
         self.assertEqual(accepted_by_page(facts(collected / "kpop.db")), BORN_ON_FACTS)
         self.assertEqual(accepted_by_page(facts(off / "kpop.db")), {(WENDY, "born_on")})
 
+    def collected_born_on(self):
+        collected = self.copy_of(self.base, "collected")
+        self.run_facts(collected, FixturePersonClient(), predicates={"born_on"})
+        self.assertIn((YERI, "born_on"), accepted_by_page(facts(collected / "kpop.db")))
+        return collected
+
+    def assertStoredCheckRefused(self, directory, pattern):
+        before = facts(directory / "kpop.db")
+        with patch("socket.socket.connect", side_effect=AssertionError("network used")):
+            with self.assertRaisesRegex(PersonEvidenceUnavailable, pattern):
+                self.run_facts(directory, predicates={"born_on"})
+        self.assertEqual(facts(directory / "kpop.db"), before)
+
+    def test_stored_check_fails_when_the_kept_page_of_an_accepted_fact_is_gone(self):
+        directory = self.collected_born_on()
+        with database(directory / "kpop.db") as connection:
+            deleted = connection.execute(
+                """
+                DELETE FROM person_source_pages WHERE person_entity_id =
+                    (SELECT id FROM entities WHERE wikidata_id = ?)
+                """,
+                (YERI,),
+            ).rowcount
+        self.assertEqual(deleted, 1)
+        self.assertStoredCheckRefused(directory, f"{YERI} has no accepted page")
+
+    def test_stored_check_fails_when_the_kept_page_is_no_longer_the_persons_own(self):
+        directory = self.collected_born_on()
+        with database(directory / "kpop.db") as connection:
+            connection.execute("UPDATE source_pages SET is_redirect = 1 WHERE external_page_id = 9003")
+        self.assertStoredCheckRefused(directory, f"{YERI} kept page .* now a redirect")
+
     def test_stored_check_before_any_collection_accepts_nothing(self):
         copy_dir = self.copy_of(self.base, "never-collected")
         with patch("socket.socket.connect", side_effect=AssertionError("network used")):

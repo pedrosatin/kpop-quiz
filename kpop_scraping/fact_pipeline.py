@@ -34,10 +34,12 @@ from .person_preservation import (
     PersonEvidenceUnavailable,
     PreservedFact,
     assert_none_downgraded,
+    assert_stored_pages_hold,
     facts_with_person_evidence,
     load_preserved_pages,
     load_stored_person_pages,
     restrict_to,
+    value_key,
 )
 from .storage import Repository
 from .validation import FactDecision, ValidationContext, validate_facts
@@ -82,6 +84,15 @@ class _RunState:
     preserved_members_by_subject: dict[str, set[str]] = field(default_factory=dict)
     batches: int = 0
     ignored: int = 0
+
+def _needing(candidates: Iterable[FactCandidate], scope: frozenset[str]) -> Iterator[FactCandidate]:
+    for candidate in candidates:
+        if (
+            candidate.predicate in scope
+            and candidate.error is None
+            and not assess_references(candidate.statement).evidence
+        ):
+            yield candidate
 
 def _enwiki_title(payload: Mapping[str, object]) -> str | None:
     sitelinks = payload.get("sitelinks")
@@ -547,11 +558,9 @@ class _Run:
             needing = self._needing_person_page(candidates, scope)
             return self._collect(needing), None, []
         subjects = {candidate.subject_id for candidate in candidates}
-        preserved = [
-            fact
-            for fact in restrict_to(facts_with_person_evidence(self.store.connection), subjects)
-            if fact.predicate not in scope
-        ]
+        evidenced = restrict_to(facts_with_person_evidence(self.store.connection), subjects)
+        preserved = [fact for fact in evidenced if fact.predicate not in scope]
+        statements = frozenset(fact.statement_id for fact in preserved)
         pages = load_preserved_pages(self.store, preserved)
         if scope:
             needing = self._needing_person_page(candidates, scope)
@@ -559,6 +568,13 @@ class _Run:
                 current = self._collect(needing)
             else:
                 current = load_stored_person_pages(self.store, needing)
+                guarded = self._guarded(candidates, evidenced, scope)
+                assert_stored_pages_hold(
+                    guarded,
+                    current,
+                    {qid: request.title for qid, request in self.state.person_pages.items()},
+                )
+                preserved.extend(guarded)
             for qid in sorted(needing & pages.keys()):
                 page = current.get(qid)
                 if page is None or page.source_revision_id != pages[qid].source_revision_id:
@@ -569,18 +585,28 @@ class _Run:
                         "every predicate on a copy to settle them against one revision"
                     )
             pages.update(current)
-        return pages, frozenset(fact.statement_id for fact in preserved), preserved
+        return pages, statements, preserved
 
     def _needing_person_page(
         self, candidates: list[FactCandidate], scope: frozenset[str]
     ) -> set[str]:
-        return {
-            candidate.subject_id
-            for candidate in candidates
-            if candidate.predicate in scope
-            and candidate.error is None
-            and not assess_references(candidate.statement).evidence
+        return {candidate.subject_id for candidate in _needing(candidates, scope)}
+
+    def _guarded(
+        self,
+        candidates: list[FactCandidate],
+        evidenced: list[PreservedFact],
+        scope: frozenset[str],
+    ) -> list[PreservedFact]:
+        values = {
+            candidate.statement.statement_id: value_key(candidate)
+            for candidate in _needing(candidates, scope)
         }
+        return [
+            fact
+            for fact in evidenced
+            if fact.predicate in scope and values.get(fact.statement_id) == fact.value
+        ]
 
     def _collect(self, needing: set[str]) -> dict[str, WikipediaPage]:
         assert self.person_client is not None
