@@ -405,7 +405,7 @@ class TestTimelineEvidenceOrder(unittest.TestCase):
         fields = "['fact_base_id', 'locator', 'revision_id', 'source_key', 'source_url']"
         cases = (
             ([], " must be an object"),
-            ({**_evidence_with(fact_base_id=""), "extra": "x"}, f" fields must be {fields}"),
+            ({**_evidence_with(fact_base_id=""), "extra": "x"}, f" fields must be {fields} with optional ['revision_timestamp']"),
             (_evidence_with(fact_base_id="", locator=""), ".fact_base_id must be non-empty string"),
             (_evidence_with(locator="", revision_id=0), ".locator must be non-empty string"),
             (_evidence_with(revision_id=0, source_key=""), ".revision_id must be a positive integer"),

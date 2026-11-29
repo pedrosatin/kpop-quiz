@@ -97,7 +97,7 @@ class FactPipelineTest(unittest.TestCase):
                 )
             }
             version = scalar(repository, "SELECT MAX(version) FROM schema_migrations")
-        self.assertEqual(version, 12)
+        self.assertEqual(version, 13)
         self.assertTrue(
             {
                 "fact_runs",
