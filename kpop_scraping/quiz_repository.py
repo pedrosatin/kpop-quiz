@@ -35,6 +35,21 @@ def _load_entities(connection: sqlite3.Connection) -> dict[int, Entity]:
         aliases[entity_id].append(row["name"])
         if row["alias_type"] == "label" and row["language"] in {"pt", "en"}:
             names[entity_id].setdefault(row["language"], row["name"])
+    release_types = {}
+    if connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='wikidata_type_checks'"
+    ).fetchone():
+        for check in connection.execute(
+            "SELECT wikidata_id, external_revision_id, instance_of_json "
+            "FROM wikidata_type_checks ORDER BY external_revision_id DESC"
+        ):
+            classes = set(json.loads(check["instance_of_json"]))
+            kinds = {
+                kind for qid, kind in (("Q482994", "album"), ("Q134556", "single"))
+                if qid in classes
+            }
+            kind = next(iter(kinds)) if len(kinds) == 1 else None
+            release_types.setdefault(check["wikidata_id"], (kind, check["external_revision_id"]))
     return {
         int(row["id"]): Entity(
             row["wikidata_id"],
@@ -42,6 +57,9 @@ def _load_entities(connection: sqlite3.Connection) -> dict[int, Entity]:
             row["canonical_name"],
             names.get(int(row["id"]), {}),
             tuple(aliases.get(int(row["id"]), ())),
+            *release_types.get(row["wikidata_id"], (
+                "album" if row["entity_type"] == "album" else None, None
+            )),
         )
         for row in rows
     }
@@ -230,6 +248,8 @@ def _dataset_version(
             "entity_type": entity.entity_type,
             "names": entity.names,
             "aliases": entity.aliases,
+            "release_kind": entity.release_kind,
+            "release_revision": entity.release_revision,
             "wikidata_id": entity.wikidata_id,
         }
         for entity in sorted(entities.values(), key=lambda item: item.wikidata_id)

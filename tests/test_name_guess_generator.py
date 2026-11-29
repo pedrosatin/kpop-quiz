@@ -476,14 +476,12 @@ class TestNameGuessGenerator(unittest.TestCase):
         """The contract's identity, recomputed here from the published bytes."""
         return hash_payload({k: v for k, v in puzzle.items() if k != "puzzle_id"})
 
-    # Ids the pre-cleanup generator (master) produced for the same database.
-    # They were recorded under quiz-generator-v11. dataset_version, and so the
-    # id, includes that version; these tests pin it because a quiz generator
-    # bump is not what they guard.
+    # Ids for the source labels under quiz-generator-v11 and quiz-templates-v7.
+    # The shared dataset digest includes both versions.
     RECORDED_GENERATOR_VERSION = "quiz-generator-v11"
-    MASTER_ID_SUFFIXED = "9c331257c24ad9ca5b3050e50b40390625b89d1088616d05b37689fb9fcf38ba"
-    MASTER_ID_SUFFIXED_WITH_HOMONYM = "8ad656c689a699d37b21389a3c1fab60b343a2fd08e32340603a2e2db32b772f"
-    MASTER_ID_CASE_DIFFERS = "7c064c71d4722c7b80812f191403e5b79917b975d5d9f5a51164e7dc0b9f8a72"
+    MASTER_ID_SUFFIXED = "e08c327d9551726f201912e8b985222ee3277a775341bd6a26b5438ccc924e6e"
+    MASTER_ID_SUFFIXED_WITH_HOMONYM = "f8842c52dfbf7ae4b25610864ceb3bcf6323554cdb19d5bdcc97ade50ab7a7ca"
+    MASTER_ID_CASE_DIFFERS = "73fce510aa5800eca3fe0f1a38361c419a2343238774e1e5b7e9204828e86fb2"
 
     def test_published_labels_are_the_labels_the_sources_gave(self):
         self._add_entity("Q30000001", "Cravity", "Cravity (grupo)", "Cravity (group)", with_evidence=True)

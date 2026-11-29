@@ -33,8 +33,14 @@ SEED = "web-launch-v1"
 DAY = "2026-10-12"
 
 
-def _sessions(related_clues: bool, day: str = DAY) -> dict:
+def _related_clue_database():
     connection = build_quiz_database()
+    connection.execute("UPDATE facts SET value_time=replace(value_time, '199', '198') WHERE statement_id IN ('born-4', 'born-5', 'born-6')")
+    return connection
+
+
+def _sessions(related_clues: bool, day: str = DAY) -> dict:
+    connection = _related_clue_database()
     try:
         dataset, _ = generate_dataset(connection, related_clues=related_clues)
     finally:
@@ -194,7 +200,7 @@ class PublishEnrichedTest(unittest.TestCase):
         publish(self.out, self.legacy)
         leaking_key = next(
             key for key, session in self.enriched.items()
-            if session != self.legacy[key]
+            if key.startswith("daily.") and session != self.legacy[key]
         )
         sessions = dict(self.legacy)
         sessions[leaking_key] = self.enriched[leaking_key]
@@ -249,7 +255,7 @@ class DailyRunEnrichedTest(unittest.TestCase):
         # The runner's database fills the other games but yields no related
         # clue, so the quiz comes from the one that does; the seam is the
         # dataset, which is all the runner takes from the quiz generator.
-        self.quiz_connection = build_quiz_database()
+        self.quiz_connection = _related_clue_database()
         self.addCleanup(self.quiz_connection.close)
         patcher = patch(
             "kpop_scraping.daily_puzzles_runner.generate_dataset",

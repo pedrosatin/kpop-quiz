@@ -722,21 +722,18 @@ class TestWordSearchThemeFallback(unittest.TestCase):
     """A drawn theme that cannot be placed must not take the whole day down."""
 
     REFERENCE = date(2026, 10, 28)
-    # puzzle_id values produced by the generator before the fallback existed,
-    # for the fixture below. A day whose first theme succeeds must keep them.
-    # They were recorded under quiz-generator-v11. dataset_version, and so the
-    # id, includes that version; the test pins it because a quiz generator
-    # bump is not what it guards.
+    # First-choice theme ids under quiz-generator-v11 and quiz-templates-v7.
+    # The shared dataset digest includes both versions.
     RECORDED_GENERATOR_VERSION = "quiz-generator-v11"
     UNCHANGED_PUZZLE_IDS = (
-        ("golden-0", "fe593a57c0b803248f2e83807dff4e65e4c572c84e82fa694ac6de93a7cd296d"),
-        ("golden-1", "bfa240892f07cf4deb94c22f7c9ac5288e900fee2b680adc882faa3424d30138"),
-        ("golden-2", "d86a12c5c4ffa359a1bd6cb528782960a06aadb2a81b0b8bdbb695280aaaaa29"),
-        ("golden-3", "8a27067189089fb197b33f140e3bcaeec4b134683aead85d463a63eb2c4e13b7"),
-        ("golden-4", "6fb75b95d0a6b0db1a80a1b589d7aeda8b1da97b58b751401bac8a8a1a29cda2"),
-        ("golden-7", "2dac8557d690bc8c6050830556697acf248f25b35ad54b4e420540dc5b2fd284"),
-        ("golden-8", "7d4da07d81c3e55e7328293bdb3d56bd408e94209c403fa366bcab9dc66f60dd"),
-        ("golden-9", "99da96567445c623a6b2e3d2da2600db0283debf8303839795a40954f5593372"),
+        ("golden-0", "9f211063db668364bff30b1d61b7f0e91f61aa6b57b5e20af90d1855f49cf969"),
+        ("golden-1", "05ef2da34b0376d8c078ab80acc74136b13e18742c78a61d771bfe01e63b3810"),
+        ("golden-2", "099b8cf975bfca0bcc2d906aa40bf81b95f518ee66ee6705ee68c850ad2fec8b"),
+        ("golden-3", "4deca5c29acb135f0073825e75df28f4cda5789725a8e02c7203c7e4f124eec6"),
+        ("golden-4", "033a4d9107dca276f7d008b853f9bf84f278f99b253f06ecec881d2afe80a6a8"),
+        ("golden-7", "62123b24d4c5fc957b779015f3afb6d54e01beba46fb07c1bb3b6fca92789747"),
+        ("golden-8", "3a3198067af77fda2569d1faa41a460017fcc6ae28327e4fc19f24b44e8258e3"),
+        ("golden-9", "da6a0319543255ed3ceb13566589685a999738c1a23781cde2abfc26c5bbe290"),
     )
     # Seeds whose first draw is an unplaceable theme: the generator raised for
     # them before the fallback existed.
