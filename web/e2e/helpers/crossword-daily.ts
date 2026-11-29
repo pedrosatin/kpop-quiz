@@ -13,16 +13,14 @@ import { join } from "node:path";
  */
 export const FIXED_CROSSWORD_DATE = FIRST_DAILY_DATE.crossword;
 
-/**
- * The audited pilot board, frozen under e2e/fixtures/fixed-data. Behaviour
- * specs seal it for FIXED_CROSSWORD_DATE; route smoke still proves the live day.
- */
-export const pilotBoard = JSON.parse(
-  readFileSync(join(FIXED_DATA_DIR, "crossword-pilot.json"), "utf8"),
+export const dailyBoard = JSON.parse(
+  readFileSync(join(FIXED_DATA_DIR, "crossword-daily-board.json"), "utf8"),
 );
 
+export const pilotBoard = dailyBoard;
+
 /** Fixed-day envelope around board, sealed with its checksum. */
-export function crosswordDaily(board = pilotBoard): Promise<Record<string, unknown>> {
+export function crosswordDaily(board = dailyBoard): Promise<Record<string, unknown>> {
   return buildCrosswordDaily(board, FIXED_CROSSWORD_DATE);
 }
 
@@ -49,7 +47,7 @@ export async function freezeCrosswordClock(page: Page, { guardClock = true }: { 
  * dist cannot turn a missing-envelope scenario into "played without board".
  * When `target` is a Page, also freezes its clock to the sealed day.
  */
-export async function routeCrosswordDaily(target: Page | BrowserContext, board = pilotBoard): Promise<void> {
+export async function routeCrosswordDaily(target: Page | BrowserContext, board = dailyBoard): Promise<void> {
   const daily = await crosswordDaily(board);
   const day = FIXED_CROSSWORD_DATE;
   if (isPage(target)) await freezeCrosswordClock(target);

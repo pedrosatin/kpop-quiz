@@ -1,17 +1,18 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
-import { freezeCrosswordClock, pilotBoard, routeCrosswordDaily } from "./helpers/crossword-daily";
+import { dailyBoard, freezeCrosswordClock, routeCrosswordDaily } from "./helpers/crossword-daily";
 import { crossGuard } from "./helpers/guard-clock";
 
 /**
  * A wrong check points at the squares to fix and leaves the player where they
  * were; a second tap or click on a crossing switches its word (NYT Mini).
- * The pilot board: 1 Across BTS and 1 Down BTOB start at row 1, column 1;
- * 2 Down SISTAR starts at row 1, column 3.
+ * Daily board (≥4 words): 2 Across BLACKSWAN and 3 Down CRAVITY cross at
+ * row 2, column 4 (1-based); 1 Down UNIT crosses BLACKSWAN at row 2, column 9.
  */
 
 const prefix = process.env.ASTRO_BASE?.replace(/\/$/, "") ?? "";
+const cellCount = dailyBoard.cells.length;
 const locales = {
   pt: {
     path: "/pt-br/cruzadinha/",
@@ -19,7 +20,7 @@ const locales = {
     down: "Vertical",
     square: (row: number, col: number) => new RegExp(`^Linha ${row}, coluna ${col}\\.`),
     check: "Verificar respostas",
-    wrong: "9 quadrados a corrigir.",
+    wrong: `${cellCount} quadrados a corrigir.`,
     reveal: "Revelar respostas",
     confirmReveal: "Sim, revelar",
     share: "Copiar resultado",
@@ -31,7 +32,7 @@ const locales = {
     down: "Down",
     square: (row: number, col: number) => new RegExp(`^Row ${row}, column ${col}\\.`),
     check: "Check answers",
-    wrong: "9 squares to fix.",
+    wrong: `${cellCount} squares to fix.`,
     reveal: "Reveal answers",
     confirmReveal: "Yes, reveal",
     share: "Copy result",
@@ -44,6 +45,10 @@ const phones = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
 ] as const;
+
+/** 1-based label of the BLACKSWAN × CRAVITY crossing. */
+const CROSS_ROW = 2;
+const CROSS_COL = 4;
 
 async function open(
   browser: Browser,
@@ -61,7 +66,7 @@ async function open(
   // so the sealed FIXED_REFERENCE_DATE envelope matches "today".
   await freezeCrosswordClock(page, { guardClock });
   await page.goto(joinBaseUrl(baseURL, prefix + path));
-  await expect(page.locator("#crossword input")).toHaveCount(pilotBoard.cells.length);
+  await expect(page.locator("#crossword input")).toHaveCount(dailyBoard.cells.length);
   const press = (target: Locator) => (touch ? target.tap() : target.click());
   return { context, page, board: page.locator("#crossword"), press };
 }
@@ -84,15 +89,13 @@ for (const [locale, t] of Object.entries(locales) as [string, Copy][]) {
   for (const phone of phones) {
     test(`${locale} ${phone.width}x${phone.height}: a wrong check marks the squares and keeps focus, clue and grid in place`, async ({ browser, baseURL }) => {
       const { context, page, board, press } = await open(browser, baseURL!, t.path, phone);
-      await press(board.getByRole("button", { name: new RegExp(`^1 ${t.across}:`) }));
-      await page.keyboard.type("bxs");
-      // Typing leaves focus on the S; the cursor goes back to the X.
-      const cursor = board.getByRole("textbox", { name: t.square(1, 2) });
+      await press(board.getByRole("button", { name: new RegExp(`^2 ${t.across}:`) }));
+      await page.keyboard.type("x");
+      const cursor = board.getByRole("textbox", { name: t.square(2, 1) });
       await press(cursor);
-      await expect(activeClue(board)).toContainText(`1 ${t.across}`);
+      await expect(activeClue(board)).toContainText(`2 ${t.across}`);
       const clue = await activeClue(board).textContent();
 
-      // The lowest square right above the bar, the grid whole on screen.
       await board.locator("input").last().evaluate((el) => el.scrollIntoView({ block: "end" }));
       const before = await gridUncovered(page);
       expect(before.top, "the grid fits above the bar").toBeGreaterThanOrEqual(0);
@@ -100,11 +103,9 @@ for (const [locale, t] of Object.entries(locales) as [string, Copy][]) {
 
       await press(board.getByRole("button", { name: t.check, exact: true }));
       await expect(board.getByRole("status")).toHaveText(t.wrong);
-      // X in BTS, the 3 empty squares of BTOB and the 5 of SISTAR.
-      await expect(board.locator('input[aria-invalid="true"]')).toHaveCount(9);
-      await expect(board.getByRole("textbox", { name: t.square(1, 2) })).toHaveAttribute("aria-invalid", "true");
-      await expect(board.getByRole("textbox", { name: t.square(1, 1) })).not.toHaveAttribute("aria-invalid");
-      await expect(board.locator(".crossword-cell.is-wrong")).toHaveCount(9);
+      await expect(board.locator('input[aria-invalid="true"]')).toHaveCount(cellCount);
+      await expect(board.getByRole("textbox", { name: t.square(2, 1) })).toHaveAttribute("aria-invalid", "true");
+      await expect(board.locator(".crossword-cell.is-wrong")).toHaveCount(cellCount);
       await expect(cursor).toBeFocused();
       await expect(activeClue(board)).toHaveText(clue!);
 
@@ -113,11 +114,10 @@ for (const [locale, t] of Object.entries(locales) as [string, Copy][]) {
       expect(after.top, "the top of the grid stays on screen").toBeGreaterThanOrEqual(0);
       expect(after.bottom, "the bar does not cover the grid").toBeLessThanOrEqual(after.edge + 0.5);
 
-      // Typing goes on in the focused square; fixing it drops its mark.
-      await page.keyboard.type("t");
-      await expect(cursor).toHaveValue("T");
+      await page.keyboard.type("b");
+      await expect(cursor).toHaveValue("B");
       await expect(cursor).not.toHaveAttribute("aria-invalid");
-      await expect(board.locator('input[aria-invalid="true"]')).toHaveCount(8);
+      await expect(board.locator('input[aria-invalid="true"]')).toHaveCount(cellCount - 1);
       await context.close();
     });
   }
@@ -128,24 +128,24 @@ for (const viewport of [...phones, { width: 1440, height: 900 }]) {
   test(`${viewport.width}x${viewport.height}: a second ${how} on a crossing switches across and down`, async ({ browser, baseURL }) => {
     const t = locales.pt;
     const { context, board, press } = await open(browser, baseURL!, t.path, viewport);
-    const crossing = board.getByRole("textbox", { name: t.square(1, 1) });
-    const acrossClue = board.getByRole("button", { name: new RegExp(`^1 ${t.across}:`) });
-    const downClue = board.getByRole("button", { name: new RegExp(`^1 ${t.down}:`) });
+    const crossing = board.getByRole("textbox", { name: t.square(CROSS_ROW, CROSS_COL) });
+    const acrossClue = board.getByRole("button", { name: new RegExp(`^2 ${t.across}:`) });
+    const downClue = board.getByRole("button", { name: new RegExp(`^3 ${t.down}:`) });
     await press(crossing);
     await expect(crossing).toBeFocused();
-    await expect(activeClue(board)).toContainText(`1 ${t.across}`);
+    await expect(activeClue(board)).toContainText(`2 ${t.across}`);
     await press(crossing);
-    await expect(activeClue(board)).toContainText(`1 ${t.down}`);
+    await expect(activeClue(board)).toContainText(`3 ${t.down}`);
     await expect(downClue).toHaveAttribute("aria-pressed", "true");
     await expect(crossing).toBeFocused();
     await press(crossing);
-    await expect(activeClue(board)).toContainText(`1 ${t.across}`);
+    await expect(activeClue(board)).toContainText(`2 ${t.across}`);
     await expect(acrossClue).toHaveAttribute("aria-pressed", "true");
-    // A square of one word only keeps it.
+    // A square of BLACKSWAN only (first letter) keeps the across clue.
     const single = board.getByRole("textbox", { name: t.square(2, 1) });
     await press(single);
     await press(single);
-    await expect(activeClue(board)).toContainText(`1 ${t.down}`);
+    await expect(activeClue(board)).toContainText(`2 ${t.across}`);
     await context.close();
   });
 }
@@ -154,10 +154,9 @@ for (const phone of phones) {
   test(`${phone.width}x${phone.height}: picking a clue below the grid brings the active clue and the grid back on screen`, async ({ browser, baseURL }) => {
     const t = locales.pt;
     const { context, page, board, press } = await open(browser, baseURL!, t.path, phone);
-    // The last clue sits under the bar until the page scrolls to it.
-    await press(board.getByRole("button", { name: new RegExp(`^2 ${t.down}:`) }));
-    await expect(board.getByRole("textbox", { name: t.square(1, 3) })).toBeFocused();
-    await expect(activeClue(board)).toContainText(`2 ${t.down}`);
+    await press(board.getByRole("button", { name: new RegExp(`^3 ${t.down}:`) }));
+    await expect(board.getByRole("textbox", { name: t.square(CROSS_ROW, CROSS_COL) })).toBeFocused();
+    await expect(activeClue(board)).toContainText(`3 ${t.down}`);
     const clueTop = await activeClue(board).evaluate((el) => el.getBoundingClientRect().top);
     expect(clueTop, "the active clue is on screen").toBeGreaterThanOrEqual(0);
     const grid = await gridUncovered(page);
@@ -172,30 +171,30 @@ for (const viewport of [phones[0], { width: 1440, height: 900 }]) {
   test(`${viewport.width}x${viewport.height}: a letter typed after a second ${how} on a filled crossing replaces it`, async ({ browser, baseURL }) => {
     const t = locales.pt;
     const { context, page, board, press } = await open(browser, baseURL!, t.path, viewport);
-    const crossing = board.getByRole("textbox", { name: t.square(1, 1) });
+    const crossing = board.getByRole("textbox", { name: t.square(CROSS_ROW, CROSS_COL) });
     await press(crossing);
     await page.keyboard.type("q");
     await expect(crossing).toHaveValue("Q");
-    // Back to the Q, then again to switch to 1 Down.
     await press(crossing);
     await press(crossing);
-    await expect(activeClue(board)).toContainText(`1 ${t.down}`);
-    await page.keyboard.type("b");
-    await expect(crossing).toHaveValue("B");
-    await expect(board.getByRole("textbox", { name: t.square(2, 1) })).toHaveValue("");
-    await expect(board.getByRole("textbox", { name: t.square(1, 2) })).toHaveValue("");
-    await expect(board.getByRole("textbox", { name: t.square(2, 1) })).toBeFocused();
+    await expect(activeClue(board)).toContainText(`3 ${t.down}`);
+    await page.keyboard.type("c");
+    await expect(crossing).toHaveValue("C");
+    await expect(board.getByRole("textbox", { name: t.square(3, 4) })).toHaveValue("");
+    await expect(board.getByRole("textbox", { name: t.square(2, 5) })).toHaveValue("");
+    await expect(board.getByRole("textbox", { name: t.square(3, 4) })).toBeFocused();
     await context.close();
   });
 }
 
 for (const [locale, t] of Object.entries(locales) as [string, Copy][]) {
-  test(`${locale} 1440x900: Tab goes to the next square, row by row`, async ({ browser, baseURL }) => {
-    const { context, page, board } = await open(browser, baseURL!, t.path, { width: 1440, height: 900 });
-    await board.getByRole("textbox", { name: t.square(1, 1) }).focus();
-    for (const [row, col] of [[1, 2], [1, 3], [2, 1], [2, 3]] as const) {
+  test(`${locale} 1440x900: Tab goes to the next square of the active word`, async ({ browser, baseURL }) => {
+    const { context, page, board, press } = await open(browser, baseURL!, t.path, { width: 1440, height: 900 });
+    await press(board.getByRole("button", { name: new RegExp(`^2 ${t.across}:`) }));
+    await expect(board.getByRole("textbox", { name: t.square(2, 1) })).toBeFocused();
+    for (const col of [2, 3, 4] as const) {
       await page.keyboard.press("Tab");
-      await expect(board.getByRole("textbox", { name: t.square(row, col) })).toBeFocused();
+      await expect(board.getByRole("textbox", { name: t.square(2, col) })).toBeFocused();
     }
     await context.close();
   });

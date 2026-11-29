@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import publishedJson from "../../../public/data/crossword-pilot.json";
+import dailyBoardJson from "../../tests/fixtures/crossword-daily-board.json";
 import { entryCellKeys, validateCrosswordDaily, type CrosswordPuzzle } from "../../data/crossword";
 import { dailyReferenceDate } from "../../data/daily-artifact";
 import { getMessages } from "../../i18n/catalog";
@@ -13,9 +13,9 @@ import { crosswordStorageKey } from "./crossword-save";
 import { useCrosswordGame } from "./useCrosswordGame";
 import { buildCrosswordDaily, buildCrosswordOmissionRecord, buildOmittedCrosswordDaily } from "../../test/crossword-daily-fixture";
 
-// The audited pilot board, published as today's crossword-daily-v1 envelope.
+// A published daily board (≥4 words), sealed as today's crossword-daily-v1 envelope.
 const today = dailyReferenceDate();
-const daily = await buildCrosswordDaily(publishedJson as unknown as CrosswordPuzzle, today);
+const daily = await buildCrosswordDaily(dailyBoardJson as unknown as CrosswordPuzzle, today);
 const validated = await validateCrosswordDaily(daily);
 if (validated.status !== "ready") throw new Error("fixture must be ready");
 const puzzle = validated.puzzle;
@@ -93,8 +93,10 @@ describe("CrosswordGame", () => {
   it("types a word across its squares and normalizes accents and case", async () => {
     serve();
     await renderGame();
-    typeEntry(2, "sístar");
-    const entry = puzzle.entries[2]!;
+    const index = puzzle.entries.findIndex((e) => e.answer === "UNIT");
+    expect(index).toBeGreaterThanOrEqual(0);
+    typeEntry(index, "únit");
+    const entry = puzzle.entries[index]!;
     entryCellKeys(entry).forEach((key, i) => {
       const [r, c] = key.split(":").map(Number) as [number, number];
       expect(cellInput(r, c).value).toBe(entry.answer[i]);
@@ -114,36 +116,40 @@ describe("CrosswordGame", () => {
   it("marks the wrong and empty squares on a wrong check and keeps focus and the clue", async () => {
     serve();
     await renderGame();
-    // 1 Across (BTS) with a wrong middle letter, then the cursor on the S.
-    typeEntry(0, "bxs");
-    const s = cellInput(0, 2);
-    s.focus();
+    // BLACKSWAN across with a wrong second letter, cursor on the third square.
+    const across = puzzle.entries.findIndex((e) => e.answer === "BLACKSWAN");
+    expect(across).toBeGreaterThanOrEqual(0);
+    typeEntry(across, "bxs");
+    const entry = puzzle.entries[across]!;
+    const third = cellInput(entry.row, entry.col + 2);
+    third.focus();
     const clue = screen.getByTestId("crossword-active-clue").textContent;
-    // Pressing the button takes focus from the grid, as a click does.
     const checkButton = screen.getByRole("button", { name: pt.crosswordCheck });
     checkButton.focus();
     fireEvent.click(checkButton);
     await act(async () => {});
     const marked = screen.getAllByRole("textbox").filter((input) => input.getAttribute("aria-invalid") === "true");
-    // X in BTS plus the empty squares of BTOB (3) and SISTAR (5).
-    expect(marked).toHaveLength(9);
-    expect(cellInput(0, 1)).toHaveAttribute("aria-invalid", "true");
-    expect(cellInput(0, 0)).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByRole("status")).toHaveTextContent(pt.crosswordWrong(9));
-    expect(s).toHaveFocus();
+    // First letter B is correct; every other square on the board is wrong or empty.
+    expect(marked).toHaveLength(puzzle.cells.length - 1);
+    expect(cellInput(entry.row, entry.col + 1)).toHaveAttribute("aria-invalid", "true");
+    expect(cellInput(entry.row, entry.col)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("status")).toHaveTextContent(pt.crosswordWrong(puzzle.cells.length - 1));
+    expect(third).toHaveFocus();
     expect(screen.getByTestId("crossword-active-clue").textContent).toBe(clue);
 
     // Fixing a square removes its mark; the others stay until the next check.
-    fireEvent.input(cellInput(0, 1), { target: { value: "t" } });
-    expect(cellInput(0, 1)).not.toHaveAttribute("aria-invalid");
-    expect(cellInput(5, 2)).toHaveAttribute("aria-invalid", "true");
+    fireEvent.input(cellInput(entry.row, entry.col + 1), { target: { value: "l" } });
+    expect(cellInput(entry.row, entry.col + 1)).not.toHaveAttribute("aria-invalid");
+    expect(cellInput(entry.row, entry.col + 2)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("focuses the square back only after it is marked", async () => {
     serve();
     await renderGame();
-    typeEntry(0, "bxs");
-    const x = cellInput(0, 1);
+    const across = puzzle.entries.findIndex((e) => e.answer === "BLACKSWAN");
+    typeEntry(across, "bxs");
+    const entry = puzzle.entries[across]!;
+    const x = cellInput(entry.row, entry.col + 1);
     x.focus();
     let invalidOnFocus: string | null = "unset";
     x.addEventListener("focus", () => { invalidOnFocus = x.getAttribute("aria-invalid"); });
@@ -156,7 +162,9 @@ describe("CrosswordGame", () => {
   });
 
   it("keeps focus on the button when a restored round is checked before touching the grid", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ values: { "0:0": "B" }, status: "playing", checks: 0 }));
+    const entry = puzzle.entries.find((e) => e.answer === "BLACKSWAN")!;
+    const key = `${entry.row}:${entry.col}`;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ values: { [key]: "B" }, status: "playing", checks: 0 }));
     serve();
     await renderGame();
     const checkButton = screen.getByRole("button", { name: pt.crosswordCheck });
@@ -165,7 +173,7 @@ describe("CrosswordGame", () => {
     await act(async () => {});
     expect(screen.getByRole("status")).toHaveTextContent(pt.crosswordWrong(puzzle.cells.length - 1));
     expect(checkButton).toHaveFocus();
-    expect(cellInput(0, 0)).not.toHaveFocus();
+    expect(cellInput(entry.row, entry.col)).not.toHaveFocus();
   });
 
   it("records the board's date, whatever the visitor's time zone", async () => {

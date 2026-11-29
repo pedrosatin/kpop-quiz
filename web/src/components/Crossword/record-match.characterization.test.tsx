@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import publishedJson from "../../../public/data/crossword-pilot.json";
+import dailyBoardJson from "../../tests/fixtures/crossword-daily-board.json";
 import { validateCrosswordDaily, type CrosswordPuzzle } from "../../data/crossword";
 import { dailyReferenceDate, noteDailyBoard } from "../../data/daily-artifact";
 import { loadPlayerStats } from "../../lib/player-stats";
@@ -14,7 +14,7 @@ import { crosswordMatchId, useCrosswordGame } from "./useCrosswordGame";
 // marker it leaves and which rounds count (ADR 030).
 
 const today = dailyReferenceDate();
-const validated = await validateCrosswordDaily(await buildCrosswordDaily(publishedJson as unknown as CrosswordPuzzle, today));
+const validated = await validateCrosswordDaily(await buildCrosswordDaily(dailyBoardJson as unknown as CrosswordPuzzle, today));
 if (validated.status !== "ready") throw new Error("fixture must be ready");
 const puzzle = validated.puzzle;
 const answers = Object.fromEntries(puzzle.cells.map((cell) => [`${cell.row}:${cell.col}`, cell.answer]));

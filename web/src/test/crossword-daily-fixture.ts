@@ -7,10 +7,11 @@ function dayBefore(referenceDate: string): string {
 }
 
 /**
- * A crossword-daily-v1 envelope around a board of the audited pilot, dated
- * referenceDate and sealed with its checksum. The proof and the base identity
- * are placeholders: the page cannot recompute them (only the publisher holds
- * the fact base), so unit and e2e tests can play the pilot board as any day's.
+ * A crossword-daily-v1 envelope around a board dated referenceDate and sealed
+ * with its checksum. The board must have at least 4 words (ADR 056). The proof
+ * and the base identity are placeholders: the page cannot recompute them (only
+ * the publisher holds the fact base), so unit and e2e tests can play a frozen
+ * board as any day's.
  */
 export async function buildCrosswordDaily(
   board: Pick<CrosswordPuzzle, "rows" | "cols" | "entries" | "vocabulary" | "cells" | "audited_group_count">,
