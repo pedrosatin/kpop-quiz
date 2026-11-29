@@ -116,4 +116,16 @@ describe("reportIssueUrl", () => {
     expect(href.length).toBeLessThan(REPORT_URL_LIMIT);
     expect(parse(href).body).toMatch(/and \d+ more/);
   });
+
+  it("preserves surrogate pairs when truncating long fields", () => {
+    const href = reportIssueUrl(
+      { game: "connections", referenceDate: "2026-11-29", puzzleId: `${"x".repeat(127)}😀extra`, sources: [] },
+      "en",
+      getMessages("en"),
+    );
+    const { body } = parse(href);
+    expect(body).toContain(`puzzle_id: \`${"x".repeat(127)}😀\``);
+    expect(body).not.toContain("\uFFFD");
+    expect(href).not.toContain("%EF%BF%BD");
+  });
 });

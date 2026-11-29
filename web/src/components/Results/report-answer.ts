@@ -38,7 +38,7 @@ export function reportSources(urls: readonly (string | null | undefined)[]): str
 
 function shortField(value: string | null | undefined): string {
   const text = value?.trim();
-  return text ? text.slice(0, ID_MAX) : "—";
+  return text ? Array.from(text).slice(0, ID_MAX).join("") : "—";
 }
 
 function reportBody(report: AnswerReport, locale: Locale, t: Messages["reportAnswer"], sources: string[], hidden: number): string {
