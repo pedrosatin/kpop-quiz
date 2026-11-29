@@ -1,90 +1,70 @@
-import { existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { messages as messagesEn } from "../i18n/messages-en";
+import { messages as messagesPtBr } from "../i18n/messages-pt-BR";
+import {
+  EN_LOCALE_MARKER,
+  findLocaleIsolationFailures,
+  PT_LOCALE_MARKER,
+} from "../../scripts/locale-isolation.mjs";
 
-const ROOT = join(import.meta.dirname, "../..");
-const DIST = join(ROOT, "dist");
+const tempDirs: string[] = [];
 
-const PT_MARKER = "Quiz de K-pop online grátis em português";
-const EN_MARKER = "Free online K-pop quiz and daily games";
-
-const ROUTES: Array<{ path: string; locale: "pt-BR" | "en" }> = [
-  { path: "pt-br/index.html", locale: "pt-BR" },
-  { path: "en/index.html", locale: "en" },
-  { path: "pt-br/conexoes/index.html", locale: "pt-BR" },
-  { path: "en/connections/index.html", locale: "en" },
-  { path: "pt-br/grid/index.html", locale: "pt-BR" },
-  { path: "en/grid/index.html", locale: "en" },
-];
-
-const islandUrlRe = /(?:component-url|renderer-url)="([^"]+)"/g;
-const importRe =
-  /from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|import\s*["']([^"']+)["']/g;
-
-function resolveSpec(baseUrl: string, spec: string): string | null {
-  if (spec.startsWith("/")) return spec;
-  if (!spec.startsWith(".")) return null;
-  const baseDir = baseUrl.split("?")[0]!.replace(/\/[^/]*$/, "");
-  const parts = `${baseDir}/${spec}`.split("/");
-  const out: string[] = [];
-  for (const part of parts) {
-    if (!part || part === ".") continue;
-    if (part === "..") out.pop();
-    else out.push(part);
+function makeFixtureDist(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), "locale-iso-"));
+  tempDirs.push(dir);
+  for (const [rel, content] of Object.entries(files)) {
+    const full = join(dir, rel);
+    mkdirSync(join(full, ".."), { recursive: true });
+    writeFileSync(full, content, "utf8");
   }
-  return `/${out.join("/")}`;
+  return dir;
 }
 
-function fileFor(url: string): string | null {
-  const rel = url.split("?")[0]!.replace(/^\//, "");
-  const path = join(DIST, rel);
-  return existsSync(path) ? path : null;
-}
-
-function collectJsTree(entryUrls: string[]): string[] {
-  const seen = new Set<string>();
-  const queue = [...entryUrls];
-  while (queue.length > 0) {
-    const url = queue.pop()!;
-    if (seen.has(url)) continue;
-    seen.add(url);
-    const path = fileFor(url);
-    if (!path || !path.endsWith(".js")) continue;
-    const text = readFileSync(path, "utf8");
-    for (const match of text.matchAll(importRe)) {
-      const spec = match[1] ?? match[2] ?? match[3];
-      if (!spec) continue;
-      const resolved = resolveSpec(url, spec);
-      if (resolved) queue.push(resolved);
-    }
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
   }
-  return [...seen];
-}
+});
 
-function routeJsTexts(relHtml: string): string[] {
-  const html = readFileSync(join(DIST, relHtml), "utf8");
-  const entries = [...html.matchAll(islandUrlRe)].map((match) => match[1]!);
-  return collectJsTree(entries)
-    .map(fileFor)
-    .filter((path): path is string => path !== null)
-    .map((path) => readFileSync(path, "utf8"));
-}
+describe("i18n locale isolation", () => {
+  it("keeps the PT and EN markers exclusive to their own catalogs", () => {
+    const ptJson = JSON.stringify(messagesPtBr);
+    const enJson = JSON.stringify(messagesEn);
+    expect(ptJson).toContain(PT_LOCALE_MARKER);
+    expect(ptJson).not.toContain(EN_LOCALE_MARKER);
+    expect(enJson).toContain(EN_LOCALE_MARKER);
+    expect(enJson).not.toContain(PT_LOCALE_MARKER);
+  });
 
-describe("i18n locale isolation in dist", () => {
-  it.skipIf(!existsSync(join(DIST, "pt-br/conexoes/index.html")))(
-    "keeps PT routes free of the EN message catalog and EN routes free of PT",
-    () => {
-      for (const route of ROUTES) {
-        const texts = routeJsTexts(route.path);
-        const blob = texts.join("\n");
-        if (route.locale === "pt-BR") {
-          expect(blob, route.path).toContain(PT_MARKER);
-          expect(blob, route.path).not.toContain(EN_MARKER);
-        } else {
-          expect(blob, route.path).toContain(EN_MARKER);
-          expect(blob, route.path).not.toContain(PT_MARKER);
-        }
-      }
-    },
-  );
+  it("fails when dist is missing", () => {
+    const failures = findLocaleIsolationFailures("/nonexistent/dist/path");
+    expect(failures.length).toBeGreaterThan(0);
+  });
+
+  it("passes on isolated PT/EN HTML trees and flags cross-locale leaks or missing locale chunks", () => {
+    const clean = makeFixtureDist({
+      "pt-br/index.html": `<html lang="pt-BR"><astro-island component-url="/_astro/pt.js"></astro-island></html>`,
+      "en/index.html": `<html lang="en"><astro-island component-url="/_astro/en.js"></astro-island></html>`,
+      "_astro/pt.js": `import "./msg-pt.js";`,
+      "_astro/msg-pt.js": `export const m = "${PT_LOCALE_MARKER}";`,
+      "_astro/en.js": `import "./msg-en.js";`,
+      "_astro/msg-en.js": `export const m = "${EN_LOCALE_MARKER}";`,
+    });
+    expect(findLocaleIsolationFailures(clean, { minPagesPerLocale: 1 })).toEqual([]);
+
+    const leaked = makeFixtureDist({
+      "pt-br/index.html": `<html lang="pt-BR"><astro-island component-url="/_astro/pt.js"></astro-island></html>`,
+      "en/index.html": `<html lang="en"><astro-island component-url="/_astro/en.js"></astro-island></html>`,
+      "_astro/pt.js": `import "./msg-pt.js"; import "./msg-en.js";`,
+      "_astro/msg-pt.js": `export const m = "${PT_LOCALE_MARKER}";`,
+      "_astro/en.js": `export const x = 1;`,
+      "_astro/msg-en.js": `export const m = "${EN_LOCALE_MARKER}";`,
+    });
+    const issues = findLocaleIsolationFailures(leaked, { minPagesPerLocale: 1 });
+    expect(issues.some((m) => m.includes("PT-BR JS tree includes EN"))).toBe(true);
+    expect(issues.some((m) => m.includes("EN island page missing EN"))).toBe(true);
+  });
 });
