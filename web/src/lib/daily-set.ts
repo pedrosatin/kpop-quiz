@@ -1,6 +1,5 @@
 import { getMessages } from "../i18n/catalog";
 import type { SeoRouteKey } from "../i18n/catalog";
-import { FIRST_DAILY_DATE } from "./daily-challenge";
 import { completedDailyGames, DAILY_GAMES, statsGameId } from "./daily-progress";
 import {
   loadPlayerStats,
@@ -11,20 +10,22 @@ import {
 import type { Locale } from "./quiz-types";
 import { seoAbsoluteUrl, seoRoute, seoShareCampaign } from "./seo-routes";
 
-/** Earliest published daily board; the set's day number counts from here. */
-export const SITE_FIRST_DAILY_DATE = FIRST_DAILY_DATE.grid;
-
 const MAX_STORED_SET_DATES = 14;
 
-/** Calendar day index of the set, same arithmetic as each game's `#N`. */
-export function dailySetNumber(referenceDate: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) return null;
-  const timestamp = Date.parse(`${referenceDate}T00:00:00Z`);
-  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== referenceDate) {
-    return null;
-  }
-  const days = (timestamp - Date.parse(`${SITE_FIRST_DAILY_DATE}T00:00:00Z`)) / 86_400_000;
-  return days >= 0 ? days + 1 : null;
+const GAME_SHARE_PREFIX = /^K-pop Quiz(?: #\d+)? · /u;
+
+function isCalendarDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const timestamp = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+}
+
+/**
+ * One game's body in the day's text: its own share without the leading
+ * `K-pop Quiz #N · `, so only the game name and result remain.
+ */
+export function dailySetLine(body: string): string {
+  return body.replace(GAME_SHARE_PREFIX, "");
 }
 
 /** Daily games the day published (every `DAILY_GAMES` entry minus `omitted`). */
@@ -114,9 +115,11 @@ export function dailySetShareUrl(locale: Locale): string {
 }
 
 /**
- * Day summary for share: set header, each published game's stored body in tab
- * order, one short link at the end. Omitted games are left out of the text.
- * Null when the set is incomplete or a published line is still missing.
+ * Day summary for share: a header with the set's date (the Brasilia reference
+ * day, formatted for `locale`), each published game's stored body in tab order
+ * without its `#N`, one short link at the end. Omitted games are left out of
+ * the text. Null when the date is invalid, the set is incomplete or a
+ * published line is still missing.
  *
  * Pass `confirmedComplete` when the caller already verified the set with the
  * current route included (DailyNext mounts before some saves flush).
@@ -127,18 +130,15 @@ export function buildDailySetShareText(
   confirmedComplete = false,
   omitted: ReadonlySet<SeoRouteKey> = new Set(),
 ): string | null {
+  if (!isCalendarDate(date)) return null;
   if (!confirmedComplete && !isDailySetComplete(date, omitted)) return null;
   const lines = loadPlayerStats().dailySetLines?.[date] ?? {};
   const bodies: string[] = [];
   for (const key of publishedDailyGames(omitted)) {
     const body = lines[statsGameId(key)];
     if (!body) return null;
-    bodies.push(body);
+    bodies.push(dailySetLine(body));
   }
-  const number = dailySetNumber(date);
-  const messages = getMessages(locale);
-  const header = number === null
-    ? messages.dailySetShareHeaderPlain
-    : messages.dailySetShareHeader(number);
+  const header = getMessages(locale).dailySetShareHeader(date);
   return `${header}\n\n${bodies.join("\n\n")}\n${dailySetShareUrl(locale)}`;
 }
