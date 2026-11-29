@@ -76,7 +76,7 @@ jobs:
             case "$1" in
               web/package.json | web/package-lock.json | web/.npmrc) return 0 ;;
               web/public/data/* | web/src/tests/fixtures/catalog/*) return 0 ;;
-              web/src/data/map-pilot/*) return 0 ;;
+              web/src/data/map-pilot/* | web/src/data/display-label-overrides.json) return 0 ;;
               web/* | docs/* | .scratch/*) return 1 ;;
               */*) return 0 ;;
               *.md | LICENSE) return 1 ;;

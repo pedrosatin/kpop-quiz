@@ -6,6 +6,7 @@ import {
   buildLocalizedDisplayNames,
   resolveDisplayLabels,
   stripTrailingDisambiguator,
+  stripZeroWidth,
 } from "./display-name";
 
 function resolveOne(label: string | null, canonical: string): string {
@@ -54,6 +55,29 @@ describe("display-name", () => {
     ).toEqual(["SHINee"]);
     expect(alignLoneLabel("shinee", "SHINee", "Q269836", "pt-BR")).toBe("SHINee");
     expect(alignLoneLabel("shinee", "SHINee")).toBe("shinee");
+  });
+
+  it("unifies reviewed short group names across locales and strips zero-width characters", () => {
+    expect(stripZeroWidth("F.CUZ\u200b")).toBe("F.CUZ");
+    expect(stripZeroWidth("Super\u200cJunior\u200d-\uFEFFL.S.S.")).toBe("SuperJunior-L.S.S.");
+    expect(applyDisplayOverride("Akdong Musician", "Q10728972", "pt-BR")).toBe("AKMU");
+    expect(applyDisplayOverride("AKMU", "Q10728972", "en")).toBe("AKMU");
+    expect(applyDisplayOverride("Big Bang", "Q282104", "pt-BR")).toBe("BIGBANG");
+    expect(applyDisplayOverride("BigBang", "Q282104", "en")).toBe("BIGBANG");
+    expect(applyDisplayOverride("I-dle", "Q51885404", "pt-BR")).toBe("(G)I-DLE");
+    expect(applyDisplayOverride("I-dle", "Q51885404", "en")).toBe("(G)I-DLE");
+    expect(
+      resolveDisplayLabels(
+        [{ label: "Akdong Musician", canonical: "AKMU", id: "Q10728972" }],
+        "pt-BR",
+      ),
+    ).toEqual(["AKMU"]);
+    expect(
+      resolveDisplayLabels(
+        [{ label: "I-dle\u200b", canonical: "I-dle", id: "Q51885404" }],
+        "en",
+      ),
+    ).toEqual(["(G)I-DLE"]);
   });
 
   it("only ships overrides that cite pinned source revisions", () => {

@@ -16,6 +16,7 @@ from .daily_relevance import (
     load_daily_relevance_scores,
     prefer_floor,
 )
+from .display_names import group_display_labels, strip_zero_width
 from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE, meets_relevance_floor
 from .name_guess_schema import (
     NAME_GUESS_SCHEMA_VERSION,
@@ -131,12 +132,12 @@ def _extract_clues_and_evidence(
     for fact in entity_facts:
         if fact.predicate == "record_label" and fact.value_entity:
             val_ent = fact.value_entity
-            pt_label = (
+            pt_label = strip_zero_width(
                 val_ent.names.get("pt")
                 or val_ent.names.get("pt-BR")
                 or val_ent.canonical_name
             )
-            en_label = val_ent.names.get("en") or val_ent.canonical_name
+            en_label = strip_zero_width(val_ent.names.get("en") or val_ent.canonical_name)
             agency_dict = {"pt-BR": pt_label, "en": en_label}
             break
 
@@ -304,14 +305,20 @@ def generate_name_guess_puzzle(
         "id": target_entity.wikidata_id,
         "canonical_name": target_entity.canonical_name,
         "normalized_name": target_normalized,
-        "labels": {
-            "pt-BR": (
-                target_entity.names.get("pt")
-                or target_entity.names.get("pt-BR")
-                or target_entity.canonical_name
-            ),
-            "en": target_entity.names.get("en") or target_entity.canonical_name,
-        },
+        "labels": (
+            group_display_labels(target_entity)
+            if target_entity.entity_type == "group"
+            else {
+                "pt-BR": strip_zero_width(
+                    target_entity.names.get("pt")
+                    or target_entity.names.get("pt-BR")
+                    or target_entity.canonical_name
+                ),
+                "en": strip_zero_width(
+                    target_entity.names.get("en") or target_entity.canonical_name
+                ),
+            }
+        ),
         "entity_type": (
             target_entity.entity_type
             if target_entity.entity_type in {"group", "person"}

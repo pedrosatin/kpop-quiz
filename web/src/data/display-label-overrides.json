@@ -19,6 +19,96 @@
           "source_url": "https://www.wikidata.org/w/index.php?title=Q269836&oldid=2550137162"
         }
       ]
+    },
+    {
+      "qid": "Q10728972",
+      "locale": "pt-BR",
+      "published": "Akdong Musician",
+      "display": "AKMU",
+      "evidence": [
+        {
+          "source_key": "wikipedia:en",
+          "locator": "wikipedia:en:pageid=39049726:revid=1383771025#lead: formerly \"Akdong Musician\"; name AKMU",
+          "source_url": "https://en.wikipedia.org/w/index.php?curid=39049726&oldid=1383771025"
+        },
+        {
+          "source_key": "wikidata",
+          "locator": "wikidata:Q10728972:revid=2563935179#labels.en = \"AKMU\"; labels.pt = \"Akdong Musician\"",
+          "source_url": "https://www.wikidata.org/w/index.php?title=Q10728972&oldid=2563935179"
+        }
+      ]
+    },
+    {
+      "qid": "Q282104",
+      "locale": "pt-BR",
+      "published": "Big Bang",
+      "display": "BIGBANG",
+      "evidence": [
+        {
+          "source_key": "wikipedia:en",
+          "locator": "wikipedia:en:pageid=6207376:revid=1387957677#lead: \"stylized in all caps\"",
+          "source_url": "https://en.wikipedia.org/w/index.php?curid=6207376&oldid=1387957677"
+        },
+        {
+          "source_key": "wikidata",
+          "locator": "wikidata:Q282104:revid=2563801744#labels.en = \"BigBang\"; labels.pt = \"Big Bang\"",
+          "source_url": "https://www.wikidata.org/w/index.php?title=Q282104&oldid=2563801744"
+        }
+      ]
+    },
+    {
+      "qid": "Q282104",
+      "locale": "en",
+      "published": "BigBang",
+      "display": "BIGBANG",
+      "evidence": [
+        {
+          "source_key": "wikipedia:en",
+          "locator": "wikipedia:en:pageid=6207376:revid=1387957677#lead: \"stylized in all caps\"",
+          "source_url": "https://en.wikipedia.org/w/index.php?curid=6207376&oldid=1387957677"
+        },
+        {
+          "source_key": "wikidata",
+          "locator": "wikidata:Q282104:revid=2563801744#labels.en = \"BigBang\"",
+          "source_url": "https://www.wikidata.org/w/index.php?title=Q282104&oldid=2563801744"
+        }
+      ]
+    },
+    {
+      "qid": "Q51885404",
+      "locale": "pt-BR",
+      "published": "I-dle",
+      "display": "(G)I-DLE",
+      "evidence": [
+        {
+          "source_key": "wikidata",
+          "locator": "wikidata:Q51885404:revid=2550140308#aliases.en/pt include \"(G)I-DLE\"",
+          "source_url": "https://www.wikidata.org/w/index.php?title=Q51885404&oldid=2550140308"
+        },
+        {
+          "source_key": "wikipedia:en",
+          "locator": "wikipedia:en:pageid=57057212:revid=1383781504#lead: formerly known as \"(G)I-dle\"",
+          "source_url": "https://en.wikipedia.org/w/index.php?curid=57057212&oldid=1383781504"
+        }
+      ]
+    },
+    {
+      "qid": "Q51885404",
+      "locale": "en",
+      "published": "I-dle",
+      "display": "(G)I-DLE",
+      "evidence": [
+        {
+          "source_key": "wikidata",
+          "locator": "wikidata:Q51885404:revid=2550140308#aliases.en/pt include \"(G)I-DLE\"",
+          "source_url": "https://www.wikidata.org/w/index.php?title=Q51885404&oldid=2550140308"
+        },
+        {
+          "source_key": "wikipedia:en",
+          "locator": "wikipedia:en:pageid=57057212:revid=1383781504#lead: formerly known as \"(G)I-dle\"",
+          "source_url": "https://en.wikipedia.org/w/index.php?curid=57057212&oldid=1383781504"
+        }
+      ]
     }
   ]
 }

@@ -5,6 +5,8 @@ import {
   isBundledMapPilotDatasetValid,
   isMapPilotDataset,
   mapPilotCountries,
+  mapPilotCountryAccessibleLabel,
+  mapPilotCountryChoiceLabel,
   mapPilotCountryLabel,
   mapPilotEvents,
   selectMapPilotRound,
@@ -42,6 +44,15 @@ describe("map pilot data", () => {
     expect(mapPilotCountryLabel(china, "pt-BR")).toBe("China");
     expect(mapPilotCountryLabel(unitedStates, "pt-BR")).toBe("Estados Unidos");
     expect(mapPilotCountryLabel(unitedStates, "en")).toBe("United States of America");
+  });
+
+  it("shortens long English country choice labels and keeps the full accessible name", () => {
+    const unitedStates = mapPilotCountries.find((country) => country.iso_3166_1 === "US")!;
+    const japan = mapPilotCountries.find((country) => country.iso_3166_1 === "JP")!;
+    expect(mapPilotCountryChoiceLabel(unitedStates, "en")).toBe("USA");
+    expect(mapPilotCountryAccessibleLabel(unitedStates, "en")).toBe("United States of America");
+    expect(mapPilotCountryChoiceLabel(unitedStates, "pt-BR")).toBe("Estados Unidos");
+    expect(mapPilotCountryChoiceLabel(japan, "en")).toBe(mapPilotCountryLabel(japan, "en"));
   });
 
   it("rejects an event whose MusicBrainz link is not https", () => {
