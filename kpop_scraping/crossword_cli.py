@@ -8,6 +8,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 from datetime import date
+from .entities import PSEUDONYM_ALIAS_TYPE
 from .quiz_schema import write_json_atomic
 from .storage import canonical_json
 from .quiz_repository import _has_open_conflict, _open_conflict_index
@@ -203,7 +204,7 @@ def select(database: Path, reference_date: str) -> dict:
                 sources.append({'url': f"https://{ev['language']}.wikipedia.org/w/index.php?curid={ev['external_page_id']}&oldid={ev['external_revision_id']}", 'locator': ev['locator'], 'snippet': ev['snippet'], 'statement_id': fact['statement_id'], 'predicate': predicate, 'value': value})
             if matches != {qid}:
                 raise ValueError(f'ambiguous factual clue {qid}: {sorted(matches)}')
-            entries.append({'qid': qid, 'canonical_name': entity['canonical_name'], 'aliases': [r[0] for r in c.execute('select name from entity_aliases where entity_id=?', (entity['id'],))], 'answer': normalize(entity['canonical_name']), 'row': row, 'col': col, 'direction': direction, 'number': 1 if col == 0 else 2, 'clue': CLUES[index], 'sources': sources, 'matching_qids': sorted(matches)})
+            entries.append({'qid': qid, 'canonical_name': entity['canonical_name'], 'aliases': [r[0] for r in c.execute('select name from entity_aliases where entity_id=? and alias_type != ?', (entity['id'], PSEUDONYM_ALIAS_TYPE))], 'answer': normalize(entity['canonical_name']), 'row': row, 'col': col, 'direction': direction, 'number': 1 if col == 0 else 2, 'clue': CLUES[index], 'sources': sources, 'matching_qids': sorted(matches)})
     cells = {}
     for e in entries:
         for i, l in enumerate(e['answer']):

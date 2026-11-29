@@ -8,7 +8,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
 from . import rebuild_phases
-from .entities import Alias, canonical_name, extract_aliases
+from .entities import Alias, canonical_name, extract_aliases, extract_pseudonyms
 from .evidence import EVIDENCE_RULES_VERSION, WikipediaPage
 from .fact_limits import FactTruncation
 from .sources import SOURCE_POLICY_VERSION, classify_source
@@ -454,7 +454,12 @@ class FactStore:
                 )
         if update_names:
             self._replace_aliases(
-                entity_id, snapshot_id, extract_aliases(document.payload)
+                entity_id,
+                snapshot_id,
+                [
+                    *extract_aliases(document.payload),
+                    *extract_pseudonyms(document.payload),
+                ],
             )
         return entity_id, stored_type
 

@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from typing import Iterable
 
+from .entities import PSEUDONYM_ALIAS_TYPE
 from .group_relevance_scoring import load_latest_relevance_scores
 from .person_evidence import is_coarse_birth_place
 from .quiz_models import Entity, Evidence, Fact, GENERATOR_VERSION
@@ -29,8 +30,10 @@ def _load_entities(connection: sqlite3.Connection) -> dict[int, Entity]:
     for row in connection.execute(
         """
         SELECT entity_id, language, name, alias_type FROM entity_aliases
+        WHERE alias_type != ?
         ORDER BY entity_id, language, alias_type, name
-        """
+        """,
+        (PSEUDONYM_ALIAS_TYPE,),
     ):
         entity_id = int(row["entity_id"])
         aliases[entity_id].append(row["name"])

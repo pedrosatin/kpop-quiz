@@ -16,6 +16,11 @@ ROMANIZATION_PROPERTIES = {
     "P2125": "ko-Latn-RR",
     "P2126": "ko-Latn-MR",
 }
+PSEUDONYM_PROPERTY = "P742"
+PSEUDONYM_ALIAS_TYPE = "pseudonym"
+PSEUDONYM_LANGUAGE = "und"
+PSEUDONYM_RANKS = ("preferred", "normal")
+END_TIME_PROPERTY = "P582"
 GREGORIAN_CALENDAR = "http://www.wikidata.org/entity/Q1985727"
 PRECISION_YEAR = 9
 PRECISION_MONTH = 10
@@ -157,6 +162,41 @@ def extract_aliases(entity: Mapping[str, Any]) -> list[Alias]:
     return sorted(
         found.values(),
         key=lambda alias: (alias.alias_type, alias.language, alias.name),
+    )
+
+def extract_pseudonyms(entity: Mapping[str, Any]) -> list[Alias]:
+    """Return the current ``P742`` pseudonyms, preferred rank first.
+
+    Deprecated statements and statements with an end time (``P582`` with a
+    value or an unknown value) are left out. Within a rank the order of the
+    statements in the entity revision decides. These rows are stored as data
+    only: ``extract_aliases`` and every game reader leave them out.
+    """
+    statements = (entity.get("claims") or {}).get(PSEUDONYM_PROPERTY) or ()
+    current = [
+        statement
+        for statement in statements
+        if isinstance(statement, dict)
+        and statement.get("rank") in PSEUDONYM_RANKS
+        and not _has_end_time(statement)
+    ]
+    current.sort(key=lambda statement: PSEUDONYM_RANKS.index(statement["rank"]))
+    found: dict[str, Alias] = {}
+    for statement in current:
+        value = _snak_value(statement.get("mainsnak"))
+        name = value.strip() if isinstance(value, str) else ""
+        if name:
+            found.setdefault(
+                name,
+                Alias(name, PSEUDONYM_LANGUAGE, PSEUDONYM_ALIAS_TYPE, PSEUDONYM_PROPERTY),
+            )
+    return list(found.values())
+
+def _has_end_time(statement: Mapping[str, Any]) -> bool:
+    qualifiers = statement.get("qualifiers") or {}
+    return any(
+        not isinstance(snak, dict) or snak.get("snaktype") != "novalue"
+        for snak in qualifiers.get(END_TIME_PROPERTY) or ()
     )
 
 def matching_names(aliases: Iterable[Alias]) -> tuple[str, ...]:

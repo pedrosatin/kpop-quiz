@@ -353,7 +353,7 @@ class RepositoryTests(unittest.TestCase):
             c = sqlite3.connect(database)
             c.executescript('''
                 CREATE TABLE entities(id INTEGER, wikidata_id TEXT, canonical_name TEXT, entity_type TEXT);
-                CREATE TABLE entity_aliases(entity_id INTEGER, name TEXT);
+                CREATE TABLE entity_aliases(entity_id INTEGER, name TEXT, alias_type TEXT);
                 CREATE TABLE facts(id INTEGER, subject_entity_id INTEGER, value_entity_id INTEGER, predicate TEXT, status TEXT, value_time TEXT, statement_id TEXT);
                 CREATE TABLE source_revisions(id INTEGER, external_revision_id INTEGER, source_page_id INTEGER);
                 CREATE TABLE source_pages(id INTEGER, language TEXT, external_page_id INTEGER);
@@ -363,7 +363,8 @@ class RepositoryTests(unittest.TestCase):
                 s = fixture_base.sources[qid][0]
                 c.execute('INSERT INTO entities VALUES(?,?,?,?)', (i, qid, g['canonical_name'], 'group'))
                 c.execute('INSERT INTO entities VALUES(?,?,?,?)', (100 + i, f'Q{100+i}', s['value'], 'person'))
-                c.execute('INSERT INTO entity_aliases VALUES(?,?)', (i, g['aliases'][0]))
+                c.execute("INSERT INTO entity_aliases VALUES(?,?,'alias')", (i, g['aliases'][0]))
+                c.execute("INSERT INTO entity_aliases VALUES(?,'P742 only','pseudonym')", (i,))
                 c.execute('INSERT INTO facts VALUES(?,?,?,?,?,?,?)', (i, i, 100 + i, 'has_member', 'accepted', None, s['statement_id']))
                 c.execute('INSERT INTO source_pages VALUES(?,?,?)', (i, 'en', i))
                 c.execute('INSERT INTO source_revisions VALUES(?,?,?)', (i, i, i))
@@ -377,6 +378,7 @@ class RepositoryTests(unittest.TestCase):
             before = database.read_bytes()
             base = load_base(database)
             self.assertEqual(len(base.groups), len(fixture_base.groups) + 1)
+            self.assertEqual({qid: g['aliases'] for qid, g in base.groups.items() if qid != 'Q999'}, {qid: g['aliases'][:1] for qid, g in fixture_base.groups.items()})
             self.assertEqual(base.matching(fixture_base.sources['Q1']), ['Q1', 'Q999'])
             self.assertNotIn('Q1', base.eligible())
             self.assertEqual(database.read_bytes(), before)

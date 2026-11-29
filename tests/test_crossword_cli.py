@@ -79,12 +79,13 @@ class CrosswordCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             database = Path(d) / 'facts.db'
             c = sqlite3.connect(database)
-            c.executescript('\n                CREATE TABLE entities(id INTEGER, wikidata_id TEXT, canonical_name TEXT, entity_type TEXT);\n                CREATE TABLE entity_aliases(entity_id INTEGER, name TEXT);\n                CREATE TABLE facts(id INTEGER, subject_entity_id INTEGER, value_entity_id INTEGER, predicate TEXT, status TEXT, value_time TEXT, statement_id TEXT);\n                CREATE TABLE source_revisions(id INTEGER, external_revision_id INTEGER, source_page_id INTEGER);\n                CREATE TABLE source_pages(id INTEGER, language TEXT, external_page_id INTEGER);\n                CREATE TABLE fact_evidence(fact_id INTEGER, source_revision_id INTEGER, evidence_type TEXT, locator TEXT, snippet TEXT);\n            ')
+            c.executescript('\n                CREATE TABLE entities(id INTEGER, wikidata_id TEXT, canonical_name TEXT, entity_type TEXT);\n                CREATE TABLE entity_aliases(entity_id INTEGER, name TEXT, alias_type TEXT);\n                CREATE TABLE facts(id INTEGER, subject_entity_id INTEGER, value_entity_id INTEGER, predicate TEXT, status TEXT, value_time TEXT, statement_id TEXT);\n                CREATE TABLE source_revisions(id INTEGER, external_revision_id INTEGER, source_page_id INTEGER);\n                CREATE TABLE source_pages(id INTEGER, language TEXT, external_page_id INTEGER);\n                CREATE TABLE fact_evidence(fact_id INTEGER, source_revision_id INTEGER, evidence_type TEXT, locator TEXT, snippet TEXT);\n            ')
             fact_id = 0
             for entity_id, e in enumerate(p['entries'], 1):
                 c.execute('INSERT INTO entities VALUES(?,?,?,?)', (entity_id, e['qid'], e['canonical_name'], 'group'))
                 for alias in e['aliases']:
-                    c.execute('INSERT INTO entity_aliases VALUES(?,?)', (entity_id, alias))
+                    c.execute("INSERT INTO entity_aliases VALUES(?,?,'alias')", (entity_id, alias))
+                c.execute("INSERT INTO entity_aliases VALUES(?,'P742 only','pseudonym')", (entity_id,))
                 for s in e['sources']:
                     fact_id += 1
                     target_id = 100 + fact_id
@@ -103,6 +104,7 @@ class CrosswordCliTests(unittest.TestCase):
             result = self.run_cli('--database', database, '--output', output)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             first = output.read_bytes()
+            self.assertEqual([e['aliases'] for e in json.loads(first)['entries']], [e['aliases'] for e in p['entries']])
             self.assertEqual(self.run_cli('--database', database, '--output', output).returncode, 0)
             self.assertEqual(output.read_bytes(), first)
             self.assertEqual(database.read_bytes(), before)
