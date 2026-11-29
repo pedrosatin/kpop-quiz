@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import "../../styles/global.css";
 import "../../styles/games/name-guess.css";
 import type { NameGuessPuzzle } from "../../lib/quiz-types";
 import { NameGuessArtifactError, loadNameGuessPuzzle } from "../../data/name-guess-loader";

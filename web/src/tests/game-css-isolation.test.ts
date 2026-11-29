@@ -82,4 +82,37 @@ describe("game CSS is scoped to the page that needs it", () => {
       }
     },
   );
+
+  it.skipIf(!existsSync(join(DIST, "pt-br/conexoes/index.html")))(
+    "emits shared global CSS before game-specific rules on every game route",
+    () => {
+      const routes: Array<[string, string]> = [
+        ["pt-br/index.html", ".decade-options"],
+        ["en/index.html", ".decade-options"],
+        ["pt-br/conexoes/index.html", ".connections-"],
+        ["en/connections/index.html", ".connections-"],
+        ["pt-br/grid/index.html", ".grid-board"],
+        ["en/grid/index.html", ".grid-board"],
+        ["pt-br/adivinhe/index.html", ".name-guess"],
+        ["en/guess/index.html", ".name-guess"],
+        ["pt-br/caca-palavras/index.html", ".word-search-"],
+        ["en/word-search/index.html", ".word-search-"],
+        ["pt-br/palavras-conectadas/index.html", ".strands-"],
+        ["en/strands/index.html", ".strands-"],
+        ["pt-br/mapa/index.html", ".map-pilot-"],
+        ["en/map/index.html", ".map-pilot-"],
+        ["pt-br/linha-do-tempo/index.html", ".timeline-"],
+        ["en/timeline/index.html", ".timeline-"],
+        ["pt-br/cruzadinha/index.html", ".crossword-"],
+        ["en/crossword/index.html", ".crossword-"],
+      ];
+      for (const [rel, marker] of routes) {
+        const css = pageCss(rel);
+        const sharedAt = css.indexOf(":root{color-scheme");
+        const gameAt = css.indexOf(marker);
+        expect(sharedAt, `${rel} should include shared global CSS`).toBeGreaterThanOrEqual(0);
+        expect(gameAt, `${rel} should include ${marker}`).toBeGreaterThan(sharedAt);
+      }
+    },
+  );
 });
