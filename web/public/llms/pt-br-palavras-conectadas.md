@@ -3,9 +3,9 @@
 Canonical: https://kpopquiz.online/pt-br/palavras-conectadas/
 Também em inglês: https://kpopquiz.online/en/strands/
 
-Ligue letras vizinhas e ache as palavras do tema e o spangram.
+Ligue letras vizinhas e ache as palavras do tema e a palavra-chave do tema.
 
-1 tema por dia · spangram.
+1 tema por dia · palavra-chave do tema (spangram).
 
 ## Proveniência e licença
 

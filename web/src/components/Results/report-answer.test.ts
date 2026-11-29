@@ -59,8 +59,8 @@ describe("reportIssueUrl", () => {
     const report: AnswerReport = { game: "nameGuess", referenceDate: "2026-11-29", puzzleId: PUZZLE_ID };
     const pt = parse(reportIssueUrl(report, "pt-BR", getMessages("pt-BR")));
     const en = parse(reportIssueUrl(report, "en", getMessages("en")));
-    expect(pt.title).toBe("Resposta errada: Adivinhe · 2026-11-29");
-    expect(en.title).toBe("Wrong answer: Guess · 2026-11-29");
+    expect(pt.title).toBe("Resposta errada: Adivinhe o nome · 2026-11-29");
+    expect(en.title).toBe("Wrong answer: Name Guess · 2026-11-29");
     expect(pt.body).toContain("Data de referência: 2026-11-29");
     expect(pt.body).toContain("### O que está errado?");
     expect(en.body).toContain("Reference date: 2026-11-29");

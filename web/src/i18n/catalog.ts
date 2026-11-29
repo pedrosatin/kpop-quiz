@@ -614,7 +614,7 @@ const gameNames = {
     quiz: "Quiz",
     grid: "Grade",
     connections: "Conexões",
-    nameGuess: "Adivinhe",
+    nameGuess: "Adivinhe o nome",
     wordSearch: "Caça-palavras",
     map: "Mapa",
     timeline: "Linha do Tempo",
@@ -626,7 +626,7 @@ const gameNames = {
     quiz: "Quiz",
     grid: "Grid",
     connections: "Connections",
-    nameGuess: "Guess",
+    nameGuess: "Name Guess",
     wordSearch: "Word search",
     map: "Map",
     timeline: "Timeline",
@@ -680,8 +680,8 @@ const catalogs: Record<Locale, Messages> = {
         description: "Jogue uma cruzadinha de K-pop: descubra grupos por pistas de formação, gravadora e integrantes. Cada pista cita uma revisão da Wikipédia.",
       },
       strands: {
-        title: "Palavras conectadas de K-pop: tema e spangram",
-        description: "Ligue letras vizinhas e ache as palavras do tema e o spangram na grade do dia. Cada nome cita uma revisão da Wikipédia ou do Wikidata.",
+        title: "Palavras conectadas de K-pop: tema do dia",
+        description: "Ligue letras vizinhas e ache as palavras do tema e a palavra-chave do tema na grade do dia. Cada nome cita uma revisão da Wikipédia ou do Wikidata.",
       },
     },
     about: gameAbout["pt-BR"],
@@ -708,15 +708,15 @@ const catalogs: Record<Locale, Messages> = {
       modesBody: "Cada jogo tem regras próprias. Veja qual desafio você quer jogar:",
       games: {
         quiz: { title: "Quiz de K-pop", description: "Responda 10 perguntas de múltipla escolha sobre grupos, integrantes e datas, com a fonte de cada resposta." },
-        grid: { title: "Grade de interseções de K-pop", description: "Encontre grupos que atendam às regras de cada linha e coluna, como agência, década de formação e número de integrantes. São 9 casas e 9 palpites." },
+        grid: { title: "Grade de grupos de K-pop", description: "Encontre grupos que atendam às regras de cada linha e coluna, como agência, década de formação e número de integrantes. São 9 casas e 9 palpites." },
         connections: { title: "Conexões de K-pop", description: "Separe 16 nomes em 4 categorias de 4. Descubra o que os nomes têm em comum antes de cometer 4 erros." },
-        nameGuess: { title: "Wordle de K-pop", description: "Descubra o artista ou grupo do dia em até 6 palpites. As cores indicam quais letras estão no nome e na posição certa." },
+        nameGuess: { title: "Adivinhe o nome", description: "Descubra o artista ou grupo do dia em até 6 palpites. As cores indicam quais letras estão no nome e na posição certa." },
         wordSearch: { title: "Caça-palavras de K-pop", description: "Procure nomes de K-pop na horizontal, vertical ou diagonal. Se precisar de ajuda, revele a lista de palavras." },
         mapPilot: { title: "Mapa da turnê BLACKPINK", description: "Encontre os países de 10 datas da turnê DEADLINE no mapa. Confira a agenda oficial nas fontes de cada resposta." },
         timeline: { title: "Linha do tempo do K-pop", description: "Coloque acontecimentos do K-pop em ordem cronológica. Depois de conferir a ordem, veja as datas e fontes dos fatos." },
         code: { title: "Código de grupos de K-pop", description: "Descubra uma sequência de 4 grupos entre 6 símbolos do catálogo em até 10 tentativas, com contagens de posições exatas e deslocadas." },
         crossword: { title: "Cruzadinha de K-pop", description: "Preencha a grade com nomes de grupos a partir de pistas sobre formação, gravadora e integrantes. Cada pista tem fonte na Wikipédia." },
-        strands: { title: "Palavras conectadas de K-pop", description: "Ligue letras vizinhas e ache as palavras do tema e o spangram. Toda letra da grade entra em alguma palavra." },
+        strands: { title: "Palavras conectadas de K-pop", description: "Ligue letras vizinhas e ache as palavras do tema e a palavra-chave do tema. Toda letra da grade entra em alguma palavra." },
       },
       quizTitle: "Como funciona o quiz de 10 perguntas",
       quizBody: "Escolha uma alternativa por pergunta e confirme a resposta. Após responder, confira a explicação e a fonte, mesmo quando errar. Ao terminar, veja sua pontuação e revise as respostas.",
@@ -808,7 +808,7 @@ const catalogs: Record<Locale, Messages> = {
     strandsHowToPlay: [
       "O tema do dia aparece no topo. Ligue letras vizinhas (incluindo as diagonais) para formar as palavras do tema. Cada célula entra em no máximo uma palavra, e todas as letras da grade fazem parte da solução.",
       "Arraste para traçar a trilha e solte para confirmar. No toque célula a célula, use Confirmar ou Enter para validar e Limpar ou Esc para descartar. No teclado, mova com as setas e estenda com Espaço.",
-      "O spangram liga dois lados opostos da grade e resume o tema. O progresso mostra quantas palavras você achou e se o spangram já saiu. No fim, Ver fonte lista a revisão que confirma cada nome.",
+      "A palavra-chave do tema liga dois lados opostos da grade e resume o tema. O progresso mostra quantas palavras você achou e se a palavra-chave do tema já saiu. No fim, Ver fonte lista a revisão que confirma cada nome.",
     ],
     questionCounter: (current, total) => `Pergunta ${current} de ${total}`,
     score: "Pontos",
@@ -923,7 +923,7 @@ const catalogs: Record<Locale, Messages> = {
     mediaCreator: "Foto:",
     mediaSource: "Fonte da imagem",
     mediaUnavailable: "Imagem indisponível",
-    gridTitle: "Grade de interseções de K-pop",
+    gridTitle: "Grade de grupos de K-pop",
     gridEyebrow: "9 casas · 9 palpites",
     gridIntro: "Em cada casa, escolha um grupo que atenda ao critério da linha e ao da coluna.",
     gridGuessesLeft: (count) => (count === 1 ? "1 palpite restante" : `${count} palpites restantes`),
@@ -1011,7 +1011,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsWrong: "Errou. Esses 4 nomes não formam uma categoria.",
     connectionsSolved: (label) => `Categoria encontrada: ${label}.`,
     connectionsSourceItem: (name, site) => `${name}, ${site}.`,
-    nameGuessTitle: "Adivinhe o nome: Wordle de K-pop",
+    nameGuessTitle: "Adivinhe o nome de K-pop",
     nameGuessEyebrow: "6 palpites · 1 nome por dia",
     nameGuessIntro: "Descubra o artista ou grupo de K-pop do dia. A cada palpite, as cores mostram quais letras estão certas.",
     nameGuess: {
@@ -1145,8 +1145,8 @@ const catalogs: Record<Locale, Messages> = {
       },
     },
     strandsTitle: "Palavras conectadas de K-pop",
-    strandsEyebrow: "1 tema por dia · spangram",
-    strandsIntro: "Ligue letras vizinhas e ache as palavras do tema e o spangram.",
+    strandsEyebrow: "1 tema por dia · palavra-chave do tema (spangram)",
+    strandsIntro: "Ligue letras vizinhas e ache as palavras do tema e a palavra-chave do tema.",
     strandsShareHeader: (date, found, total, time) =>
       `${dailyShareHeader("strands", gameNames["pt-BR"].strands, date)}\n${found}/${total} (${time})`,
     strands: {
@@ -1155,9 +1155,9 @@ const catalogs: Record<Locale, Messages> = {
       themeLabel: "Tema",
       wordsHeading: "Palavras do tema",
       wordsFound: "Encontradas",
-      spangramLabel: "Spangram",
-      spangramFound: "spangram encontrado",
-      spangramPending: "spangram ainda não encontrado",
+      spangramLabel: "Palavra-chave do tema",
+      spangramFound: "palavra-chave do tema encontrada",
+      spangramPending: "palavra-chave do tema ainda não encontrada",
       spangramStatusFound: "achado",
       spangramStatusPending: "ainda não",
       timerLabel: "Tempo",
@@ -1168,9 +1168,9 @@ const catalogs: Record<Locale, Messages> = {
       foundState: "encontrada",
       progress: (found, total) => `${found} de ${total}`,
       progressAnnouncement: (found, total, spangramFound) =>
-        `${found} de ${total} palavras.${spangramFound ? " Spangram encontrado." : " Spangram ainda não encontrado."}`,
+        `${found} de ${total} palavras.${spangramFound ? " Palavra-chave do tema encontrada." : " Palavra-chave do tema ainda não encontrada."}`,
       foundFeedback: (name, found, total) => `Achou: ${name}. ${found} de ${total} palavras.`,
-      spangramFeedback: (name, found, total) => `Spangram: ${name}. ${found} de ${total} palavras.`,
+      spangramFeedback: (name, found, total) => `Palavra-chave do tema: ${name}. ${found} de ${total} palavras.`,
       repeatFeedback: (name) => `Você já achou ${name}.`,
       missFeedback: (letters) => `${letters} não é uma palavra do tema.`,
       tooShortFeedback: "A trilha precisa de pelo menos três letras.",
@@ -1187,7 +1187,7 @@ const catalogs: Record<Locale, Messages> = {
       retry: "Tentar novamente",
       cellAria: (row, col, letter, isSelected, isFound, isSpangram = false) => {
         const state = isFound
-          ? isSpangram ? ", spangram encontrado" : ", encontrada"
+          ? isSpangram ? ", palavra-chave do tema encontrada" : ", encontrada"
           : isSelected ? ", na trilha" : "";
         return `Linha ${row + 1}, coluna ${col + 1}, letra ${letter}${state}`;
       },
@@ -1262,7 +1262,7 @@ const catalogs: Record<Locale, Messages> = {
       map: "Vitória: acertar o país de pelo menos metade das datas (5 de 10), sem desistir.",
       code: "Vitória: descobrir o código em até 10 tentativas.",
       crossword: "Vitória: completar a grade e conferir em Verificar respostas, sem usar Revelar respostas.",
-      strands: "Vitória: achar todas as palavras do tema, inclusive o spangram, sem desistir.",
+      strands: "Vitória: achar todas as palavras do tema, inclusive a palavra-chave do tema, sem desistir.",
     },
     statsGuessDistribution: "Palpites por partida",
     statsLossRow: "Derrotas",
@@ -1327,8 +1327,8 @@ const catalogs: Record<Locale, Messages> = {
         description: "Play a K-pop crossword: find groups from clues about formation year, record label and members. Every clue cites a Wikipedia revision.",
       },
       strands: {
-        title: "K-pop Strands: theme words and spangram",
-        description: "Link neighboring letters to find the theme words and the spangram on today's grid. Every name cites a Wikipedia or Wikidata revision.",
+        title: "K-pop Strands: theme words and theme phrase",
+        description: "Link neighboring letters to find the theme words and the theme phrase on today's grid. Every name cites a Wikipedia or Wikidata revision.",
       },
     },
     about: gameAbout.en,
@@ -1354,15 +1354,15 @@ const catalogs: Record<Locale, Messages> = {
       modesBody: "Each game has its own rules. Pick the challenge you want to play:",
       games: {
         quiz: { title: "K-pop quiz", description: "Answer 10 multiple-choice questions about groups, members and dates, with a source for every answer." },
-        grid: { title: "K-pop Grid", description: "Find groups that match each row and column rule, such as agency, formation decade and member count. You have 9 squares and 9 guesses." },
+        grid: { title: "K-pop Group Grid", description: "Find groups that match each row and column rule, such as agency, formation decade and member count. You have 9 squares and 9 guesses." },
         connections: { title: "K-pop Connections", description: "Sort 16 names into 4 categories of 4. Find what the names have in common before making 4 mistakes." },
-        nameGuess: { title: "K-pop Wordle", description: "Find today's artist or group in up to 6 guesses. Colors show which letters belong in the name and which are in the right position." },
+        nameGuess: { title: "Name Guess", description: "Find today's artist or group in up to 6 guesses. Colors show which letters belong in the name and which are in the right position." },
         wordSearch: { title: "K-pop Word Search", description: "Find K-pop names across, down or diagonally. Reveal the word list if you need help." },
         mapPilot: { title: "BLACKPINK tour map", description: "Locate the countries for 10 dates on BLACKPINK's DEADLINE tour. Check the official schedule in the sources for each answer." },
         timeline: { title: "K-pop Timeline", description: "Put K-pop events in chronological order. After checking your order, see the dates and sources behind the facts." },
         code: { title: "K-pop Group Code", description: "Find a sequence of 4 groups among 6 catalog symbols in up to 10 guesses, with exact and misplaced position counts." },
         crossword: { title: "K-pop Crossword", description: "Fill the grid with group names from clues about formation year, record label and members. Every clue has a Wikipedia source." },
-        strands: { title: "K-pop Strands", description: "Link neighboring letters to find the theme words and the spangram. Every letter on the board belongs to a word." },
+        strands: { title: "K-pop Strands", description: "Link neighboring letters to find the theme words and the theme phrase. Every letter on the board belongs to a word." },
       },
       quizTitle: "How the 10-question quiz works",
       quizBody: "Pick an option for each question and submit your answer. Then read the explanation and source, even if you got it wrong. At the end, see your score and review your answers.",
@@ -1454,7 +1454,7 @@ const catalogs: Record<Locale, Messages> = {
     strandsHowToPlay: [
       "Today's theme sits at the top. Link neighboring letters, including diagonals, to form the theme words. Each cell belongs to at most one word, and every letter on the board is part of the solution.",
       "Drag to draw a trail and release to confirm. With cell-by-cell taps, use Submit or Enter to check and Clear or Esc to discard. With a keyboard, move with the arrows and extend with Space.",
-      "The spangram spans opposite sides of the board and sums up the theme. Progress shows how many words you found and whether the spangram is out. At the end, Show source lists the revision behind each name.",
+      "The theme phrase spans opposite sides of the board and sums up the theme. Progress shows how many words you found and whether the theme phrase is out. At the end, Show source lists the revision behind each name.",
     ],
     questionCounter: (current, total) => `Question ${current} of ${total}`,
     score: "Score",
@@ -1569,7 +1569,7 @@ const catalogs: Record<Locale, Messages> = {
     mediaCreator: "Photo:",
     mediaSource: "Image source",
     mediaUnavailable: "Image unavailable",
-    gridTitle: "K-pop Intersection Grid",
+    gridTitle: "K-pop Group Grid",
     gridEyebrow: "9 squares · 9 guesses",
     gridIntro: "In each square, pick a group that fits both the row rule and the column rule.",
     gridGuessesLeft: (count) => (count === 1 ? "1 guess left" : `${count} guesses left`),
@@ -1657,7 +1657,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsWrong: "Wrong. These 4 names are not a category.",
     connectionsSolved: (label) => `Category found: ${label}.`,
     connectionsSourceItem: (name, site) => `${name}: ${site}.`,
-    nameGuessTitle: "K-pop Wordle: Guess the Idol or Group",
+    nameGuessTitle: "K-pop Name Guess",
     nameGuessEyebrow: "6 guesses · 1 name a day",
     nameGuessIntro: "Find today's K-pop artist or group. After each guess, colors show which letters are right.",
     nameGuess: {
@@ -1790,8 +1790,8 @@ const catalogs: Record<Locale, Messages> = {
       },
     },
     strandsTitle: "K-pop Strands",
-    strandsEyebrow: "1 theme a day · spangram",
-    strandsIntro: "Link neighboring letters to find the theme words and the spangram.",
+    strandsEyebrow: "1 theme a day · theme phrase (spangram)",
+    strandsIntro: "Link neighboring letters to find the theme words and the theme phrase.",
     strandsShareHeader: (date, found, total, time) =>
       `${dailyShareHeader("strands", gameNames.en.strands, date)}\n${found}/${total} (${time})`,
     strands: {
@@ -1800,9 +1800,9 @@ const catalogs: Record<Locale, Messages> = {
       themeLabel: "Theme",
       wordsHeading: "Theme words",
       wordsFound: "Found",
-      spangramLabel: "Spangram",
-      spangramFound: "spangram found",
-      spangramPending: "spangram not found yet",
+      spangramLabel: "Theme phrase",
+      spangramFound: "theme phrase found",
+      spangramPending: "theme phrase not found yet",
       spangramStatusFound: "found",
       spangramStatusPending: "not yet",
       timerLabel: "Time",
@@ -1813,9 +1813,9 @@ const catalogs: Record<Locale, Messages> = {
       foundState: "found",
       progress: (found, total) => `${found} of ${total}`,
       progressAnnouncement: (found, total, spangramFound) =>
-        `${found} of ${total} words.${spangramFound ? " Spangram found." : " Spangram not found yet."}`,
+        `${found} of ${total} words.${spangramFound ? " Theme phrase found." : " Theme phrase not found yet."}`,
       foundFeedback: (name, found, total) => `Found: ${name}. ${found} of ${total} words.`,
-      spangramFeedback: (name, found, total) => `Spangram: ${name}. ${found} of ${total} words.`,
+      spangramFeedback: (name, found, total) => `Theme phrase: ${name}. ${found} of ${total} words.`,
       repeatFeedback: (name) => `You already found ${name}.`,
       missFeedback: (letters) => `${letters} is not a theme word.`,
       tooShortFeedback: "The path needs at least three letters.",
@@ -1832,7 +1832,7 @@ const catalogs: Record<Locale, Messages> = {
       retry: "Try again",
       cellAria: (row, col, letter, isSelected, isFound, isSpangram = false) => {
         const state = isFound
-          ? isSpangram ? ", spangram found" : ", found"
+          ? isSpangram ? ", theme phrase found" : ", found"
           : isSelected ? ", on path" : "";
         return `Row ${row + 1}, column ${col + 1}, letter ${letter}${state}`;
       },
@@ -1907,7 +1907,7 @@ const catalogs: Record<Locale, Messages> = {
       map: "Win: get the country right for at least half the dates (5 of 10), without giving up.",
       code: "Win: crack the code in 10 tries or fewer.",
       crossword: "Win: fill the grid and confirm with Check answers, without using Reveal answers.",
-      strands: "Win: find every theme word, including the spangram, without giving up.",
+      strands: "Win: find every theme word, including the theme phrase, without giving up.",
     },
     statsGuessDistribution: "Guesses per game",
     statsLossRow: "Losses",
@@ -1934,6 +1934,50 @@ const catalogs: Record<Locale, Messages> = {
     statsLastPlayedNone: "None",
   },
 };
+
+const ASCII_KPOP_KEYS = new Set([
+  "meta",
+  "metaTitle",
+  "metaDescription",
+  "dayMetaTitle",
+  "dayMetaDescription",
+  "reportAnswer",
+]);
+
+function keepAsciiKpop(key: string): boolean {
+  return ASCII_KPOP_KEYS.has(key) || key.endsWith("ShareHeader");
+}
+
+function applyUiNonBreakingKpop(value: unknown, key = ""): void {
+  if (keepAsciiKpop(key)) return;
+  if (typeof value === "string") return;
+  if (typeof value === "function" || value === null || value === undefined) return;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const entry = value[i];
+      if (typeof entry === "string") {
+        value[i] = entry.replaceAll("K-pop", "K\u2011pop");
+      } else {
+        applyUiNonBreakingKpop(entry, key);
+      }
+    }
+    return;
+  }
+  if (typeof value === "object") {
+    for (const [childKey, child] of Object.entries(value)) {
+      if (keepAsciiKpop(childKey)) continue;
+      if (typeof child === "string") {
+        (value as Record<string, unknown>)[childKey] = child.replaceAll("K-pop", "K\u2011pop");
+      } else {
+        applyUiNonBreakingKpop(child, childKey);
+      }
+    }
+  }
+}
+
+for (const locale of Object.keys(catalogs) as Locale[]) {
+  applyUiNonBreakingKpop(catalogs[locale]);
+}
 
 export function getMessages(locale: Locale): Messages {
   return catalogs[locale];

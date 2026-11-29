@@ -15,14 +15,14 @@ const PAGES = [
   { path: "/pt-br/", tab: "Quiz", rule: "Vitória: acertar pelo menos metade das perguntas (5 de 10)." },
   { path: "/pt-br/grid/", tab: "Grade", rule: "Vitória: preencher pelo menos 5 das 9 casas, sem desistir." },
   { path: "/pt-br/conexoes/", tab: "Conexões", rule: "Vitória: achar as 4 categorias antes do quarto erro." },
-  { path: "/pt-br/adivinhe/", tab: "Adivinhe", rule: "Vitória: acertar o nome em até 6 palpites." },
+  { path: "/pt-br/adivinhe/", tab: "Adivinhe o nome", rule: "Vitória: acertar o nome em até 6 palpites." },
   { path: "/pt-br/caca-palavras/", tab: "Caça-palavras", rule: "Vitória: achar todos os nomes, sem desistir." },
   { path: "/pt-br/mapa/", tab: "Mapa", rule: "Vitória: acertar o país de pelo menos metade das datas (5 de 10), sem desistir." },
   { path: "/pt-br/linha-do-tempo/", tab: "Linha do Tempo", rule: "Vitória: pôr todos os acontecimentos na ordem certa, sem desistir." },
   { path: "/pt-br/codigo/", tab: "Código", rule: "Vitória: descobrir o código em até 10 tentativas." },
   { path: "/pt-br/cruzadinha/", tab: "Cruzadinha", rule: "Vitória: completar a grade e conferir em Verificar respostas, sem usar Revelar respostas." },
   { path: "/en/map/", tab: "Map", rule: "Win: get the country right for at least half the dates (5 of 10), without giving up." },
-  { path: "/en/guess/", tab: "Guess", rule: "Win: guess the name in 6 tries or fewer." },
+  { path: "/en/guess/", tab: "Name Guess", rule: "Win: guess the name in 6 tries or fewer." },
 ] as const;
 
 for (const { path, tab, rule } of PAGES) {
@@ -122,7 +122,7 @@ test("Name Guess: the guess distribution shows a loss bar", async ({ page }) => 
   await expect(chart).toHaveAccessibleName("Palpites por partida: 1: 0, 2: 0, 3: 0, 4: 1, 5: 0, 6: 0, Derrotas: 2");
   // With the loss row the window is taller than a 360x800 screen: the card
   // scrolls and the tab list keeps its height.
-  const tab = page.getByRole("dialog").getByRole("tab", { name: "Adivinhe" });
+  const tab = page.getByRole("dialog").getByRole("tab", { name: "Adivinhe o nome" });
   await expect(tab).toHaveAttribute("aria-selected", "true");
   expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   await expect(tab).toBeInViewport({ ratio: 1 });

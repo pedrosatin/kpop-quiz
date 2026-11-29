@@ -169,7 +169,7 @@ describe("StatsModal component", () => {
       <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
     );
 
-    const nameGuessTab = screen.getByRole("tab", { name: "Adivinhe" });
+    const nameGuessTab = screen.getByRole("tab", { name: "Adivinhe o nome" });
     fireEvent.click(nameGuessTab);
 
     expect(screen.getByText("Palpites por partida")).toBeInTheDocument();
