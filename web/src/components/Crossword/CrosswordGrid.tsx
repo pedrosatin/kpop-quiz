@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import { useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import {
   cellKey,
   entryCellKeys,
@@ -72,9 +72,41 @@ function overlaysOver(rect: DOMRect, inside: Element): DOMRect[] {
 
 const topOf = (overlays: DOMRect[]) => Math.min(window.innerHeight, ...overlays.map((box) => box.top));
 
+interface Span {
+  left: number;
+  right: number;
+}
+
+/**
+ * How far the grid must scroll sideways so a square sits inside the frame,
+ * clear of the fade on that side: negative to the left, 0 when it shows.
+ * The browser stops the scroll at either end, where the fade is gone.
+ */
+export function sidewaysOffset(square: Span, frame: Span, fade: number): number {
+  if (square.left - fade < frame.left) return square.left - fade - frame.left;
+  if (square.right + fade > frame.right) return square.right + fade - frame.right;
+  return 0;
+}
+
+/** Whether squares hide past the start or the end of a scrolled grid; 1px absorbs rounding. */
+export function hiddenSides(scrollLeft: number, scrollWidth: number, clientWidth: number): { start: boolean; end: boolean } {
+  return { start: scrollLeft > 1, end: scrollLeft + clientWidth < scrollWidth - 1 };
+}
+
+function keepSquareInFrame(input: HTMLInputElement): void {
+  const grid = input.closest<HTMLElement>('.crossword-grid');
+  const frame = grid?.parentElement;
+  if (!grid || !frame || grid.scrollWidth <= grid.clientWidth) return;
+  const square = input.parentElement!.getBoundingClientRect();
+  const fade = parseFloat(getComputedStyle(frame, '::after').width) || 0;
+  const offset = sidewaysOffset(square, frame.getBoundingClientRect(), fade);
+  if (offset) grid.scrollBy({ left: offset, behavior: 'instant' });
+}
+
 function keepSquareVisible(input: HTMLInputElement): void {
   requestAnimationFrame(() => {
     if (document.activeElement !== input) return;
+    keepSquareInFrame(input);
     const rect = input.getBoundingClientRect();
     if (!rect.width) return;
     const offset = Math.max(0, rect.bottom - topOf(overlaysOver(rect, input)) + 8) || Math.min(0, rect.top - 8);
@@ -87,14 +119,17 @@ function keepSquareVisible(input: HTMLInputElement): void {
  * active clue and the whole grid back on screen when both fit above the
  * bar. The room counts the bar as stuck to the foot of the screen, where it
  * sits once the board is in view, even if the list scrolled it into its own
- * place. A taller board is left to keepSquareVisible, which shows the square.
+ * place. A board taller than the room, as a wide grid of 48px squares under
+ * an open consent banner, still shows the clue on top when the focused
+ * square lands above the bar; otherwise keepSquareVisible shows the square.
  */
-export function revealBoard(board: HTMLElement): void {
+export function revealBoard(board: HTMLElement, square: Element | null = null): void {
   const rect = board.getBoundingClientRect();
   const overlays = overlaysOver(rect, board);
-  if (rect.top >= 0 && rect.bottom <= topOf(overlays)) return;
-  const room = window.innerHeight - overlays.reduce((sum, box) => sum + box.height, 0);
-  if (rect.height + 16 > room) return;
+  const room = window.innerHeight - overlays.reduce((sum, box) => sum + box.height, 0) - 16;
+  const bottom = rect.height <= room ? rect.bottom : square?.getBoundingClientRect().bottom;
+  if (bottom === undefined || bottom - rect.top > room) return;
+  if (rect.top >= 0 && bottom <= topOf(overlays)) return;
   window.scrollBy({ top: rect.top - 8, behavior: 'instant' });
 }
 
@@ -133,8 +168,32 @@ export function otherWord(clues: readonly CrosswordEntry[], selected: CrosswordE
   return clues.find((entry) => entry !== selected) ?? null;
 }
 
+function useHiddenSides(grid: RefObject<HTMLDivElement>, frame: RefObject<HTMLDivElement>, columns: number) {
+  useEffect(() => {
+    const box = grid.current;
+    const marked = frame.current;
+    if (!box || !marked) return;
+    const update = () => {
+      const { start, end } = hiddenSides(box.scrollLeft, box.scrollWidth, box.clientWidth);
+      marked.toggleAttribute('data-more-start', start);
+      marked.toggleAttribute('data-more-end', end);
+    };
+    update();
+    box.addEventListener('scroll', update, { passive: true });
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    resize?.observe(box);
+    return () => {
+      box.removeEventListener('scroll', update);
+      resize?.disconnect();
+    };
+  }, [grid, frame, columns]);
+}
+
 export function CrosswordGrid({ puzzle, messages, values, finished, selected, inputs, wrongCells, cursor, onSelectEntry, onLetters }: CrosswordGridProps) {
   const selectedCells = entryCellKeys(selected);
+  const grid = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  useHiddenSides(grid, frame, puzzle.cols);
   const toggle = useDirectionToggle(puzzle, selected, onSelectEntry);
   const direction = (entry: CrosswordEntry) => (entry.direction === "across" ? messages.crosswordAcross : messages.crosswordDown);
 
@@ -162,44 +221,47 @@ export function CrosswordGrid({ puzzle, messages, values, finished, selected, in
   };
 
   return (
-    <div
-      class="crossword-grid"
-      role="group"
-      aria-label={messages.crosswordBoardLabel}
-      style={{ "--crossword-rows": String(puzzle.rows), "--crossword-cols": String(puzzle.cols) }}
-    >
-      {Array.from({ length: puzzle.rows * puzzle.cols }, (_, index) => {
-        const r = Math.floor(index / puzzle.cols);
-        const c = index % puzzle.cols;
-        const k = cellKey(r, c);
-        const cell = puzzle.cells.find((x) => x.row === r && x.col === c);
-        if (!cell) return <span key={k} class="crossword-block" aria-hidden="true" />;
-        const clues = puzzle.entries.filter((e) => entryCellKeys(e).includes(k));
-        return (
-          <CrosswordSquare
-            key={k}
-            number={puzzle.entries.find((e) => e.row === r && e.col === c)?.number}
-            label={messages.crosswordCellLabel(r + 1, c + 1, clues.map((e) => `${e.number} ${direction(e)}`).join("; "))}
-            value={finished ? cell.answer : values[k] ?? ""}
-            finished={finished}
-            highlighted={selectedCells.includes(k)}
-            wrong={wrongCells.has(k)}
-            inputRef={(el) => {
-              if (inputs.current) inputs.current[k] = el;
-            }}
-            onPress={() => toggle.press(k, inputs.current?.[k] ?? null)}
-            onFocus={(input) => {
-              cursor.current = k;
-              input.select();
-              if (!clues.includes(selected)) onSelectEntry(puzzle.entries.indexOf(clues[0]!));
-              keepSquareVisible(input);
-            }}
-            onClick={() => toggle.click(k, clues)}
-            onInput={(input) => onInput(k, input)}
-            onKeyDown={(event) => onKeyDown(r, c, event)}
-          />
-        );
-      })}
+    <div class="crossword-grid-frame" ref={frame}>
+      <div
+        ref={grid}
+        class="crossword-grid"
+        role="group"
+        aria-label={messages.crosswordBoardLabel}
+        style={{ "--crossword-rows": String(puzzle.rows), "--crossword-cols": String(puzzle.cols) }}
+      >
+        {Array.from({ length: puzzle.rows * puzzle.cols }, (_, index) => {
+          const r = Math.floor(index / puzzle.cols);
+          const c = index % puzzle.cols;
+          const k = cellKey(r, c);
+          const cell = puzzle.cells.find((x) => x.row === r && x.col === c);
+          if (!cell) return <span key={k} class="crossword-block" aria-hidden="true" />;
+          const clues = puzzle.entries.filter((e) => entryCellKeys(e).includes(k));
+          return (
+            <CrosswordSquare
+              key={k}
+              number={puzzle.entries.find((e) => e.row === r && e.col === c)?.number}
+              label={messages.crosswordCellLabel(r + 1, c + 1, clues.map((e) => `${e.number} ${direction(e)}`).join("; "))}
+              value={finished ? cell.answer : values[k] ?? ""}
+              finished={finished}
+              highlighted={selectedCells.includes(k)}
+              wrong={wrongCells.has(k)}
+              inputRef={(el) => {
+                if (inputs.current) inputs.current[k] = el;
+              }}
+              onPress={() => toggle.press(k, inputs.current?.[k] ?? null)}
+              onFocus={(input) => {
+                cursor.current = k;
+                input.select();
+                if (!clues.includes(selected)) onSelectEntry(puzzle.entries.indexOf(clues[0]!));
+                keepSquareVisible(input);
+              }}
+              onClick={() => toggle.click(k, clues)}
+              onInput={(input) => onInput(k, input)}
+              onKeyDown={(event) => onKeyDown(r, c, event)}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

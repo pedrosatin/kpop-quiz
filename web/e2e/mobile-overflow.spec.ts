@@ -109,18 +109,18 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 for (const board of BOARDS) {
   for (const width of CROSSWORD_WIDTHS) {
-    test(`crossword ${board.cols} columns at ${width}px: the grid fits the screen`, async ({ page, baseURL }) => {
+    test(`crossword ${board.cols} columns at ${width}px: the grid frame fits the card and the page does not widen`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: PHONE_HEIGHT });
       await routeCrosswordDaily(page, board);
       await page.goto(joinBaseUrl(baseURL!, "/pt-br/cruzadinha/"));
       await expect(page.locator("#crossword input")).toHaveCount(board.cells.length);
 
       await expectNoSidewaysScroll(page);
-      expect(await overflowing(page, ".crossword-cell, .crossword-block, .crossword-active-clue")).toEqual([]);
-      expect(await outsideCard(page, ".crossword-cell")).toEqual([]);
+      expect(await overflowing(page, ".crossword-grid-frame, .crossword-active-clue")).toEqual([]);
+      expect(await outsideCard(page, ".crossword-grid-frame")).toEqual([]);
       const squares = await letterGeometry(page);
-      // Big enough to tap (WCAG 2.5.8: 24px).
-      expect(Math.min(...squares.map((square) => Math.min(square.cell.width, square.cell.height)))).toBeGreaterThanOrEqual(24);
+      // A 44px touch target inside the 2px borders.
+      expect(Math.min(...squares.map((square) => Math.min(square.cell.width, square.cell.height)))).toBeGreaterThanOrEqual(48);
       // iOS Safari zooms into a focused input under 16px.
       expect(Math.min(...squares.map((square) => square.fontSize))).toBeGreaterThanOrEqual(16);
       // The line and the widest glyph fit inside the border, even in the
