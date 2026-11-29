@@ -474,3 +474,25 @@
     background: transparent;
   }
 }
+
+.state.connections-loading {
+  min-height: 34.75rem;
+}
+
+@media (min-width: 30rem) {
+  .state.connections-loading {
+    min-height: 33rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.connections-loading {
+    min-height: 33.25rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .state.connections-loading {
+    min-height: 30rem;
+  }
+}

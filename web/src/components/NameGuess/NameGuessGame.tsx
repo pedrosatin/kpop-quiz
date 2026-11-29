@@ -37,7 +37,7 @@ export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl }: NameGu
 
   if (status === "loading") {
     return (
-      <section id="name-guess" aria-live="polite" aria-busy="true" class="game-card game-card--wide state">
+      <section id="name-guess" aria-live="polite" aria-busy="true" class="game-card game-card--wide state name-guess-loading">
         <span class="loader" aria-hidden="true" />
         <p class="text-muted">{t.loading}</p>
       </section>

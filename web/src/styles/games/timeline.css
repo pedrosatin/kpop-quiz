@@ -263,3 +263,13 @@
   color: var(--color-text-muted);
 }
 .timeline-results-item.is-incorrect .timeline-results-positions { color: var(--color-text); }
+
+.state.timeline-loading {
+  min-height: 36.5rem;
+}
+
+@media (min-width: 30rem) {
+  .state.timeline-loading {
+    min-height: 34.25rem;
+  }
+}

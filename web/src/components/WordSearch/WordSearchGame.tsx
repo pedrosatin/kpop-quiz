@@ -51,7 +51,7 @@ export function WordSearchGame({
         id="word-search"
         aria-live="polite"
         aria-busy="true"
-        class="game-card game-card--wide state word-search-state"
+        class="game-card game-card--wide state word-search-state word-search-loading"
       >
         <span class="loader" aria-hidden="true" />
         <p class="loading-message">{t.loading}</p>

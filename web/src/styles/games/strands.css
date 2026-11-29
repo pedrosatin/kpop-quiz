@@ -117,3 +117,25 @@
 .strands-state .state-error {
   margin: 0;
 }
+
+.state.strands-loading {
+  min-height: 44.25rem;
+}
+
+@media (min-width: 30rem) {
+  .state.strands-loading {
+    min-height: 47.25rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.strands-loading {
+    min-height: 46rem;
+  }
+}
+
+@media (min-width: 52rem) {
+  .state.strands-loading {
+    min-height: 36rem;
+  }
+}

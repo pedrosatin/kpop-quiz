@@ -549,3 +549,19 @@
     text-decoration: underline;
   }
 }
+
+.state.word-search-loading {
+  min-height: 43.5rem;
+}
+
+@media (min-width: 30rem) {
+  .state.word-search-loading {
+    min-height: 41.25rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.word-search-loading {
+    min-height: 40.5rem;
+  }
+}
