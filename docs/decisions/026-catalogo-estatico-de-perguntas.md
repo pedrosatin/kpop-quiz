@@ -47,9 +47,13 @@ Publicar um catálogo estático validado de perguntas elegíveis, versionado por
 - **Verificação.** `web_publish --verify` relê tudo: hash de cada shard contra o manifesto, schema, identidade, idioma, modo, versão e pools, e compara o manifesto recalculado byte a byte. Quando catálogo e sessões vêm do mesmo `dataset_version`, toda pergunta de sessão precisa estar no pool correspondente e igual à do catálogo, exceto as pistas e a ordem das opções. `--require-catalog` torna a presença obrigatória.
 - **Consumidor.** `catalog-loader.ts` confere o manifesto, o hash dos bytes antes do parse, o schema, o idioma e o modo pedidos, a versão do dataset, a data de referência, a unicidade de IDs, a ordem, os pools e a contagem declarada. Só então devolve o catálogo. Qualquer divergência: erro `invalid` com o motivo; não há fallback para conteúdo não validado nem para outro manifesto. **Ausente (decisão do operador em 28/10/2026):** o carregador ainda sinaliza `missing`, e o Quiz geral cai nas sessões publicadas legadas **com aviso visível de repetição** na interface (carga inicial e “Jogar novamente” simétricos; revisto em 12/11/2026, ver a nota no fim de "Replay no Quiz geral"). Catálogo corrompido/inválido permanece erro fechado. O diário não lê o catálogo.
 
-### Publicação sob opção, desligada
+### Publicação no build do Pages, fora do Git
 
-`daily_puzzles_cli --catalog` (variável de repositório `QUIZ_CATALOG` no cron) publica o catálogo; sem a opção a saída é a anterior, byte a byte. Com a opção desligada, um catálogo deixado por execução anterior é retirado, como o manifesto v3: é assim que o catálogo se desfaz sem migração. O catálogo vive só no diretório principal, nunca em `next/`, e segue o banco da execução, não o dia: um dia mantido ou promovido de `next/` conserva as sessões, enquanto o catálogo não guarda histórico. Mantém-se uma geração; os shards substituídos saem na publicação.
+O job de build de produção do Cloudflare Pages (`.github/workflows/pages.yml`) restaura o cache `data/kpop.db` escrito pelo cron diário, gera o catálogo com `web_publish --catalog-only` (offline, sem Wikipedia/Wikidata) e o inclui só em `dist/` no deploy. Pull requests pulam a geração. Em produção, base ausente ou com schema incompatível falha o build de forma explícita, sem publicar catálogo parcial. Os shards entram em `.gitignore` e nunca no histórico da `master`.
+
+`daily_puzzles_cli --catalog` / a variável `QUIZ_CATALOG` no cron continuam no código por compatibilidade, mas ficam desligadas: ligá-las voltaria a commitar cerca de 40 MB por dia. Com a opção desligada no cron, um catálogo deixado por execução anterior é retirado do diretório versionado. O catálogo vive só no diretório principal do deploy, nunca em `next/`, e segue o banco do cache restaurado, não o dia: um dia mantido ou promovido de `next/` conserva as sessões, enquanto o catálogo não guarda histórico. Mantém-se uma geração por deploy; os shards substituídos saem na publicação do `dist/`.
+
+Com `QUIZ_RELATED_CLUES=true`, o build do Pages passa `--related-clues` ao gerar o catálogo, alinhado às sessões enriquecidas do cron.
 
 ### Replay no Quiz geral (Q03)
 
@@ -74,8 +78,9 @@ A retomada (Q04) persiste a partida em `localStorage` com schema `kpop-quiz-prog
 
 ## Consequências
 
-- Habilitar `QUIZ_CATALOG` acrescenta cerca de 37 MB (9 MB comprimidos, no banco local) ao diretório de dados e ao artefato do cron. O diff diário é pequeno quando os fatos mudam pouco, porque os IDs de pergunta são estáveis. Com o replay (Q03) no código, a variável pode ser ligada na operação; esta entrega não a ativa.
-- Um cliente com o manifesto do catálogo em memória que peça um shard depois de nova publicação recebe `missing` e resolve recarregando. Só existe uma geração.
+- O build de produção do Pages acrescenta cerca de 40 MB (cerca de 10 MB comprimidos) ao `dist/` e cerca de 1 a 1,6 min ao job, sem crescer o histórico do Git. O maior shard fica perto de 6,8 MB, abaixo do limite de 25 MiB por arquivo do Cloudflare Pages. O cron diário não publica o catálogo.
+- Um deploy de produção sem o cache `data/kpop.db` do cron falha antes do build; pull requests não geram catálogo e não dependem desse cache.
+- Um cliente com o manifesto do catálogo em memória que peça um shard depois de nova publicação recebe `missing` e resolve recarregando. Só existe uma geração por deploy.
 - Dez perguntas continuam sendo o tamanho da rodada. Fontes, critérios de elegibilidade e correção factual das ADRs anteriores permanecem obrigatórios.
 - A cobertura por pool é relatada a cada publicação (`web_publish` e `daily_puzzles_cli`) e quantidade insuficiente não autoriza completar a sessão com duplicatas ou filtros diferentes.
 - Q03 consome `loadQuizCatalog`, `eligibleQuestions`, `replayStatus` e `selectCatalogRound`. Q04 persiste e restaura a partida localmente por config (`web/src/components/Quiz/storage.ts`), rejeitando saves cuja `catalog_version` ou identidade não coincidem com o artefato atual, e isola slots entre locale/modo/tema/décadas.

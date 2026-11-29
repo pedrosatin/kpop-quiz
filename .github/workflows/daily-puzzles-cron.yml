@@ -41,11 +41,10 @@ jobs:
       # sessions every released client accepts, so the variable is safe to
       # turn on or off at any time: older clients never read the v3 manifest.
       RELATED_CLUES: ${{ vars.QUIZ_RELATED_CLUES }}
-      # With the repository variable QUIZ_CATALOG set to "true" the run also
-      # publishes the static question catalog (catalog-manifest-v1.json and its
-      # shards). No released client reads it yet, so turning it on only adds
-      # files; turning it off again withdraws them. It is about 10 MB per
-      # shard before compression, so leave it off until the replay that reads it ships.
+      # The static question catalog is generated in the Pages production build
+      # (pages.yml) from this job's database cache, so the shards never enter
+      # the master history. Leave QUIZ_CATALOG unset: setting it to "true"
+      # would still commit about 40 MB of shards per day via the publish job.
       CATALOG: ${{ vars.QUIZ_CATALOG }}
     steps:
       - name: Checkout repository

@@ -8,6 +8,7 @@ that publishing it changes nothing a released client reads.
 import copy
 import hashlib
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -693,6 +694,77 @@ class CatalogAndSessionsTest(unittest.TestCase):
         self.assertEqual(web_publish_main(["--output-dir", str(out), "--verify", "--require-catalog"]), 0)
         self.assertEqual(web_publish_main(["--output-dir", str(out), "--require-catalog"]), 1)
         self.assertEqual(web_publish_main(["--output-dir", str(out), "--catalog", "--verify"]), 1)
+        self.assertEqual(web_publish_main(["--output-dir", str(out), "--catalog-only", "--verify"]), 1)
+        self.assertEqual(web_publish_main(["--catalog-only"]), 1)
+        self.assertEqual(web_publish_main(["--catalog-only", "--catalog", "--database", "x"]), 1)
+        self.assertEqual(web_publish_main(["--related-clues", "--database", "x"]), 1)
+
+
+class CatalogOnlyPublishTest(unittest.TestCase):
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.out = self.root / "out"
+        self.out.mkdir()
+        (self.out / "sentinel.json").write_text('{"keep": true}\n', encoding="utf-8")
+        self.db = self.root / "quiz.db"
+        source = build_quiz_database()
+        try:
+            disk = sqlite3.connect(self.db)
+            try:
+                source.backup(disk)
+            finally:
+                disk.close()
+        finally:
+            source.close()
+
+    def test_catalog_only_refuses_a_missing_database(self):
+        missing = self.root / "missing.db"
+        self.assertEqual(
+            web_publish_main(
+                ["--database", str(missing), "--output-dir", str(self.out), "--catalog-only"]
+            ),
+            1,
+        )
+        self.assertFalse((self.out / CATALOG_MANIFEST_FILENAME).exists())
+        self.assertEqual(
+            (self.out / "sentinel.json").read_text(encoding="utf-8"),
+            '{"keep": true}\n',
+        )
+
+    def test_catalog_only_publishes_without_touching_other_files(self):
+        before = {path.name: path.read_bytes() for path in self.out.iterdir()}
+        self.assertEqual(
+            web_publish_main(
+                ["--database", str(self.db), "--output-dir", str(self.out), "--catalog-only"]
+            ),
+            0,
+        )
+        self.assertTrue((self.out / CATALOG_MANIFEST_FILENAME).is_file())
+        self.assertEqual(len(list(self.out.glob("catalog.*.json"))), 6)
+        for name, content in before.items():
+            self.assertEqual((self.out / name).read_bytes(), content)
+        self.assertFalse((self.out / MANIFEST_FILENAME).exists())
+        read_catalog(self.out)
+
+    def test_catalog_only_needs_no_network(self):
+        import socket
+
+        class NoNet(socket.socket):
+            def __init__(self, *args, **kwargs):
+                raise OSError("network blocked")
+
+        with patch("socket.socket", NoNet):
+            self.assertEqual(
+                web_publish_main(
+                    ["--database", str(self.db), "--output-dir", str(self.out), "--catalog-only"]
+                ),
+                0,
+            )
+        self.assertTrue((self.out / CATALOG_MANIFEST_FILENAME).is_file())
+        self.assertEqual(len(list(self.out.glob("catalog.*.json"))), 6)
 
 
 class DailyRunCatalogTest(unittest.TestCase):
