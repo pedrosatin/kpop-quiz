@@ -1,11 +1,15 @@
-"""Keep the facts the person-infobox rule accepted when a run collects no person pages.
+"""Keep the facts the person-infobox rule accepted, and read stored person pages offline.
 
-ADR 027 makes the rule opt-in: a run without a person client never fetches a
-page and never accepts a new fact from this source. Facts are rewritten by
-every run, though, so a run that simply skipped the rule would turn each fact
-the rule had accepted into ``missing_evidence``. This module replays the rule
-for those facts only, from the revision and wikitext already stored, without
-the network. When it cannot, the run fails instead of downgrading.
+ADR 027 makes the rule opt-in and lets a run enable it for some birth
+predicates only. A predicate left out accepts no new fact from this source.
+Facts are rewritten by every run, though, so a run that simply skipped the rule
+would turn each fact the rule had accepted into ``missing_evidence``. This
+module replays the rule for those facts only, from the revision and wikitext
+already stored, without the network. When it cannot, the run fails instead of
+downgrading. It also serves the predicates enabled in a run without a person
+client: they are checked against the revision the last collection kept, and a
+fact that revision accepted fails the run when the page is gone or no longer
+the person's own.
 """
 
 from __future__ import annotations
@@ -103,6 +107,31 @@ def load_preserved_pages(
         for qid, revision_id in sorted(revisions.items())
     }
 
+def load_stored_person_pages(
+    store: FactStore, qids: Collection[str]
+) -> dict[str, WikipediaPage]:
+    """The page revision each person kept in the last collection, read without the network.
+
+    A person whose last collection refused the page, or who was never
+    collected, gets no page. A kept revision that cannot be read fails the run,
+    as a preserved one does.
+    """
+    if not qids:
+        return {}
+    rows = store.connection.execute(
+        """
+        SELECT e.wikidata_id, p.source_revision_id
+        FROM person_source_pages p JOIN entities e ON e.id = p.person_entity_id
+        WHERE p.language = 'en' AND p.state = 'accepted'
+        ORDER BY e.wikidata_id
+        """
+    ).fetchall()
+    return {
+        row["wikidata_id"]: _stored_page(store, row["wikidata_id"], int(row["source_revision_id"]))
+        for row in rows
+        if row["wikidata_id"] in qids
+    }
+
 def _stored_page(store: FactStore, qid: str, source_revision_id: int) -> WikipediaPage:
     row = store.connection.execute(
         """
@@ -164,6 +193,48 @@ def assert_none_downgraded(
             f"evidence without --person-evidence (first: {', '.join(lost[:3])}); "
             "no fact was changed"
         )
+
+def assert_stored_pages_hold(
+    guarded: Sequence[PreservedFact],
+    pages: Mapping[str, WikipediaPage],
+    titles: Mapping[str, str],
+) -> None:
+    """Fail when an enabled fact the page accepted cannot be checked against its stored page.
+
+    A run without a person client checks the enabled predicates against the
+    page the last collection kept. For a fact that page already accepted, a
+    missing page, another revision or a page that is no longer the person's
+    own (a redirect, or a title or QID that does not match) would turn it into
+    ``missing_evidence`` with nothing to rerun it; the run fails instead.
+    """
+    for fact in guarded:
+        qid = fact.subject_qid
+        page = pages.get(qid)
+        if page is None:
+            problem = "has no accepted page kept by the last collection"
+        elif page.source_revision_id != fact.source_revision_id:
+            problem = (
+                f"kept revision {page.source_revision_id}, not the revision "
+                f"{fact.source_revision_id} that evidences it"
+            )
+        elif page.is_redirect:
+            problem = f"kept page {page.title!r}, which is now a redirect"
+        elif page.wikidata_id != qid:
+            problem = f"kept page {page.title!r}, which declares {page.wikidata_id or 'no item'}"
+        elif _title(page.title) != _title(titles.get(qid, "")):
+            problem = (
+                f"kept page {page.title!r}, but Wikidata now links {titles.get(qid) or 'no page'}"
+            )
+        else:
+            continue
+        raise PersonEvidenceUnavailable(
+            f"{qid} {problem}, and {fact.statement_id} ({fact.predicate}) depends on it; "
+            "collect the person pages again (--person-evidence without --person-pages-max-age) "
+            "to settle it; no fact was changed"
+        )
+
+def _title(title: str) -> str:
+    return " ".join(title.replace("_", " ").split())
 
 def restrict_to(
     preserved: Iterable[PreservedFact], subjects: Collection[str]

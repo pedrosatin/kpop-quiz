@@ -4,6 +4,8 @@
 
 Aprovado em 2026-10-29. Altera a regra de atributos de pessoa da [ADR-004](004-wikidata-facts-and-evidence.md), repetida na [ADR-019](019-evidencia-da-infobox.md), apenas para `born_on` e `born_in`.
 
+Adendo de 2026-11-29: a regra passa a valer no banco de produção e no cron diário, só para `born_on` (seção Adendo: ativação de `born_on` em produção).
+
 ## Contexto
 
 A ADR-004 aceita atributos de pessoa somente com referência confiável do Wikidata, porque o projeto não coletava páginas de pessoas e a página do grupo não comprova esses atributos. No banco de 19 de outubro de 2026, 843 fatos `born_on` e 926 `born_in` estavam rejeitados por `missing_evidence` (1.091 pessoas), e só 2% das datas de nascimento estavam aceitas. Isso bloqueia perguntas de idade, décadas e distratores de pessoa.
@@ -75,6 +77,8 @@ A regra é opt-in e vem desligada. Nada a liga por conta própria: `--facts`, `-
 
 O cron (`daily-puzzles-cron.yml`) continua com `python main.py --facts --releases`, sem a flag, no banco que restaurou do cache. Esse banco nunca recebe a regra, então não aceita nem publica fato novo dessa fonte. Um teste de regressão lê todos os workflows e falha se algum citar a flag.
 
+O adendo de 2026-11-29 substitui este parágrafo e a recusa do banco padrão quanto ao cron: o cron roda a regra para `born_on`.
+
 ### Preservação sem a opção
 
 Todo fato é regravado a cada execução. Sem tratamento, uma execução sem a opção sobre um banco que já tem fatos aceitos pela infobox os regravaria como `missing_evidence`: um rebaixamento causado só por desligar a opção. A decisão:
@@ -122,3 +126,48 @@ Fora do escopo. A kowiki usa outra infobox e outro formato de data, e 455 das 1.
 - Levar a regra ao banco de produção exige uma mudança posterior e explícita (a auditoria do C-03 e a retirada da recusa do banco padrão), não um merge desta fatia.
 - `born_in` ainda não é predicado do gerador de quizzes; `born_on` é, e perguntas de idade exigem a precisão de dia.
 - Decisão do operador em 2026-11-03: locais menos específicos que a infobox (marca `coarse_place`) ficam fora de qualquer pergunta sobre o local de nascimento. O fato continua `accepted`, com marca, evidência e localizador intactos, e só deixa de ser entrada de consumo: os geradores que usam `quiz_repository._load_facts` o descartam e o contam em `coarse_birth_place_excluded`, e o relatório de cobertura geográfica o conta à parte (`excluded_coarse_place_facts`) fora dos candidatos. A exclusão cobre só o que a infobox provou: um valor aceito por referência do Wikidata não é comparado com a infobox e não recebe a marca. O gate de 50% deste critério de aceite segue pela leitura literal, sobre os fatos aceitos (a marca não os tira da conta), e a amostra de auditoria de `born_in` sai da população que ainda chega a uma pergunta.
+
+## Adendo: ativação de `born_on` em produção
+
+Adendo de 2026-11-29. A auditoria de 30 fatos `born_on` aceitos pela página, feita por dois auditores independentes sobre a revisão exata (`oldid`), deu 30 corretos e 0 erros, e o reprocesso offline de 2026-11-22 atendeu o gate (322 de 635, 50,71%). O operador liberou `born_on` para produção. `born_in` fica fora: o gate não foi atendido (258 de 656, 39,33%) e o gerador de quizzes não usa esse predicado.
+
+### Escopo por predicado
+
+`--person-evidence` aceita os predicados como valor: `--person-evidence=born_on`, `--person-evidence=born_in` ou `--person-evidence=born_on,born_in`. Sem valor, a flag vale para os dois, como antes. Um predicado fora do escopo segue a seção Preservação sem a opção: não aceita fato novo da página, e os fatos que a regra já tinha aceitado ficam pela revisão guardada que os evidenciou. A coleta só pede a página das pessoas que têm fato de um predicado do escopo sem referência confiável. Se uma pessoa tem fato fora do escopo evidenciado por uma revisão diferente da conferida para o escopo, a execução falha com `PersonEvidenceUnavailable` e nenhum fato muda; o operador acerta a pessoa rodando os dois predicados numa cópia. Isso só acontece num banco que já rodou `born_in` com a regra, o que o banco de produção nunca fez.
+
+### Banco padrão
+
+A recusa do banco padrão e do `data/raw` padrão continua. Ela só cede com a confirmação explícita `--person-evidence-on-default-database`, e essa confirmação aceita apenas os predicados liberados para produção (`DEFAULT_DATABASE_PERSON_PREDICATES` em `cli.py`, hoje só `born_on`). `--person-evidence` sem valor, ou com `born_in`, continua recusado no banco padrão mesmo com a confirmação. Variável de ambiente e arquivo de configuração continuam sem ativar a regra. A confirmação e `--person-pages-max-age` sem `--person-evidence` são recusados.
+
+### Custo na Wikimedia
+
+Medição sem rede: o código deste adendo rodou a etapa de fatos sobre cópias do banco do reprocesso de 2026-11-22 (`kpop-evidencia-03/depois`, 629 páginas de pessoa guardadas), com clientes que servem os snapshots guardados e contam cada chamada que iria à Wikipédia em inglês. A resolução de título usa lotes de 20 e o wikitext, lotes de 50 (seção Coleta).
+
+| Execução | Títulos pedidos | Requisições de título | Páginas mantidas | Requisições de wikitext | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `born_on`, primeira coleta | 650 | 33 | 586 | 12 | 45 |
+| `born_on` e `born_in`, primeira coleta | 693 | 35 | 629 | 13 | 48 |
+| `born_on`, coleta seguinte | 650 | 33 | 586 | 1 por 50 revisões novas | cerca de 34 |
+| `born_on`, conferência com páginas guardadas | 0 | 0 | 0 | 0 | 0 |
+
+Com a regra ligada, toda coleta resolve de novo o título de cada pessoa, porque a validação usa a revisão atual da página. O wikitext só é baixado para revisão nova: entre as duas coletas de 03 e 04/11/2026, com 3 horas de intervalo, 4 das 629 páginas mudaram de revisão. Coletar toda noite custaria cerca de 34 requisições por noite, 238 por semana.
+
+As requisições vão à Action API da Wikipédia em inglês, cujo `maxlag` não soma o atraso do WDQS que derruba a fase `revisions` do Wikidata (ADR-033, ticket `ci-desempenho/18`), e ficam depois das requisições ao Wikidata da etapa de fatos. Elas não pioram essa espera, mas cada requisição a mais é mais uma chance de erro transitório que encerra a tentativa e leva às repetições do `rebuild_database.py` (ADR-043). Por isso o cron coleta uma vez por semana:
+
+- `--person-pages-max-age DIAS`: a execução baixa as páginas quando a última coleta concluída do banco (`collection_runs` da categoria `person-wikipedia-evidence`) terminou há `DIAS` dias UTC ou mais, ou quando nunca houve coleta. Nas outras execuções, a regra confere os predicados do escopo contra a revisão que cada pessoa manteve na última coleta (`person_source_pages` com `state = 'accepted'`), lida de `source_revisions` e `source_revision_wikitext`, sem requisição. O validador confere de novo `wikibase_item` e redirecionamento, como na coleta.
+- O cron usa 7 dias. A idade vem do banco, e não do dia da semana, porque uma noite com refresh falho restaura o banco anterior (ADR-032), que não tem a coleta, e a noite seguinte tenta de novo. Um dia fixo esperaria mais uma semana a cada falha.
+- Na mesma cópia, a conferência com páginas guardadas deu o mesmo resultado da coleta (`born_on` 355 aceitos, 329 pela página) com 0 requisições.
+
+Custo semanal: cerca de 34 requisições na noite da coleta (45 na primeira) e nenhuma nas outras seis.
+
+### Comando do cron e teste
+
+O passo de rebuild do `daily-puzzles-cron.yml` roda `python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db --person-evidence=born_on --person-pages-max-age 7 --person-evidence-on-default-database`. O log imprime `Person pages: ...` (coleta ou conferência sem requisição, com a data da última coleta) e a cobertura de `born_on` antes e depois. O teste de regressão que lê os workflows passou a exigir esse comando no cron, recusar `born_in` em qualquer linha do cron que não seja comentário e recusar a flag nos outros workflows. Outro teste roda o comando do cron duas vezes numa cópia e confere que a segunda execução não pede página de pessoa.
+
+### Consequências
+
+- No cron, uma revisão nova da página só entra na conferência na coleta seguinte, até 7 dias depois, mais as noites com refresh falho. A frase "a validação é refeita a cada execução" da seção Consequências vale só nas execuções que coletam.
+- Uma pessoa que entra no catálogo entre duas coletas fica sem página até a coleta seguinte, e seus fatos mantêm o motivo anterior.
+- Um snapshot guardado que não pode ser lido faz a execução falhar com `PersonEvidenceUnavailable` sem alterar fatos, e o dia sai do banco anterior (ADR-032). O refresh falha toda noite até o operador corrigir o snapshot no cache.
+- Nas noites sem coleta, um fato `born_on` que a página guardada já aceitou, com o mesmo valor no Wikidata e ainda sem referência confiável, também falha a execução em vez de virar `missing_evidence` quando a pessoa fica sem página aceita em `person_source_pages`, quando a revisão guardada não é a que evidencia o fato ou quando a página deixa de ser a da pessoa (redirecionamento, QID declarado diferente ou título diferente do sitelink atual). Nenhum fato muda, o dia sai do banco anterior e o refresh falha toda noite até a coleta seguinte, que refaz a validação contra a página atual e, aí sim, pode rebaixar o fato.
+- Para desligar, retire as três flags `--person-evidence*` do passo de rebuild. Sem elas, o cron não faz requisição de pessoa, não aceita fato novo dessa fonte e mantém os fatos já aceitos pela revisão guardada (seção Preservação sem a opção). Retirar esses fatos do consumo exige outra mudança.

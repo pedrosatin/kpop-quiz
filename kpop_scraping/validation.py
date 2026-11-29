@@ -37,6 +37,7 @@ class ValidationContext:
     countries: frozenset[str] = field(default_factory=frozenset)
     person_pages: Mapping[str, WikipediaPage] = field(default_factory=dict)
     person_evidence_statements: frozenset[str] | None = None
+    person_evidence_predicates: frozenset[str] = frozenset()
 
 @dataclass(frozen=True)
 class FactDecision:
@@ -69,7 +70,9 @@ def find_evidence(
     fall back to the collected Wikipedia revision of the group; for
     ``formed_on`` its formation-year category can prove the year or reject
     it. ``born_on`` and ``born_in`` may fall back to the infobox of the
-    person's own page.
+    person's own page: every statement does when ``person_evidence_statements``
+    is None; otherwise only statements of ``person_evidence_predicates`` and
+    the listed statements do.
 
     ``page_searches`` keeps the page answer for each value, so duplicate
     statements of one value read the pages once. References stay per statement.
@@ -80,7 +83,11 @@ def find_evidence(
         return EvidenceSearch(assessment.evidence, reason)
     if candidate.predicate in PERSON_BIRTH_FIELDS:
         allowed = context.person_evidence_statements
-        if allowed is not None and candidate.statement.statement_id not in allowed:
+        if (
+            allowed is not None
+            and candidate.predicate not in context.person_evidence_predicates
+            and candidate.statement.statement_id not in allowed
+        ):
             return EvidenceSearch((), reason)
     elif not candidate.spec.wikipedia_evidence:
         return EvidenceSearch(assessment.evidence, reason)

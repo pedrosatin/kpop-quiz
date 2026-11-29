@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -27,7 +28,22 @@ from tests.wikidata_fixture import SUNYE, WENDY, YERI, FixtureWikidataClient, bu
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
+CRON = WORKFLOWS / "daily-puzzles-cron.yml"
 INFOBOX_FACTS = {(YERI, "born_on"), (WENDY, "born_on"), (WENDY, "born_in")}
+BORN_ON_FACTS = {(YERI, "born_on"), (WENDY, "born_on")}
+
+
+def cron_arguments(mode):
+    text = CRON.read_text(encoding="utf-8").replace("\\\n", " ")
+    command = re.search(r"python main\.py ([^;\n]*)", text)
+    assert command is not None, "the cron no longer runs python main.py"
+    assert '"$mode"' in command.group(1), "the cron no longer picks the mode by weekday"
+    return command.group(1).replace('"$mode"', mode).split()
+
+
+def without_database(arguments):
+    position = arguments.index("--database")
+    return arguments[:position] + arguments[position + 2:]
 
 
 class ToleratingPersonClient(FixturePersonClient):
@@ -99,12 +115,13 @@ class GateTestCase(unittest.TestCase):
         shutil.copytree(source, target)
         return target
 
-    def run_facts(self, directory, person_client=None, fixture=None):
+    def run_facts(self, directory, person_client=None, fixture=None, predicates=None):
         with Repository(directory / "kpop.db", raw_dir=directory / "raw") as repository:
             return extract_facts(
                 repository,
                 FixtureWikidataClient(fixture or self.fixture),
                 person_client=person_client,
+                person_predicates=predicates,
             )
 
     def opted_in(self, name="opted-in"):
@@ -293,6 +310,107 @@ class FailClosedTest(GateTestCase):
         self.assertEqual(facts(directory / "kpop.db")[(YERI, "born_on")][0], "accepted")
 
 
+class PredicateScopeTest(GateTestCase):
+    def requested_titles(self, client):
+        return {title for call in client.title_calls for title in call}
+
+    def test_born_on_scope_accepts_only_born_on_and_asks_only_for_its_people(self):
+        everything = FixturePersonClient()
+        self.run_facts(self.copy_of(self.base, "both"), everything)
+        client = FixturePersonClient()
+        copy_dir = self.copy_of(self.base, "born-on")
+        self.run_facts(copy_dir, client, predicates={"born_on"})
+        after = facts(copy_dir / "kpop.db")
+        self.assertEqual(accepted_by_page(after), BORN_ON_FACTS)
+        self.assertEqual(after[(WENDY, "born_in")][:2], self.baseline[(WENDY, "born_in")][:2])
+        self.assertIsNone(after[(WENDY, "born_in")][3])
+        self.assertIn("Nayeon", self.requested_titles(everything))
+        self.assertNotIn("Nayeon", self.requested_titles(client))
+        self.assertLess(self.requested_titles(client), self.requested_titles(everything))
+
+    def test_stored_pages_prove_born_on_without_a_request(self):
+        collected = self.copy_of(self.base, "collected")
+        self.run_facts(collected, FixturePersonClient(), predicates={"born_on"})
+        with database(collected / "kpop.db") as connection:
+            fact_id = connection.execute(
+                """
+                SELECT f.id FROM facts f JOIN entities e ON e.id = f.subject_entity_id
+                WHERE e.wikidata_id = ? AND f.predicate = 'born_on'
+                """,
+                (YERI,),
+            ).fetchone()[0]
+            connection.execute("DELETE FROM fact_evidence WHERE fact_id = ?", (fact_id,))
+            connection.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+        off = self.copy_of(collected, "off")
+        with patch("socket.socket.connect", side_effect=AssertionError("network used")):
+            self.run_facts(collected, predicates={"born_on"})
+            self.run_facts(off)
+        self.assertEqual(accepted_by_page(facts(collected / "kpop.db")), BORN_ON_FACTS)
+        self.assertEqual(accepted_by_page(facts(off / "kpop.db")), {(WENDY, "born_on")})
+
+    def collected_born_on(self):
+        collected = self.copy_of(self.base, "collected")
+        self.run_facts(collected, FixturePersonClient(), predicates={"born_on"})
+        self.assertIn((YERI, "born_on"), accepted_by_page(facts(collected / "kpop.db")))
+        return collected
+
+    def assertStoredCheckRefused(self, directory, pattern):
+        before = facts(directory / "kpop.db")
+        with patch("socket.socket.connect", side_effect=AssertionError("network used")):
+            with self.assertRaisesRegex(PersonEvidenceUnavailable, pattern):
+                self.run_facts(directory, predicates={"born_on"})
+        self.assertEqual(facts(directory / "kpop.db"), before)
+
+    def test_stored_check_fails_when_the_kept_page_of_an_accepted_fact_is_gone(self):
+        directory = self.collected_born_on()
+        with database(directory / "kpop.db") as connection:
+            deleted = connection.execute(
+                """
+                DELETE FROM person_source_pages WHERE person_entity_id =
+                    (SELECT id FROM entities WHERE wikidata_id = ?)
+                """,
+                (YERI,),
+            ).rowcount
+        self.assertEqual(deleted, 1)
+        self.assertStoredCheckRefused(directory, f"{YERI} has no accepted page")
+
+    def test_stored_check_fails_when_the_kept_page_is_no_longer_the_persons_own(self):
+        directory = self.collected_born_on()
+        with database(directory / "kpop.db") as connection:
+            connection.execute("UPDATE source_pages SET is_redirect = 1 WHERE external_page_id = 9003")
+        self.assertStoredCheckRefused(directory, f"{YERI} kept page .* now a redirect")
+
+    def test_stored_check_before_any_collection_accepts_nothing(self):
+        copy_dir = self.copy_of(self.base, "never-collected")
+        with patch("socket.socket.connect", side_effect=AssertionError("network used")):
+            self.run_facts(copy_dir, predicates={"born_on"})
+        self.assertEqual(facts(copy_dir / "kpop.db"), self.baseline)
+        with database(copy_dir / "kpop.db") as connection:
+            pages = connection.execute("SELECT COUNT(*) FROM person_source_pages").fetchone()[0]
+        self.assertEqual(pages, 0)
+
+    def test_born_in_accepted_on_a_copy_is_kept_when_only_born_on_is_enabled(self):
+        opted_in = self.opted_in()
+        audited = facts(opted_in / "kpop.db")
+        self.run_facts(opted_in, FixturePersonClient(), predicates={"born_on"})
+        self.assertEqual(accepted(facts(opted_in / "kpop.db")), accepted(audited))
+        self.run_facts(opted_in, predicates={"born_on"})
+        self.assertEqual(accepted(facts(opted_in / "kpop.db")), accepted(audited))
+
+    def test_born_in_evidenced_by_another_revision_fails_closed(self):
+        opted_in = self.opted_in()
+        before = facts(opted_in / "kpop.db")
+        edited = {title: dict(spec) for title, spec in PAGES.items()}
+        edited["Wendy (singer)"]["revid"] = 91102
+        with self.assertRaisesRegex(PersonEvidenceUnavailable, "not the page revision"):
+            self.run_facts(opted_in, ToleratingPersonClient(edited), predicates={"born_on"})
+        self.assertEqual(facts(opted_in / "kpop.db"), before)
+
+    def test_unknown_predicate_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "person_predicates accepts only"):
+            self.run_facts(self.copy_of(self.base, "unknown"), predicates={"member_of"})
+
+
 class CliActivationTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -371,21 +489,97 @@ class CliActivationTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "needs the fact stage"):
             main(["--database", str(self.database), "--person-evidence"])
 
-    def test_the_scheduled_workflow_neither_passes_the_flag_nor_configures_it(self):
-        text = "\n".join(path.read_text(encoding="utf-8") for path in WORKFLOWS.glob("*.yml"))
-        self.assertNotRegex(text, r"(?i)person[-_]evidence")
-        cron = (WORKFLOWS / "daily-puzzles-cron.yml").read_text(encoding="utf-8")
-        command = re.search(r"python main\.py ([^;\n]*)", cron)
-        self.assertIsNotNone(command)
-        # The rebuild step picks the mode by weekday (ADR 043); check both.
-        self.assertIn('"$mode"', command.group(1))
+    def test_the_flag_takes_the_predicates_it_enables(self):
+        for value, expected in (
+            ("", {"born_on", "born_in"}),
+            ("=born_on", {"born_on"}),
+            ("=born_in", {"born_in"}),
+            ("=born_on,born_in", {"born_on", "born_in"}),
+        ):
+            with self.subTest(value=value):
+                extract = self.run_main(
+                    ["--database", str(self.database), "--facts", f"--person-evidence{value}"]
+                )
+                self.assertEqual(extract.call_args.kwargs["person_predicates"], expected)
+                self.assertIsNotNone(extract.call_args.kwargs["person_client"])
+        extract = self.run_main(["--database", str(self.database), "--facts"])
+        self.assertEqual(extract.call_args.kwargs["person_predicates"], ())
+        for value in ("member_of", "born_on,", "born_on;born_in"):
+            with self.subTest(value=value), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    main(["--database", str(self.database), "--facts", f"--person-evidence={value}"])
+
+    def test_the_default_database_needs_the_confirmation_and_takes_only_born_on(self):
+        confirm = "--person-evidence-on-default-database"
+        extract = self.run_main(["--facts", "--person-evidence=born_on", confirm])
+        self.assertEqual(extract.call_args.kwargs["person_predicates"], {"born_on"})
+        for arguments in (
+            ["--facts", "--person-evidence=born_on"],
+            ["--facts", "--person-evidence", confirm],
+            ["--facts", "--person-evidence=born_in", confirm],
+            ["--facts", "--person-evidence=born_on,born_in", "--database", str(self.database),
+             "--raw-dir", str(DEFAULT_DATABASE.parent / "raw"), confirm],
+        ):
+            with self.subTest(arguments=arguments), patch(
+                "kpop_scraping.cli.Repository"
+            ) as repository, patch("kpop_scraping.cli.extract_facts") as extract:
+                with self.assertRaisesRegex(SystemExit, "default paths|runs only on a copy"):
+                    main(arguments)
+                repository.assert_not_called()
+                extract.assert_not_called()
+
+    def test_the_companion_flags_need_the_option(self):
+        for arguments in (
+            ["--facts", "--person-pages-max-age", "7"],
+            ["--facts", "--person-evidence-on-default-database"],
+        ):
+            with self.subTest(arguments=arguments):
+                with self.assertRaisesRegex(SystemExit, "need --person-evidence"):
+                    main(["--database", str(self.database), *arguments])
+        with self.assertRaisesRegex(SystemExit, "greater than zero"):
+            main(["--database", str(self.database), "--facts", "--person-evidence",
+                  "--person-pages-max-age", "0"])
+
+    def test_max_age_collects_only_when_the_last_collection_is_old_enough(self):
+        now = datetime.now(timezone.utc)
+        arguments = ["--database", str(self.database), "--facts", "--person-evidence=born_on",
+                     "--person-pages-max-age", "7"]
+        for last, collects in ((None, True), (now - timedelta(days=8), True),
+                               (now - timedelta(days=7), True), (now - timedelta(days=6), False),
+                               (now, False)):
+            with self.subTest(last=last), patch(
+                "kpop_scraping.cli.last_collection_at", return_value=last
+            ):
+                extract = self.run_main(arguments)
+                self.assertEqual(extract.call_args.kwargs["person_client"] is not None, collects)
+                self.assertEqual(extract.call_args.kwargs["person_predicates"], {"born_on"})
+
+    def test_only_the_daily_cron_passes_the_flag_and_only_for_born_on(self):
+        others = "\n".join(
+            path.read_text(encoding="utf-8") for path in WORKFLOWS.glob("*.yml") if path != CRON
+        )
+        self.assertNotRegex(others, r"(?i)person[-_]evidence")
+        code = [
+            line for line in CRON.read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("#")
+        ]
+        self.assertNotRegex("\n".join(code), r"(?i)born[-_]in")
         for mode in ("--incremental", "--full-refresh"):
             with self.subTest(mode=mode):
-                arguments = build_parser().parse_args(
-                    command.group(1).replace('"$mode"', mode).split()
-                )
+                arguments = build_parser().parse_args(cron_arguments(mode))
                 self.assertTrue(arguments.facts and arguments.releases)
-                self.assertFalse(arguments.person_evidence)
+                self.assertEqual(arguments.person_evidence, {"born_on"})
+                self.assertEqual(arguments.person_pages_max_age, 7)
+                self.assertTrue(arguments.person_evidence_on_default_database)
+                self.assertEqual(arguments.database, Path("data/kpop.db"))
+
+    def test_the_cron_command_is_accepted_on_the_default_database(self):
+        arguments = without_database(cron_arguments("--incremental"))
+        recent = datetime.now(timezone.utc) - timedelta(days=1)
+        with patch("kpop_scraping.cli.last_collection_at", return_value=recent):
+            extract = self.run_main(["--database", str(DEFAULT_DATABASE), *arguments])
+        self.assertIsNone(extract.call_args.kwargs["person_client"])
+        self.assertEqual(extract.call_args.kwargs["person_predicates"], {"born_on"})
 
 
 class CliEndToEndTest(GateTestCase):
@@ -410,13 +604,57 @@ class CliEndToEndTest(GateTestCase):
                 patch("kpop_scraping.cli.collect_release_facts", return_value=release_totals)
             )
             stack.enter_context(
-                patch("kpop_scraping.cli.MediaWikiClient", lambda **_: ToleratingPersonClient())
+                patch("kpop_scraping.cli.MediaWikiClient", lambda **_: self.new_client())
             )
             with contextlib.redirect_stdout(output):
                 code = main(
                     ["--database", str(directory / "kpop.db"), "--raw-dir", str(directory / "raw"), *flags]
                 )
         return code, output.getvalue()
+
+    def new_client(self):
+        client = ToleratingPersonClient()
+        self.__dict__.setdefault("clients", []).append(client)
+        return client
+
+    def person_requests(self):
+        clients, self.clients = self.__dict__.get("clients", []), []
+        person_revisions = {spec["revid"] for spec in PAGES.values()}
+        titles = sum(len(client.title_calls) for client in clients)
+        revisions = sum(
+            1 for client in clients for call in client.revision_calls
+            if person_revisions.intersection(call)
+        )
+        return titles, revisions
+
+    def test_cron_flags_collect_once_then_check_the_stored_pages_without_requests(self):
+        cron = self.copy_of(self.base, "cron")
+        flags = without_database(cron_arguments("--full-refresh"))
+        code, output = self.run_cli(cron, *flags)
+        self.assertEqual(code, 0, output)
+        self.assertIn("no completed collection yet; collecting", output)
+        self.assertGreater(self.person_requests()[0], 0)
+        collected = facts(cron / "kpop.db")
+        self.assertEqual(accepted_by_page(collected), BORN_ON_FACTS)
+        self.assertIn("born_on: 0/6 accepted (0 by person page)", output)
+        self.assertIn("-> 2/6 accepted (2 by person page)", output)
+
+        for night in range(2):
+            with self.subTest(night=night):
+                code, output = self.run_cli(cron, *flags)
+                self.assertEqual(code, 0, output)
+                self.assertIn("no request", output)
+                self.assertEqual(self.person_requests(), (0, 0))
+                self.assertEqual(facts(cron / "kpop.db"), collected)
+
+        with database(cron / "kpop.db") as connection:
+            week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds")
+            connection.execute("UPDATE collection_runs SET completed_at = ?", (week_ago,))
+        code, output = self.run_cli(cron, *flags)
+        self.assertEqual(code, 0, output)
+        self.assertIn("days old; collecting", output)
+        self.assertGreater(self.person_requests()[0], 0)
+        self.assertEqual(accepted_by_page(facts(cron / "kpop.db")), BORN_ON_FACTS)
 
     def test_cron_command_then_opt_in_on_a_copy_then_cron_command_again(self):
         # What the cron does today, on the database it restored.

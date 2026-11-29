@@ -108,6 +108,14 @@ jobs:
       # revision still shows up at least once a week (ADR 036).
       # On timeout or cancel the runner signals only the shell's PID; exec
       # makes that PID the script's, which then kills the running attempt.
+      # --person-evidence=born_on lets the infobox of the person's own English
+      # Wikipedia page prove born_on; born_in stays without the rule (ADR 027,
+      # addendum of 2026-11-29). The person pages are downloaded only when the
+      # last completed collection in the cached database is 7 or more days
+      # old (33 title requests plus one per 50 new revisions, 45 the first
+      # time); the other nights check the stored revisions with no request. To turn the rule off, remove the three
+      # --person-evidence flags: the facts it accepted are kept from the
+      # stored revisions.
       - name: Rebuild database from Wikipedia and Wikidata
         id: rebuild
         continue-on-error: true
@@ -116,7 +124,8 @@ jobs:
           mode=--incremental
           if [ "$(date -u +%u)" = 7 ]; then mode=--full-refresh; fi
           exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db -- \
-            python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db
+            python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db \
+            --person-evidence=born_on --person-pages-max-age 7 --person-evidence-on-default-database
 
       # outcome is the result of the step before continue-on-error applies:
       # "failure" for a non-zero exit and for the step timeout. failure()

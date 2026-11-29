@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import islice
 
@@ -31,11 +31,15 @@ from .person_evidence import PERSON_BIRTH_FIELDS
 from .person_pages import PersonPageRequest, collect_person_pages
 from .revision_reuse import entity_batches
 from .person_preservation import (
+    PersonEvidenceUnavailable,
     PreservedFact,
     assert_none_downgraded,
+    assert_stored_pages_hold,
     facts_with_person_evidence,
     load_preserved_pages,
+    load_stored_person_pages,
     restrict_to,
+    value_key,
 )
 from .storage import Repository
 from .validation import FactDecision, ValidationContext, validate_facts
@@ -81,6 +85,15 @@ class _RunState:
     batches: int = 0
     ignored: int = 0
 
+def _needing(candidates: Iterable[FactCandidate], scope: frozenset[str]) -> Iterator[FactCandidate]:
+    for candidate in candidates:
+        if (
+            candidate.predicate in scope
+            and candidate.error is None
+            and not assess_references(candidate.statement).evidence
+        ):
+            yield candidate
+
 def _enwiki_title(payload: Mapping[str, object]) -> str | None:
     sitelinks = payload.get("sitelinks")
     link = sitelinks.get("enwiki") if isinstance(sitelinks, Mapping) else None
@@ -99,28 +112,39 @@ def extract_facts(
     batch_size: int = MAX_ENTITIES_PER_REQUEST,
     wikitext_client: MediaWikiClient | None = None,
     person_client: MediaWikiClient | None = None,
+    person_predicates: Collection[str] | None = None,
 ) -> FactRunTotals:
     """Extract facts for accepted catalog groups and commit them atomically.
 
     With ``wikitext_client``, the wikitext of each group revision is collected
-    once so the infobox rules can serve as evidence. With ``person_client``,
-    the English Wikipedia page of each person whose birth date or place lacks a
-    reliable reference is collected so the infobox of that page can serve as
-    evidence for ``born_on`` and ``born_in`` (ADR 027). Without it no page is
-    collected and no new fact is accepted from that source; the facts it had
-    already accepted are kept from the stored revision, and the run fails if
-    one of them cannot be.
+    once so the infobox rules can serve as evidence. ``person_predicates``
+    names the birth predicates (``born_on``, ``born_in``) that the infobox of
+    the person's own English Wikipedia page may prove (ADR 027); it defaults
+    to both with ``person_client`` and to none without it. With
+    ``person_client``, the page of each person whose fact of those predicates
+    lacks a reliable reference is collected. Without it, the predicates are
+    checked against the page revision each person kept in the last
+    collection, with no request. Facts of the other predicates accept nothing
+    new from that source; the ones it had already accepted are kept from the
+    stored revision, and the run fails if one of them cannot be.
     """
     if group_limit is not None and group_limit < 1:
         raise ValueError("group_limit must be greater than zero")
     if not 1 <= batch_size <= MAX_ENTITIES_PER_REQUEST:
         raise ValueError(f"batch_size must be between 1 and {MAX_ENTITIES_PER_REQUEST}")
+    if person_predicates is None:
+        person_predicates = PERSON_BIRTH_FIELDS if person_client is not None else ()
+    scope = frozenset(person_predicates)
+    if not scope <= set(PERSON_BIRTH_FIELDS):
+        raise ValueError(
+            f"person_predicates accepts only {', '.join(sorted(PERSON_BIRTH_FIELDS))}"
+        )
     store = FactStore(repository)
     birth_before = store.birth_coverage()
     run_id = store.start_run(EXTRACTOR_VERSION, group_limit)
     try:
         totals = _Run(
-            store, client, run_id, batch_size, wikitext_client, person_client
+            store, client, run_id, batch_size, wikitext_client, person_client, scope
         ).execute(group_limit)
         totals = replace(
             totals, birth_before=birth_before, birth_after=store.birth_coverage()
@@ -143,6 +167,7 @@ class _Run:
         batch_size: int,
         wikitext_client: MediaWikiClient | None = None,
         person_client: MediaWikiClient | None = None,
+        person_predicates: frozenset[str] = frozenset(),
     ) -> None:
         self.store = store
         self.client = client
@@ -150,6 +175,7 @@ class _Run:
         self.batch_size = batch_size
         self.wikitext_client = wikitext_client
         self.person_client = person_client
+        self.person_predicates = person_predicates
         self.state = _RunState()
 
     def execute(self, group_limit: int | None) -> FactRunTotals:
@@ -188,12 +214,12 @@ class _Run:
             countries=frozenset(countries),
             person_pages=person_pages,
             person_evidence_statements=person_statements,
+            person_evidence_predicates=self.person_predicates,
         )
         decisions = validate_facts(all_candidates, context, reference_candidates)
         self._record_observed_pages(decisions)
         by_statement = {d.candidate.statement.statement_id: d for d in decisions}
-        if self.person_client is None:
-            assert_none_downgraded(preserved, by_statement)
+        assert_none_downgraded(preserved, by_statement)
         preserve_people = frozenset(
             qid
             for qids in state.preserved_members_by_subject.values()
@@ -527,26 +553,69 @@ class _Run:
     def _person_evidence(
         self, candidates: list[FactCandidate]
     ) -> tuple[dict[str, WikipediaPage], frozenset[str] | None, list[PreservedFact]]:
-        if self.person_client is None:
-            subjects = {candidate.subject_id for candidate in candidates}
-            preserved = restrict_to(
-                facts_with_person_evidence(self.store.connection), subjects
-            )
-            pages = load_preserved_pages(self.store, preserved)
-            return pages, frozenset(fact.statement_id for fact in preserved), preserved
-        needing = {
-            candidate.subject_id
-            for candidate in candidates
-            if candidate.predicate in PERSON_BIRTH_FIELDS
-            and candidate.error is None
-            and not assess_references(candidate.statement).evidence
+        scope = self.person_predicates
+        if scope == frozenset(PERSON_BIRTH_FIELDS) and self.person_client is not None:
+            needing = self._needing_person_page(candidates, scope)
+            return self._collect(needing), None, []
+        subjects = {candidate.subject_id for candidate in candidates}
+        evidenced = restrict_to(facts_with_person_evidence(self.store.connection), subjects)
+        preserved = [fact for fact in evidenced if fact.predicate not in scope]
+        statements = frozenset(fact.statement_id for fact in preserved)
+        pages = load_preserved_pages(self.store, preserved)
+        if scope:
+            needing = self._needing_person_page(candidates, scope)
+            if self.person_client is not None:
+                current = self._collect(needing)
+            else:
+                current = load_stored_person_pages(self.store, needing)
+                guarded = self._guarded(candidates, evidenced, scope)
+                assert_stored_pages_hold(
+                    guarded,
+                    current,
+                    {qid: request.title for qid, request in self.state.person_pages.items()},
+                )
+                preserved.extend(guarded)
+            for qid in sorted(needing & pages.keys()):
+                page = current.get(qid)
+                if page is None or page.source_revision_id != pages[qid].source_revision_id:
+                    raise PersonEvidenceUnavailable(
+                        f"{qid} has birth facts outside {', '.join(sorted(scope))} evidenced "
+                        f"by revision {pages[qid].source_revision_id}, which is not the page "
+                        "revision checked for the others; run with --person-evidence for "
+                        "every predicate on a copy to settle them against one revision"
+                    )
+            pages.update(current)
+        return pages, statements, preserved
+
+    def _needing_person_page(
+        self, candidates: list[FactCandidate], scope: frozenset[str]
+    ) -> set[str]:
+        return {candidate.subject_id for candidate in _needing(candidates, scope)}
+
+    def _guarded(
+        self,
+        candidates: list[FactCandidate],
+        evidenced: list[PreservedFact],
+        scope: frozenset[str],
+    ) -> list[PreservedFact]:
+        values = {
+            candidate.statement.statement_id: value_key(candidate)
+            for candidate in _needing(candidates, scope)
         }
+        return [
+            fact
+            for fact in evidenced
+            if fact.predicate in scope and values.get(fact.statement_id) == fact.value
+        ]
+
+    def _collect(self, needing: set[str]) -> dict[str, WikipediaPage]:
+        assert self.person_client is not None
         requests = [
             request
             for qid, request in self.state.person_pages.items()
             if qid in needing
         ]
-        return collect_person_pages(self.store, self.person_client, requests), None, []
+        return collect_person_pages(self.store, self.person_client, requests)
 
     def _record_observed_pages(self, decisions: list[FactDecision]) -> None:
         for decision in decisions:
