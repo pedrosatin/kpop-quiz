@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { CodeGroupsArtifactError, loadCodeGroupsPuzzle, type CodeGroupsPuzzle } from "../../data/code-groups";
 import { CodeGroupsGameContent } from "./CodeGroupsGameContent";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";

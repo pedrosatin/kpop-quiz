@@ -1,7 +1,7 @@
 import { useId } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
 
 interface StrandsListProps {

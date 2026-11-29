@@ -1,4 +1,4 @@
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { quizScoreBand, type QuizScoreBand } from "./score-band";
 
 /** Catalog line for a finished Quiz's correct-answer band. */

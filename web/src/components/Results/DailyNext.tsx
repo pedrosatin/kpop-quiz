@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
-import type { SeoRouteKey } from "../../i18n/catalog";
-import { getMessages } from "../../i18n/catalog";
+import type {  SeoRouteKey  } from "../../i18n/catalog-types";
+import { getMessages } from "../../i18n/registry";
 import { dailyReferenceDate, secondsUntilNextDaily } from "../../data/daily-artifact";
 import { loadDailySetRequirement } from "../../data/daily-set-loader";
 import {

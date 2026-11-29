@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import type { SeoRouteKey } from "../../i18n/catalog";
-import { getMessages } from "../../i18n/catalog";
+import type {  SeoRouteKey  } from "../../i18n/catalog-types";
+import { getMessages } from "../../i18n/registry";
 import { isDailyMatchRecorded, type GameId } from "../../lib/player-stats";
 import type { Locale } from "../../lib/quiz-types";
 import { DailyNext } from "./DailyNext";

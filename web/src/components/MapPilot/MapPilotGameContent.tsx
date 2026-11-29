@@ -7,7 +7,7 @@ import {
   type MapPilotEvent,
 } from "../../data/map-pilot";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { formatMapDate } from "./MapPilotResult";

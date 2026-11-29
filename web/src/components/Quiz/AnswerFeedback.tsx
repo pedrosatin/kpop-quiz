@@ -1,7 +1,7 @@
 import type { RefObject } from "preact";
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Locale, QuizClue, QuizOption, QuizQuestion } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { AnswerFeedbackActions } from "./answer-feedback-actions";
 import {
   AnswerFeedbackMessage,

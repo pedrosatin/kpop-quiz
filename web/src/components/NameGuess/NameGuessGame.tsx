@@ -4,7 +4,7 @@ import "../../styles/games/name-guess.css";
 import type { NameGuessPuzzle } from "../../lib/quiz-types";
 import { NameGuessArtifactError, loadNameGuessPuzzle } from "../../data/name-guess-loader";
 import { NameGuessGameContent } from "./NameGuessGameContent";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { NameGuessGameProps } from "./types";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 

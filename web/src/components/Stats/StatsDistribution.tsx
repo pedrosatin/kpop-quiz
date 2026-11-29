@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { PlayerStats } from "../../lib/player-stats";
 
 export interface StatsDistributionProps {

@@ -1,6 +1,6 @@
 import type { GridCellData, IntersectionGrid, Locale } from "../../lib/quiz-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { cellKey, type GridCellState } from "./types";
 import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
 

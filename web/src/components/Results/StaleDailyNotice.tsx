@@ -1,5 +1,5 @@
 import { staleDailyDate } from "../../data/daily-artifact";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { formatCalendarDate } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 

@@ -1,5 +1,5 @@
 import type { CrosswordPuzzle } from "../../data/crossword";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 
 /** Clue button text, e.g. "1 Across: Group whose members include J-Hope. (3)". */

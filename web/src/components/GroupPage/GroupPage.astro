@@ -1,8 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import GameIntro from "../GameIntro.astro";
-import { GroupQuizGame } from "./GroupQuizGame";
-import { GroupWordSearch } from "./GroupWordSearch";
+import { GroupQuizGame as GroupQuizGameEn } from "./GroupQuizGame.en";
+import { GroupQuizGame as GroupQuizGamePt } from "./GroupQuizGame.pt-BR";
+import { GroupWordSearch as GroupWordSearchEn } from "./GroupWordSearch.en";
+import { GroupWordSearch as GroupWordSearchPt } from "./GroupWordSearch.pt-BR";
 import { getGroupPageCopy, groupPageWordCount } from "../../i18n/group-pages";
 import { groupPageBySlug, groupPageKey, groupPagePath } from "../../lib/group-pages";
 import { SEO_ROUTES } from "../../lib/seo-routes";
@@ -94,19 +96,31 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
       <section aria-labelledby="group-quiz-heading">
         <h2 id="group-quiz-heading">{copy.quizHeading}</h2>
         <p>{copy.quizIntro}</p>
-        <GroupQuizGame
-          client:load
-          slug={slug}
-          locale={locale}
-          startLabel={startLabel}
-          startBlurb={copy.quizIntro}
-        />
+        {locale === "pt-BR" ? (
+          <GroupQuizGamePt
+            client:load
+            slug={slug}
+            locale={locale}
+            startLabel={startLabel}
+            startBlurb={copy.quizIntro}
+          />
+        ) : (
+          <GroupQuizGameEn
+            client:load
+            slug={slug}
+            locale={locale}
+            startLabel={startLabel}
+            startBlurb={copy.quizIntro}
+          />
+        )}
       </section>
 
       <section aria-labelledby="group-word-search-heading">
         <h2 id="group-word-search-heading">{copy.wordSearchHeading}</h2>
         <p>{copy.wordSearchIntro}</p>
-        <GroupWordSearch client:load slug={slug} locale={locale} />
+        {locale === "pt-BR"
+          ? <GroupWordSearchPt client:load slug={slug} locale={locale} />
+          : <GroupWordSearchEn client:load slug={slug} locale={locale} />}
       </section>
 
       <section aria-labelledby="group-daily-heading">

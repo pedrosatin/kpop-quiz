@@ -8,7 +8,7 @@ import {
   type StrandsArtifactKind,
   loadStrandsPuzzle,
 } from "../../data/strands-loader";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 import { StrandsGameContent } from "./StrandsGameContent";
 import type { StrandsGameProps } from "./types";

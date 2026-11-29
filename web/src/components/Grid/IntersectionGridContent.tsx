@@ -1,7 +1,7 @@
 import type { Ref } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CandidateEntity, IntersectionGrid, Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { GridBoard } from "./GridBoard";
 import { EntityPicker } from "./EntityPicker";
 import { GridResults } from "./GridResults";

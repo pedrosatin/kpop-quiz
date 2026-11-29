@@ -1,4 +1,4 @@
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { QuizDecadeSelection, QuizDecadeValue } from "../Quiz/url-params";
 
 export function DecadePicker({ available, value, onChange, messages, disabled = false }: {

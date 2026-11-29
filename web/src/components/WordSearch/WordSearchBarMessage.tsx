@@ -1,5 +1,5 @@
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { CellCoord, SelectionCheck } from "./types";
 
 type Copy = Messages["wordSearch"];
