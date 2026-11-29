@@ -1347,7 +1347,7 @@ def _named_prompt_patterns():
         ),
         "group_for_member": (
             r"Which of these groups is (.+) linked to\?",
-            r"A qual destes grupos (.+) aparece ligado\?",
+            r"Qual destes grupos aparece ligado a (.+)\?",
         ),
         "group_for_record_label": (
             r"Which of these groups is linked to the record label (.+)\?",

@@ -65,7 +65,9 @@ def _render_draft(
         kind, year = details.get(release_id, (None, None))
         values["release_description"] = _release_description(values.get("release", ""), kind, language)
         values["answer_description"] = _release_description(answer_label, kind, language)
-        values["release_year_suffix"] = (f" em {year}" if language == "pt-BR" else f" in {year}") if year else ""
+        values["release_year_suffix"] = (
+            (f", lançado em {year}" if language == "pt-BR" else f", released in {year}") if year else ""
+        )
     if draft.question_type == "chronological_comparison":
         field = f"{values['comparison_kind']}_prompt"
         explanation_field = f"{values['comparison_kind']}_explanation"

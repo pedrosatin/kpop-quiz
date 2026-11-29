@@ -52,7 +52,7 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
     },
     "group_for_member": {
         "pt-BR": {
-            "prompt": "A qual destes grupos {person} aparece ligado?",
+            "prompt": "Qual destes grupos aparece ligado a {person}?",
             "explanation": "A fonte mostra uma ligação entre {person} e {answer}.",
         },
         "en": {
@@ -107,21 +107,21 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
     "release_for_group": {
         "pt-BR": {
             "prompt": "Qual destes lançamentos é de {group}?",
-            "explanation": "A fonte associa {answer_description} a {group}{release_year_suffix}.",
+            "explanation": "A fonte associa {answer_description}{release_year_suffix} a {group}.",
         },
         "en": {
             "prompt": "Which of these releases is by {group}?",
-            "explanation": "The source associates {answer_description} with {group}{release_year_suffix}.",
+            "explanation": "The source associates {answer_description}{release_year_suffix} with {group}.",
         },
     },
     "group_for_release": {
         "pt-BR": {
             "prompt": "Qual destes grupos lançou {release_description}?",
-            "explanation": "A fonte associa {release_description} a {answer}{release_year_suffix}.",
+            "explanation": "A fonte associa {release_description}{release_year_suffix} a {answer}.",
         },
         "en": {
             "prompt": "Which of these groups released {release_description}?",
-            "explanation": "The source associates {release_description} with {answer}{release_year_suffix}.",
+            "explanation": "The source associates {release_description}{release_year_suffix} with {answer}.",
         },
     },
     "release_year": {

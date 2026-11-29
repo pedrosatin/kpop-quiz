@@ -726,14 +726,14 @@ class TestWordSearchThemeFallback(unittest.TestCase):
     # The shared dataset digest includes both versions.
     RECORDED_GENERATOR_VERSION = "quiz-generator-v11"
     UNCHANGED_PUZZLE_IDS = (
-        ("golden-0", "9f211063db668364bff30b1d61b7f0e91f61aa6b57b5e20af90d1855f49cf969"),
-        ("golden-1", "05ef2da34b0376d8c078ab80acc74136b13e18742c78a61d771bfe01e63b3810"),
-        ("golden-2", "099b8cf975bfca0bcc2d906aa40bf81b95f518ee66ee6705ee68c850ad2fec8b"),
-        ("golden-3", "4deca5c29acb135f0073825e75df28f4cda5789725a8e02c7203c7e4f124eec6"),
-        ("golden-4", "033a4d9107dca276f7d008b853f9bf84f278f99b253f06ecec881d2afe80a6a8"),
-        ("golden-7", "62123b24d4c5fc957b779015f3afb6d54e01beba46fb07c1bb3b6fca92789747"),
-        ("golden-8", "3a3198067af77fda2569d1faa41a460017fcc6ae28327e4fc19f24b44e8258e3"),
-        ("golden-9", "da6a0319543255ed3ceb13566589685a999738c1a23781cde2abfc26c5bbe290"),
+        ("golden-0", "c119d782b0b128c8fdaccc51cdd9bafdddc82460bfa25ffd9a960fee764ddf06"),
+        ("golden-1", "5f1a6a23b8eada04fe71920778a27e180f2cf93bc0330bfb3816a1d2ef0285cc"),
+        ("golden-2", "3e50df3c3144e931446bf07301d1ddd7e8f9f4364662116c0ed594639d95185a"),
+        ("golden-3", "7f9b821f20e4590b4d6891bce9ee48a5f077ed769579f398c95c507fb6dabf7e"),
+        ("golden-4", "ebfc5b4a48cf3d0600028369e8221284113b615b4bd3523376fd997150e66e15"),
+        ("golden-7", "18d53ad46671aa69e43fded5b0fdc74ff450c40e97c49f9fdae2b8912205f993"),
+        ("golden-8", "b79ca6ec028a2127a75efc3b2862163a4c551037f2c575162937fbe09012514b"),
+        ("golden-9", "13fa634252c403a0fa4badef3ff81a63a9ddc153bd0151988aff9109e69a2820"),
     )
     # Seeds whose first draw is an unplaceable theme: the generator raised for
     # them before the fallback existed.

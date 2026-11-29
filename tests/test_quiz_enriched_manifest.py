@@ -35,7 +35,7 @@ DAY = "2026-10-12"
 
 def _related_clue_database():
     connection = build_quiz_database()
-    connection.execute("UPDATE facts SET value_time=replace(value_time, '199', '198') WHERE statement_id IN ('born-4', 'born-5', 'born-6')")
+    connection.execute("UPDATE facts SET value_time=replace(value_time, '199', '198') WHERE statement_id IN ('born-1', 'born-2', 'born-3', 'born-4', 'born-5', 'born-6')")
     return connection
 
 
@@ -200,7 +200,7 @@ class PublishEnrichedTest(unittest.TestCase):
         publish(self.out, self.legacy)
         leaking_key = next(
             key for key, session in self.enriched.items()
-            if key.startswith("daily.") and session != self.legacy[key]
+            if session != self.legacy[key]
         )
         sessions = dict(self.legacy)
         sessions[leaking_key] = self.enriched[leaking_key]
