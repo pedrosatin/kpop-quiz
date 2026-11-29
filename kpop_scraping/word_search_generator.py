@@ -17,6 +17,7 @@ from .puzzle_schema import serialize_evidence
 from .display_names import GROUP_SHORT_DISPLAY, strip_zero_width
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .stage_names import with_stage_names
 from .quiz_utils import hash_payload
 from .word_search_schema import (
     DIRECTIONS,
@@ -125,13 +126,17 @@ def _merge_serialized_evidence(*groups: Iterable[dict[str, Any]]) -> list[dict[s
     return [unique[key] for key in sorted(unique)]
 
 def _display_name(entity: Entity, min_dim: int) -> tuple[str, str] | None:
+    max_len = min(16, min_dim)
+    if entity.display_name:
+        stage = strip_zero_width(entity.display_name)
+        if 3 <= len(normalize_word(stage)) <= max_len:
+            return stage, normalize_word(stage)
     short = GROUP_SHORT_DISPLAY.get(entity.wikidata_id)
-    preferred = strip_zero_width(str(short["display"])) if short else strip_zero_width(entity.canonical_name)
+    preferred = strip_zero_width(str(short["display"]) if short else entity.canonical_name)
     preferred_norm = normalize_word(preferred)
     if len(preferred_norm) < 3:
         return None
 
-    max_len = min(16, min_dim)
     if len(preferred_norm) <= max_len:
         return preferred, preferred_norm
 
@@ -165,10 +170,12 @@ def _build_candidate(
     all_evidence: list[Evidence] = []
     for f in facts:
         all_evidence.extend(f.evidence)
+    if not all_evidence:
+        return None
+    if entity.display_name and name == strip_zero_width(entity.display_name):
+        all_evidence.extend(entity.display_evidence)
 
     serialized = serialize_evidence(all_evidence)
-    if not serialized:
-        return None
 
     return WordCandidate(
         id=entity.wikidata_id,
@@ -740,7 +747,7 @@ def generate_word_search_puzzle_with_fallback(
         reference_date = datetime.now(timezone.utc).date()
 
     connection.row_factory = sqlite3.Row
-    entities = _load_entities(connection)
+    entities = with_stage_names(connection, _load_entities(connection))
     facts, _rejected = _load_facts(connection, entities)
     dataset_version = _dataset_version(connection, entities, reference_date)
 

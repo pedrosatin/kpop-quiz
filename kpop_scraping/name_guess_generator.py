@@ -26,6 +26,7 @@ from .name_guess_schema import (
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .stage_names import with_stage_names
 from .quiz_utils import hash_payload
 
 QID_REGEX = re.compile(r"^Q[1-9][0-9]*$")
@@ -108,10 +109,9 @@ def _extract_clues_and_evidence(
     all_evidence: list[Evidence] = []
     for fact in entity_facts:
         all_evidence.extend(fact.evidence)
-
-    serialized_evidence = serialize_evidence(all_evidence)
-    if not serialized_evidence:
+    if not all_evidence:
         raise ValueError(f"Target entity {entity.wikidata_id} has no evidence")
+    serialized_evidence = serialize_evidence([*all_evidence, *entity.display_evidence])
 
     debut_year: int | None = None
     agency_dict: dict[str, str] | None = None
@@ -209,7 +209,7 @@ def generate_name_guess_puzzle(
         raise ValueError("word_length must be an integer between 3 and 10")
 
     connection.row_factory = sqlite3.Row
-    entities = _load_entities(connection)
+    entities = with_stage_names(connection, _load_entities(connection))
     facts, _rejected = _load_facts(connection, entities)
     dataset_version = _dataset_version(connection, entities, reference_date)
 
@@ -221,7 +221,7 @@ def generate_name_guess_puzzle(
     for entity in sorted(entities.values(), key=lambda e: e.wikidata_id):
         if not bool(QID_REGEX.match(entity.wikidata_id)):
             continue
-        norm = normalize_name(entity.canonical_name)
+        norm = normalize_name(entity.display_name or entity.canonical_name)
         if not (3 <= len(norm) <= 10):
             continue
         if word_length is not None and len(norm) != word_length:
@@ -289,6 +289,7 @@ def generate_name_guess_puzzle(
             entity.canonical_name,
             *entity.names.values(),
             *entity.aliases,
+            *((entity.display_name,) if entity.display_name else ()),
         )
         for name in all_names:
             norm_alias = normalize_name(name)
@@ -308,6 +309,11 @@ def generate_name_guess_puzzle(
         "labels": (
             group_display_labels(target_entity)
             if target_entity.entity_type == "group"
+            else {
+                "pt-BR": target_entity.display_name,
+                "en": target_entity.display_name,
+            }
+            if target_entity.display_name
             else {
                 "pt-BR": strip_zero_width(
                     target_entity.names.get("pt")

@@ -18,6 +18,7 @@ from .quiz_models import (
 )
 from .quiz_rendering import _draft_predicate, index_dated_facts, render_play_mode_variants
 from .quiz_repository import _dataset_version, _load_entities, _load_facts, _load_group_relevance
+from .stage_names import with_stage_names
 from .quiz_schema import (
     DATASET_SCHEMA_VERSION,
     QUESTION_TYPES,
@@ -50,7 +51,7 @@ def generate_dataset(
     if not selected_languages or requested_languages - set(SUPPORTED_LANGUAGES):
         raise ValueError("languages must contain pt-BR or en")
     connection.row_factory = sqlite3.Row
-    entities = _load_entities(connection)
+    entities = with_stage_names(connection, _load_entities(connection))
     facts, rejected = _load_facts(connection, entities)
     person_memberships = _person_memberships(facts)
     relevance_by_group = _load_group_relevance(connection)

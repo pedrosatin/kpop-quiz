@@ -230,6 +230,21 @@ def _has_open_conflict(row: sqlite3.Row, conflicts: ConflictIndex) -> bool:
         return row["value_entity_id"] in values
     return True
 
+def _entity_version_row(entity: Entity) -> dict[str, object]:
+    row: dict[str, object] = {
+        "canonical_name": entity.canonical_name,
+        "entity_type": entity.entity_type,
+        "names": entity.names,
+        "aliases": entity.aliases,
+        "release_kind": entity.release_kind,
+        "release_revision": entity.release_revision,
+        "wikidata_id": entity.wikidata_id,
+    }
+    if entity.display_name:
+        row["display_name"] = entity.display_name
+        row["display_evidence"] = [item.payload() for item in entity.display_evidence]
+    return row
+
 def _dataset_version(
     connection: sqlite3.Connection,
     entities: dict[int, Entity],
@@ -270,15 +285,7 @@ def _dataset_version(
         )
     ]
     entity_rows = [
-        {
-            "canonical_name": entity.canonical_name,
-            "entity_type": entity.entity_type,
-            "names": entity.names,
-            "aliases": entity.aliases,
-            "release_kind": entity.release_kind,
-            "release_revision": entity.release_revision,
-            "wikidata_id": entity.wikidata_id,
-        }
+        _entity_version_row(entity)
         for entity in sorted(entities.values(), key=lambda item: item.wikidata_id)
     ]
     version_payload = {

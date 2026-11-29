@@ -32,8 +32,12 @@ class Entity:
 
     release_kind: str | None = None
     release_revision: int | None = None
+    display_name: str | None = None
+    display_evidence: tuple["Evidence", ...] = ()
 
     def name(self, language: str) -> str:
+        if self.entity_type == "person" and self.display_name:
+            return self.display_name
         if self.entity_type in {"person", "group"}:
             return self.canonical_name
         preferred = "pt" if language == "pt-BR" else "en"
@@ -41,7 +45,10 @@ class Entity:
         return self.names.get(preferred) or self.names.get(fallback) or self.canonical_name
 
     def identity_names(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys((self.canonical_name, *self.names.values(), *self.aliases)))
+        names = (self.canonical_name, *self.names.values(), *self.aliases)
+        if self.display_name:
+            names = (*names, self.display_name)
+        return tuple(dict.fromkeys(names))
 
 @dataclass(frozen=True)
 class Evidence:
