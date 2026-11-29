@@ -250,16 +250,21 @@ describe("Quiz flows", () => {
     it("draws another catalog round, focuses its first question and saves it", async () => {
       await renderSetup();
       startRound();
-      const firstPrompt = (await screen.findByRole("heading", { level: 2 })).textContent;
+      await screen.findByRole("heading", { level: 2 });
+      const firstSession = readSlot()!.session as QuizSession;
+      const firstQuestionIds = firstSession.questions.map((q) => q.logical_id);
       await playToResults();
 
       restart();
       await waitForQuestion();
 
       const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading.textContent).not.toBe(firstPrompt);
+      const secondSlot = readSlot()!;
+      const secondSession = secondSlot.session as QuizSession;
+      expect(secondSession.session_id).not.toBe(firstSession.session_id);
+      expect(secondSession.questions.map((q) => q.logical_id)).not.toEqual(firstQuestionIds);
       await vi.waitFor(() => expect(document.activeElement).toBe(heading));
-      expect(readSlot()).toMatchObject({
+      expect(secondSlot).toMatchObject({
         machine_state: "question.ready",
         session_source: "catalog",
         question_index: 0,
