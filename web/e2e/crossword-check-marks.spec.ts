@@ -60,7 +60,7 @@ async function open(
   const touch = viewport.width < 600;
   const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
   await context.route("**/*", (route) => (new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort()));
-  await routeCrosswordDaily(context);
+  await routeCrosswordDaily(context, dailyBoard);
   const page = await context.newPage();
   // Routes on the context do not freeze the page clock; pin it before goto
   // so the sealed FIXED_REFERENCE_DATE envelope matches "today".
