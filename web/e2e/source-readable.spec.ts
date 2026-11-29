@@ -227,7 +227,10 @@ async function expectReadableLinks(panel: Locator, { locator = true } = {}): Pro
     const link = links.nth(i);
     await expect(link).toHaveText(LINK_NAME);
     await expect(link).toHaveAttribute("href", REVISION_HREF);
-    if (locator) await expect(link).toHaveAttribute("title", LOCATOR);
+    if (locator) {
+      await expect(link).toHaveAttribute("title", /^\d+$/);
+      await expect(link.locator("xpath=ancestor::*[@data-locator][1]")).toHaveAttribute("data-locator", LOCATOR);
+    }
     const href = (await link.getAttribute("href"))!;
     const name = (await link.textContent())!;
     expect(name.includes("Wikidata"), `${name} leads to ${href}`).toBe(href.includes("wikidata.org"));

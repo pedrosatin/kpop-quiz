@@ -146,16 +146,30 @@ def _groups_with_complete_members(
             loaded[fact.subject.wikidata_id] += 1
     return {qid for qid, count in loaded.items() if statements.get(qid) == count}
 
+def _table_has_column(connection: sqlite3.Connection, table: str, column: str) -> bool:
+    return any(row[1] == column for row in connection.execute(f"PRAGMA table_info({table})"))
+
+
 def _load_evidence(connection: sqlite3.Connection) -> dict[int, tuple[Evidence, ...]]:
     result: dict[int, list[Evidence]] = defaultdict(list)
+    ws_ts = (
+        "ws.revision_timestamp"
+        if _table_has_column(connection, "wikidata_entity_snapshots", "revision_timestamp")
+        else "NULL"
+    )
+    sr_ts = (
+        "sr.revision_timestamp"
+        if _table_has_column(connection, "source_revisions", "revision_timestamp")
+        else "NULL"
+    )
     rows = connection.execute(
-        """
+        f"""
         SELECT fe.fact_id, f.statement_id, fe.source_key, fe.locator, fe.evidence_type,
                ws.wikidata_id, ws.external_revision_id AS wikidata_revision,
-               ws.revision_timestamp AS wikidata_revision_timestamp,
+               {ws_ts} AS wikidata_revision_timestamp,
                sp.language, sp.external_page_id,
                sr.external_revision_id AS wikipedia_revision,
-               sr.revision_timestamp AS wikipedia_revision_timestamp
+               {sr_ts} AS wikipedia_revision_timestamp
         FROM fact_evidence fe
         JOIN facts f ON f.id=fe.fact_id
         LEFT JOIN wikidata_entity_snapshots ws ON ws.id=fe.wikidata_snapshot_id
