@@ -98,6 +98,12 @@ export function CrosswordResult({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "crossword", locale, daily: "yes" }}
+        report={{
+          game: "crossword",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.entries.flatMap((entry) => entry.sources.map((source) => source.url)),
+        }}
         daily={{ game: "crossword", referenceDate: puzzle.reference_date }}
         links={
           <button

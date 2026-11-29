@@ -111,6 +111,12 @@ export function GridResults({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "grid", locale, daily: "yes" }}
+        report={{
+          game: "grid",
+          referenceDate: challengeDate,
+          puzzleId: grid.grid_id,
+          sources: grid.cells.flatMap((cell) => cell.evidence.map((item) => item.source_url)),
+        }}
         daily={{ game: "grid", referenceDate: challengeDate }}
         links={
           <button

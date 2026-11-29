@@ -104,6 +104,7 @@ export function TimelineGameContent({
           canonicalEvents={canonicalOrder}
           events={orderedEvents}
           referenceDate={puzzle.reference_date}
+          puzzleId={puzzle.puzzle_id}
           shareText={shareText}
           locale={locale}
           titleRef={resultTitle}

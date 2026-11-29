@@ -347,6 +347,7 @@ describe("Automated accessibility audits with axe-core", () => {
           messages={ptMessages}
           shareText="K-pop Quiz 1/2"
           analytics={{ game: "quiz", locale: "pt-BR", daily: "no" }}
+          report={{ game: "quiz", referenceDate: "2026-11-10", puzzleId: "abc123" }}
           links={<button type="button" class={END_ACTION_LINK}>{ptMessages.restart}</button>}
           announce
         />

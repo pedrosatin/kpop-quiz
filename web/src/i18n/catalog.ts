@@ -279,6 +279,11 @@ export interface Messages {
   shareTextLabel: string;
   /** Shown when neither the share sheet nor the clipboard took the result. */
   shareFailed: string;
+  /**
+   * The "this answer is wrong?" link at the end of every game and the issue it
+   * opens on GitHub. The issue carries the board, never the player's play.
+   */
+  reportAnswer: ReportAnswerMessages;
   reviewTitle: string;
   yourAnswer: string;
   correctAnswer: string;
@@ -576,6 +581,22 @@ export interface Messages {
   statsLastPlayedNone: string;
 }
 
+export interface ReportAnswerMessages {
+  link: string;
+  /** Says before the click that reporting asks for a GitHub account. */
+  notice: string;
+  gameName: (game: SeoRouteKey) => string;
+  title: (game: SeoRouteKey, date: string) => string;
+  intro: string;
+  game: string;
+  date: string;
+  locale: string;
+  sources: string;
+  noSources: string;
+  moreSources: (count: number) => string;
+  prompt: string;
+}
+
 const gameNames = {
   "pt-BR": {
     quiz: "Quiz",
@@ -602,6 +623,10 @@ const gameNames = {
     strands: "Strands",
   },
 } as const;
+
+function reportGameName(locale: Locale, game: SeoRouteKey): string {
+  return gameNames[locale][game === "mapPilot" ? "map" : game];
+}
 
 const catalogs: Record<Locale, Messages> = {
   "pt-BR": {
@@ -842,6 +867,20 @@ const catalogs: Record<Locale, Messages> = {
     copiedToClipboard: "Resultado copiado.",
     shareTextLabel: "Texto do resultado",
     shareFailed: "Não deu para copiar. Selecione o texto abaixo e copie.",
+    reportAnswer: {
+      link: "Esta resposta está errada?",
+      notice: "O relato abre no GitHub e pede uma conta lá.",
+      gameName: (game) => reportGameName("pt-BR", game),
+      title: (game, date) => `Resposta errada: ${reportGameName("pt-BR", game)} · ${date}`,
+      intro: "Relato de resposta errada no K-pop Quiz.",
+      game: "Jogo",
+      date: "Data de referência",
+      locale: "Idioma",
+      sources: "Revisões da fonte",
+      noSources: "nenhuma no resultado",
+      moreSources: (count) => `e mais ${count}`,
+      prompt: "### O que está errado?\n\nDiga qual resposta parece errada e, se puder, onde está a informação certa.",
+    },
     reviewTitle: "Suas respostas",
     yourAnswer: "Sua resposta",
     correctAnswer: "Resposta correta",
@@ -1459,6 +1498,20 @@ const catalogs: Record<Locale, Messages> = {
     copiedToClipboard: "Result copied.",
     shareTextLabel: "Result text",
     shareFailed: "Could not copy. Select the text below and copy it.",
+    reportAnswer: {
+      link: "Is this answer wrong?",
+      notice: "The report opens on GitHub and needs an account there.",
+      gameName: (game) => reportGameName("en", game),
+      title: (game, date) => `Wrong answer: ${reportGameName("en", game)} · ${date}`,
+      intro: "Wrong answer report from K-pop Quiz.",
+      game: "Game",
+      date: "Reference date",
+      locale: "Language",
+      sources: "Source revisions",
+      noSources: "none in the result",
+      moreSources: (count) => `and ${count} more`,
+      prompt: "### What is wrong?\n\nSay which answer looks wrong and, if you can, where the right information is.",
+    },
     reviewTitle: "Your answers",
     yourAnswer: "Your answer",
     correctAnswer: "Correct answer",

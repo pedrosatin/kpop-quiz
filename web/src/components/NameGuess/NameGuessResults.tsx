@@ -116,6 +116,12 @@ export function NameGuessResults({
         messages={messages}
         shareText={shareText}
         analytics={{ game: "name-guess", locale, daily: "yes" }}
+        report={{
+          game: "nameGuess",
+          referenceDate: puzzle.reference_date,
+          puzzleId: puzzle.puzzle_id,
+          sources: puzzle.target.evidence.map((item) => item.source_url),
+        }}
         daily={{ game: "nameGuess", referenceDate: puzzle.reference_date }}
         links={
           hasDetails ? (

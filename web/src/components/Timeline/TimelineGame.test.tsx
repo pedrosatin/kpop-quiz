@@ -98,6 +98,9 @@ describe("TimelineGame", () => {
     expect(document.activeElement).toBe(heading);
     expect(screen.getByRole("button", { name: "Copiar resultado" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verificar ordem" })).not.toBeInTheDocument();
+    const report = new URL(screen.getByTestId("end-actions-report").getAttribute("href")!).searchParams.get("body")!;
+    expect(report).toContain(`puzzle_id: \`${puzzle.puzzle_id}\``);
+    expect(report).toContain(puzzle.events[0]!.evidence[0]!.source_url);
   });
 
   it.each([

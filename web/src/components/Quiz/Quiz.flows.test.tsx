@@ -361,6 +361,9 @@ describe("Quiz flows", () => {
       expect(screen.queryByRole("button", { name: "Jogar novamente" })).toBeNull();
       expect(screen.getByRole("link", { name: /Próximo: Grade/ })).toHaveAttribute("href", "/pt-br/grid/");
       expect(screen.getByText(/^Novo desafio em \d{2}:\d{2}:\d{2}$/)).toBeInTheDocument();
+      const report = new URL(screen.getByTestId("end-actions-report").getAttribute("href")!).searchParams.get("body")!;
+      expect(report).toContain(`puzzle_id: \`${dailyPtSession.session_id}\``);
+      expect(report).toContain(dailyPtSession.questions[0]!.evidence[0]!.source_url);
     });
 
   });

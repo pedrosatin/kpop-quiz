@@ -150,6 +150,8 @@ export interface TimelineResultsProps {
   canonicalEvents?: TimelineEvent[] | undefined;
   events?: TimelineEvent[] | undefined;
   referenceDate?: string | undefined;
+  /** The board's `puzzle_id`, for the wrong-answer report. */
+  puzzleId?: string | undefined;
   shareText: string;
   locale?: Locale | undefined;
   onCopied?: (() => void) | undefined;
