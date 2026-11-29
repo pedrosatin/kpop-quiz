@@ -19,6 +19,15 @@ describe("privacy notice", () => {
     }
   });
 
+  it("names Cloudflare Web Analytics as cookieless measurement", () => {
+    const pt = readFileSync(PAGES[0]!, "utf8");
+    const en = readFileSync(PAGES[1]!, "utf8");
+    expect(pt).toContain("Cloudflare Web Analytics");
+    expect(pt).toMatch(/não usa cookies próprios/i);
+    expect(en).toContain("Cloudflare Web Analytics");
+    expect(en).toMatch(/does not use its own cookies/i);
+  });
+
   it("names tbbc.app as the recipient of the post-game feedback", () => {
     for (const page of PAGES) {
       const source = readFileSync(page, "utf8");

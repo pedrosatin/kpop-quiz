@@ -163,20 +163,12 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
       </p>
       <div class="consent-banner-actions">
         <button type="button" class="btn btn-secondary btn-sm" onClick={() => decide("rejected")}>
-          <ChoiceLabel verb={messages.consentReject} tool={messages.consentTool} />
+          {messages.consentReject}
         </button>
         <button type="button" class="btn btn-secondary btn-sm" onClick={() => decide("accepted")}>
-          <ChoiceLabel verb={messages.consentAccept} tool={messages.consentTool} />
+          {messages.consentAccept}
         </button>
       </div>
     </div>
-  );
-}
-
-function ChoiceLabel({ verb, tool }: { verb: string; tool: string }) {
-  return (
-    <span class="consent-banner-choice">
-      {verb} <span class="consent-banner-tool">{tool}</span>
-    </span>
   );
 }

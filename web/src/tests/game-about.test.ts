@@ -58,7 +58,8 @@ describe("GameAbout", () => {
   it.each(PAGES)("$path renders the three H2 sections and the FAQ as H3", async ({ locale, game }) => {
     const dom = await render(locale, game);
     const doc = dom.window.document;
-    const copy = getMessages(locale).about.games[game];
+    const about = getMessages(locale).about;
+    const copy = about.games[game];
     const h2s = [...doc.querySelectorAll(".game-about h2")].map((node) => node.textContent?.trim());
     expect(h2s).toEqual([copy.howToPlayHeading, copy.dataSourcesHeading, copy.faqHeading]);
     const h3s = [...doc.querySelectorAll(".game-about h3")].map((node) => node.textContent?.trim());
@@ -66,6 +67,26 @@ describe("GameAbout", () => {
     for (const section of doc.querySelectorAll(".game-about section")) {
       const labelledBy = section.getAttribute("aria-labelledby");
       expect(labelledBy && doc.getElementById(labelledBy)?.tagName).toBe("H2");
+    }
+  });
+
+  it.each(PAGES)("$path opens data sources in plain language and keeps jargon in details", async ({ locale, game }) => {
+    const dom = await render(locale, game);
+    const doc = dom.window.document;
+    const about = getMessages(locale).about;
+    const copy = about.games[game];
+    const section = doc.getElementById("game-about-data")!.closest("section")!;
+    const details = section.querySelector("details.game-about-details");
+    expect(details).not.toBeNull();
+    expect(details!.querySelector("summary")?.textContent?.trim()).toBe(about.dataSourcesDetailsLabel);
+    const outside = [...section.childNodes]
+      .filter((node) => node !== details)
+      .map((node) => node.textContent ?? "")
+      .join(" ");
+    expect(outside).toContain(copy.dataSourcesSummary);
+    expect(outside).not.toMatch(/\b(solver|hash|gerador|generator|UTC)\b/i);
+    for (const paragraph of copy.dataSources) {
+      expect(details!.textContent).toContain(paragraph);
     }
   });
 

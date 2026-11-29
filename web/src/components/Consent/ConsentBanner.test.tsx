@@ -13,8 +13,8 @@ import { throwOnLocalStorage } from "../../test/throwing-storage";
 const GA_ID = "G-TEST123456";
 const PRIVACY_URL = "/pt-br/privacidade/";
 const messages = getMessages("pt-BR");
-const ACCEPT = `${messages.consentAccept} ${messages.consentTool}`;
-const REJECT = `${messages.consentReject} ${messages.consentTool}`;
+const ACCEPT = messages.consentAccept;
+const REJECT = messages.consentReject;
 
 function gaScripts(): HTMLScriptElement[] {
   return Array.from(document.head.querySelectorAll("script")).filter((s) =>
@@ -98,16 +98,18 @@ describe("ConsentBanner", () => {
     expect(gaScripts()).toHaveLength(0);
   });
 
-  it.each(["pt-BR", "en"] as const)("names Google Analytics on both buttons in %s", async (locale) => {
-    const names = locale === "pt-BR"
-      ? ["Recusar Google Analytics", "Aceitar Google Analytics"]
-      : ["Reject Google Analytics", "Accept Google Analytics"];
+  it.each(["pt-BR", "en"] as const)("keeps equal-weight buttons and the plain-language ask in %s", async (locale) => {
+    const copy = getMessages(locale);
+    const names = [copy.consentReject, copy.consentAccept];
     render(<ConsentBanner locale={locale} ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
-    const region = await screen.findByRole("region", { name: getMessages(locale).consentLabel });
+    const region = await screen.findByRole("region", { name: copy.consentLabel });
+    expect(region.querySelector(".consent-banner-text")?.textContent).toContain(copy.consentText);
+    expect(region.querySelector(".consent-banner-text")?.textContent).not.toMatch(/Cloudflare/i);
     const buttons = Array.from(region.querySelectorAll("button"));
     expect(buttons.map((button) => button.textContent)).toEqual(names);
     expect(buttons.map((button) => button.className)).toEqual([buttons[0]!.className, buttons[0]!.className]);
-    // The policy link sits inside the sentence, so the phone banner keeps two rows.
+    expect(buttons.every((button) => button.classList.contains("btn-secondary"))).toBe(true);
+    expect(buttons.some((button) => button.classList.contains("btn-primary"))).toBe(false);
     expect(region.querySelector(".consent-banner-text a")).toHaveAttribute("href", PRIVACY_URL);
   });
 
