@@ -191,12 +191,10 @@ export interface Messages {
   quizStorageUnavailable: string;
   consentLabel: string;
   consentText: string;
-  /** Verb on the accept button; the button reads "<verb> <consentTool>". */
+  /** Accept button label; same visual weight as the reject button. */
   consentAccept: string;
-  /** Verb on the reject button; the button reads "<verb> <consentTool>". */
+  /** Reject button label; same visual weight as the accept button. */
   consentReject: string;
-  /** The optional tool both consent buttons name. */
-  consentTool: string;
   consentPreferences: string;
   consentPrivacyLink: string;
   privacyLink: string;
@@ -749,10 +747,9 @@ const catalogs: Record<Locale, Messages> = {
     quizResumeInvalid: "O progresso salvo está inválido e foi descartado. Comece uma nova partida.",
     quizStorageUnavailable: "O armazenamento local está indisponível; o progresso desta partida não será guardado.",
     consentLabel: "Preferências de privacidade",
-    consentText: "A Cloudflare mede visitas sem cookies. Aceita cookies e identificadores do Google Analytics para estatísticas de audiência?",
-    consentAccept: "Aceitar",
-    consentReject: "Recusar",
-    consentTool: "Google Analytics",
+    consentText: "Podemos usar cookies do Google para contar quantas pessoas jogam? O jogo funciona igual se você recusar.",
+    consentAccept: "Pode usar",
+    consentReject: "Não",
     consentPreferences: "Preferências de privacidade",
     consentPrivacyLink: "Política de privacidade",
     privacyLink: "Privacidade",
@@ -1396,10 +1393,9 @@ const catalogs: Record<Locale, Messages> = {
     quizResumeInvalid: "The saved progress is invalid and was discarded. Start a new game.",
     quizStorageUnavailable: "Local storage is unavailable; progress for this round will not be saved.",
     consentLabel: "Privacy preferences",
-    consentText: "Cloudflare measures visits without cookies. Accept Google Analytics cookies and identifiers for audience statistics?",
-    consentAccept: "Accept",
-    consentReject: "Reject",
-    consentTool: "Google Analytics",
+    consentText: "Can we use Google cookies to count how many people play? The game works the same if you decline.",
+    consentAccept: "Allow",
+    consentReject: "No",
     consentPreferences: "Privacy preferences",
     consentPrivacyLink: "Privacy policy",
     privacyLink: "Privacy",

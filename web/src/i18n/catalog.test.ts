@@ -79,11 +79,14 @@ describe("game page copy", () => {
 
   it.each(GAME_ABOUT_KEYS)("gives %s 300 to 500 words of static text with 3 to 4 FAQ entries", (key) => {
     for (const locale of ["pt-BR", "en"] as const) {
-      const copy = getMessages(locale).about.games[key];
+      const about = getMessages(locale).about;
+      const copy = about.games[key];
       const text = [
         copy.howToPlayHeading,
         ...copy.howToPlay,
         copy.dataSourcesHeading,
+        copy.dataSourcesSummary,
+        about.dataSourcesDetailsLabel,
         ...copy.dataSources,
         copy.faqHeading,
         ...copy.faq.flatMap((item) => [item.question, item.answer]),
@@ -93,6 +96,15 @@ describe("game page copy", () => {
       expect(words, `${locale}.${key}`).toBeLessThanOrEqual(500);
       expect(copy.faq.length).toBeGreaterThanOrEqual(3);
       expect(copy.faq.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it.each(GAME_ABOUT_KEYS)("opens %s data sources in plain language without jargon", (key) => {
+    const jargon = /\b(solver|hash|gerador|generator|UTC)\b/i;
+    for (const locale of ["pt-BR", "en"] as const) {
+      const summary = getMessages(locale).about.games[key].dataSourcesSummary;
+      expect(summary, `${locale}.${key} summary`).not.toMatch(jargon);
+      expect(summary.trim().length, `${locale}.${key} summary`).toBeGreaterThan(20);
     }
   });
 

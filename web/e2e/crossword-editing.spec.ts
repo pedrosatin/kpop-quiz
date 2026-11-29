@@ -13,8 +13,8 @@ const phase = process.env.CROSSWORD_PHASE ?? 'after';
 const prefix = process.env.ASTRO_BASE?.replace(/\/$/, '') ?? '';
 const puzzle = pilotBoard;
 const locales = {
-  pt: { path: '/pt-br/cruzadinha/', down: 'Vertical', across: 'Horizontal', reject: 'Recusar Google Analytics' },
-  en: { path: '/en/crossword/', down: 'Down', across: 'Across', reject: 'Reject Google Analytics' },
+  pt: { path: '/pt-br/cruzadinha/', down: 'Vertical', across: 'Horizontal', reject: 'Não' },
+  en: { path: '/en/crossword/', down: 'Down', across: 'Across', reject: 'No' },
 };
 
 async function geometry(input: Locator) {

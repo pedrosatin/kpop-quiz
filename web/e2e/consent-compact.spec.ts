@@ -29,9 +29,9 @@ const locales = [
     id: "pt",
     quiz: "/pt-br/",
     games: { guess: "/pt-br/adivinhe/", grid: "/pt-br/grid/", connections: "/pt-br/conexoes/", crossword: "/pt-br/cruzadinha/" },
-    reject: /^Recusar Google Analytics$/,
-    accept: /^Aceitar Google Analytics$/,
-    purpose: "cookies e identificadores do Google Analytics para estatísticas de audiência",
+    reject: /^Não$/,
+    accept: /^Pode usar$/,
+    purpose: "cookies do Google para contar quantas pessoas jogam",
     policy: /^Política de privacidade$/,
     privacyPath: "/pt-br/privacidade/",
   },
@@ -39,9 +39,9 @@ const locales = [
     id: "en",
     quiz: "/en/",
     games: { guess: "/en/guess/", grid: "/en/grid/", connections: "/en/connections/", crossword: "/en/crossword/" },
-    reject: /^Reject Google Analytics$/,
-    accept: /^Accept Google Analytics$/,
-    purpose: "Google Analytics cookies and identifiers for audience statistics",
+    reject: /^No$/,
+    accept: /^Allow$/,
+    purpose: "Google cookies to count how many people play",
     policy: /^Privacy policy$/,
     privacyPath: "/en/privacy/",
   },
@@ -161,9 +161,9 @@ for (const locale of locales) {
       const box = await bannerBox(page);
       expect(box.height).toBeLessThanOrEqual(PHONE_BANNER_MAX);
 
-      // The text names both tools and what the optional cookies are for, as the policy does.
+      // The compact banner asks about Google cookies in plain language; Cloudflare stays in the policy.
       const text = banner.locator(".consent-banner-text");
-      await expect(text).toContainText("Cloudflare");
+      await expect(text).not.toContainText("Cloudflare");
       await expect(text).toContainText(locale.purpose);
       await expect(banner.getByRole("link", { name: locale.policy })).toHaveAttribute("href", locale.privacyPath);
 

@@ -157,26 +157,18 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
 
   return (
     <div ref={bannerRef} class="consent-banner" role="region" aria-label={messages.consentLabel} aria-live="polite">
-      <p class="consent-banner-text">
+      <p id="consent-banner-text" class="consent-banner-text">
         {messages.consentText}{" "}
         <a class="consent-banner-link" href={privacyUrl}>{messages.consentPrivacyLink}</a>
       </p>
       <div class="consent-banner-actions">
-        <button type="button" class="btn btn-secondary btn-sm" onClick={() => decide("rejected")}>
-          <ChoiceLabel verb={messages.consentReject} tool={messages.consentTool} />
+        <button type="button" class="btn btn-secondary btn-sm" aria-describedby="consent-banner-text" onClick={() => decide("rejected")}>
+          {messages.consentReject}
         </button>
-        <button type="button" class="btn btn-secondary btn-sm" onClick={() => decide("accepted")}>
-          <ChoiceLabel verb={messages.consentAccept} tool={messages.consentTool} />
+        <button type="button" class="btn btn-secondary btn-sm" aria-describedby="consent-banner-text" onClick={() => decide("accepted")}>
+          {messages.consentAccept}
         </button>
       </div>
     </div>
-  );
-}
-
-function ChoiceLabel({ verb, tool }: { verb: string; tool: string }) {
-  return (
-    <span class="consent-banner-choice">
-      {verb} <span class="consent-banner-tool">{tool}</span>
-    </span>
   );
 }

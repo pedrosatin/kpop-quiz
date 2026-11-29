@@ -42,7 +42,7 @@ async function rejectMobileCrosswordConsent(page: Page) {
   if (await banner.count() === 0) return;
   await expect(banner).toBeVisible();
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
-  await banner.getByRole("button", { name: /^(Recusar|Reject) Google Analytics$/ }).click();
+  await banner.getByRole("button", { name: /^(Não|No)$/ }).click();
   await expect(banner).toHaveCount(0);
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
 }
@@ -93,7 +93,7 @@ for (const game of games) {
         if (locale === "pt" && viewport.width === 320 && colorScheme === "light") await capture(page, `${game.id}-small-320`);
         if (locale === "en" && viewport.width === 1440) await capture(page, `${game.id}-desktop-${colorScheme}`);
         await page.getByText(locale === "pt" ? "Como jogar" : "How to play", { exact: true }).click();
-        await expect(page.locator("details")).toHaveAttribute("open", "");
+        await expect(page.locator("details.how-to-play")).toHaveAttribute("open", "");
         // The open steps push the grid under the sticky action bar, which by
         // design overlaps the end of a board taller than the screen; audit the
         // grid as the player sees it after scrolling to it.
