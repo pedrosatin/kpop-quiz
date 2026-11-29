@@ -107,6 +107,7 @@ from .quiz_utils import reference_date_today
 from .timeline_generator import generate_timeline_puzzle
 from .timeline_schema import validate_timeline_puzzle, write_timeline_puzzle_atomic
 from .web_publish import (
+    ARCHIVE_BOARD_GAMES,
     CODE_GROUPS_DAILY_FILENAME,
     CONNECTIONS_DAILY_FILENAME,
     CROSSWORD_DAILY_FILENAME,
@@ -546,6 +547,7 @@ def publish_daily_puzzles(
             return result
 
         _install_files(staging_dir, output_dir, prune=prune)
+        _sync_day_archive_boards(output_dir, puzzles["reference_date"])
 
         verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
         return result
@@ -857,6 +859,21 @@ def sync_dated_archive_board(directory: Path, game: str, reference_date: str) ->
     write(dated, puzzle)
 
 
+def _sync_day_archive_boards(directory: Path, reference_date: str) -> None:
+    root = Path(directory)
+    for game in ARCHIVE_BOARD_GAMES:
+        daily = root / DAILY_GAME_FILES[game]
+        dated = root / archive_board_filename(game, reference_date)
+        if not daily.is_file():
+            dated.unlink(missing_ok=True)
+            continue
+        puzzle = json.loads(daily.read_text(encoding="utf-8"))
+        if puzzle.get("reference_date") == reference_date:
+            sync_dated_archive_board(root, game, reference_date)
+        else:
+            dated.unlink(missing_ok=True)
+
+
 def archive_daily_boards(directory: Path) -> list[str]:
     """Write missing dated board copies for every archive game in ``directory``."""
     written: list[str] = []
@@ -985,6 +1002,7 @@ def keep_or_promote_day(
         crossword = _confirm_crossword_day(output_dir, reference_date, connection)
         if crossword is not None and crossword["action"] in ("regenerated", "omitted"):
             sync_dated_archive_board(output_dir, "crossword", reference_date)
+        _sync_day_archive_boards(output_dir, reference_date)
         verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
         return _published_result(
             output_dir, reference_date, grid_revalidated=revalidated,
@@ -1017,6 +1035,7 @@ def keep_or_promote_day(
         sync_dated_archive_board(next_dir, "grid", reference_date)
         write_publication(next_dir, read_publication(output_dir, reference_date))
         _copy_daily_set(output_dir, next_dir)
+    _sync_day_archive_boards(output_dir, reference_date)
     verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
     return _published_result(
         output_dir, reference_date, grid_revalidated=revalidated,

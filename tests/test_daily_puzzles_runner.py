@@ -402,6 +402,10 @@ def build_test_database(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _seed_omitted_crossword_eve(directory: Path) -> None:
+    write_crossword_record(directory, crossword_omission_record("2026-09-17", "fixture"))
+
+
 class DailyPuzzlesRunnerTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -1453,6 +1457,92 @@ class DailyPuzzlesRunnerTests(unittest.TestCase):
             daily.unlink()
             sync_dated_archive_board(output_dir, game, day)
             self.assertFalse(dated.exists(), msg=game)
+
+    def test_regenerate_omitting_crossword_removes_that_days_dated_copy(self):
+        conn = sqlite3.connect(self.db_path)
+        conn.execute(
+            """UPDATE facts SET statement_id=(SELECT wikidata_id FROM entities
+               WHERE id=subject_entity_id)||'$'||statement_id
+               WHERE predicate='has_member'"""
+        )
+        conn.commit()
+        conn.close()
+
+        output_dir = self.temp_path / "regen-omit-crossword"
+        published_set(
+            output_dir,
+            self.db_path,
+            dict(reference_date="2026-09-18"),
+            dict(reference_date="2026-09-19"),
+            seed=_seed_omitted_crossword_eve,
+        )
+        day = "2026-09-19"
+        previous = "2026-09-18"
+        crossword = json.loads((output_dir / "crossword.daily.json").read_text(encoding="utf-8"))
+        self.assertEqual(crossword["status"], "ready")
+        self.assertEqual(crossword["reference_date"], day)
+        previous_bytes = (output_dir / f"crossword.{previous}.json").read_bytes()
+        self.assertTrue((output_dir / f"crossword.{day}.json").is_file())
+
+        with patch(
+            "kpop_scraping.daily_puzzles_runner.generate_daily_crossword",
+            side_effect=MemoryError(),
+        ):
+            run_daily_puzzles(
+                database=self.db_path,
+                output_dir=output_dir,
+                reference_date=day,
+                regenerate=True,
+            )
+
+        self.assertFalse((output_dir / "crossword.daily.json").exists())
+        self.assertFalse((output_dir / f"crossword.{day}.json").exists())
+        self.assertEqual(
+            (output_dir / f"crossword.{previous}.json").read_bytes(), previous_bytes
+        )
+        verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
+
+    def test_regenerate_omitting_grid_removes_that_days_dated_copy(self):
+        output_dir = self.temp_path / "regen-omit-grid"
+        self.published(
+            output_dir,
+            dict(reference_date="2026-09-17"),
+            dict(reference_date="2026-09-18"),
+        )
+        day = "2026-09-18"
+        previous = "2026-09-17"
+        previous_bytes = (output_dir / f"grid.{previous}.json").read_bytes()
+        stale_grid = output_dir / "grid.daily.json"
+        stale_payload = json.loads(stale_grid.read_text(encoding="utf-8"))
+        member_criterion = next(
+            criterion
+            for axis in ("row_criteria", "col_criteria")
+            for criterion in stale_payload[axis]
+            if criterion["category"] == "has_member"
+        )
+        other_axis = (
+            "col_criteria"
+            if member_criterion in stale_payload["row_criteria"]
+            else "row_criteria"
+        )
+        stale_payload[other_axis][0] = dict(member_criterion)
+        stale_grid.write_text(json.dumps(stale_payload), encoding="utf-8")
+
+        with patch(
+            "kpop_scraping.daily_puzzles_runner.generate_daily_grid",
+            side_effect=ValueError("Unable to generate a solvable 3x3 intersection grid"),
+        ):
+            run_daily_puzzles(
+                database=self.db_path,
+                output_dir=output_dir,
+                reference_date=day,
+                regenerate=True,
+            )
+
+        self.assertFalse((output_dir / "grid.daily.json").exists())
+        self.assertFalse((output_dir / f"grid.{day}.json").exists())
+        self.assertEqual((output_dir / f"grid.{previous}.json").read_bytes(), previous_bytes)
+        verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
 
     def test_next_directory_keeps_only_one_day(self):
         output_dir = self.temp_path / "prune"

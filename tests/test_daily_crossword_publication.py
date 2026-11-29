@@ -180,6 +180,7 @@ class DailyCrosswordPublicationTests(unittest.TestCase):
         self.published(dict(reference_date=DAY), seed=pilot_board)
         # Simulate a set published by the previous runner: no board, no record.
         (self.out / CROSSWORD_DAILY_FILENAME).unlink()
+        (self.out / f'crossword.{DAY}.json').unlink(missing_ok=True)
         (self.out / f'crossword-publication.{DAY}.json').unlink()
         result = run(self.db, self.out, reference_date=DAY, ahead=True)
         self.assertTrue(result['already_published'])

@@ -18,6 +18,7 @@ from kpop_scraping.timeline_schema import validate_timeline_puzzle
 from kpop_scraping.word_search_schema import validate_word_search_puzzle
 from tests.daily_fixtures import strands_puzzle_for
 from tests.test_word_search_schema import plant_repeated_word
+from kpop_scraping.daily_set import daily_set, write_daily_set
 from kpop_scraping.web_publish import (
     CODE_GROUPS_DAILY_FILENAME,
     CONNECTIONS_DAILY_FILENAME,
@@ -594,10 +595,43 @@ class WebPublishTests(unittest.TestCase):
     def test_verify_keeps_dated_copies_when_the_day_omits_connections(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            puzzle = self.connections()
-            publish(output, self.sessions(), connections=puzzle)
+            previous = self.connections()
+            publish(output, self.sessions(), connections=previous)
+            previous_dated = output / f"connections.{previous['reference_date']}.json"
+            previous_bytes = previous_dated.read_bytes()
+            write_daily_set(
+                output, daily_set("2026-12-01", {"connections": "generation failed"})
+            )
             (output / CONNECTIONS_DAILY_FILENAME).unlink()
             verify(output, require_connections_archive=True)
+            self.assertEqual(previous_dated.read_bytes(), previous_bytes)
+
+    def test_verify_rejects_dated_copy_of_published_day_without_daily(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            day = puzzle["reference_date"]
+            write_daily_set(output, daily_set(day, {"connections": "generation failed"}))
+            (output / CONNECTIONS_DAILY_FILENAME).unlink()
+            with self.assertRaisesRegex(
+                ValueError,
+                rf"connections\.{day}\.json is present without .*connections\.daily\.json",
+            ):
+                verify(output)
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            grid = self.valid_grid()
+            publish(output, self.sessions(), grid=grid)
+            day = grid["reference_date"]
+            write_daily_set(output, daily_set(day, {"grid": "generation failed"}))
+            (output / GRID_DAILY_FILENAME).unlink()
+            with self.assertRaisesRegex(
+                ValueError,
+                rf"grid\.{day}\.json is present without .*grid\.daily\.json",
+            ):
+                verify(output)
 
     def test_publish_writes_dated_copies_for_every_archive_board(self):
         with tempfile.TemporaryDirectory() as directory:

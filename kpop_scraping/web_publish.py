@@ -651,9 +651,11 @@ def verify(
             guess, Word search, Timeline, Group code, Crossword, Strands).
             Every dated board copy in the directory is always checked: schema,
             date in the name, and equality with that day's daily file when the
-            daily is present. The deploy gate leaves this False so a master
-            whose day predates the copies still verifies; the cron job that
-            publishes the day sets it. ``grid-publication`` /
+            daily is present. A dated copy named for the published day without
+            the matching ``*.daily.json`` is refused, so an omitted game cannot
+            leave an archive board behind. The deploy gate leaves this False so
+            a master whose day predates the copies still verifies; the cron job
+            that publishes the day sets it. ``grid-publication`` /
             ``crossword-publication`` records are identity only and are not
             these board copies.
     """
@@ -715,6 +717,7 @@ def verify(
     _verify_daily_archives(
         output_dir,
         payloads,
+        published_day=day,
         require_connections=require_connections_archive,
         require_all=require_daily_archives,
     )
@@ -739,6 +742,7 @@ def _verify_daily_archives(
     output_dir: Path,
     payloads: dict[str, dict[str, Any]],
     *,
+    published_day: str | None = None,
     require_connections: bool = False,
     require_all: bool = False,
 ) -> None:
@@ -764,6 +768,12 @@ def _verify_daily_archives(
     for game in ARCHIVE_BOARD_GAMES:
         today = payloads.get(game)
         if today is None:
+            if published_day is not None:
+                orphan = output_dir / archive_board_filename(game, published_day)
+                if orphan.is_file():
+                    raise ValueError(
+                        f"{orphan} is present without {output_dir / DAILY_GAME_FILES[game]}"
+                    )
             continue
         dated = output_dir / archive_board_filename(game, today["reference_date"])
         if not dated.is_file():
