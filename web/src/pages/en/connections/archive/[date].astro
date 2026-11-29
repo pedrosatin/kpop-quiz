@@ -1,11 +1,14 @@
 ---
-import ArchiveDayPage from "../../../../components/Connections/ArchiveDayPage.astro";
-import { listConnectionsArchiveDates } from "../../../../data/connections-archive-dates";
+import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
+import { ConnectionsGame } from "../../../../components/Connections/ConnectionsGame.en";
+import { listArchiveDates } from "../../../../data/archive-dates";
 
 export function getStaticPaths() {
-  return listConnectionsArchiveDates().map((date) => ({ params: { date } }));
+  return listArchiveDates("connections").map((date) => ({ params: { date } }));
 }
 
 const { date } = Astro.params as { date: string };
 ---
-<ArchiveDayPage locale="en" date={date} />
+<ArchiveDayPage game="connections" locale="en" date={date}>
+  <ConnectionsGame locale="en" archiveDate={date} client:load />
+</ArchiveDayPage>

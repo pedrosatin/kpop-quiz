@@ -141,9 +141,11 @@ class ArtifactsGateTests(unittest.TestCase):
         # The runner publishes a day without a grid when generation fails and
         # no previous grid is valid; the day's record then has grid_id null.
         connections = json.loads((self.data / web_publish.CONNECTIONS_DAILY_FILENAME).read_text(encoding="utf-8"))
-        record = self.data / grid_publication_filename(connections["reference_date"])
+        day = connections["reference_date"]
+        record = self.data / grid_publication_filename(day)
         value = json.loads(record.read_text(encoding="utf-8"))
         (self.data / web_publish.GRID_DAILY_FILENAME).unlink()
+        (self.data / web_publish.archive_board_filename("grid", day)).unlink(missing_ok=True)
         record.write_text(json.dumps({**value, "grid_id": None, "grid_reference_date": None}), encoding="utf-8")
         self.assertEqual(self.gate()[0], 0)
 
@@ -188,8 +190,11 @@ def omit_game(directory: Path, game: str) -> None:
         # connections board.
         day = _published_day(directory)
         write_daily_set(directory, daily_set(day, {}))
+    day = _published_day(directory)
     for name in GAME_FILES[game]:
         (directory / name).unlink(missing_ok=True)
+    if game in web_publish.ARCHIVE_BOARD_GAMES and day is not None:
+        (directory / web_publish.archive_board_filename(game, day)).unlink(missing_ok=True)
     note_omission(directory, game, "left out for the test")
 
 
@@ -242,20 +247,29 @@ class CheckedInDataGateTests(unittest.TestCase):
     """The checked-in set carries the group code pilot and the crossword."""
 
     def test_missing_code_groups_and_crossword_pass(self):
-        partial = (web_publish.CODE_GROUPS_DAILY_FILENAME, web_publish.CROSSWORD_DAILY_FILENAME)
+        partial = ("code-groups", "crossword")
         source = ROOT / "web" / "public" / "data"
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory) / "data"
             copy_published(source, data)
             self.assertEqual(run_gate(data)[0], 0)
-            removed = [
-                path for folder in (data, data / "next") for name in partial
-                if (path := folder / name).is_file()
-            ]
-            if not removed:
+            touched = False
+            for folder in (data, data / "next"):
+                if not folder.is_dir():
+                    continue
+                day = _published_day(folder)
+                for game in partial:
+                    daily = folder / web_publish.DAILY_GAME_FILES[game]
+                    if not daily.is_file():
+                        continue
+                    touched = True
+                    daily.unlink()
+                    if day is not None:
+                        (
+                            folder / web_publish.archive_board_filename(game, day)
+                        ).unlink(missing_ok=True)
+            if not touched:
                 self.skipTest("the checked-in set has no group code or crossword artifact")
-            for path in removed:
-                path.unlink()
             code, output = run_gate(data)
             self.assertEqual(code, 0, output)
 

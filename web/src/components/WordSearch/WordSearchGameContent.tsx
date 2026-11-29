@@ -12,6 +12,7 @@ import { WordSearchBarMessage, actionBarTone } from "./WordSearchBarMessage";
 import { WordSearchProgress } from "./word-search-progress";
 import { WordSearchShareNote, useShareNote } from "./word-search-share-note";
 import { hasGivenUp } from "./word-search-state";
+import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
@@ -22,6 +23,7 @@ interface WordSearchGameContentProps {
   puzzle: WordSearchPuzzle;
   locale: Locale;
   daily?: boolean;
+  archive?: boolean;
   shareUrl?: string;
   headingLevel?: 2 | 3;
 }
@@ -30,6 +32,7 @@ export function WordSearchGameContent({
   puzzle,
   locale,
   daily = true,
+  archive = false,
   shareUrl,
   headingLevel = 2,
 }: WordSearchGameContentProps) {
@@ -52,7 +55,7 @@ export function WordSearchGameContent({
     handleCellPointerUp,
     handleKeyDown,
     giveUp,
-  } = useWordSearchGame(puzzle, locale, { daily });
+  } = useWordSearchGame(puzzle, locale, { daily: daily && !archive });
 
   const totalWords = puzzle.words.length;
   const foundCount = foundWordIds.length;
@@ -66,12 +69,12 @@ export function WordSearchGameContent({
   const { shareNote, onCopied, onShareFailed } = useShareNote();
   const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();
 
-  useRecordDailyMatch(
-    "word-search",
-    daily ? dailyBoardRound(puzzle, wordSearchMatchId(puzzle)) : null,
-    completed,
-    foundCount >= totalWords,
-  );
+  const round = archive
+    ? archiveRound("wordSearch", puzzle.reference_date, wordSearchMatchId(puzzle))
+    : daily
+      ? dailyBoardRound(puzzle, wordSearchMatchId(puzzle))
+      : null;
+  useRecordDailyMatch("word-search", round, completed, foundCount >= totalWords);
   const dayDone = useDailyMatchDone(
     "word-search",
     puzzle.reference_date,
@@ -84,7 +87,7 @@ export function WordSearchGameContent({
 
   const barState = actionBarTone(completed, lastCheck, activePath.length > 1 || anchorCell !== null);
 
-  if (daily && dayDone) {
+  if (daily && !archive && dayDone) {
     return <DailyDone game="wordSearch" locale={locale} referenceDate={puzzle.reference_date} />;
   }
 
@@ -151,7 +154,8 @@ export function WordSearchGameContent({
             titleRef={resultTitle}
             onCopied={onCopied}
             onShareFailed={onShareFailed}
-            daily={daily}
+            daily={daily && !archive}
+            archive={archive}
             {...(shareUrl !== undefined ? { shareUrl } : {})}
           />
         ) : (

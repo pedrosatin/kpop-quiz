@@ -1,27 +1,38 @@
 import type { Locale } from "../../lib/quiz-types";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/grid.css";
 import { getMessages } from "../../i18n/registry";
 import type { Messages } from "../../i18n/catalog-types";
 import { useGridGame } from "./useGridGame";
 import { IntersectionGridContent } from "./IntersectionGridContent";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { CELL_GUARD_MS, nextCellAfterGuess } from "./next-cell-after-guess";
 
 export interface IntersectionGridProps {
   locale: Locale;
   baseUrl?: string;
   messages?: Messages;
+  /** Past day from the archive: free play under `archive-<date>` (ADR 055). */
+  archiveDate?: string;
 }
 
 export { CELL_GUARD_MS, nextCellAfterGuess };
 
-export function IntersectionGrid({ locale, baseUrl, messages: propMessages }: IntersectionGridProps) {
+export function IntersectionGrid({
+  locale,
+  baseUrl,
+  messages: propMessages,
+  archiveDate,
+}: IntersectionGridProps) {
   const messages = propMessages ?? getMessages(locale);
   const {
     grid,
     corrected,
     challengeDate,
     status,
+    todayNotice,
+    archive,
     errorKind,
     selectedCell,
     guessesUsed,
@@ -35,7 +46,15 @@ export function IntersectionGrid({ locale, baseUrl, messages: propMessages }: In
     giveUp,
     gaveUp,
     reload,
-  } = useGridGame(locale, baseUrl);
+  } = useGridGame(locale, baseUrl, archiveDate);
+
+  if (todayNotice) {
+    return (
+      <div id="grid">
+        <ArchiveTodayNotice game="grid" locale={locale} />
+      </div>
+    );
+  }
 
   if (status === "loading") {
     return (
@@ -77,6 +96,7 @@ export function IntersectionGrid({ locale, baseUrl, messages: propMessages }: In
       makeGuess={makeGuess}
       giveUp={giveUp}
       gaveUp={gaveUp}
+      archive={archive}
     />
   );
 }

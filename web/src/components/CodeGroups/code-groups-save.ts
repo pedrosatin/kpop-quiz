@@ -5,11 +5,13 @@ import { getLocalStorageItem, listLocalStorageKeys, removeLocalStorageItem, setL
 /**
  * What localStorage keeps of one daily round, under `kpop-code-<YYYY-MM-DD>`
  * (the puzzle date), following the map save: the board's `puzzle_id`, the
- * QIDs of every submitted guess in order and the current selection. The
- * exact/misplaced counts are recomputed from the secret, so a save never
- * shows a count play did not produce. A save for another date is pruned, and
- * one for another board of the same date (a republished day, or a save from
- * before the id was kept) is dropped instead of resumed.
+ * QIDs of every submitted guess in order and the current selection. Archive
+ * days use `kpop-code-archive-<YYYY-MM-DD>` so opening the archive never
+ * prunes today's daily save, and vice versa. The exact/misplaced counts are
+ * recomputed from the secret, so a save never shows a count play did not
+ * produce. A save for another date is pruned on daily loads, and one for
+ * another board of the same date (a republished day, or a save from before
+ * the id was kept) is dropped instead of resumed.
  */
 export interface CodeGroupsSave {
   puzzle_id: string;
@@ -17,16 +19,18 @@ export interface CodeGroupsSave {
   selection: string[];
 }
 
-export function codeGroupsStorageKey(roundDate: string): string {
-  return `kpop-code-${roundDate}`;
+export function codeGroupsStorageKey(roundDate: string, archive = false): string {
+  const prefix = archive ? "kpop-code-archive" : "kpop-code";
+  return `${prefix}-${roundDate}`;
 }
 
-const ROUND_KEY = /^kpop-code-\d{4}-\d{2}-\d{2}$/;
+const DAILY_ROUND_KEY = /^kpop-code-\d{4}-\d{2}-\d{2}$/;
 
-function pruneCodeGroupsSaves(roundDate: string): void {
-  const keep = codeGroupsStorageKey(roundDate);
+function pruneCodeGroupsSaves(roundDate: string, archive: boolean): void {
+  if (archive) return;
+  const keep = codeGroupsStorageKey(roundDate, false);
   for (const key of listLocalStorageKeys()) {
-    if (key !== keep && ROUND_KEY.test(key)) removeLocalStorageItem(key);
+    if (key !== keep && DAILY_ROUND_KEY.test(key)) removeLocalStorageItem(key);
   }
 }
 
@@ -59,14 +63,15 @@ function parseSave(raw: string): unknown {
 }
 
 /**
- * Reads the save of this round and removes the saves of other days. A save
- * with a group outside the six symbols, a repeated group, more guesses than
- * the limit or a selection of the wrong shape is dropped, so a stale or
- * edited save never shows a round the player did not play.
+ * Reads the save of this round and removes the saves of other daily days.
+ * Archive loads skip pruning so today's progress stays. A save with a group
+ * outside the six symbols, a repeated group, more guesses than the limit or a
+ * selection of the wrong shape is dropped, so a stale or edited save never
+ * shows a round the player did not play.
  */
-export function loadCodeGroupsSave(puzzle: CodeGroupsPuzzle): CodeGroupsSave | null {
-  pruneCodeGroupsSaves(puzzle.reference_date);
-  const raw = getLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date));
+export function loadCodeGroupsSave(puzzle: CodeGroupsPuzzle, archive = false): CodeGroupsSave | null {
+  pruneCodeGroupsSaves(puzzle.reference_date, archive);
+  const raw = getLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date, archive));
   if (!raw) return null;
   const saved = parseSave(raw);
   if (!isRecord(saved)) return null;
@@ -77,11 +82,15 @@ export function loadCodeGroupsSave(puzzle: CodeGroupsPuzzle): CodeGroupsSave | n
   return { puzzle_id, history: history.map((ids) => [...ids]), selection: [...selection] };
 }
 
-export function storeCodeGroupsSave(puzzle: CodeGroupsPuzzle, save: Omit<CodeGroupsSave, "puzzle_id">): void {
+export function storeCodeGroupsSave(
+  puzzle: CodeGroupsPuzzle,
+  save: Omit<CodeGroupsSave, "puzzle_id">,
+  archive = false,
+): void {
   const stored: CodeGroupsSave = { puzzle_id: puzzle.puzzle_id, ...save };
-  setLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date), JSON.stringify(stored));
+  setLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date, archive), JSON.stringify(stored));
 }
 
-export function clearCodeGroupsSave(puzzle: CodeGroupsPuzzle): void {
-  removeLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date));
+export function clearCodeGroupsSave(puzzle: CodeGroupsPuzzle, archive = false): void {
+  removeLocalStorageItem(codeGroupsStorageKey(puzzle.reference_date, archive));
 }

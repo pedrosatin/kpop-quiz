@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../styles/archive.css";
+import GameIntro from "../GameIntro.astro";
+import { getMessages } from "../../i18n/catalog";
+import { ARCHIVE_PATHS, archiveDayPath, type ArchiveGame } from "../../lib/daily-archive";
+import { dailyChallengeNumber } from "../../lib/daily-challenge";
+import { formatCalendarDate } from "../../lib/format-date";
+import type { Locale } from "../../lib/quiz-types";
+
+interface Props {
+  game: ArchiveGame;
+  locale: Locale;
+  date: string;
+}
+
+const { game, locale, date } = Astro.props;
+const messages = getMessages(locale);
+const copy = messages.gameArchive;
+const other: Locale = locale === "pt-BR" ? "en" : "pt-BR";
+const number = dailyChallengeNumber(game, date);
+const shown = formatCalendarDate(date, locale);
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const howTo =
+  game === "grid" ? messages.gridHowToPlay
+  : game === "connections" ? messages.connectionsHowToPlay
+  : game === "nameGuess" ? messages.nameGuessHowToPlay
+  : game === "wordSearch" ? messages.wordSearchHowToPlay
+  : game === "timeline" ? messages.timelineHowToPlay
+  : game === "code" ? messages.codeHowToPlay
+  : game === "crossword" ? messages.crosswordHowToPlay
+  : messages.strandsHowToPlay;
+---
+<BaseLayout
+  locale={locale}
+  route={game}
+  canonicalPath={archiveDayPath(game, date, locale)}
+  alternatePath={archiveDayPath(game, date, other)}
+  languageSwitchPath={archiveDayPath(game, date, other)}
+  indexable={false}
+  pageMeta={{ title: copy.dayMetaTitle(game, number, shown), description: copy.dayMetaDescription(game, shown) }}
+>
+  <div class="page-shell" data-testid="game-shell">
+    <GameIntro
+      wide
+      kicker={copy.kicker}
+      title={copy.dayTitle(game, number, shown)}
+      howToPlayTitle={messages.howToPlayTitle}
+      howToPlaySteps={howTo}
+      intro={copy.dayNotice(number, shown)}
+    />
+    <slot />
+    <p class="game-archive-link">
+      <a href={`${base}${ARCHIVE_PATHS[game][locale]}`}>{copy.otherDays}</a>
+    </p>
+  </div>
+</BaseLayout>

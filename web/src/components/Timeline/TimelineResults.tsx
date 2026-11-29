@@ -5,6 +5,7 @@ import { DEFAULT_TIMELINE_MESSAGES } from "./types";
 import { getCanonicalChronologicalOrder } from "./timeline-utils";
 import { TimelineEvidenceList } from "./TimelineEvidenceList";
 import { getMessages } from "../../i18n/registry";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions } from "../Results/EndActions";
 
 export function TimelineResults({
@@ -22,9 +23,11 @@ export function TimelineResults({
   onShareFailed,
   messages,
   titleRef,
+  archive = false,
 }: TimelineResultsProps) {
   const titleId = useId();
   const msgs = withDefaults(DEFAULT_TIMELINE_MESSAGES[locale] || DEFAULT_TIMELINE_MESSAGES["pt-BR"], messages);
+  const end = archiveEndActions("timeline", referenceDate ?? "", locale, archive);
 
   const chronologicalEvents = useMemo(() => {
     const list = canonicalEvents ?? events ?? [];
@@ -84,14 +87,16 @@ export function TimelineResults({
         locale={locale}
         messages={getMessages(locale)}
         shareText={shareText}
-        analytics={{ game: "timeline", locale, daily: "yes" }}
+        analytics={{ game: "timeline", locale, daily: end.analyticsDaily }}
         report={{
           game: "timeline",
           referenceDate,
           puzzleId,
           sources: chronologicalEvents.flatMap((event) => event.evidence.map((item) => item.source_url)),
         }}
-        daily={{ game: "timeline", referenceDate }}
+        daily={end.daily}
+        secondary={end.secondary}
+        links={end.archiveLink}
         guard
         announce
         onCopied={onCopied}

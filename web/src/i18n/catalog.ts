@@ -6,6 +6,7 @@ import type { Messages } from "./catalog-types";
 
 export type {
   SeoRouteKey,
+  ArchiveGameKey,
   SkipLinkKey,
   SeoMeta,
   NameGuessMessages,

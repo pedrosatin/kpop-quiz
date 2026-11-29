@@ -1,0 +1,14 @@
+---
+import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
+import { WordSearchGame } from "../../../../components/WordSearch/WordSearchGame.en";
+import { listArchiveDates } from "../../../../data/archive-dates";
+
+export function getStaticPaths() {
+  return listArchiveDates("wordSearch").map((date) => ({ params: { date } }));
+}
+
+const { date } = Astro.params as { date: string };
+---
+<ArchiveDayPage game="wordSearch" locale="en" date={date}>
+  <WordSearchGame locale="en" archiveDate={date} client:load />
+</ArchiveDayPage>

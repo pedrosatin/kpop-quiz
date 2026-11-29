@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CONNECTIONS_ARCHIVE_SITEMAP_ROUTES } from "../lib/connections-archive";
+import { ARCHIVE_SITEMAP_ROUTES } from "../lib/daily-archive";
 import { INDEXABLE_SEO_ROUTES, seoAbsoluteUrl } from "../lib/seo-routes";
 
-const SITEMAP_ROUTES = [...INDEXABLE_SEO_ROUTES, ...CONNECTIONS_ARCHIVE_SITEMAP_ROUTES];
+const SITEMAP_ROUTES = [...INDEXABLE_SEO_ROUTES, ...ARCHIVE_SITEMAP_ROUTES];
 import { GET } from "../pages/sitemap.xml";
 
 afterEach(() => {
@@ -30,18 +30,22 @@ describe("sitemap.xml", () => {
     },
   );
 
-  it("serves all 24 canonical URLs, the Connections archive included, with their language pair and English x-default", async () => {
+  it("serves every indexable URL, every daily-game archive list included, with their language pair and English x-default", async () => {
     const response = await GET({} as Parameters<typeof GET>[0]);
     const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
     expect(xml.querySelector("parsererror")).toBeNull();
     const urls = [...xml.getElementsByTagName("url")];
-    expect(urls).toHaveLength(24);
+    expect(urls).toHaveLength(38);
     expect(urls.map((url) => url.querySelector("loc")?.textContent)).toEqual(
       SITEMAP_ROUTES.map((route) => seoAbsoluteUrl(route.path)),
     );
     expect(urls.map((url) => url.querySelector("loc")?.textContent)).toEqual(expect.arrayContaining([
       "https://kpopquiz.online/pt-br/conexoes/arquivo/",
       "https://kpopquiz.online/en/connections/archive/",
+      "https://kpopquiz.online/pt-br/grid/arquivo/",
+      "https://kpopquiz.online/en/guess/archive/",
+      "https://kpopquiz.online/pt-br/codigo/arquivo/",
+      "https://kpopquiz.online/en/strands/archive/",
     ]));
     for (const [index, url] of urls.entries()) {
       const route = SITEMAP_ROUTES[index]!;

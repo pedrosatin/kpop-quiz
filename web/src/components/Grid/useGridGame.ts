@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { dailyReferenceDate } from "../../data/daily-artifact";
-import { GridArtifactError, loadIntersectionGrid } from "../../data/grid-loader";
+import { GridArtifactError, loadIntersectionGrid, loadIntersectionGridArchive } from "../../data/grid-loader";
+import { isArchivedDay } from "../../lib/daily-archive";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
@@ -196,11 +197,13 @@ function restoreGame(grid: IntersectionGrid, challengeDate: string) {
   return { cells, guesses, gaveUp, usedIds, status };
 }
 
-export function useGridGame(locale: Locale, baseUrl?: string) {
+export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: string) {
+  const archive = Boolean(archiveDate);
   const [corrected, setCorrected] = useState(false);
   const [challengeDate, setChallengeDate] = useState<string>("");
   const [grid, setGrid] = useState<IntersectionGrid | null>(null);
   const [status, setStatus] = useState<GridGameStatus>("loading");
+  const [todayNotice, setTodayNotice] = useState(false);
   const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
   const [selectedCell, setSelectedCell] = useState<CellCoordinates | null>(null);
   const [guessesUsed, setGuessesUsed] = useState<number>(0);
@@ -214,7 +217,8 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
       game: "grid",
       locale,
       isDaily: () =>
-        grid !== null
+        !archive
+        && grid !== null
         && challengeDate !== ""
         && !isDailyMatchRecorded("grid", challengeDate, gridMatchId(grid, challengeDate)),
       outcome: status !== "complete" ? null : gaveUp ? "give_up" : isGridWin(countSolved(storedCells)) ? "win" : "loss",
@@ -224,10 +228,18 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
   );
 
   const loadData = useCallback(async () => {
+    if (archiveDate && !isArchivedDay(archiveDate)) {
+      setTodayNotice(true);
+      setStatus("ready");
+      return;
+    }
+    setTodayNotice(false);
     setStatus("loading");
     setErrorKind(undefined);
     try {
-      const data = await loadIntersectionGrid(baseUrl);
+      const data = archiveDate
+        ? await loadIntersectionGridArchive(archiveDate, baseUrl)
+        : await loadIntersectionGrid(baseUrl);
       setCorrected(data.corrected);
       setChallengeDate(data.challengeDate);
       const restored = restoreGame(data, data.challengeDate);
@@ -247,7 +259,7 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
       }
       setStatus("error");
     }
-  }, [locale, baseUrl]);
+  }, [locale, baseUrl, archiveDate]);
 
   useEffect(() => {
     loadData();
@@ -350,6 +362,8 @@ export function useGridGame(locale: Locale, baseUrl?: string) {
     challengeDate,
     grid,
     status: pickerStatus(status, selectedCell),
+    todayNotice,
+    archive,
     errorKind,
     selectedCell,
     guessesUsed,

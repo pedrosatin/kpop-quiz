@@ -5,6 +5,7 @@ import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { formatTime, generateWordSearchShareSummary } from "./utils";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceCitation } from "../Source/SourceCitation";
 
@@ -54,6 +55,7 @@ interface WordSearchResultProps {
   onCopied?: () => void;
   onShareFailed?: () => void;
   daily?: boolean;
+  archive?: boolean;
   shareUrl?: string;
 }
 
@@ -72,6 +74,7 @@ export function WordSearchResult({
   onCopied,
   onShareFailed,
   daily = true,
+  archive = false,
   shareUrl,
 }: WordSearchResultProps) {
   const messages = getMessages(locale);
@@ -82,12 +85,13 @@ export function WordSearchResult({
   const summaryId = useId();
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
+  const end = archiveEndActions("wordSearch", puzzle.reference_date, locale, archive);
 
   const total = puzzle.words.length;
   const found = foundCount ?? total;
   const shareText = generateWordSearchShareSummary(puzzle, found, total, elapsedSeconds, locale, {
-    daily,
-    ...(shareUrl !== undefined ? { shareUrl } : {}),
+    daily: daily && !archive,
+    shareUrl: shareUrl ?? end.shareUrl,
   });
 
   useEffect(() => {
@@ -113,24 +117,28 @@ export function WordSearchResult({
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "word-search", locale, daily: daily ? "yes" : "no" }}
+        analytics={{ game: "word-search", locale, daily: archive ? "no" : daily ? "yes" : "no" }}
         report={{
           game: "wordSearch",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
           sources: puzzle.words.flatMap((word) => word.evidence.map((item) => item.source_url)),
         }}
-        daily={daily ? { game: "wordSearch", referenceDate: puzzle.reference_date } : undefined}
+        daily={archive || !daily ? undefined : { game: "wordSearch", referenceDate: puzzle.reference_date }}
+        secondary={end.secondary}
         links={
-          <button
-            type="button"
-            class={END_ACTION_LINK}
-            aria-expanded={sourceOpen}
-            aria-controls={sourceId}
-            onClick={() => setSourceOpen((open) => !open)}
-          >
-            {sourceOpen ? messages.hideSource : messages.showSource}
-          </button>
+          <>
+            <button
+              type="button"
+              class={END_ACTION_LINK}
+              aria-expanded={sourceOpen}
+              aria-controls={sourceId}
+              onClick={() => setSourceOpen((open) => !open)}
+            >
+              {sourceOpen ? messages.hideSource : messages.showSource}
+            </button>
+            {daily || archive ? end.archiveLink : null}
+          </>
         }
         fallbackRows={2}
         onCopied={onCopied}

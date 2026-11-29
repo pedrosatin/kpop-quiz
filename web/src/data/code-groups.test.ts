@@ -108,6 +108,7 @@ describe("published and fixture code-groups artifacts", () => {
   it("lists every published and fixture code-groups JSON", () => {
     expect(paths.map((path) => relative(WEB_ROOT, path))).toEqual([
       "e2e/fixtures/fixed-data/code-groups.daily.json",
+      "public/data/code-groups.2026-11-28.json",
       "public/data/code-groups.daily.json",
       "public/data/code-groups.pilot.json",
       "public/data/next/code-groups.daily.json",

@@ -1,5 +1,6 @@
 import { isIntersectionGrid, type IntersectionGrid } from "../lib/quiz-types";
 import { dailyReferenceDate } from "./daily-artifact";
+import { loadArchiveBoard } from "./archive-loader";
 import { withCurrentFormationLabels } from "./grid-legacy-labels";
 import { isGridPublication, isPublicationDate, type GridPublication } from "./grid-publication";
 
@@ -93,4 +94,17 @@ export async function loadIntersectionGrid(
     if (error instanceof GridArtifactError) throw error;
     throw new GridArtifactError("invalid");
   }
+}
+
+/** Dated board of an archived day (`grid.<date>.json`). */
+export async function loadIntersectionGridArchive(
+  date: string,
+  baseUrl?: string,
+): Promise<LoadedIntersectionGrid> {
+  const grid = await loadArchiveBoard("grid", date, isIntersectionGrid, GridArtifactError, baseUrl);
+  return {
+    ...withCurrentFormationLabels(grid),
+    corrected: false,
+    challengeDate: date,
+  };
 }

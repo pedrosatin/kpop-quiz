@@ -180,6 +180,7 @@ class DailyCrosswordPublicationTests(unittest.TestCase):
         self.published(dict(reference_date=DAY), seed=pilot_board)
         # Simulate a set published by the previous runner: no board, no record.
         (self.out / CROSSWORD_DAILY_FILENAME).unlink()
+        (self.out / f'crossword.{DAY}.json').unlink(missing_ok=True)
         (self.out / f'crossword-publication.{DAY}.json').unlink()
         result = run(self.db, self.out, reference_date=DAY, ahead=True)
         self.assertTrue(result['already_published'])
@@ -205,6 +206,14 @@ class DailyCrosswordPublicationTests(unittest.TestCase):
         self.assertEqual(promoted['previous'], dict(state='omitted', date=DAY, qids=[]))
         self.assertEqual(read(self.out / 'next'), promoted)
         self.assertEqual(result['crossword_id'], promoted['dataset_version'])
+        self.assertEqual(
+            (self.out / f'crossword.{NEXT}.json').read_bytes(),
+            (self.out / CROSSWORD_DAILY_FILENAME).read_bytes(),
+        )
+        self.assertEqual(
+            (self.out / 'next' / f'crossword.{NEXT}.json').read_bytes(),
+            (self.out / 'next' / CROSSWORD_DAILY_FILENAME).read_bytes(),
+        )
         self.assertEqual(verify_cli(self.out, '--require-crossword'), 0)
 
     def test_board_swap_gate_accepts_the_crossword_replaced_on_promotion(self):

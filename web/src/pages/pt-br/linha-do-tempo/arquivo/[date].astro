@@ -1,0 +1,14 @@
+---
+import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
+import { TimelineGame } from "../../../../components/Timeline/TimelineGame.pt-BR";
+import { listArchiveDates } from "../../../../data/archive-dates";
+
+export function getStaticPaths() {
+  return listArchiveDates("timeline").map((date) => ({ params: { date } }));
+}
+
+const { date } = Astro.params as { date: string };
+---
+<ArchiveDayPage game="timeline" locale="pt-BR" date={date}>
+  <TimelineGame locale="pt-BR" archiveDate={date} client:load />
+</ArchiveDayPage>

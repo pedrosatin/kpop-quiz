@@ -2,13 +2,13 @@ import {
   isConnectionsPuzzle,
   type ConnectionsPuzzle,
 } from "../lib/quiz-types";
-import { connectionsArchiveFilename } from "../lib/connections-archive";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
   loadNextDailyWhenMissing,
   preferNextDaily,
 } from "./daily-artifact";
+import { loadArchiveBoard } from "./archive-loader";
 
 export class ConnectionsArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
@@ -64,22 +64,5 @@ export async function loadConnectionsPuzzle(
  * when the host has no such file; invalid when it is not a board of that date.
  */
 export async function loadConnectionsArchivePuzzle(date: string, baseUrl?: string): Promise<ConnectionsPuzzle> {
-  let response: Response;
-  try {
-    response = await fetch(dataUrl(connectionsArchiveFilename(date), baseUrl ?? import.meta.env.BASE_URL));
-  } catch {
-    throw new ConnectionsArtifactError("invalid");
-  }
-  if (isMissingDailyResponse(response)) throw new ConnectionsArtifactError("missing");
-  if (!response.ok) throw new ConnectionsArtifactError("invalid");
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new ConnectionsArtifactError("invalid");
-  }
-  if (!isConnectionsPuzzle(payload) || payload.reference_date !== date) {
-    throw new ConnectionsArtifactError("invalid");
-  }
-  return payload;
+  return loadArchiveBoard("connections", date, isConnectionsPuzzle, ConnectionsArtifactError, baseUrl);
 }

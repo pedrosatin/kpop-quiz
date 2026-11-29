@@ -1,3 +1,4 @@
+import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
@@ -166,4 +167,10 @@ export async function loadCodeGroupsPuzzle(
 
   const chosen = await preferNextDaily(payload, filename, effectiveBaseUrl, isCodeGroupsPuzzle, today);
   return verifyCodeGroupsIdentity(chosen);
+}
+
+/** Dated board of an archived day (`code-groups.<date>.json`). */
+export async function loadCodeGroupsArchivePuzzle(date: string, baseUrl?: string): Promise<CodeGroupsPuzzle> {
+  const puzzle = await loadArchiveBoard("code", date, isCodeGroupsPuzzle, CodeGroupsArtifactError, baseUrl);
+  return verifyCodeGroupsIdentity(puzzle);
 }

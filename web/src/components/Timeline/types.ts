@@ -158,6 +158,7 @@ export interface TimelineResultsProps {
   onShareFailed?: (() => void) | undefined;
   messages?: Partial<TimelineResultsMessages> | undefined;
   titleRef?: RefObject<HTMLHeadingElement> | undefined;
+  archive?: boolean | undefined;
 }
 
 export interface TimelineGameProps {
@@ -165,4 +166,6 @@ export interface TimelineGameProps {
   baseUrl?: string | undefined;
   messages?: Messages | undefined;
   puzzle?: TimelinePuzzle | undefined;
+  /** Past day from the archive: free play under `archive-<date>` (ADR 055). */
+  archiveDate?: string;
 }

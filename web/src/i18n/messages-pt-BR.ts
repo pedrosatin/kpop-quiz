@@ -1,6 +1,6 @@
 import { dailyShareHeader } from "../lib/daily-challenge";
 import { formatCalendarDate } from "../lib/format-date";
-import type { SeoRouteKey } from "./catalog-types";
+import type { ArchiveGameKey, SeoRouteKey } from "./catalog-types";
 import { gameAbout } from "./game-about-pt-BR";
 import { sourceCopy } from "./source-pt-BR";
 import type { Messages } from "./catalog-types";
@@ -21,6 +21,39 @@ const gameNames = {
 function reportGameName(game: SeoRouteKey): string {
   return gameNames[game === "mapPilot" ? "map" : game];
 }
+
+const ARCHIVE_LIST_TITLE_PT: Record<ArchiveGameKey, string> = {
+  grid: "Arquivo da Grade de grupos de K-pop",
+  connections: "Arquivo das Conexões de K-pop",
+  nameGuess: "Arquivo de Adivinhe o nome de K-pop",
+  wordSearch: "Arquivo do Caça-palavras de K-pop",
+  timeline: "Arquivo da Linha do Tempo de K-pop",
+  strands: "Arquivo das Palavras conectadas de K-pop",
+  crossword: "Arquivo da Cruzadinha de K-pop",
+  code: "Arquivo do Código de K-pop",
+};
+
+const ARCHIVE_DAY_NAME_PT: Record<ArchiveGameKey, string> = {
+  grid: "Grade de grupos",
+  connections: "Conexões",
+  nameGuess: "Adivinhe o nome",
+  wordSearch: "Caça-palavras",
+  timeline: "Linha do Tempo",
+  strands: "Palavras conectadas",
+  crossword: "Cruzadinha",
+  code: "Código",
+};
+
+const ARCHIVE_OF_PT: Record<ArchiveGameKey, string> = {
+  grid: "da Grade de grupos",
+  connections: "das Conexões",
+  nameGuess: "de Adivinhe o nome",
+  wordSearch: "do Caça-palavras",
+  timeline: "da Linha do Tempo",
+  strands: "das Palavras conectadas",
+  crossword: "da Cruzadinha",
+  code: "do Código",
+};
 
 export const messages: Messages = {
     meta: {
@@ -599,22 +632,31 @@ export const messages: Messages = {
     dailyDoneTitle: "Desafio de hoje concluído",
     dailyDoneBody: "O tabuleiro de hoje foi atualizado depois da sua partida. Ela continua nas suas estatísticas, e a nova versão não conta como outra partida.",
     staleDaily: (date) => `Este é o desafio de ${date}. O de hoje ainda não saiu.`,
-    connectionsArchive: {
+    gameArchive: {
       link: "Jogar dias anteriores",
       kicker: "Arquivo",
-      title: "Arquivo do Conexões de K-pop",
+      title: (game) => ARCHIVE_LIST_TITLE_PT[game],
       intro: "Escolha um dia para jogar o tabuleiro publicado naquela data. A partida do arquivo é jogo livre: não muda sua sequência nem o set do dia.",
       listLabel: "Dias publicados, do mais recente ao mais antigo",
       empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: "Arquivo do Conexões de K-pop: jogue os dias anteriores",
-      metaDescription: "Todos os tabuleiros anteriores do Conexões de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
-      dayTitle: (number, date) => (number === null ? `Conexões de K-pop de ${date}` : `Conexões de K-pop #${number}`),
-      dayMetaTitle: (number, date) => (number === null ? `Conexões de K-pop de ${date}` : `Conexões de K-pop #${number} de ${date}`),
-      dayMetaDescription: (date) => `Jogue o tabuleiro do Conexões de K-pop publicado em ${date}. Partida do arquivo, fora da sequência.`,
+      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_PT[game]}: jogue os dias anteriores`,
+      metaDescription: (game) =>
+        `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
+      dayTitle: (game, number, date) =>
+        number === null
+          ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`
+          : `${ARCHIVE_DAY_NAME_PT[game]} de K-pop #${number}`,
+      dayMetaTitle: (game, number, date) =>
+        number === null
+          ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`
+          : `${ARCHIVE_DAY_NAME_PT[game]} de K-pop #${number} de ${date}`,
+      dayMetaDescription: (game, date) =>
+        `Jogue o tabuleiro ${ARCHIVE_OF_PT[game]} de K-pop publicado em ${date}. Partida do arquivo, fora da sequência.`,
       dayNotice: (number, date) =>
         `${number === null ? "Desafio" : `Desafio #${number}`} de ${date}. Jogo livre: esta partida não muda sua sequência nem o set do dia.`,
-      todayNotice: "Este ainda é o desafio de hoje. Jogue na página do Conexões para ele contar na sequência.",
+      todayNotice: (game) =>
+        `Este ainda é o desafio de hoje. Jogue na página do ${game} para ele contar na sequência.`,
       playToday: "Jogar o desafio de hoje",
       otherDays: "Ver outros dias",
       skipLink: "Pular para a lista de dias",

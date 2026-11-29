@@ -32,6 +32,34 @@
     {
       "regex": "^catalog\\..+\\.json$",
       "list_entry": "catalog.<locale>.<mode>.<sha256>.json"
+    },
+    {
+      "regex": "^grid\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "intersection-grid-v1.json"
+    },
+    {
+      "regex": "^name-guess\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "name-guess-v1.json"
+    },
+    {
+      "regex": "^word-search\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "word-search-puzzle-v1.json"
+    },
+    {
+      "regex": "^timeline\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "timeline-puzzle-v2.json"
+    },
+    {
+      "regex": "^code-groups\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "code-groups-pilot-v1.json"
+    },
+    {
+      "regex": "^crossword\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "crossword-daily-v1.json"
+    },
+    {
+      "regex": "^strands\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "strands-puzzle-v1.json"
     }
   ],
   "without_schema": [

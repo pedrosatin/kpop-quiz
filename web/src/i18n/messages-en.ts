@@ -1,6 +1,6 @@
 import { dailyShareHeader } from "../lib/daily-challenge";
 import { formatCalendarDate } from "../lib/format-date";
-import type { SeoRouteKey } from "./catalog-types";
+import type { ArchiveGameKey, SeoRouteKey } from "./catalog-types";
 import { gameAbout } from "./game-about-en";
 import { sourceCopy } from "./source-en";
 import type { Messages } from "./catalog-types";
@@ -21,6 +21,28 @@ const gameNames = {
 function reportGameName(game: SeoRouteKey): string {
   return gameNames[game === "mapPilot" ? "map" : game];
 }
+
+const ARCHIVE_LIST_TITLE_EN: Record<ArchiveGameKey, string> = {
+  grid: "K-pop Group Grid archive",
+  connections: "K-pop Connections archive",
+  nameGuess: "K-pop Name Guess archive",
+  wordSearch: "K-pop Word Search archive",
+  timeline: "K-pop Timeline archive",
+  strands: "K-pop Strands archive",
+  crossword: "K-pop Crossword archive",
+  code: "K-pop Code archive",
+};
+
+const ARCHIVE_DAY_NAME_EN: Record<ArchiveGameKey, string> = {
+  grid: "Group Grid",
+  connections: "Connections",
+  nameGuess: "Name Guess",
+  wordSearch: "Word Search",
+  timeline: "Timeline",
+  strands: "Strands",
+  crossword: "Crossword",
+  code: "Code",
+};
 
 export const messages: Messages = {
     meta: {
@@ -597,22 +619,31 @@ export const messages: Messages = {
     dailyDoneTitle: "Today's challenge is done",
     dailyDoneBody: "Today's board was updated after you played it. Your game stays in your stats, and the new version does not count as another game.",
     staleDaily: (date) => `This is the challenge from ${date}. Today's is not out yet.`,
-    connectionsArchive: {
+    gameArchive: {
       link: "Play past puzzles",
       kicker: "Archive",
-      title: "K-pop Connections archive",
+      title: (game) => ARCHIVE_LIST_TITLE_EN[game],
       intro: "Pick a day to play the board published on that date. Archive games are free play: they don't change your streak or the daily set.",
       listLabel: "Published days, newest first",
       empty: "No past days yet. Today's board shows up here tomorrow.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: "K-pop Connections archive: play past puzzles",
-      metaDescription: "Every past K-pop Connections board, newest first. Play any day; archive games don't count toward your streak.",
-      dayTitle: (number, date) => (number === null ? `K-pop Connections, ${date}` : `K-pop Connections #${number}`),
-      dayMetaTitle: (number, date) => (number === null ? `K-pop Connections, ${date}` : `K-pop Connections #${number}, ${date}`),
-      dayMetaDescription: (date) => `Play the K-pop Connections board published on ${date}. Archive game, outside your streak.`,
+      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_EN[game]}: play past puzzles`,
+      metaDescription: (game) =>
+        `Every past K-pop ${ARCHIVE_DAY_NAME_EN[game]} board, newest first. Play any day; archive games don't count toward your streak.`,
+      dayTitle: (game, number, date) =>
+        number === null
+          ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`
+          : `K-pop ${ARCHIVE_DAY_NAME_EN[game]} #${number}`,
+      dayMetaTitle: (game, number, date) =>
+        number === null
+          ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`
+          : `K-pop ${ARCHIVE_DAY_NAME_EN[game]} #${number}, ${date}`,
+      dayMetaDescription: (game, date) =>
+        `Play the K-pop ${ARCHIVE_DAY_NAME_EN[game]} board published on ${date}. Archive game, outside your streak.`,
       dayNotice: (number, date) =>
         `${number === null ? "Puzzle" : `Puzzle #${number}`} from ${date}. Free play: this game doesn't change your streak or the daily set.`,
-      todayNotice: "This is still today's puzzle. Play it on the Connections page so it counts toward your streak.",
+      todayNotice: (game) =>
+        `This is still today's puzzle. Play it on the ${game} page so it counts toward your streak.`,
       playToday: "Play today's puzzle",
       otherDays: "See other days",
       skipLink: "Skip to the list of days",

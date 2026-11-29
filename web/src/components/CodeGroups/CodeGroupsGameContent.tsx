@@ -1,4 +1,4 @@
-import { useRef } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Locale } from "../../lib/quiz-types";
 import type {  Messages  } from "../../i18n/catalog-types";
@@ -8,7 +8,9 @@ import { CodeGroupsResult } from "./code-groups-result";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { codeGroupsMatchId, useCodeGroupsGame } from "./useCodeGroupsGame";
+import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { useCodeGroupsFeedbackScroll } from "./useCodeGroupsFeedbackScroll";
 import { CodeGroupsGuessForm } from "./code-groups-guess-form";
 import { CodeGroupsHistory } from "./code-groups-history";
@@ -17,13 +19,19 @@ export interface CodeGroupsGameContentProps {
   puzzle: CodeGroupsPuzzle;
   locale: Locale;
   messages: Messages;
+  archive?: boolean;
 }
 
-export function CodeGroupsGameContent({ puzzle, locale, messages }: CodeGroupsGameContentProps) {
+export function CodeGroupsGameContent({ puzzle, locale, messages, archive = false }: CodeGroupsGameContentProps) {
   const { selection, history, won, finished, selectValue, submit, feedback } =
-    useCodeGroupsGame(puzzle, locale);
-  useRecordDailyMatch("code", dailyBoardRound(puzzle, codeGroupsMatchId(puzzle)), finished, won);
-  const dayDone = useDailyMatchDone("code", puzzle.reference_date, codeGroupsMatchId(puzzle), finished);
+    useCodeGroupsGame(puzzle, locale, archive);
+  const [archiveMatch] = useState(() =>
+    archive ? archiveRound("code", puzzle.reference_date, codeGroupsMatchId(puzzle)) : null,
+  );
+  const round = archive ? archiveMatch : dailyBoardRound(puzzle, codeGroupsMatchId(puzzle));
+  useRecordDailyMatch("code", round, finished, won);
+  const dailyDone = useDailyMatchDone("code", puzzle.reference_date, codeGroupsMatchId(puzzle), finished);
+  const dayDone = dailyDone && !archive;
 
   const playedHere = useRef(false);
   const submitHere = () => {
@@ -40,7 +48,8 @@ export function CodeGroupsGameContent({ puzzle, locale, messages }: CodeGroupsGa
 
   const nameByQid = groupNamesByQid(puzzle);
   const label = (id: string) => nameByQid.get(id) ?? id;
-  const shareText = generateShareText(puzzle, history, locale);
+  const end = archiveEndActions("code", puzzle.reference_date, locale, archive);
+  const shareText = generateShareText(puzzle, history, locale, end.shareUrl);
   const attemptsLeft = puzzle.max_attempts - history.length;
 
   const feedbackText = feedbackMessage(feedback, history, attemptsLeft, messages);
@@ -60,6 +69,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages }: CodeGroupsGa
           nameByQid={nameByQid}
           resultRef={resultRef}
           shareText={shareText}
+          archive={archive}
         />
       ) : (
         <p class="code-hud" data-testid="code-remaining">

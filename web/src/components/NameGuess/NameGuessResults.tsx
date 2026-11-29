@@ -4,8 +4,8 @@ import type { Locale, NameGuessPuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { alignLoneLabel } from "../../lib/display-name";
 import type { GameStatus, LetterStatus, NameGuessTranslations } from "./types";
-import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
@@ -18,6 +18,7 @@ export function generateShareText({
   attempts,
   highContrast,
   locale,
+  archive = false,
 }: {
   puzzle: NameGuessPuzzle;
   feedbacks: LetterStatus[][];
@@ -25,6 +26,7 @@ export function generateShareText({
   attempts: number;
   highContrast: boolean;
   locale: Locale;
+  archive?: boolean;
 }): string {
   const scoreText = won ? `${attempts}/${puzzle.max_attempts}` : `X/${puzzle.max_attempts}`;
   const messages = getMessages(locale);
@@ -40,10 +42,12 @@ export function generateShareText({
       .join("");
     lines.push(row);
   }
-  return withShareUrl(lines.join("\n"), seoShareUrl("nameGuess", locale));
+  const { shareUrl } = archiveEndActions("nameGuess", puzzle.reference_date, locale, archive);
+  return withShareUrl(lines.join("\n"), shareUrl);
 }
 
 interface NameGuessResultsProps {
+  archive?: boolean;
   puzzle: NameGuessPuzzle;
   guesses: string[];
   feedbacks: LetterStatus[][];
@@ -72,6 +76,7 @@ export function NameGuessResults({
   onCopied,
   onShareFailed,
   titleRef,
+  archive = false,
 }: NameGuessResultsProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const titleId = useId();
@@ -91,7 +96,8 @@ export function NameGuessResults({
     if (detailsOpen) details.current?.scrollIntoView?.({ block: "nearest" });
   }, [detailsOpen]);
 
-  const shareText = generateShareText({ puzzle, feedbacks, won, attempts: guesses.length, highContrast, locale });
+  const shareText = generateShareText({ puzzle, feedbacks, won, attempts: guesses.length, highContrast, locale, archive });
+  const end = archiveEndActions("nameGuess", puzzle.reference_date, locale, archive);
 
   const hasDetails = Boolean(target.clues || target.evidence[0]);
 
@@ -115,26 +121,30 @@ export function NameGuessResults({
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "name-guess", locale, daily: "yes" }}
+        analytics={{ game: "name-guess", locale, daily: end.analyticsDaily }}
         report={{
           game: "nameGuess",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
           sources: puzzle.target.evidence.map((item) => item.source_url),
         }}
-        daily={{ game: "nameGuess", referenceDate: puzzle.reference_date }}
+        daily={end.daily}
+        secondary={end.secondary}
         links={
-          hasDetails ? (
-            <button
-              type="button"
-              class={END_ACTION_LINK}
-              aria-expanded={detailsOpen}
-              aria-controls={detailsId}
-              onClick={() => setDetailsOpen((open) => !open)}
-            >
-              {detailsOpen ? t.hideSource : t.showSource}
-            </button>
-          ) : undefined
+          <>
+            {hasDetails ? (
+              <button
+                type="button"
+                class={END_ACTION_LINK}
+                aria-expanded={detailsOpen}
+                aria-controls={detailsId}
+                onClick={() => setDetailsOpen((open) => !open)}
+              >
+                {detailsOpen ? t.hideSource : t.showSource}
+              </button>
+            ) : null}
+            {end.archiveLink}
+          </>
         }
         guard
         onCopied={onCopied}

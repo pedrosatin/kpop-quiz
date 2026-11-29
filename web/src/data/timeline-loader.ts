@@ -2,6 +2,7 @@ import {
   isTimelinePuzzle,
   type TimelinePuzzle,
 } from "../lib/quiz-types";
+import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
@@ -56,4 +57,10 @@ export async function loadTimelinePuzzle(
   }
 
   return preferNextDaily(payload, filename, effectiveBaseUrl, isTimelinePuzzle, today);
+}
+
+
+/** Dated board of an archived day (`timeline.<date>.json`). */
+export async function loadTimelineArchivePuzzle(date: string, baseUrl?: string): Promise<TimelinePuzzle> {
+  return loadArchiveBoard("timeline", date, isTimelinePuzzle, TimelineArtifactError, baseUrl);
 }

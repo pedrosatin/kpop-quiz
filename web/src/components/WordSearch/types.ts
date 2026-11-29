@@ -33,4 +33,6 @@ export interface WordSearchGameProps {
   shareUrl?: string;
   /** Inside a group-page section (already an h2), demote inner titles to h3. */
   headingLevel?: 2 | 3;
+  /** Past day from the archive: free play under `archive-<date>` (ADR 055). */
+  archiveDate?: string;
 }

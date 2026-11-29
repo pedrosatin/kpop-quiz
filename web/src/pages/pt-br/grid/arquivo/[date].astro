@@ -1,0 +1,14 @@
+---
+import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
+import { IntersectionGrid } from "../../../../components/Grid/IntersectionGrid.pt-BR";
+import { listArchiveDates } from "../../../../data/archive-dates";
+
+export function getStaticPaths() {
+  return listArchiveDates("grid").map((date) => ({ params: { date } }));
+}
+
+const { date } = Astro.params as { date: string };
+---
+<ArchiveDayPage game="grid" locale="pt-BR" date={date}>
+  <IntersectionGrid locale="pt-BR" archiveDate={date} client:load />
+</ArchiveDayPage>

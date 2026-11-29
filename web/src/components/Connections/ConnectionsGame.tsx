@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
+import "../../styles/archive.css";
 import "../../styles/games/connections.css";
 import type { ConnectionsPuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
@@ -9,10 +10,10 @@ import {
   loadConnectionsArchivePuzzle,
   loadConnectionsPuzzle,
 } from "../../data/connections-loader";
-import { CONNECTIONS_ARCHIVE_PATHS, isArchivedDay } from "../../lib/connections-archive";
-import { seoRoute } from "../../lib/seo-routes";
+import { isArchivedDay } from "../../lib/daily-archive";
 import type { ConnectionsGameProps } from "./types";
 import { ConnectionsGameContent, SUBMIT_GUARD_MS } from "./ConnectionsGameContent";
+import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 
 export { SUBMIT_GUARD_MS };
@@ -68,20 +69,9 @@ export function ConnectionsGame({
   }
 
   if (status === "today") {
-    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     return (
       <div id="connections">
-        <section class="game-card game-card--wide state connections-archive-today" data-testid="archive-today">
-          <p>{messages.connectionsArchive.todayNotice}</p>
-          <div class="connections-archive-actions">
-            <a class="btn btn-primary" href={`${base}${seoRoute("connections", locale).path}`}>
-              {messages.connectionsArchive.playToday}
-            </a>
-            <a class="btn btn-secondary" href={`${base}${CONNECTIONS_ARCHIVE_PATHS[locale]}`}>
-              {messages.connectionsArchive.otherDays}
-            </a>
-          </div>
-        </section>
+        <ArchiveTodayNotice game="connections" locale={locale} />
       </div>
     );
   }

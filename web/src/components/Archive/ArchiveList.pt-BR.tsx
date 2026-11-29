@@ -3,4 +3,4 @@ import { provideMessages } from "../../i18n/registry";
 
 provideMessages("pt-BR", messages);
 
-export { ConnectionsArchiveList } from "./ConnectionsArchiveList";
+export { ArchiveList } from "./ArchiveList";

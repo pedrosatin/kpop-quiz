@@ -5,6 +5,17 @@ import type { SourceMessages } from "./source";
 
 export type SeoRouteKey = "quiz" | "grid" | "connections" | "nameGuess" | "wordSearch" | "mapPilot" | "timeline" | "code" | "crossword" | "strands";
 
+/** Daily board games that keep an archive of past days (ADR 055). */
+export type ArchiveGameKey =
+  | "grid"
+  | "connections"
+  | "nameGuess"
+  | "wordSearch"
+  | "timeline"
+  | "code"
+  | "crossword"
+  | "strands";
+
 export type SkipLinkKey = SeoRouteKey | "privacy" | "notFound";
 
 export interface SeoMeta {
@@ -475,22 +486,25 @@ export interface Messages {
   dailyDoneBody: string;
   /** Shown above a daily board from an earlier day, when today's was not published yet. */
   staleDaily: (date: string) => string;
-  /** Connections archive of past days: list page, day pages and the links that lead there. */
-  connectionsArchive: {
+  /**
+   * Archive of past days for any daily board game: list page, day pages and
+   * the links that lead there. Strings that name the game take its key.
+   */
+  gameArchive: {
     link: string;
     kicker: string;
-    title: string;
+    title: (game: ArchiveGameKey) => string;
     intro: string;
     listLabel: string;
     empty: string;
     entry: (number: number | null, date: string) => string;
-    metaTitle: string;
-    metaDescription: string;
-    dayTitle: (number: number | null, date: string) => string;
-    dayMetaTitle: (number: number | null, date: string) => string;
-    dayMetaDescription: (date: string) => string;
+    metaTitle: (game: ArchiveGameKey) => string;
+    metaDescription: (game: ArchiveGameKey) => string;
+    dayTitle: (game: ArchiveGameKey, number: number | null, date: string) => string;
+    dayMetaTitle: (game: ArchiveGameKey, number: number | null, date: string) => string;
+    dayMetaDescription: (game: ArchiveGameKey, date: string) => string;
     dayNotice: (number: number | null, date: string) => string;
-    todayNotice: string;
+    todayNotice: (game: string) => string;
     playToday: string;
     otherDays: string;
     skipLink: string;

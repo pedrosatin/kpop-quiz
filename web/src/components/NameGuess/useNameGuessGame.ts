@@ -146,7 +146,7 @@ export function nameGuessMatchId(puzzle: NameGuessPuzzle): string {
   return `name-guess-${puzzle.puzzle_id}`;
 }
 
-export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-BR") {
+export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-BR", archive = false) {
   const storageKey = `kpop_guess_state_${puzzle.puzzle_id}`;
 
   const [state, dispatch] = useReducer(nameGuessReducer, INITIAL_STATE);
@@ -156,7 +156,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
     {
       game: "name-guess",
       locale,
-      isDaily: () => isDailyBoardRound("name-guess", puzzle, nameGuessMatchId(puzzle)),
+      isDaily: () => !archive && isDailyBoardRound("name-guess", puzzle, nameGuessMatchId(puzzle)),
       outcome: status === "won" ? "win" : status === "lost" ? (guesses.length < puzzle.max_attempts ? "give_up" : "loss") : null,
     },
     status !== "playing",

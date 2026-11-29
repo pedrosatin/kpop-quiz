@@ -5,9 +5,8 @@ import { DIFFICULTY_COLORS } from "./types";
 import { getMessages } from "../../i18n/registry";
 import type { Messages } from "../../i18n/catalog-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
-import { seoRoute, seoShareUrl } from "../../lib/seo-routes";
-import { CONNECTIONS_ARCHIVE_PATHS, connectionsArchiveShareUrl } from "../../lib/connections-archive";
 import { withShareUrl } from "../Results/share-text";
+import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
@@ -49,9 +48,10 @@ export function generateShareText({
       .join("");
   });
 
+  const { shareUrl } = archiveEndActions("connections", puzzle.reference_date, locale, archive);
   return withShareUrl(
     `${header}\n${resultLine}\n${attemptsLine}\n\n${rows.join("\n")}`,
-    archive ? connectionsArchiveShareUrl(puzzle.reference_date, locale) : seoShareUrl("connections", locale),
+    shareUrl,
   );
 }
 
@@ -134,8 +134,7 @@ export function ConnectionsResults({
     : messages.connectionsResultSummaryLost;
 
   const shareText = generateShareText({ puzzle, guessHistory, mistakesRemaining, locale, monochrome, archive });
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const archiveHref = `${base}${CONNECTIONS_ARCHIVE_PATHS[locale]}`;
+  const end = archiveEndActions("connections", puzzle.reference_date, locale, archive);
 
   const categories = [...puzzle.categories].sort((a, b) => a.difficulty_level - b.difficulty_level);
 
@@ -157,19 +156,15 @@ export function ConnectionsResults({
         locale={locale}
         messages={messages}
         shareText={shareText}
-        analytics={{ game: "connections", locale, daily: archive ? "no" : "yes" }}
+        analytics={{ game: "connections", locale, daily: end.analyticsDaily }}
         report={{
           game: "connections",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
           sources: puzzle.categories.flatMap((category) => category.evidence.map((item) => item.source_url)),
         }}
-        daily={archive ? undefined : { game: "connections", referenceDate: puzzle.reference_date }}
-        secondary={
-          <a class="btn btn-secondary" data-testid="archive-next" href={`${base}${seoRoute("connections", locale).path}`}>
-            {messages.connectionsArchive.playToday}
-          </a>
-        }
+        daily={end.daily}
+        secondary={end.secondary}
         links={
           <>
             <button
@@ -181,9 +176,7 @@ export function ConnectionsResults({
             >
               {sourceOpen ? messages.hideSource : messages.showSource}
             </button>
-            <a class={END_ACTION_LINK} href={archiveHref}>
-              {archive ? messages.connectionsArchive.otherDays : messages.connectionsArchive.link}
-            </a>
+            {end.archiveLink}
           </>
         }
         guard

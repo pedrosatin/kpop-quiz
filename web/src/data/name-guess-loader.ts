@@ -2,6 +2,7 @@ import {
   isNameGuessPuzzle,
   type NameGuessPuzzle,
 } from "../lib/quiz-types";
+import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
@@ -57,4 +58,10 @@ export async function loadNameGuessPuzzle(
   }
 
   return preferNextDaily(payload, filename, effectiveBaseUrl, isNameGuessPuzzle, today);
+}
+
+
+/** Dated board of an archived day (`name-guess.<date>.json`). */
+export async function loadNameGuessArchivePuzzle(date: string, baseUrl?: string): Promise<NameGuessPuzzle> {
+  return loadArchiveBoard("nameGuess", date, isNameGuessPuzzle, NameGuessArtifactError, baseUrl);
 }

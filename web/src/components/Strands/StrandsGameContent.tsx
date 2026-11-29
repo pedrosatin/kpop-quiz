@@ -6,6 +6,7 @@ import { WordSearchGrid } from "../WordSearch/WordSearchGrid";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
+import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 import { WordSearchShareNote, useShareNote } from "../WordSearch/word-search-share-note";
@@ -20,6 +21,7 @@ interface StrandsGameContentProps {
   puzzle: StrandsPuzzle;
   locale: Locale;
   daily?: boolean;
+  archive?: boolean;
   headingLevel?: 2 | 3;
 }
 
@@ -27,6 +29,7 @@ export function StrandsGameContent({
   puzzle,
   locale,
   daily = true,
+  archive = false,
   headingLevel = 2,
 }: StrandsGameContentProps) {
   const messages = getMessages(locale);
@@ -51,7 +54,7 @@ export function StrandsGameContent({
     confirmTrail,
     cancelTrail,
     giveUp,
-  } = useStrandsGame(puzzle, locale, { daily });
+  } = useStrandsGame(puzzle, locale, { daily: daily && !archive });
   const hasTrail = path.length > 0;
 
   const totalWords = puzzle.words.length;
@@ -65,12 +68,12 @@ export function StrandsGameContent({
   const { shareNote, onCopied, onShareFailed } = useShareNote();
   const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();
 
-  useRecordDailyMatch(
-    "strands",
-    daily ? dailyBoardRound(puzzle, strandsMatchId(puzzle)) : null,
-    completed,
-    foundCount >= totalWords,
-  );
+  const round = archive
+    ? archiveRound("strands", puzzle.reference_date, strandsMatchId(puzzle))
+    : daily
+      ? dailyBoardRound(puzzle, strandsMatchId(puzzle))
+      : null;
+  useRecordDailyMatch("strands", round, completed, foundCount >= totalWords);
   const dayDone = useDailyMatchDone(
     "strands",
     puzzle.reference_date,
@@ -83,7 +86,7 @@ export function StrandsGameContent({
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const anchorCell = path.length > 0 ? path[0]! : null;
 
-  if (daily && dayDone) {
+  if (daily && !archive && dayDone) {
     return <DailyDone game="strands" locale={locale} referenceDate={puzzle.reference_date} />;
   }
 
@@ -161,7 +164,8 @@ export function StrandsGameContent({
             titleRef={resultTitle}
             onCopied={onCopied}
             onShareFailed={onShareFailed}
-            daily={daily}
+            archive={archive}
+            daily={daily && !archive}
           />
         ) : (
           <>

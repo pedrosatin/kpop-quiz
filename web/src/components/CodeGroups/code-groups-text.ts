@@ -38,6 +38,7 @@ export function generateShareText(
   puzzle: CodeGroupsPuzzle,
   history: ReadonlyArray<{ ids: string[]; exact: number; misplaced: number }>,
   locale: Locale,
+  shareUrl?: string,
 ): string {
   const messages = getMessages(locale);
   const header = messages.codeShareHeader(puzzle.reference_date);
@@ -47,7 +48,7 @@ export function generateShareText(
   const rows = history.map(sharePegs);
   return withShareUrl(
     `${header}\n${verdict}\n${messages.codeShareAttemptsLine(history.length)}\n\n${rows.join("\n")}`,
-    seoShareUrl("code", locale),
+    shareUrl ?? seoShareUrl("code", locale),
   );
 }
 

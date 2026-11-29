@@ -5,6 +5,7 @@ import { NameGuessResults } from "./NameGuessResults";
 import { VirtualKeyboard } from "./VirtualKeyboard";
 import type { NameGuessTranslations } from "./types";
 import { nameGuessMatchId, useNameGuessGame, type ErrorCode } from "./useNameGuessGame";
+import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
@@ -65,9 +66,10 @@ export interface NameGuessGameContentProps {
   locale: Locale;
   t: NameGuessTranslations;
   giveUpLabel: string;
+  archive?: boolean;
 }
 
-export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel }: NameGuessGameContentProps) {
+export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive = false }: NameGuessGameContentProps) {
   const messages = getMessages(locale);
   const {
     guesses,
@@ -82,7 +84,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel }: NameGue
     submitGuess,
     giveUp,
     toggleHighContrast,
-  } = useNameGuessGame(puzzle, locale);
+  } = useNameGuessGame(puzzle, locale, archive);
 
   const playedHere = useRef(false);
   const submit = useCallback(() => {
@@ -90,7 +92,8 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel }: NameGue
     submitGuess();
   }, [submitGuess]);
 
-  const dayDone = useDailyMatchDone("name-guess", puzzle.reference_date, nameGuessMatchId(puzzle), status !== "playing");
+  const dailyDone = useDailyMatchDone("name-guess", puzzle.reference_date, nameGuessMatchId(puzzle), status !== "playing");
+  const dayDone = dailyDone && !archive;
 
   usePhysicalKeyboard(!dayDone, submit, removeLetter, addLetter);
 
@@ -104,7 +107,10 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel }: NameGue
   const [shareFeedback, setShareFeedback] = useState<{ kind: "copied" | "shareFailed"; n: number } | null>(null);
   const shares = useRef(0);
 
-  const round = dailyBoardRound(puzzle, nameGuessMatchId(puzzle));
+  const [archiveMatch] = useState(() =>
+    archive ? archiveRound("nameGuess", puzzle.reference_date, nameGuessMatchId(puzzle)) : null,
+  );
+  const round = archive ? archiveMatch : dailyBoardRound(puzzle, nameGuessMatchId(puzzle));
   useRecordDailyMatch("name-guess", round, isGameOver, status === "won", guesses.length);
 
   const errorDisplay = errorMessage ? errorText(errorMessage, t, puzzle.word_length) : null;
@@ -166,7 +172,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel }: NameGue
               {shareMessage}
             </div>
             {isGameOver ? (
-              <NameGuessResults
+              <NameGuessResults archive={archive}
                 puzzle={puzzle}
                 guesses={guesses}
                 feedbacks={feedbacks}

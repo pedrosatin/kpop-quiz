@@ -15,7 +15,7 @@ import {
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
 import { ConnectionsGame, SUBMIT_GUARD_MS } from "./ConnectionsGame";
 import { generateShareText } from "./ConnectionsResults";
-import { ConnectionsArchiveList } from "./ConnectionsArchiveList";
+import { ArchiveList } from "../Archive/ArchiveList";
 import { onDay, resetStaleDaily, serveDailyBoard, trackDailyParam } from "../../test/stale-daily";
 
 const puzzle = validPuzzleJson as unknown as ConnectionsPuzzle;
@@ -139,9 +139,9 @@ describe("Connections archive day", () => {
     onDay(day);
     render(<ConnectionsGame locale="pt-BR" messages={pt} archiveDate={day} />);
     const notice = await screen.findByTestId("archive-today");
-    expect(notice).toHaveTextContent(pt.connectionsArchive.todayNotice);
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.playToday })).toHaveAttribute("href", "/pt-br/conexoes/");
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.otherDays })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
+    expect(notice).toHaveTextContent(pt.gameArchive.todayNotice(pt.gameConnections));
+    expect(screen.getByRole("link", { name: pt.gameArchive.playToday })).toHaveAttribute("href", "/pt-br/conexoes/");
+    expect(screen.getByRole("link", { name: pt.gameArchive.otherDays })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -151,7 +151,7 @@ describe("Connections archive day", () => {
     await screen.findByRole("button", { name: "Enviar" });
     for (const category of puzzle.categories) guess(category.item_ids);
     await screen.findByTestId("game-result");
-    expect(screen.getByRole("link", { name: pt.connectionsArchive.link })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
+    expect(screen.getByRole("link", { name: pt.gameArchive.link })).toHaveAttribute("href", "/pt-br/conexoes/arquivo/");
     expect(screen.getByTestId("daily-next")).toBeInTheDocument();
     expect(isDailyMatchRecorded("connections", day)).toBe(true);
   });
@@ -165,7 +165,7 @@ describe("Connections archive list", () => {
 
   it("lists past days newest first and drops today and later", async () => {
     onDay("2026-11-29");
-    render(<ConnectionsArchiveList dates={["2026-11-30", "2026-11-29", "2026-11-28", "2026-11-20"]} locale="pt-BR" />);
+    render(<ArchiveList game="connections" dates={["2026-11-30", "2026-11-29", "2026-11-28", "2026-11-20"]} locale="pt-BR" />);
     await vi.waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(2));
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -177,7 +177,7 @@ describe("Connections archive list", () => {
 
   it("says so when no past day is published yet", async () => {
     onDay("2026-11-29");
-    render(<ConnectionsArchiveList dates={["2026-11-29"]} locale="en" />);
-    expect(await screen.findByTestId("archive-empty")).toHaveTextContent(getMessages("en").connectionsArchive.empty);
+    render(<ArchiveList game="connections" dates={["2026-11-29"]} locale="en" />);
+    expect(await screen.findByTestId("archive-empty")).toHaveTextContent(getMessages("en").gameArchive.empty);
   });
 });
