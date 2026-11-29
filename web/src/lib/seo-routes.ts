@@ -1,5 +1,5 @@
 import type { Locale } from "./quiz-types";
-import type { Messages, SeoRouteKey } from "../i18n/catalog";
+import type {  Messages, SeoRouteKey  } from "../i18n/catalog-types";
 import {
   GROUP_PAGES,
   groupPageKey,

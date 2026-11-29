@@ -2,7 +2,7 @@ import type { Ref } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceCitation } from "../Source/SourceCitation";
 import { formatStrandsTime, generateStrandsShareSummary } from "./strands-share";

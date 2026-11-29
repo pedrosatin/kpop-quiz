@@ -1,5 +1,5 @@
 import type { Locale } from "../lib/quiz-types";
-import type { SeoMeta } from "./catalog";
+import type {  SeoMeta  } from "./catalog-types";
 
 export interface GroupFactCitation {
   label: string;

@@ -1,7 +1,7 @@
 import type { Ref } from "preact";
 import type { GridCriterionCategory, IntersectionGrid, Locale } from "../../lib/quiz-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { cellKey, type CellCoordinates, type GridCellState } from "./types";
 import { GridCell } from "./GridCell";
 

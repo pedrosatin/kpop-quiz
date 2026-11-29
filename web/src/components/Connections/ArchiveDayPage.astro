@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import GameIntro from "../GameIntro.astro";
-import { ConnectionsGame } from "./ConnectionsGame";
+import { ConnectionsGame as ConnectionsGameEn } from "./ConnectionsGame.en";
+import { ConnectionsGame as ConnectionsGamePt } from "./ConnectionsGame.pt-BR";
 import { getMessages } from "../../i18n/catalog";
 import { CONNECTIONS_ARCHIVE_PATHS, connectionsArchiveDayPath } from "../../lib/connections-archive";
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
@@ -39,7 +40,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       howToPlaySteps={messages.connectionsHowToPlay}
       intro={copy.dayNotice(number, shown)}
     />
-    <ConnectionsGame locale={locale} archiveDate={date} client:load />
+    {locale === "pt-BR"
+      ? <ConnectionsGamePt locale={locale} archiveDate={date} client:load />
+      : <ConnectionsGameEn locale={locale} archiveDate={date} client:load />}
     <p class="connections-archive-link">
       <a href={`${base}${CONNECTIONS_ARCHIVE_PATHS[locale]}`}>{copy.otherDays}</a>
     </p>

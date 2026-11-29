@@ -1,5 +1,5 @@
-import { getMessages } from "../i18n/catalog";
-import type { SeoRouteKey } from "../i18n/catalog";
+import { getMessages } from "../i18n/registry";
+import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { completedDailyGames, DAILY_GAMES, statsGameId } from "./daily-progress";
 import {
   loadPlayerStats,

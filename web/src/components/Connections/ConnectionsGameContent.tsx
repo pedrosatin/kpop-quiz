@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { ConnectionsBoard } from "./ConnectionsBoard";
 import { ConnectionsControls } from "./ConnectionsControls";
 import { ConnectionsResults } from "./ConnectionsResults";

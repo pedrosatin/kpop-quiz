@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "preact/hooks";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 /** The last share and its count; n changes on every share, so the same message is announced again. */
 export interface ShareNote {

@@ -2,7 +2,7 @@ import { dailyShareHeader } from "../../lib/daily-challenge";
 import type { Ref } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { CrosswordPuzzle } from "../../data/crossword";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";

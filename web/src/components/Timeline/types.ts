@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale, TimelineEvent, TimelinePuzzle } from "../../lib/quiz-types";
 
 export type TimelineGameStatus = "in_progress" | "submitted";

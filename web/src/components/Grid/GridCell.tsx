@@ -1,5 +1,5 @@
 import type { GridCriterion, Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { GridCellState } from "./types";
 
 export interface GridCellProps {

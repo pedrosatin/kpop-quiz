@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { QuizOption } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 export function quizBarState(answered: boolean, right: boolean): string {
   if (!answered) return "";

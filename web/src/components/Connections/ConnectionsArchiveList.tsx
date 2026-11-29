@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { dailyReferenceDate } from "../../data/daily-artifact";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { connectionsArchiveDayPath, isArchivedDay } from "../../lib/connections-archive";
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
 import { formatCalendarDate } from "../../lib/format-date";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import { GroupPageArtifactError, loadGroupWordSearch } from "../../data/group-page-loader";
 import { groupPagePath } from "../../lib/group-pages";
 import { seoAbsoluteUrl } from "../../lib/seo-routes";

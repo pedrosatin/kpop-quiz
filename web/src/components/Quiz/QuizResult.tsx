@@ -1,7 +1,7 @@
 import { Feedback } from "../Feedback/Feedback";
 import type { RefObject } from "preact";
 import type { Locale, PlayMode, QuizSession } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { QuestionResult } from "./types";
 import { ScoreSummary } from "../Results/ScoreSummary";
 import { generateShareText } from "../Results/ShareResult";

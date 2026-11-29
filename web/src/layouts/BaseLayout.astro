@@ -18,11 +18,15 @@ import {
   seoOgLocale,
   seoRouteDisplayName,
 } from "../lib/seo-routes";
-import { StatsNavTrigger } from "../components/Stats/StatsNavTrigger";
+import { StatsNavTrigger as StatsNavTriggerEn } from "../components/Stats/StatsNavTrigger.en";
+import { StatsNavTrigger as StatsNavTriggerPt } from "../components/Stats/StatsNavTrigger.pt-BR";
 import { statsGameId } from "../lib/daily-progress";
-import { GameNav, type GameNavItem } from "../components/GameNav/GameNav";
+import { GameNav as GameNavEn } from "../components/GameNav/GameNav.en";
+import { GameNav as GameNavPt } from "../components/GameNav/GameNav.pt-BR";
+import type { GameNavItem } from "../components/GameNav/GameNav";
 import { OPEN_CONSENT_PREFERENCES_EVENT } from "../components/Consent/ConsentBanner";
-import { ConsentBanner } from "../components/Consent/ConsentBanner";
+import { ConsentBanner as ConsentBannerEn } from "../components/Consent/ConsentBanner.en";
+import { ConsentBanner as ConsentBannerPt } from "../components/Consent/ConsentBanner.pt-BR";
 import { StickyBarSpace } from "../components/StickyBarSpace/StickyBarSpace";
 
 function escapeJsonLd(obj: any): string {
@@ -362,7 +366,9 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
         <span>K</span>Q
       </a>
       <div class="header-actions">
-        {showGameNavigation && <StatsNavTrigger locale={locale} game={statsGameId(gameRoute)} client:load />}
+        {showGameNavigation && (locale === "pt-BR"
+          ? <StatsNavTriggerPt locale={locale} game={statsGameId(gameRoute)} client:load />
+          : <StatsNavTriggerEn locale={locale} game={statsGameId(gameRoute)} client:load />)}
         <button
           type="button"
           id="theme-toggle"
@@ -393,11 +399,19 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
     </header>
     {showGameNavigation && (
       <nav class="game-nav-bar" aria-label={messages.gameNavLabel}>
-        <GameNav
-          client:load
-          locale={locale}
-          games={games.map(({ path, ...game }) => ({ ...game, href: `${base}${path}` }))}
-        />
+        {locale === "pt-BR" ? (
+          <GameNavPt
+            client:load
+            locale={locale}
+            games={games.map(({ path, ...game }) => ({ ...game, href: `${base}${path}` }))}
+          />
+        ) : (
+          <GameNavEn
+            client:load
+            locale={locale}
+            games={games.map(({ path, ...game }) => ({ ...game, href: `${base}${path}` }))}
+          />
+        )}
       </nav>
     )}
     {showGameNavigation && (
@@ -517,6 +531,8 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
         });
       })();
     </script>
-    {enableGa4 && <ConsentBanner locale={locale} ga4Id={ga4Id} privacyUrl={`${base}${privacyPath}`} client:load />}
+    {enableGa4 && (locale === "pt-BR"
+      ? <ConsentBannerPt locale={locale} ga4Id={ga4Id} privacyUrl={`${base}${privacyPath}`} client:load />
+      : <ConsentBannerEn locale={locale} ga4Id={ga4Id} privacyUrl={`${base}${privacyPath}`} client:load />)}
   </body>
 </html>

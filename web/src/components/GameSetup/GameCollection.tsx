@@ -1,4 +1,4 @@
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { QuizTheme } from "../Quiz/url-params";
 
 export interface GameCollectionProps {

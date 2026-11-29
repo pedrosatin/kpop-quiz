@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dailyReferenceDate } from "../data/daily-artifact";
 import { getMessages } from "../i18n/catalog";
 import { dailyChallengeNumber, dailyShareHeader, FIRST_DAILY_DATE } from "./daily-challenge";
-import type { SeoRouteKey } from "../i18n/catalog";
+import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { shareCampaignConfig, SEO_ROUTES, seoShareUrl, seoShareCampaign } from "./seo-routes";
 
 describe("published daily challenge numbers", () => {

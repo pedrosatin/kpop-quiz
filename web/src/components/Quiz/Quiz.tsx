@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { getMessages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { groupEvidence } from "./AnswerFeedback";

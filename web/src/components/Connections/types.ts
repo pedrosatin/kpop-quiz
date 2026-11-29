@@ -5,7 +5,7 @@ import type {
   Locale,
 } from "../../lib/quiz-types";
 import type { RefObject } from "preact";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 export type ConnectionsGameStatus = "in_progress" | "won" | "lost";
 

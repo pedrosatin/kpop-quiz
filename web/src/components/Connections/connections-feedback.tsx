@@ -1,5 +1,5 @@
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import type { ConnectionsGameStatus, GuessResult } from "./types";
 
 export type ConnectionsFeedback =

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
-import { getMessages, type Messages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
+import type { Messages } from "../../i18n/catalog-types";
 import { formatCalendarDate } from "../../lib/format-date";
 import {
   applyPlayerStatsFile,

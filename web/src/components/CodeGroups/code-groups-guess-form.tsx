@@ -1,5 +1,5 @@
 import type { CodeGroupsSymbol } from "../../data/code-groups";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 export interface CodeGroupsGuessFormProps {
   symbols: readonly CodeGroupsSymbol[];

@@ -1,4 +1,3 @@
-import type { Locale } from "../lib/quiz-types";
 import type { SourcePlace, SourceProject, SourceSite } from "../lib/source-label";
 
 export interface SourceMessages {
@@ -19,7 +18,7 @@ export interface SourceMessages {
   open: (site: SourceSite) => string;
 }
 
-interface SourceCopy {
+export interface SourceCopy {
   languages: Record<string, string>;
   wikipedia: (language: string) => string;
   wikipediaCode: (code: string) => string;
@@ -34,59 +33,6 @@ interface SourceCopy {
   openWikidata: string;
   openOther: (host: string) => string;
 }
-
-const copies: Record<Locale, SourceCopy> = {
-  "pt-BR": {
-    languages: { en: "inglês", ko: "coreano", ja: "japonês", pt: "português", zh: "chinês", es: "espanhol", fr: "francês" },
-    wikipedia: (language) => `Wikipédia em ${language}`,
-    wikipediaCode: (code) => `Wikipédia (${code})`,
-    projects: { Wikipedia: "Wikipédia", Wikidata: "Wikidata" },
-    revision: (id) => `revisão ${id}`,
-    versionFrom: (date) => `versão de ${date}`,
-    places: { summary: "no resumo do artigo", infobox: "na caixa de informações do artigo", unknown: "no trecho citado" },
-    properties: {
-      P31: "tipo de item",
-      P175: "intérprete",
-      P264: "gravadora",
-      P463: "membro de",
-      P527: "integrantes",
-      P569: "data de nascimento",
-      P571: "data de criação",
-      P576: "data de dissolução",
-      P577: "data de lançamento",
-    },
-    statement: (property) => `na declaração "${property}"`,
-    statementCode: (id) => `na declaração ${id}`,
-    openWikipedia: (site) => `Abrir esta revisão na ${site}`,
-    openWikidata: "Abrir esta revisão no Wikidata",
-    openOther: (host) => `Abrir a fonte em ${host}`,
-  },
-  en: {
-    languages: { en: "English", ko: "Korean", ja: "Japanese", pt: "Portuguese", zh: "Chinese", es: "Spanish", fr: "French" },
-    wikipedia: (language) => `${language} Wikipedia`,
-    wikipediaCode: (code) => `Wikipedia (${code})`,
-    projects: { Wikipedia: "Wikipedia", Wikidata: "Wikidata" },
-    revision: (id) => `revision ${id}`,
-    versionFrom: (date) => `version from ${date}`,
-    places: { summary: "in the article summary", infobox: "in the article infobox", unknown: "in the cited passage" },
-    properties: {
-      P31: "instance of",
-      P175: "performer",
-      P264: "record label",
-      P463: "member of",
-      P527: "members",
-      P569: "date of birth",
-      P571: "formation date",
-      P576: "dissolution date",
-      P577: "publication date",
-    },
-    statement: (property) => `in the "${property}" statement`,
-    statementCode: (id) => `in statement ${id}`,
-    openWikipedia: (site) => `Open this revision on ${site}`,
-    openWikidata: "Open this revision on Wikidata",
-    openOther: (host) => `Open the source on ${host}`,
-  },
-};
 
 function siteLabel(copy: SourceCopy, site: SourceSite): string {
   if (site.kind === "wikidata") return "Wikidata";
@@ -107,8 +53,7 @@ function openLabel(copy: SourceCopy, site: SourceSite): string {
   return copy.openWikipedia(siteLabel(copy, site));
 }
 
-function sourceMessages(locale: Locale): SourceMessages {
-  const copy = copies[locale];
+export function sourceMessagesFromCopy(copy: SourceCopy): SourceMessages {
   return {
     site: (site) => siteLabel(copy, site),
     project: (project) => copy.projects[project],
@@ -121,8 +66,3 @@ function sourceMessages(locale: Locale): SourceMessages {
     open: (site) => openLabel(copy, site),
   };
 }
-
-export const sourceCopy: Record<Locale, SourceMessages> = {
-  "pt-BR": sourceMessages("pt-BR"),
-  en: sourceMessages("en"),
-};

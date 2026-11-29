@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { findLocaleIsolationFailures } from "./locale-isolation.mjs";
 
 const PROD_ORIGIN = "https://kpopquiz.online";
 const OG_WIDTH = 1200;
@@ -461,6 +462,7 @@ function main() {
   checkNotFound(dist);
   checkHeaders(dist);
   checkLlms(dist);
+  for (const issue of findLocaleIsolationFailures(dist)) check(false, issue);
 
   if (failures.length > 0) {
     for (const failure of failures) console.error(`seo:verify FAIL: ${failure}`);

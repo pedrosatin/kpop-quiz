@@ -1,4 +1,4 @@
-import type { Messages, SeoRouteKey } from "../../i18n/catalog";
+import type {  Messages, SeoRouteKey  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 import { sourceTarget } from "../../lib/source-label";
 

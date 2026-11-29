@@ -1,6 +1,7 @@
 import { useId } from "preact/hooks";
 import type { WordSearchPuzzle, WordSearchWord } from "../../lib/word-search-types";
-import { getMessages, type Messages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
+import type { Messages } from "../../i18n/catalog-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import type { Locale } from "../../lib/quiz-types";
 

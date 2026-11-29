@@ -1,7 +1,7 @@
 import { useRef } from "preact/hooks";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Locale } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { feedbackMessage, generateShareText, groupNamesByQid } from "./code-groups-text";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { CodeGroupsResult } from "./code-groups-result";

@@ -1,7 +1,8 @@
 import type { Locale } from "../../lib/quiz-types";
 import "../../styles/global.css";
 import "../../styles/games/grid.css";
-import { getMessages, type Messages } from "../../i18n/catalog";
+import { getMessages } from "../../i18n/registry";
+import type { Messages } from "../../i18n/catalog-types";
 import { useGridGame } from "./useGridGame";
 import { IntersectionGridContent } from "./IntersectionGridContent";
 import { CELL_GUARD_MS, nextCellAfterGuess } from "./next-cell-after-guess";

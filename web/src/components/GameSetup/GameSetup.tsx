@@ -1,6 +1,6 @@
 import type { ComponentChildren, RefObject } from "preact";
 import type { PlayMode } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 import { DEFAULT_QUIZ_THEME, type QuizDecadeSelection, type QuizTheme } from "../Quiz/url-params";
 import { DifficultyPicker } from "./DifficultyPicker";
 import { GameCollection } from "./GameCollection";

@@ -1,5 +1,5 @@
 import type { PlayMode, QuizClue } from "../../lib/quiz-types";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 export interface HintTrayProps {
   /** The question on screen; the no-clue line is announced again for each one. */

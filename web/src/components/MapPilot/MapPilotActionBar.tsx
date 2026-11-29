@@ -1,7 +1,7 @@
 import type { ComponentChildren, Ref } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { MapPilotCountry, MapPilotEvent } from "../../data/map-pilot";
-import type { getMessages } from "../../i18n/catalog";
+import type { Messages } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 import type { MapPilotCopy } from "./map-pilot-copy";
 import { MapPilotFeedbackMessage, mapPilotBarState, type ShareNotice } from "./map-pilot-feedback";
@@ -14,7 +14,7 @@ import type { MapRoundActions } from "./useMapRoundActions";
 export interface MapPilotActionBarProps {
   locale: Locale;
   copy: MapPilotCopy;
-  messages: ReturnType<typeof getMessages>;
+  messages: Messages;
   game: RoundState;
   round: MapPilotEvent[];
   turn: MapTurn;

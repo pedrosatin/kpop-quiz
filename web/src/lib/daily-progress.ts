@@ -1,4 +1,4 @@
-import type { SeoRouteKey } from "../i18n/catalog";
+import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { isMapPilotRoundFinished } from "../components/MapPilot/map-pilot-save";
 import { loadPlayerStats, type GameId } from "./player-stats";
 import type { Locale } from "./quiz-types";

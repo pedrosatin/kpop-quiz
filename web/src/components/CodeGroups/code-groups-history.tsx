@@ -1,5 +1,5 @@
 import type { CodeGroupsGuess } from "../../data/code-groups";
-import type { Messages } from "../../i18n/catalog";
+import type {  Messages  } from "../../i18n/catalog-types";
 
 /** The guesses sent so far, oldest first, with their exact and misplaced counts. */
 export function CodeGroupsHistory({ history, label, messages }: { history: readonly CodeGroupsGuess[]; label: (id: string) => string; messages: Messages }) {
