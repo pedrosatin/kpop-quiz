@@ -43,8 +43,8 @@ jobs:
       RELATED_CLUES: ${{ vars.QUIZ_RELATED_CLUES }}
       # The static question catalog is generated in the Pages production build
       # (pages.yml) from this job's database cache, so the shards never enter
-      # the master history. Leave QUIZ_CATALOG unset: setting it to "true"
-      # would still commit about 40 MB of shards per day via the publish job.
+      # the master history (.gitignore excludes them). Leave QUIZ_CATALOG unset
+      # so the cron artifact stays compact instead of carrying ~40 MB of shards.
       CATALOG: ${{ vars.QUIZ_CATALOG }}
     steps:
       - name: Checkout repository
