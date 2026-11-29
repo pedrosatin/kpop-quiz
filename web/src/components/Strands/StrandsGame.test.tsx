@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
 import { staleDailyDate } from "../../data/daily-artifact";
+import { STRANDS_ACCEPT_FLASH_MS, STRANDS_ACCEPT_VIBRATE_MS } from "./accept-feedback";
 import { StrandsGame } from "./StrandsGame";
 import { pathFromCells } from "./trail";
 
@@ -322,5 +323,128 @@ describe("StrandsGame give up", () => {
     await waitFor(() => {
       expect(screen.getByTestId("game-result")).toBeInTheDocument();
     });
+  });
+});
+
+describe("StrandsGame accept feedback", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  function stubMotion(reduced: boolean) {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: reduced && query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  }
+
+  it("marks accepted letters with is-just-accepted and clears the flash timer", async () => {
+    stubMotion(false);
+    vi.stubGlobal("navigator", { vibrate: vi.fn(() => true) });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    const { unmount } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const member = puzzle.words.find((word) => !word.is_spangram)!;
+    const path = pathFromCells(member.cells);
+
+    await act(async () => {
+      selectByHandlers(member);
+    });
+
+    for (const step of path) {
+      expect(cell(step.row, step.col)).toHaveClass("is-just-accepted");
+    }
+    expect(statusRegion()).toHaveTextContent(
+      tPt.foundFeedback(member.labels["pt-BR"], 1, puzzle.words.length),
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(STRANDS_ACCEPT_FLASH_MS);
+    });
+    for (const step of path) {
+      expect(cell(step.row, step.col)).not.toHaveClass("is-just-accepted");
+    }
+
+    const member2 = puzzle.words.find(
+      (word) => !word.is_spangram && word !== member,
+    )!;
+    await act(async () => {
+      selectByHandlers(member2);
+    });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("calls navigator.vibrate when supported and reduced motion is off", async () => {
+    stubMotion(false);
+    const vibrate = vi.fn(() => true);
+    vi.stubGlobal("navigator", { vibrate });
+
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const spangram = puzzle.words.find((word) => word.is_spangram)!;
+    selectByHandlers(spangram);
+
+    await waitFor(() => {
+      expect(statusRegion()).toHaveTextContent(
+        tPt.spangramFeedback(spangram.labels["pt-BR"], 1, puzzle.words.length),
+      );
+    });
+    expect(vibrate).toHaveBeenCalledWith(STRANDS_ACCEPT_VIBRATE_MS);
+    for (const step of pathFromCells(spangram.cells)) {
+      expect(cell(step.row, step.col)).toHaveClass("is-just-accepted");
+    }
+  });
+
+  it("does not vibrate with prefers-reduced-motion but still announces and marks letters", async () => {
+    stubMotion(true);
+    const vibrate = vi.fn(() => true);
+    vi.stubGlobal("navigator", { vibrate });
+
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const spangram = puzzle.words.find((word) => word.is_spangram)!;
+    selectByHandlers(spangram);
+
+    await waitFor(() => {
+      expect(statusRegion()).toHaveTextContent(
+        tPt.spangramFeedback(spangram.labels["pt-BR"], 1, puzzle.words.length),
+      );
+    });
+    expect(vibrate).not.toHaveBeenCalled();
+    for (const step of pathFromCells(spangram.cells)) {
+      expect(cell(step.row, step.col)).toHaveClass("is-just-accepted");
+    }
+    expect(statusRegion()).toHaveAttribute("role", "status");
+  });
+
+  it("does not vibrate when navigator.vibrate is missing and still announces", async () => {
+    stubMotion(false);
+    vi.stubGlobal("navigator", {});
+
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const member = puzzle.words.find((word) => !word.is_spangram)!;
+    selectByHandlers(member);
+
+    await waitFor(() => {
+      expect(statusRegion()).toHaveTextContent(
+        tPt.foundFeedback(member.labels["pt-BR"], 1, puzzle.words.length),
+      );
+    });
+    for (const step of pathFromCells(member.cells)) {
+      expect(cell(step.row, step.col)).toHaveClass("is-just-accepted");
+    }
   });
 });
