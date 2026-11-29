@@ -13,7 +13,6 @@ import { getMessages } from "../../i18n/catalog";
 import type { Locale } from "../../lib/quiz-types";
 import { isArchivedDay } from "../../lib/daily-archive";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
-import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 import { CrosswordGameContent } from "./CrosswordGameContent";
 
 /** Loads today's board and shows the loading, missing, omitted, unavailable and error states around it. */
@@ -90,10 +89,5 @@ export function CrosswordGame({
     );
   }
 
-  return (
-    <>
-      {archiveDate ? null : <StaleDailyNotice board={puzzle} locale={locale} />}
-      <CrosswordGameContent puzzle={puzzle} locale={locale} messages={messages} archive={Boolean(archiveDate)} />
-    </>
-  );
+  return <CrosswordGameContent puzzle={puzzle} locale={locale} messages={messages} archive={Boolean(archiveDate)} />;
 }

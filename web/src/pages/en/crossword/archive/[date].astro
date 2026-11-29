@@ -1,5 +1,6 @@
 ---
 import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
+import { CrosswordGame } from "../../../../components/Crossword/CrosswordGame";
 import { listArchiveDates } from "../../../../data/archive-dates";
 
 export function getStaticPaths() {
@@ -8,4 +9,6 @@ export function getStaticPaths() {
 
 const { date } = Astro.params as { date: string };
 ---
-<ArchiveDayPage game="crossword" locale="en" date={date} />
+<ArchiveDayPage game="crossword" locale="en" date={date}>
+  <CrosswordGame locale="en" archiveDate={date} client:load />
+</ArchiveDayPage>

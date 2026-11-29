@@ -205,6 +205,14 @@ class DailyCrosswordPublicationTests(unittest.TestCase):
         self.assertEqual(promoted['previous'], dict(state='omitted', date=DAY, qids=[]))
         self.assertEqual(read(self.out / 'next'), promoted)
         self.assertEqual(result['crossword_id'], promoted['dataset_version'])
+        self.assertEqual(
+            (self.out / f'crossword.{NEXT}.json').read_bytes(),
+            (self.out / CROSSWORD_DAILY_FILENAME).read_bytes(),
+        )
+        self.assertEqual(
+            (self.out / 'next' / f'crossword.{NEXT}.json').read_bytes(),
+            (self.out / 'next' / CROSSWORD_DAILY_FILENAME).read_bytes(),
+        )
         self.assertEqual(verify_cli(self.out, '--require-crossword'), 0)
 
     def test_board_swap_gate_accepts_the_crossword_replaced_on_promotion(self):

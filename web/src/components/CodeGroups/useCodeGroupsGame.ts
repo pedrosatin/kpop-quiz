@@ -39,7 +39,7 @@ export interface UseCodeGroupsGame {
 }
 
 export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, archive = false): UseCodeGroupsGame {
-  const initialSave = useRef(loadCodeGroupsSave(puzzle));
+  const initialSave = useRef(loadCodeGroupsSave(puzzle, archive));
 
   const [selection, setSelection] = useState<string[]>(() => startingSelection(initialSave.current?.selection));
   const [history, setHistory] = useState<CodeGroupsGuess[]>(
@@ -65,8 +65,8 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
 
   useEffect(() => {
     if (!hasRoundProgress(history, selection)) return;
-    storeCodeGroupsSave(puzzle, { history: history.map((guess) => guess.ids), selection });
-  }, [puzzle, history, selection]);
+    storeCodeGroupsSave(puzzle, { history: history.map((guess) => guess.ids), selection }, archive);
+  }, [puzzle, history, selection, archive]);
 
   const selectValue = useCallback(
     (index: number, qid: string) => {
@@ -96,11 +96,11 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
   const restart = useCallback(() => {
     submitLocked.current = false;
     analytics.reset();
-    clearCodeGroupsSave(puzzle);
+    clearCodeGroupsSave(puzzle, archive);
     setHistory([]);
     setSelection([...EMPTY_SELECTION]);
     setFeedback(null);
-  }, [puzzle]);
+  }, [puzzle, archive]);
 
   return {
     selection,

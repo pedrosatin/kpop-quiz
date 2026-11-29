@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -34,7 +34,8 @@ describe("game CSS is scoped to the page that needs it", () => {
       ["components/Quiz/QuizScreen.tsx", ["styles/games/quiz.css"]],
       ["components/Grid/IntersectionGrid.tsx", ["styles/games/grid.css"]],
       ["components/Connections/ConnectionsGame.tsx", ["styles/games/connections.css"]],
-      ["components/Connections/ArchiveListPage.astro", ["styles/games/connections.css"]],
+      ["components/Archive/ArchiveListPage.astro", ["styles/archive.css"]],
+      ["components/Archive/ArchiveDayPage.astro", ["styles/archive.css"]],
       ["components/NameGuess/NameGuessGame.tsx", ["styles/games/name-guess.css"]],
       ["components/WordSearch/WordSearchGame.tsx", ["styles/games/word-search.css"]],
       ["components/Strands/StrandsGame.tsx", ["styles/games/word-search.css", "styles/games/strands.css"]],
@@ -66,6 +67,23 @@ describe("game CSS is scoped to the page that needs it", () => {
         expect(css, rel).not.toContain(".decade-options");
         expect(css, rel).not.toContain(".code-groups");
       }
+    },
+  );
+
+  it.skipIf(!existsSync(join(DIST, "pt-br/grid/arquivo")))(
+    "keeps foreign game rules out of a Grade archive day page",
+    () => {
+      const archiveDir = join(DIST, "pt-br/grid/arquivo");
+      const day = readdirSync(archiveDir).find(
+        (name) => /^\d{4}-\d{2}-\d{2}$/.test(name) && statSync(join(archiveDir, name)).isDirectory(),
+      );
+      if (!day) return;
+      const rel = `pt-br/grid/arquivo/${day}/index.html`;
+      const css = pageCss(rel);
+      expect(css, rel).toContain(".grid-board");
+      expect(css, rel).not.toContain(".connections-");
+      expect(css, rel).not.toContain(".word-search-");
+      expect(css, rel).not.toContain(".crossword-");
     },
   );
 

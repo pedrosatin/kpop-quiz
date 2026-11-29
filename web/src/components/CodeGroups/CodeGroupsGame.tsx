@@ -25,9 +25,7 @@ export function CodeGroupsGame({
 }) {
   const messages = getMessages(locale);
   const [puzzle, setPuzzle] = useState<CodeGroupsPuzzle | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
-    archiveDate ? "loading" : "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">("loading");
   const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
 
   const loadData = useCallback(async () => {

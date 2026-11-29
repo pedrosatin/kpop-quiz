@@ -7,6 +7,17 @@ import { sourceCopy, type SourceMessages } from "./source";
 
 export type SeoRouteKey = "quiz" | "grid" | "connections" | "nameGuess" | "wordSearch" | "mapPilot" | "timeline" | "code" | "crossword" | "strands";
 
+/** Daily board games that keep an archive of past days (ADR 055). */
+export type ArchiveGameKey =
+  | "grid"
+  | "connections"
+  | "nameGuess"
+  | "wordSearch"
+  | "timeline"
+  | "code"
+  | "crossword"
+  | "strands";
+
 export type SkipLinkKey = SeoRouteKey | "privacy" | "notFound";
 
 export interface SeoMeta {
@@ -479,21 +490,21 @@ export interface Messages {
   staleDaily: (date: string) => string;
   /**
    * Archive of past days for any daily board game: list page, day pages and
-   * the links that lead there. Strings that name the game take its display name.
+   * the links that lead there. Strings that name the game take its key.
    */
   gameArchive: {
     link: string;
     kicker: string;
-    title: (game: string) => string;
+    title: (game: ArchiveGameKey) => string;
     intro: string;
     listLabel: string;
     empty: string;
     entry: (number: number | null, date: string) => string;
-    metaTitle: (game: string) => string;
-    metaDescription: (game: string) => string;
-    dayTitle: (game: string, number: number | null, date: string) => string;
-    dayMetaTitle: (game: string, number: number | null, date: string) => string;
-    dayMetaDescription: (game: string, date: string) => string;
+    metaTitle: (game: ArchiveGameKey) => string;
+    metaDescription: (game: ArchiveGameKey) => string;
+    dayTitle: (game: ArchiveGameKey, number: number | null, date: string) => string;
+    dayMetaTitle: (game: ArchiveGameKey, number: number | null, date: string) => string;
+    dayMetaDescription: (game: ArchiveGameKey, date: string) => string;
     dayNotice: (number: number | null, date: string) => string;
     todayNotice: (game: string) => string;
     playToday: string;
@@ -642,6 +653,61 @@ const gameNames = {
 function reportGameName(locale: Locale, game: SeoRouteKey): string {
   return gameNames[locale][game === "mapPilot" ? "map" : game];
 }
+
+const ARCHIVE_LIST_TITLE_PT: Record<ArchiveGameKey, string> = {
+  grid: "Arquivo da Grade de grupos de K-pop",
+  connections: "Arquivo das Conexões de K-pop",
+  nameGuess: "Arquivo de Adivinhe o nome de K-pop",
+  wordSearch: "Arquivo do Caça-palavras de K-pop",
+  timeline: "Arquivo da Linha do Tempo de K-pop",
+  strands: "Arquivo das Palavras conectadas de K-pop",
+  crossword: "Arquivo da Cruzadinha de K-pop",
+  code: "Arquivo do Código de K-pop",
+};
+
+const ARCHIVE_LIST_TITLE_EN: Record<ArchiveGameKey, string> = {
+  grid: "K-pop Group Grid archive",
+  connections: "K-pop Connections archive",
+  nameGuess: "K-pop Name Guess archive",
+  wordSearch: "K-pop Word Search archive",
+  timeline: "K-pop Timeline archive",
+  strands: "K-pop Strands archive",
+  crossword: "K-pop Crossword archive",
+  code: "K-pop Code archive",
+};
+
+const ARCHIVE_DAY_NAME_PT: Record<ArchiveGameKey, string> = {
+  grid: "Grade de grupos",
+  connections: "Conexões",
+  nameGuess: "Adivinhe o nome",
+  wordSearch: "Caça-palavras",
+  timeline: "Linha do Tempo",
+  strands: "Palavras conectadas",
+  crossword: "Cruzadinha",
+  code: "Código",
+};
+
+const ARCHIVE_DAY_NAME_EN: Record<ArchiveGameKey, string> = {
+  grid: "Group Grid",
+  connections: "Connections",
+  nameGuess: "Name Guess",
+  wordSearch: "Word Search",
+  timeline: "Timeline",
+  strands: "Strands",
+  crossword: "Crossword",
+  code: "Code",
+};
+
+const ARCHIVE_OF_PT: Record<ArchiveGameKey, string> = {
+  grid: "da Grade de grupos",
+  connections: "das Conexões",
+  nameGuess: "de Adivinhe o nome",
+  wordSearch: "do Caça-palavras",
+  timeline: "da Linha do Tempo",
+  strands: "das Palavras conectadas",
+  crossword: "da Cruzadinha",
+  code: "do Código",
+};
 
 const catalogs: Record<Locale, Messages> = {
   "pt-BR": {
@@ -1224,19 +1290,24 @@ const catalogs: Record<Locale, Messages> = {
     gameArchive: {
       link: "Jogar dias anteriores",
       kicker: "Arquivo",
-      title: (game) => `Arquivo do ${game} de K-pop`,
+      title: (game) => ARCHIVE_LIST_TITLE_PT[game],
       intro: "Escolha um dia para jogar o tabuleiro publicado naquela data. A partida do arquivo é jogo livre: não muda sua sequência nem o set do dia.",
       listLabel: "Dias publicados, do mais recente ao mais antigo",
       empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `Arquivo do ${game} de K-pop: jogue os dias anteriores`,
+      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_PT[game]}: jogue os dias anteriores`,
       metaDescription: (game) =>
-        `Todos os tabuleiros anteriores do ${game} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
-      dayTitle: (game, number, date) => (number === null ? `${game} de K-pop de ${date}` : `${game} de K-pop #${number}`),
+        `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
+      dayTitle: (game, number, date) =>
+        number === null
+          ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`
+          : `${ARCHIVE_DAY_NAME_PT[game]} de K-pop #${number}`,
       dayMetaTitle: (game, number, date) =>
-        number === null ? `${game} de K-pop de ${date}` : `${game} de K-pop #${number} de ${date}`,
+        number === null
+          ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`
+          : `${ARCHIVE_DAY_NAME_PT[game]} de K-pop #${number} de ${date}`,
       dayMetaDescription: (game, date) =>
-        `Jogue o tabuleiro do ${game} de K-pop publicado em ${date}. Partida do arquivo, fora da sequência.`,
+        `Jogue o tabuleiro ${ARCHIVE_OF_PT[game]} de K-pop publicado em ${date}. Partida do arquivo, fora da sequência.`,
       dayNotice: (number, date) =>
         `${number === null ? "Desafio" : `Desafio #${number}`} de ${date}. Jogo livre: esta partida não muda sua sequência nem o set do dia.`,
       todayNotice: (game) =>
@@ -1873,19 +1944,24 @@ const catalogs: Record<Locale, Messages> = {
     gameArchive: {
       link: "Play past puzzles",
       kicker: "Archive",
-      title: (game) => `K-pop ${game} archive`,
+      title: (game) => ARCHIVE_LIST_TITLE_EN[game],
       intro: "Pick a day to play the board published on that date. Archive games are free play: they don't change your streak or the daily set.",
       listLabel: "Published days, newest first",
       empty: "No past days yet. Today's board shows up here tomorrow.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `K-pop ${game} archive: play past puzzles`,
+      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_EN[game]}: play past puzzles`,
       metaDescription: (game) =>
-        `Every past K-pop ${game} board, newest first. Play any day; archive games don't count toward your streak.`,
-      dayTitle: (game, number, date) => (number === null ? `K-pop ${game}, ${date}` : `K-pop ${game} #${number}`),
+        `Every past K-pop ${ARCHIVE_DAY_NAME_EN[game]} board, newest first. Play any day; archive games don't count toward your streak.`,
+      dayTitle: (game, number, date) =>
+        number === null
+          ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`
+          : `K-pop ${ARCHIVE_DAY_NAME_EN[game]} #${number}`,
       dayMetaTitle: (game, number, date) =>
-        number === null ? `K-pop ${game}, ${date}` : `K-pop ${game} #${number}, ${date}`,
+        number === null
+          ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`
+          : `K-pop ${ARCHIVE_DAY_NAME_EN[game]} #${number}, ${date}`,
       dayMetaDescription: (game, date) =>
-        `Play the K-pop ${game} board published on ${date}. Archive game, outside your streak.`,
+        `Play the K-pop ${ARCHIVE_DAY_NAME_EN[game]} board published on ${date}. Archive game, outside your streak.`,
       dayNotice: (number, date) =>
         `${number === null ? "Puzzle" : `Puzzle #${number}`} from ${date}. Free play: this game doesn't change your streak or the daily set.`,
       todayNotice: (game) =>

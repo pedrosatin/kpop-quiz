@@ -157,8 +157,10 @@ describe("game page copy", () => {
       expect(messages.dailySetShareHeader("2026-11-29")).not.toContain("\u2011");
       expect(messages.nameGuessShareHeader("2026-11-29", "1/6")).toContain("K-pop");
       expect(messages.nameGuessShareHeader("2026-11-29", "1/6")).not.toContain("\u2011");
-      expect(messages.connectionsArchive.metaTitle).toContain("K-pop");
-      expect(messages.connectionsArchive.metaTitle).not.toContain("\u2011");
+      for (const game of ["grid", "connections", "nameGuess", "wordSearch", "timeline", "code", "crossword", "strands"] as const) {
+        expect(messages.gameArchive.metaTitle(game)).toContain("K-pop");
+        expect(messages.gameArchive.metaTitle(game)).not.toContain("\u2011");
+      }
       expect(messages.reportAnswer.intro).toContain("K-pop");
       expect(messages.reportAnswer.intro).not.toContain("\u2011");
       for (const text of [

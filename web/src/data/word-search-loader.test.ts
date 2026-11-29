@@ -260,6 +260,7 @@ describe("published and fixture word-search artifacts", () => {
       "e2e/fixtures/fixed-data/word-search.daily.json",
       "public/data/group-pages/stray-kids/word-search.json",
       "public/data/next/word-search.daily.json",
+      "public/data/word-search.2026-11-28.json",
       "public/data/word-search.daily.json",
       "src/tests/fixtures/word-search.daily.json",
     ]);

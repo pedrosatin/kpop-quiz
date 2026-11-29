@@ -64,4 +64,28 @@ describe("loadCodeGroupsSave", () => {
     expect(localStorage.getItem("kpop-code-2020-01-01")).toBeNull();
     expect(localStorage.getItem("kpop-code-notes")).toBe("keep");
   });
+
+  it("opening an archive day does not prune today's daily save", () => {
+    const today = { ...puzzle, reference_date: "2099-01-01", puzzle_id: puzzle.puzzle_id };
+    storeCodeGroupsSave(today, { history: [], selection: empty });
+    const todayKey = codeGroupsStorageKey(today.reference_date);
+    expect(localStorage.getItem(todayKey)).not.toBeNull();
+
+    const archivePuzzle = { ...puzzle, reference_date: "2020-06-15" };
+    expect(loadCodeGroupsSave(archivePuzzle, true)).toBeNull();
+    expect(localStorage.getItem(todayKey)).not.toBeNull();
+
+    storeCodeGroupsSave(archivePuzzle, { history: [], selection: empty }, true);
+    expect(localStorage.getItem(todayKey)).not.toBeNull();
+    expect(localStorage.getItem(codeGroupsStorageKey(archivePuzzle.reference_date, true))).not.toBeNull();
+  });
+
+  it("opening today does not prune an archive save", () => {
+    const archivePuzzle = { ...puzzle, reference_date: "2020-06-15" };
+    storeCodeGroupsSave(archivePuzzle, { history: [], selection: empty }, true);
+    const archiveKey = codeGroupsStorageKey(archivePuzzle.reference_date, true);
+
+    expect(loadCodeGroupsSave(puzzle)).toBeNull();
+    expect(localStorage.getItem(archiveKey)).not.toBeNull();
+  });
 });

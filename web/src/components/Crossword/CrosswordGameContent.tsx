@@ -160,9 +160,8 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
                 titleRef={resultTitle}
                 onCopied={() => setShareNote({ kind: "copied", n: ++shares.current })}
                 onShareFailed={() => setShareNote({ kind: "shareFailed", n: ++shares.current })}
-        archive={archive}
-        archive={archive}
-      />
+                archive={archive}
+              />
             ) : (
               <div class="crossword-controls">
                 <button type="button" class="btn btn-primary" onClick={check}>

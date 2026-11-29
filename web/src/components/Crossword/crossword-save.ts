@@ -7,7 +7,8 @@ export type CrosswordStatus = "playing" | "won" | "revealed";
  * What localStorage keeps of the crossword, under
  * `kpop-crossword-<dataset_version>`, the SHA-256 of the day's envelope. It
  * covers the date, so each day's board has its own key and a new board starts
- * clean.
+ * clean. Archive days use `kpop-crossword-archive-<dataset_version>` so opening
+ * the archive never prunes today's daily save, and vice versa.
  * `values` maps "row:col" to the letter the player typed, `checks` counts the
  * presses of Check answers and `status` says how the round ended. A revealed
  * round keeps the player's letters, so the result can still count the words
@@ -19,16 +20,21 @@ export interface CrosswordSave {
   checks: number;
 }
 
-export function crosswordStorageKey(puzzle: Pick<CrosswordPuzzle, "dataset_version">): string {
-  return `kpop-crossword-${puzzle.dataset_version}`;
+export function crosswordStorageKey(
+  puzzle: Pick<CrosswordPuzzle, "dataset_version">,
+  archive = false,
+): string {
+  const prefix = archive ? "kpop-crossword-archive" : "kpop-crossword";
+  return `${prefix}-${puzzle.dataset_version}`;
 }
 
-const BOARD_KEY = /^kpop-crossword-[a-f0-9]{64}$/;
+const DAILY_BOARD_KEY = /^kpop-crossword-[a-f0-9]{64}$/;
 
-function pruneCrosswordSaves(puzzle: CrosswordPuzzle): void {
-  const keep = crosswordStorageKey(puzzle);
+function pruneCrosswordSaves(puzzle: CrosswordPuzzle, archive: boolean): void {
+  if (archive) return;
+  const keep = crosswordStorageKey(puzzle, false);
   for (const key of listLocalStorageKeys()) {
-    if (key !== keep && BOARD_KEY.test(key)) removeLocalStorageItem(key);
+    if (key !== keep && DAILY_BOARD_KEY.test(key)) removeLocalStorageItem(key);
   }
 }
 
@@ -51,14 +57,15 @@ export function wrongSquares(puzzle: CrosswordPuzzle, values: Readonly<Record<st
 }
 
 /**
- * Reads the save of this board and removes the saves of other boards. A save
- * with a square outside the board, more than one character in a square, an
- * unknown status or a "won" status the letters do not solve is dropped, so an
- * edited save never shows a round the player did not play.
+ * Reads the save of this board and removes the saves of other daily boards.
+ * Archive loads skip pruning so today's progress stays. A save with a square
+ * outside the board, more than one character in a square, an unknown status or
+ * a "won" status the letters do not solve is dropped, so an edited save never
+ * shows a round the player did not play.
  */
-export function loadCrosswordSave(puzzle: CrosswordPuzzle): CrosswordSave | null {
-  pruneCrosswordSaves(puzzle);
-  const raw = getLocalStorageItem(crosswordStorageKey(puzzle));
+export function loadCrosswordSave(puzzle: CrosswordPuzzle, archive = false): CrosswordSave | null {
+  pruneCrosswordSaves(puzzle, archive);
+  const raw = getLocalStorageItem(crosswordStorageKey(puzzle, archive));
   if (!raw) return null;
   let saved: unknown;
   try {
@@ -79,10 +86,10 @@ export function loadCrosswordSave(puzzle: CrosswordPuzzle): CrosswordSave | null
   return { values: { ...values }, status, checks: checks as number };
 }
 
-export function storeCrosswordSave(puzzle: CrosswordPuzzle, save: CrosswordSave): void {
-  setLocalStorageItem(crosswordStorageKey(puzzle), JSON.stringify(save));
+export function storeCrosswordSave(puzzle: CrosswordPuzzle, save: CrosswordSave, archive = false): void {
+  setLocalStorageItem(crosswordStorageKey(puzzle, archive), JSON.stringify(save));
 }
 
-export function clearCrosswordSave(puzzle: CrosswordPuzzle): void {
-  removeLocalStorageItem(crosswordStorageKey(puzzle));
+export function clearCrosswordSave(puzzle: CrosswordPuzzle, archive = false): void {
+  removeLocalStorageItem(crosswordStorageKey(puzzle, archive));
 }

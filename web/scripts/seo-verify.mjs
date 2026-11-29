@@ -56,8 +56,28 @@ const EXPECTED_LLMS = [
   "en-stray-kids.md",
 ];
 
-const ARCHIVE_PATHS = ["/pt-br/conexoes/arquivo/", "/en/connections/archive/"];
+const ARCHIVE_PATHS = [
+  "/pt-br/grid/arquivo/",
+  "/en/grid/archive/",
+  "/pt-br/conexoes/arquivo/",
+  "/en/connections/archive/",
+  "/pt-br/adivinhe/arquivo/",
+  "/en/guess/archive/",
+  "/pt-br/caca-palavras/arquivo/",
+  "/en/word-search/archive/",
+  "/pt-br/linha-do-tempo/arquivo/",
+  "/en/timeline/archive/",
+  "/pt-br/codigo/arquivo/",
+  "/en/code/archive/",
+  "/pt-br/cruzadinha/arquivo/",
+  "/en/crossword/archive/",
+  "/pt-br/palavras-conectadas/arquivo/",
+  "/en/strands/archive/",
+];
 const SITEMAP_PATHS = [...EXPECTED_PATHS, ...ARCHIVE_PATHS];
+function archiveDayHrefRe() {
+  return /href="[^"]*(\/(?:pt-br\/(?:grid|conexoes|adivinhe|caca-palavras|linha-do-tempo|codigo|cruzadinha|palavras-conectadas)\/arquivo|en\/(?:grid|connections|guess|word-search|timeline|code|crossword|strands)\/archive)\/(\d{4}-\d{2}-\d{2})\/)"/g;
+}
 
 const GROUP_PAGE_PATHS = EXPECTED_PATHS.filter((path) => path.endsWith("/stray-kids/"));
 
@@ -364,23 +384,29 @@ function checkRootRedirect(dist) {
   }
 }
 
-function checkConnectionsArchive(dist, env) {
+function checkDailyArchives(dist, env) {
   const dayPaths = [];
-  for (const [index, routePath] of ARCHIVE_PATHS.entries()) {
-    const other = ARCHIVE_PATHS[1 - index];
-    const htmlPath = join(dist, ...routePath.split("/").filter(Boolean), "index.html");
-    if (!check(existsSync(htmlPath), `${htmlPath} missing`)) continue;
-    const label = htmlPath.replace(dist, "dist");
-    const html = readFileSync(htmlPath, "utf-8");
-    check(html.includes(`<link rel="canonical" href="${PROD_ORIGIN}${routePath}"`), `${label} canonical must match its own route`);
-    check(html.includes(`href="${PROD_ORIGIN}${other}"`), `${label} must declare its language pair ${other}`);
-    check(env !== "prod" || !noindexRe.test(html), `${label} must not be noindex in prod`);
-    check([...html.matchAll(/<h1\b/g)].length === 1, `${label} must have exactly one main heading`);
-    checkOgImage(dist, html, label);
-    const days = [...html.matchAll(/href="[^"]*(\/(?:pt-br\/conexoes\/arquivo|en\/connections\/archive)\/(\d{4}-\d{2}-\d{2})\/)"/g)];
-    const dates = days.map((match) => match[2]);
-    check(dates.join() === [...dates].sort().reverse().join(), `${label} must list the days newest first`);
-    dayPaths.push(...days.map((match) => match[1]));
+  for (let index = 0; index < ARCHIVE_PATHS.length; index += 2) {
+    const ptPath = ARCHIVE_PATHS[index];
+    const enPath = ARCHIVE_PATHS[index + 1];
+    for (const [routePath, other] of [
+      [ptPath, enPath],
+      [enPath, ptPath],
+    ]) {
+      const htmlPath = join(dist, ...routePath.split("/").filter(Boolean), "index.html");
+      if (!check(existsSync(htmlPath), `${htmlPath} missing`)) continue;
+      const label = htmlPath.replace(dist, "dist");
+      const html = readFileSync(htmlPath, "utf-8");
+      check(html.includes(`<link rel="canonical" href="${PROD_ORIGIN}${routePath}"`), `${label} canonical must match its own route`);
+      check(html.includes(`href="${PROD_ORIGIN}${other}"`), `${label} must declare its language pair ${other}`);
+      check(env !== "prod" || !noindexRe.test(html), `${label} must not be noindex in prod`);
+      check([...html.matchAll(/<h1\b/g)].length === 1, `${label} must have exactly one main heading`);
+      checkOgImage(dist, html, label);
+      const days = [...html.matchAll(archiveDayHrefRe())];
+      const dates = days.map((match) => match[2]);
+      check(dates.join() === [...dates].sort().reverse().join(), `${label} must list the days newest first`);
+      dayPaths.push(...days.map((match) => match[1]));
+    }
   }
   for (const routePath of dayPaths) {
     const htmlPath = join(dist, ...routePath.split("/").filter(Boolean), "index.html");
@@ -456,7 +482,7 @@ function main() {
   checkGroupPages(dist);
   checkIndexNow(dist);
   checkRootRedirect(dist);
-  checkConnectionsArchive(dist, env);
+  checkDailyArchives(dist, env);
   checkPrivacy(dist);
   checkNotFound(dist);
   checkHeaders(dist);

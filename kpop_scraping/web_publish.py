@@ -102,7 +102,6 @@ ARCHIVE_BOARD_PATTERN = re.compile(
     r"^(?:grid|connections|name-guess|word-search|timeline|code-groups|crossword|strands)"
     r"\.(\d{4}-\d{2}-\d{2})\.json$"
 )
-CONNECTIONS_ARCHIVE_PATTERN = re.compile(r"connections\.(\d{4}-\d{2}-\d{2})\.json")
 LOCALES = ("pt-BR", "en")
 DIFFICULTIES = ("assisted", "standard", "expert")
 BASE_KEYS = {f"{locale}.{difficulty}" for locale in LOCALES for difficulty in DIFFICULTIES}
@@ -773,14 +772,6 @@ def _verify_daily_archives(
             continue
         if json.loads(dated.read_text(encoding="utf-8")) != today:
             raise ValueError(f"{dated} holds another board than {output_dir / DAILY_GAME_FILES[game]}")
-
-def _verify_connections_archive(
-    output_dir: Path, today: dict[str, Any] | None, required: bool
-) -> None:
-    payloads = {"connections": today} if today is not None else {}
-    _verify_daily_archives(
-        output_dir, payloads, require_connections=required, require_all=False
-    )
 
 def _verify_dates(
     output_dir: Path,

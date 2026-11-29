@@ -27,16 +27,16 @@ export type ArchiveGame = (typeof ARCHIVE_GAMES)[number];
 
 /** Artifact basename prefix and player-stats id for each archive game. */
 export const ARCHIVE_GAME_META: Readonly<
-  Record<ArchiveGame, { prefix: string; gameId: GameId; css: string }>
+  Record<ArchiveGame, { prefix: string; gameId: GameId }>
 > = {
-  grid: { prefix: "grid", gameId: "grid", css: "grid.css" },
-  connections: { prefix: "connections", gameId: "connections", css: "connections.css" },
-  nameGuess: { prefix: "name-guess", gameId: "name-guess", css: "name-guess.css" },
-  wordSearch: { prefix: "word-search", gameId: "word-search", css: "word-search.css" },
-  timeline: { prefix: "timeline", gameId: "timeline", css: "timeline.css" },
-  code: { prefix: "code-groups", gameId: "code", css: "code-groups" },
-  crossword: { prefix: "crossword", gameId: "crossword", css: "crossword.css" },
-  strands: { prefix: "strands", gameId: "strands", css: "strands.css" },
+  grid: { prefix: "grid", gameId: "grid" },
+  connections: { prefix: "connections", gameId: "connections" },
+  nameGuess: { prefix: "name-guess", gameId: "name-guess" },
+  wordSearch: { prefix: "word-search", gameId: "word-search" },
+  timeline: { prefix: "timeline", gameId: "timeline" },
+  code: { prefix: "code-groups", gameId: "code" },
+  crossword: { prefix: "crossword", gameId: "crossword" },
+  strands: { prefix: "strands", gameId: "strands" },
 };
 
 /** Indexable archive list path per game and locale. */

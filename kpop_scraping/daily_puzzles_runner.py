@@ -107,7 +107,6 @@ from .quiz_utils import reference_date_today
 from .timeline_generator import generate_timeline_puzzle
 from .timeline_schema import validate_timeline_puzzle, write_timeline_puzzle_atomic
 from .web_publish import (
-    ARCHIVE_BOARD_GAMES,
     CODE_GROUPS_DAILY_FILENAME,
     CONNECTIONS_DAILY_FILENAME,
     CROSSWORD_DAILY_FILENAME,
@@ -462,6 +461,12 @@ def publish_daily_puzzles(
             previous_invalid = _invalid_grid_reason(previous_grid, connection)
             if previous_invalid is None and previous_grid.is_file():
                 shutil.copyfile(previous_grid, staging_dir / GRID_DAILY_FILENAME)
+                reused = json.loads(
+                    (staging_dir / GRID_DAILY_FILENAME).read_text(encoding="utf-8")
+                )
+                sync_dated_archive_board(
+                    staging_dir, "grid", reused["reference_date"]
+                )
             else:
                 grid_skipped = {
                     "error": errors.get("grid") or "unknown error",
@@ -823,11 +828,34 @@ def _archive_board_io() -> dict[str, tuple[Any, Any]]:
             lambda path, payload: write_json_atomic(path, payload, validate_code_groups_puzzle),
         ),
         "crossword": (
-            validate_daily_crossword,
-            lambda path, payload: write_json_atomic(path, payload, validate_daily_crossword),
+            validate_published_crossword,
+            lambda path, payload: write_json_atomic(path, payload, validate_published_crossword),
         ),
         "strands": (validate_strands_puzzle, write_strands_puzzle_atomic),
     }
+
+def sync_dated_archive_board(directory: Path, game: str, reference_date: str) -> None:
+    """Rewrite or remove the dated archive copy so it matches the day's board.
+
+    When ``<game>.daily.json`` is present, the dated ``<prefix>.<date>.json``
+    is rewritten to the same payload. When the daily board is absent, the
+    dated copy for ``reference_date`` is deleted.
+    """
+    root = Path(directory)
+    validate, write = _archive_board_io()[game]
+    daily = root / DAILY_GAME_FILES[game]
+    dated = root / archive_board_filename(game, reference_date)
+    if not daily.is_file():
+        dated.unlink(missing_ok=True)
+        return
+    puzzle = json.loads(daily.read_text(encoding="utf-8"))
+    validate(puzzle)
+    if puzzle["reference_date"] != reference_date:
+        raise ValueError(
+            f"{daily} is for {puzzle['reference_date']}, not {reference_date}"
+        )
+    write(dated, puzzle)
+
 
 def archive_daily_boards(directory: Path) -> list[str]:
     """Write missing dated board copies for every archive game in ``directory``."""
@@ -952,7 +980,11 @@ def keep_or_promote_day(
         verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
         partition = _check_connections_partition(output_dir, connection)
         revalidated = _revalidate_published_grid(output_dir, reference_date, connection) if connection else None
+        if revalidated is not None:
+            sync_dated_archive_board(output_dir, "grid", reference_date)
         crossword = _confirm_crossword_day(output_dir, reference_date, connection)
+        if crossword is not None and crossword["action"] in ("regenerated", "omitted"):
+            sync_dated_archive_board(output_dir, "crossword", reference_date)
         verify_artifacts(output_dir, require_grid=False, require_code_groups=False)
         return _published_result(
             output_dir, reference_date, grid_revalidated=revalidated,
@@ -969,9 +1001,12 @@ def keep_or_promote_day(
     _install_files(next_dir, output_dir)
     crossword = _confirm_crossword_day(output_dir, reference_date, connection)
     if crossword is not None and crossword["action"] != "recorded":
+        sync_dated_archive_board(output_dir, "crossword", reference_date)
         _copy_crossword_day(output_dir, next_dir, reference_date)
+        sync_dated_archive_board(next_dir, "crossword", reference_date)
     revalidated = _revalidate_published_grid(output_dir, reference_date, connection) if connection else None
     if revalidated is not None:
+        sync_dated_archive_board(output_dir, "grid", reference_date)
         current = output_dir / GRID_DAILY_FILENAME
         if current.is_file():
             write_intersection_grid_atomic(
@@ -979,6 +1014,7 @@ def keep_or_promote_day(
             )
         else:
             (next_dir / GRID_DAILY_FILENAME).unlink(missing_ok=True)
+        sync_dated_archive_board(next_dir, "grid", reference_date)
         write_publication(next_dir, read_publication(output_dir, reference_date))
         _copy_daily_set(output_dir, next_dir)
     verify_artifacts(output_dir, require_grid=False, require_code_groups=False)

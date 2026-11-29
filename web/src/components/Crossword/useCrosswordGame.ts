@@ -60,7 +60,7 @@ export function useCrosswordGame(
   options: { archive?: boolean } = {},
 ): UseCrosswordGame {
   const archive = options.archive === true;
-  const [initialSave] = useState(() => loadCrosswordSave(puzzle));
+  const [initialSave] = useState(() => loadCrosswordSave(puzzle, archive));
   const [values, setValues] = useState<Record<string, string>>(() => ({ ...(initialSave?.values ?? {}) }));
   const [status, setStatus] = useState<CrosswordStatus>(initialSave?.status ?? "playing");
   const [checks, setChecks] = useState(initialSave?.checks ?? 0);
@@ -83,8 +83,8 @@ export function useCrosswordGame(
   useEffect(() => {
     const touched = checks > 0 || finished || Object.values(values).some(Boolean);
     if (!touched) return;
-    storeCrosswordSave(puzzle, { values, status, checks });
-  }, [puzzle, values, status, checks, finished]);
+    storeCrosswordSave(puzzle, { values, status, checks }, archive);
+  }, [puzzle, values, status, checks, finished, archive]);
 
   const round = useMemo(
     () =>
@@ -127,13 +127,13 @@ export function useCrosswordGame(
 
   const restart = useCallback(() => {
     analytics.reset();
-    clearCrosswordSave(puzzle);
+    clearCrosswordSave(puzzle, archive);
     setValues({});
     setStatus("playing");
     setChecks(0);
     setWrongCheck(0);
     setWrongCells(NO_SQUARES);
-  }, [puzzle]);
+  }, [puzzle, archive]);
 
   const correctWords = status === "won"
     ? puzzle.entries.length

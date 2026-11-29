@@ -599,7 +599,6 @@ class WebPublishTests(unittest.TestCase):
             (output / CONNECTIONS_DAILY_FILENAME).unlink()
             verify(output, require_connections_archive=True)
 
-    
     def test_publish_writes_dated_copies_for_every_archive_board(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
