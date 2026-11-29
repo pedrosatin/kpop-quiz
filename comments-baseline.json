@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total_comments": 2497,
+  "total_comments": 2496,
   "files": {
     "tests/conftest.py": 3,
     "tests/daily_fixtures.py": 6,
@@ -51,7 +51,7 @@
     "tests/test_pairs_coverage_cli.py": 2,
     "tests/test_parser_properties.py": 20,
     "tests/test_person_evidence.py": 1,
-    "tests/test_person_evidence_gate.py": 13,
+    "tests/test_person_evidence_gate.py": 12,
     "tests/test_person_page_parsing_time.py": 11,
     "tests/test_person_pages.py": 14,
     "tests/test_pipeline_rules.py": 6,

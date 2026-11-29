@@ -94,7 +94,10 @@ infobox da página da própria pessoa na Wikipedia em inglês como evidência de
   `wikipedia_value_ambiguous`.
 - **Prioridade**: uma referência confiável do Wikidata continua valendo antes da
   infobox e não é rebaixada por ela.
-- **Ativação**: a fonte vem desligada. Só `python main.py --person-evidence`, numa
-  cópia do banco, a coleta e a aceita. O cron diário não a usa, e uma execução sem
-  a opção preserva os fatos já aceitos sem aceitar fato novo (ADR-027, seções
-  Ativação e Preservação sem a opção).
+- **Ativação**: a fonte vem desligada. `python main.py --person-evidence` a liga
+  numa cópia do banco, para `born_on`, `born_in` ou os dois. No banco padrão ela
+  exige `--person-evidence-on-default-database` e vale só para `born_on`, que é
+  como o cron diário a usa, com coleta semanal (`--person-pages-max-age 7`). Uma
+  execução sem a opção, ou um predicado fora do escopo, preserva os fatos já
+  aceitos sem aceitar fato novo (ADR-027, seções Ativação, Preservação sem a
+  opção e adendo de 2026-11-29).

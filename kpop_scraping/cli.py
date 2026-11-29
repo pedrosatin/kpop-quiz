@@ -6,6 +6,7 @@ import signal
 import sys
 import threading
 from collections.abc import Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import rebuild_phases, workflow_commands
@@ -22,6 +23,8 @@ from .fact_limits import (
 from .fact_pipeline import extract_facts
 from .http_request import DEFAULT_USER_AGENT
 from .mediawiki import MaxlagBudget, MediaWikiClient, MediaWikiError
+from .person_evidence import PERSON_BIRTH_FIELDS
+from .person_pages import last_collection_at
 from .reports import export_fact_coverage_csv, export_release_coverage_csv
 from .quiz_utils import reference_date_today
 from .release_discovery import (
@@ -41,6 +44,7 @@ from .wikidata import WikidataEntityClient, WikidataTypeClient
 DEFAULT_CATEGORY = "Category:K-pop music groups"
 DEFAULT_DATABASE = Path(__file__).resolve().parent.parent / "data" / "kpop.db"
 MAX_DRIFT_PAGES_IN_ANNOTATION = 20
+DEFAULT_DATABASE_PERSON_PREDICATES = frozenset({"born_on"})
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Collect K-pop pages from Wikipedia")
@@ -99,14 +103,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--person-evidence",
+        nargs="?",
+        const=",".join(PERSON_BIRTH_FIELDS),
+        type=_person_predicates,
+        metavar="PREDICATES",
+        help=(
+            "Let the infobox of each person's Wikipedia page prove these birth predicates, "
+            "comma-separated: born_on, born_in, or both, the default without a value (ADR 027). "
+            "Off by default, and never implied by --facts or --releases. Without it, facts "
+            "this rule already accepted are kept from the stored revisions and no new fact is "
+            "accepted from it. Requires --facts, --facts-limit, --facts-report or --releases. "
+            "The default database and its raw directory are refused unless "
+            "--person-evidence-on-default-database is also given"
+        ),
+    )
+    parser.add_argument(
+        "--person-pages-max-age",
+        type=int,
+        metavar="DAYS",
+        help=(
+            "With --person-evidence, download person pages only when the last completed "
+            "collection ended DAYS or more UTC days ago, or never ran; other runs check the "
+            "predicates against the revisions that collection stored, with no request. "
+            "Without it every run downloads them"
+        ),
+    )
+    parser.add_argument(
+        "--person-evidence-on-default-database",
         action="store_true",
         help=(
-            "Collect the Wikipedia page of each person and let its infobox prove born_on "
-            "and born_in (ADR 027). Off by default, and never implied by --facts or "
-            "--releases. Without it, facts this rule already accepted are kept from the "
-            "stored revisions and no new fact is accepted from it. Requires --facts, "
-            "--facts-limit, --facts-report or --releases, and a copy of the database: "
-            "the default database and its raw directory are refused"
+            "Confirm that --person-evidence may change the default database and raw "
+            "directory, as the daily cron does. Accepted only for "
+            f"{', '.join(sorted(DEFAULT_DATABASE_PERSON_PREDICATES))}"
         ),
     )
     mode = parser.add_mutually_exclusive_group()
@@ -131,18 +159,63 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT)
     return parser
 
-def _check_person_evidence_target(run_facts: bool, database: Path, raw_dir: Path) -> None:
+def _person_predicates(text: str) -> frozenset[str]:
+    names = [name.strip() for name in text.split(",")]
+    unknown = [name for name in names if name not in PERSON_BIRTH_FIELDS]
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"expected {', '.join(PERSON_BIRTH_FIELDS)} or both, comma-separated; got {text!r}"
+        )
+    return frozenset(names)
+
+def _check_person_evidence_target(args, run_facts: bool, database: Path, raw_dir: Path) -> None:
+    if not args.person_evidence:
+        if args.person_pages_max_age is not None or args.person_evidence_on_default_database:
+            raise SystemExit(
+                "--person-pages-max-age and --person-evidence-on-default-database "
+                "need --person-evidence"
+            )
+        return
     if not run_facts:
         raise SystemExit(
             "--person-evidence needs the fact stage: add --facts, --facts-limit, "
             "--facts-report or --releases"
         )
+    if args.person_pages_max_age is not None and args.person_pages_max_age < 1:
+        raise SystemExit("--person-pages-max-age must be greater than zero")
     default_raw = DEFAULT_DATABASE.parent / "raw"
-    if database.resolve() == DEFAULT_DATABASE.resolve() or raw_dir.resolve() == default_raw.resolve():
+    if database.resolve() != DEFAULT_DATABASE.resolve() and raw_dir.resolve() != default_raw.resolve():
+        return
+    if not args.person_evidence_on_default_database:
         raise SystemExit(
             "--person-evidence refuses the default paths: pass --database (and --raw-dir) pointing "
-            "at a copy of data/kpop.db and data/raw, never the default database or its raw directory"
+            "at a copy of data/kpop.db and data/raw, or confirm the default database with "
+            "--person-evidence-on-default-database"
         )
+    outside = sorted(args.person_evidence - DEFAULT_DATABASE_PERSON_PREDICATES)
+    if outside:
+        raise SystemExit(
+            f"--person-evidence-on-default-database accepts only "
+            f"{', '.join(sorted(DEFAULT_DATABASE_PERSON_PREDICATES))}; "
+            f"{', '.join(outside)} runs only on a copy"
+        )
+
+def _person_pages_due(repository: Repository, max_age_days: int | None) -> bool:
+    if max_age_days is None:
+        return True
+    last = last_collection_at(repository.connection)
+    if last is None:
+        print("Person pages: no completed collection yet; collecting")
+        return True
+    age = (datetime.now(timezone.utc).date() - last.astimezone(timezone.utc).date()).days
+    if age >= max_age_days:
+        print(f"Person pages: last collection {last.date()} is {age} days old; collecting")
+        return True
+    print(
+        f"Person pages: checking the revisions stored by the collection of {last.date()} "
+        f"({age} days old, limit {max_age_days}); no request"
+    )
+    return False
 
 def _print_birth_coverage(totals) -> None:
     for before, after in zip(totals.birth_before, totals.birth_after):
@@ -285,8 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     run_facts = args.facts or args.facts_limit is not None or args.facts_report is not None or run_releases
     facts_report = args.facts_report or args.database.parent / "facts-coverage.csv"
     raw_dir = args.raw_dir or args.database.parent / "raw"
-    if args.person_evidence:
-        _check_person_evidence_target(run_facts, args.database, raw_dir)
+    _check_person_evidence_target(args, run_facts, args.database, raw_dir)
     catalog_report = args.catalog_report or args.database.parent / "catalog-report.csv"
     try:
         maxlag_budget = MaxlagBudget.from_environment(os.environ)
@@ -341,13 +413,17 @@ def _run(args, maxlag_budget, run_facts, run_releases, facts_report, raw_dir, ca
             fact_totals = fact_rows = None
             if run_facts:
                 wikipedia = MediaWikiClient(user_agent=args.user_agent, maxlag_budget=maxlag_budget)
+                collect_people = bool(args.person_evidence) and _person_pages_due(
+                    repository, args.person_pages_max_age
+                )
                 fact_totals = extract_facts(
                     repository,
                     incremental_wikidata
                     or WikidataEntityClient(user_agent=args.user_agent, maxlag_budget=maxlag_budget),
                     group_limit=args.facts_limit,
                     wikitext_client=wikipedia,
-                    person_client=wikipedia if args.person_evidence else None,
+                    person_client=wikipedia if collect_people else None,
+                    person_predicates=args.person_evidence or (),
                 )
                 with rebuild_phases.phase(storage):
                     fact_rows = export_fact_coverage_csv(repository.connection, facts_report)

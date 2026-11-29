@@ -11,8 +11,10 @@ back to its collection.
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from .evidence import WikipediaPage
 from .fact_store import FactStore
@@ -100,6 +102,14 @@ def collect_person_pages(
         (utc_now(), len(pages), run_id),
     )
     return pages
+
+def last_collection_at(connection: sqlite3.Connection) -> datetime | None:
+    """When the newest completed person page collection ended, or None if none did."""
+    row = connection.execute(
+        "SELECT MAX(completed_at) FROM collection_runs WHERE category = ? AND status = 'completed'",
+        (CATEGORY,),
+    ).fetchone()
+    return datetime.fromisoformat(row[0]) if row and row[0] else None
 
 def _page_rejection(page: Page | None, qid: str) -> str | None:
     if page is None or page.is_missing or page.revision_id is None:
