@@ -1,4 +1,6 @@
 import type { Locale } from "../../lib/quiz-types";
+import "../../styles/global.css";
+import "../../styles/games/grid.css";
 import { getMessages, type Messages } from "../../i18n/catalog";
 import { useGridGame } from "./useGridGame";
 import { IntersectionGridContent } from "./IntersectionGridContent";

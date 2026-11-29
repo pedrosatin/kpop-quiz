@@ -2,12 +2,3 @@
 @import "./base.css";
 @import "./components.css";
 @import "./stats.css";
-@import "./games/quiz.css";
-@import "./games/grid.css";
-@import "./games/connections.css";
-@import "./games/name-guess.css";
-@import "./games/word-search.css";
-@import "./games/strands.css";
-@import "./games/map-pilot.css";
-@import "./games/timeline.css";
-@import "./games/crossword.css";

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import "../../styles/global.css";
+import "../../styles/games/timeline.css";
 import type { TimelinePuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/catalog";
 import { QuizState } from "../Quiz/QuizState";
