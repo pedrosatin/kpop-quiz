@@ -3,7 +3,7 @@
 Deterministically generates and atomically publishes the daily K-pop puzzle games:
 1. Daily bilingual quiz sessions (and session.pt-BR.json, session.en.json)
 2. Intersection grid (grid.daily.json)
-3. Connections puzzle (connections.daily.json)
+3. Connections puzzle (connections.daily.json, with connections.<date>.json)
 4. Name guess puzzle (name-guess.daily.json)
 5. Word search puzzle (word-search.daily.json)
 6. Timeline puzzle (timeline.daily.json)
@@ -33,6 +33,12 @@ that cannot be read, or a generator that fails publishes no board: the
 record says ``omitted`` and the page tells the player there is no crossword
 that day. An exhausted generator still publishes its ``status: omitted``
 artifact, so the page knows the day was omitted rather than late.
+
+Every Connections board also goes out as ``connections.<date>.json``. The
+copies accumulate in the main data directory, like the grid and crossword
+records, and the archive of past days serves each one after its day. A set
+published before the copies existed gets the copy of its own day when a run
+keeps or promotes it; earlier days are not rebuilt.
 """
 
 from __future__ import annotations
@@ -54,7 +60,7 @@ from .connections_generator import (
     generate_connections_puzzle,
     validate_connections_partition_unique,
 )
-from .connections_schema import validate_connections_puzzle
+from .connections_schema import validate_connections_puzzle, write_connections_puzzle_atomic
 from .crossword_daily import generate as generate_daily_crossword
 from .crossword_daily import validate as validate_daily_crossword
 from .crossword_daily import validate_published as validate_published_crossword
@@ -114,6 +120,7 @@ from .web_publish import (
     STRANDS_DAILY_FILENAME,
     TIMELINE_DAILY_FILENAME,
     WORD_SEARCH_DAILY_FILENAME,
+    connections_archive_filename,
     create_daily_sessions,
     create_decade_sessions,
     parse_daily_date,
@@ -802,6 +809,65 @@ def _published_result(output_dir: Path, reference_date: str, **flags: Any) -> di
         **flags,
     }
 
+def archive_connections_day(directory: Path) -> str | None:
+    """Write the dated copy of the directory's Connections board when it is missing.
+
+    Returns the name of the copy written, or None when the directory has no
+    valid board or already holds the copy. An unreadable board is left to the
+    steps that read the set; a copy that holds another board is left for the
+    verifier to refuse.
+    """
+    path = Path(directory) / CONNECTIONS_DAILY_FILENAME
+    try:
+        puzzle = json.loads(path.read_text(encoding="utf-8"))
+        validate_connections_puzzle(puzzle)
+    except (OSError, ValueError):
+        return None
+    name = connections_archive_filename(puzzle["reference_date"])
+    if (path.parent / name).is_file():
+        return None
+    write_connections_puzzle_atomic(path.parent / name, puzzle)
+    return name
+
+def adopt_served_next_connections(output_dir: Path, reference_date: str) -> str | None:
+    """Preserve a past day's Connections board from ``next/`` in ``output_dir``.
+
+    When a cron run misses a day, players still receive the board published
+    ahead under ``next/``. The following run skips promoting that day and
+    prunes ``next/``; adopting its dated copy first keeps the served board in
+    the archive. Raises ValueError instead of overwriting a conflicting copy.
+    """
+    next_dir = Path(output_dir) / NEXT_DIRNAME
+    path = next_dir / CONNECTIONS_DAILY_FILENAME
+    try:
+        puzzle = json.loads(path.read_text(encoding="utf-8"))
+        validate_connections_puzzle(puzzle)
+    except (OSError, ValueError):
+        return None
+    served_date = puzzle["reference_date"]
+    if served_date >= reference_date:
+        return None
+    name = connections_archive_filename(served_date)
+    dated_in_next = next_dir / name
+    if dated_in_next.is_file():
+        next_dated = json.loads(dated_in_next.read_text(encoding="utf-8"))
+        validate_connections_puzzle(next_dated)
+        if next_dated != puzzle:
+            raise ValueError(
+                f"{dated_in_next} disagrees with {path} for served day {served_date}"
+            )
+    target = Path(output_dir) / name
+    if target.is_file():
+        existing = json.loads(target.read_text(encoding="utf-8"))
+        validate_connections_puzzle(existing)
+        if existing != puzzle:
+            raise ValueError(
+                f"{target} already exists with a different Connections board for {served_date}"
+            )
+        return None
+    write_connections_puzzle_atomic(target, puzzle)
+    return name
+
 def _check_connections_partition(
     directory: Path, connection: sqlite3.Connection | None
 ) -> dict[str, Any]:
@@ -1000,6 +1066,11 @@ def run_daily_puzzles(
 
     puzzles = next_puzzles = None
     try:
+        if not dry_run:
+            for directory in (output_dir_path, output_dir_path / NEXT_DIRNAME):
+                _recover_installation(directory)
+                archive_connections_day(directory)
+            adopt_served_next_connections(output_dir_path, iso_date)
         result = None if dry_run or regenerate else keep_or_promote_day(output_dir_path, iso_date, connection)
         if result is None:
             previous_day = (date.fromisoformat(iso_date) - timedelta(days=1)).isoformat()

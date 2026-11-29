@@ -17,12 +17,15 @@ import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";
 import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
+import { connectionsArchiveRound } from "../../lib/connections-archive";
 
 export interface ConnectionsGameContentProps {
   puzzle: ConnectionsPuzzle;
   locale: Locale;
   messages: Messages;
   onReload?: () => void;
+  /** Board of an archived day: free play, never the day's challenge. */
+  archive?: boolean;
 }
 
 /** How long Submit ignores a second activation after a guess. */
@@ -32,6 +35,7 @@ export function ConnectionsGameContent({
   puzzle,
   locale,
   messages,
+  archive = false,
 }: ConnectionsGameContentProps) {
   const {
     selectedItemIds,
@@ -45,7 +49,7 @@ export function ConnectionsGameContent({
     shuffleItems,
     submitGuess,
     giveUp,
-  } = useConnectionsGame(puzzle, locale);
+  } = useConnectionsGame(puzzle, locale, archive);
 
   const boardItems = useMemo(() => {
     return boardItemIds
@@ -102,13 +106,17 @@ export function ConnectionsGameContent({
   }, [refocusBoard, solvedHere]);
   useFocusOnChange(resultTitle, isGameOver && playedHere.current);
 
+  const [archiveRound] = useState(() =>
+    archive ? connectionsArchiveRound(puzzle.reference_date, connectionsMatchId(puzzle)) : null,
+  );
   useRecordDailyMatch(
     "connections",
-    dailyBoardRound(puzzle, connectionsMatchId(puzzle)),
+    archive ? archiveRound : dailyBoardRound(puzzle, connectionsMatchId(puzzle)),
     isGameOver,
     gameStatus === "won",
   );
-  const dayDone = useDailyMatchDone("connections", puzzle.reference_date, connectionsMatchId(puzzle), isGameOver);
+  const dailyDone = useDailyMatchDone("connections", puzzle.reference_date, connectionsMatchId(puzzle), isGameOver);
+  const dayDone = dailyDone && !archive;
 
   const barState = connectionsBarState(isGameOver, gameStatus, feedback);
 
@@ -164,6 +172,7 @@ export function ConnectionsGameContent({
               titleRef={resultTitle}
               locale={locale}
               messages={messages}
+              archive={archive}
             />
           ) : (
             <ConnectionsControls

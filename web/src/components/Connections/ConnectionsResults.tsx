@@ -4,7 +4,8 @@ import type { ConnectionsResultsProps } from "./types";
 import { DIFFICULTY_COLORS } from "./types";
 import { getMessages, type Messages } from "../../i18n/catalog";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
-import { seoShareUrl } from "../../lib/seo-routes";
+import { seoRoute, seoShareUrl } from "../../lib/seo-routes";
+import { CONNECTIONS_ARCHIVE_PATHS, connectionsArchiveShareUrl } from "../../lib/connections-archive";
 import { withShareUrl } from "../Results/share-text";
 import { useGameShareAction } from "../Results/use-game-share-action";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
@@ -18,12 +19,14 @@ export function generateShareText({
   mistakesRemaining,
   locale,
   monochrome,
+  archive = false,
 }: {
   puzzle: ConnectionsResultsProps["puzzle"];
   guessHistory: string[][];
   mistakesRemaining: number;
   locale: ConnectionsResultsProps["locale"];
   monochrome: boolean;
+  archive?: boolean;
 }): string {
   const attempts = guessHistory.length;
   const mistakesUsed = 4 - mistakesRemaining;
@@ -49,7 +52,7 @@ export function generateShareText({
 
   return withShareUrl(
     `${header}\n${resultLine}\n${attemptsLine}\n\n${rows.join("\n")}`,
-    seoShareUrl("connections", locale),
+    archive ? connectionsArchiveShareUrl(puzzle.reference_date, locale) : seoShareUrl("connections", locale),
   );
 }
 
@@ -109,6 +112,7 @@ export function ConnectionsResults({
   titleRef,
   locale,
   messages,
+  archive = false,
 }: ConnectionsResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
   const shareTextId = useId();
@@ -118,7 +122,7 @@ export function ConnectionsResults({
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
   const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "connections", locale, daily: "yes" } });
+  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "connections", locale, daily: archive ? "no" : "yes" } });
 
   useEffect(() => {
     if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
@@ -131,7 +135,9 @@ export function ConnectionsResults({
     ? messages.connectionsResultSummaryWon(mistakesUsed)
     : messages.connectionsResultSummaryLost;
 
-  const shareText = generateShareText({ puzzle, guessHistory, mistakesRemaining, locale, monochrome });
+  const shareText = generateShareText({ puzzle, guessHistory, mistakesRemaining, locale, monochrome, archive });
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const archiveHref = `${base}${CONNECTIONS_ARCHIVE_PATHS[locale]}`;
 
   const categories = [...puzzle.categories].sort((a, b) => a.difficulty_level - b.difficulty_level);
 
@@ -164,7 +170,21 @@ export function ConnectionsResults({
         </button>
       </div>
 
-      <DailyNext game="connections" locale={locale} shareText={shareText} referenceDate={puzzle.reference_date} />
+      {archive ? (
+        <div class="connections-archive-actions" data-testid="archive-next">
+          <a class="btn btn-secondary" href={archiveHref}>{messages.connectionsArchive.otherDays}</a>
+          <a class="btn btn-secondary" href={`${base}${seoRoute("connections", locale).path}`}>
+            {messages.connectionsArchive.playToday}
+          </a>
+        </div>
+      ) : (
+        <>
+          <DailyNext game="connections" locale={locale} shareText={shareText} referenceDate={puzzle.reference_date} />
+          <p class="connections-archive-link">
+            <a href={archiveHref}>{messages.connectionsArchive.link}</a>
+          </p>
+        </>
+      )}
 
       {shareFailed && (
         <div class="connections-share-fallback">

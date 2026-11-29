@@ -45,7 +45,7 @@ export function loadSavedState(key: string | null): ConnectionsStoredState | nul
   return null;
 }
 
-export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Locale = "pt-BR") {
+export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Locale = "pt-BR", archive = false) {
   const storageKey = puzzle ? `kpop-connections-${puzzle.puzzle_id}` : null;
   const initialSaved = useRef(loadSavedState(storageKey));
 
@@ -71,7 +71,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     {
       game: "connections",
       locale: _locale,
-      isDaily: () => puzzle !== null && isDailyBoardRound("connections", puzzle, connectionsMatchId(puzzle)),
+      isDaily: () => !archive && puzzle !== null && isDailyBoardRound("connections", puzzle, connectionsMatchId(puzzle)),
       outcome: gameStatus === "won" ? "win" : gameStatus === "lost" ? (mistakesRemaining > 0 ? "give_up" : "loss") : null,
     },
     gameStatus !== "in_progress",

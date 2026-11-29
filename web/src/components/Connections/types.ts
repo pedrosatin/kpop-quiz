@@ -32,6 +32,8 @@ export interface ConnectionsGameProps {
   baseUrl?: string;
   messages?: Messages;
   puzzle?: ConnectionsPuzzle;
+  /** An archived day (`YYYY-MM-DD`): its dated board, played as free play. */
+  archiveDate?: string;
 }
 
 export interface ConnectionsBoardProps {
@@ -86,6 +88,8 @@ export interface ConnectionsResultsProps {
   titleRef?: RefObject<HTMLHeadingElement> | undefined;
   locale: Locale;
   messages: Messages;
+  /** Board of an archived day: shares that day's page and offers the archive instead of the next game. */
+  archive?: boolean;
 }
 
 /**

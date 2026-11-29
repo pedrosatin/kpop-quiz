@@ -463,6 +463,26 @@ export interface Messages {
   dailyDoneBody: string;
   /** Shown above a daily board from an earlier day, when today's was not published yet. */
   staleDaily: (date: string) => string;
+  /** Connections archive of past days: list page, day pages and the links that lead there. */
+  connectionsArchive: {
+    link: string;
+    kicker: string;
+    title: string;
+    intro: string;
+    listLabel: string;
+    empty: string;
+    entry: (number: number | null, date: string) => string;
+    metaTitle: string;
+    metaDescription: string;
+    dayTitle: (number: number | null, date: string) => string;
+    dayMetaTitle: (number: number | null, date: string) => string;
+    dayMetaDescription: (date: string) => string;
+    dayNotice: (number: number | null, date: string) => string;
+    todayNotice: string;
+    playToday: string;
+    otherDays: string;
+    skipLink: string;
+  };
   codeSequenceNote: string;
   codeAttemptsLeft: (remaining: number) => string;
   codeYourGuess: string;
@@ -1140,6 +1160,26 @@ const catalogs: Record<Locale, Messages> = {
     dailyDoneTitle: "Desafio de hoje concluído",
     dailyDoneBody: "O tabuleiro de hoje foi atualizado depois da sua partida. Ela continua nas suas estatísticas, e a nova versão não conta como outra partida.",
     staleDaily: (date) => `Este é o desafio de ${date}. O de hoje ainda não saiu.`,
+    connectionsArchive: {
+      link: "Jogar dias anteriores",
+      kicker: "Arquivo",
+      title: "Arquivo do Conexões de K-pop",
+      intro: "Escolha um dia para jogar o tabuleiro publicado naquela data. A partida do arquivo é jogo livre: não muda sua sequência nem o set do dia.",
+      listLabel: "Dias publicados, do mais recente ao mais antigo",
+      empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
+      entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
+      metaTitle: "Arquivo do Conexões de K-pop: jogue os dias anteriores",
+      metaDescription: "Todos os tabuleiros anteriores do Conexões de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+      dayTitle: (number, date) => (number === null ? `Conexões de K-pop de ${date}` : `Conexões de K-pop #${number}`),
+      dayMetaTitle: (number, date) => (number === null ? `Conexões de K-pop de ${date}` : `Conexões de K-pop #${number} de ${date}`),
+      dayMetaDescription: (date) => `Jogue o tabuleiro do Conexões de K-pop publicado em ${date}. Partida do arquivo, fora da sequência.`,
+      dayNotice: (number, date) =>
+        `${number === null ? "Desafio" : `Desafio #${number}`} de ${date}. Jogo livre: esta partida não muda sua sequência nem o set do dia.`,
+      todayNotice: "Este ainda é o desafio de hoje. Jogue na página do Conexões para ele contar na sequência.",
+      playToday: "Jogar o desafio de hoje",
+      otherDays: "Ver outros dias",
+      skipLink: "Pular para a lista de dias",
+    },
     statsTitle: "Suas estatísticas",
     statsNavLabel: "Estatísticas",
     statsOpenButton: "Ver estatísticas e sequência",
@@ -1740,6 +1780,26 @@ const catalogs: Record<Locale, Messages> = {
     dailyDoneTitle: "Today's challenge is done",
     dailyDoneBody: "Today's board was updated after you played it. Your game stays in your stats, and the new version does not count as another game.",
     staleDaily: (date) => `This is the challenge from ${date}. Today's is not out yet.`,
+    connectionsArchive: {
+      link: "Play past puzzles",
+      kicker: "Archive",
+      title: "K-pop Connections archive",
+      intro: "Pick a day to play the board published on that date. Archive games are free play: they don't change your streak or the daily set.",
+      listLabel: "Published days, newest first",
+      empty: "No past days yet. Today's board shows up here tomorrow.",
+      entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
+      metaTitle: "K-pop Connections archive: play past puzzles",
+      metaDescription: "Every past K-pop Connections board, newest first. Play any day; archive games don't count toward your streak.",
+      dayTitle: (number, date) => (number === null ? `K-pop Connections, ${date}` : `K-pop Connections #${number}`),
+      dayMetaTitle: (number, date) => (number === null ? `K-pop Connections, ${date}` : `K-pop Connections #${number}, ${date}`),
+      dayMetaDescription: (date) => `Play the K-pop Connections board published on ${date}. Archive game, outside your streak.`,
+      dayNotice: (number, date) =>
+        `${number === null ? "Puzzle" : `Puzzle #${number}`} from ${date}. Free play: this game doesn't change your streak or the daily set.`,
+      todayNotice: "This is still today's puzzle. Play it on the Connections page so it counts toward your streak.",
+      playToday: "Play today's puzzle",
+      otherDays: "See other days",
+      skipLink: "Skip to the list of days",
+    },
     statsTitle: "Your stats",
     statsNavLabel: "Stats",
     statsOpenButton: "See stats and streak",

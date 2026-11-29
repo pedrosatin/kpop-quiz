@@ -34,6 +34,7 @@ from kpop_scraping.crossword_publication import (
 )
 from kpop_scraping.daily_set import read_daily_set
 from kpop_scraping.daily_puzzles_runner import (
+    archive_connections_day,
     evidence_rules_versions,
     MISSING_CROSSWORD_HISTORY,
     NEXT_DIRNAME,
@@ -51,6 +52,7 @@ from kpop_scraping.strands_generator import StrandsGenerationError
 from kpop_scraping.strands_schema import validate_strands_puzzle
 from kpop_scraping.timeline_schema import compute_timeline_puzzle_id, validate_timeline_puzzle
 from kpop_scraping.web_publish import DAILY_GAME_FILES, STRANDS_DAILY_FILENAME, verify_artifacts
+from kpop_scraping.web_publish import main as web_publish_main
 from kpop_scraping.word_search_schema import validate_word_search_puzzle
 from tests.daily_fixtures import published_set, reuse_quiz, strands_puzzle_for
 from tests.test_board_swap_gate import commit_data, init_repo
@@ -1308,6 +1310,102 @@ class DailyPuzzlesRunnerTests(unittest.TestCase):
                 database=self.db_path, output_dir=output_dir, reference_date="2026-09-18", regenerate=True
             )
         self.assertEqual(generate.call_count, 1)
+
+    def test_dated_connections_follow_each_published_day(self):
+        output_dir = self.temp_path / "archive"
+        run_daily_puzzles(
+            database=self.db_path, output_dir=output_dir, reference_date="2026-09-18", ahead=True
+        )
+        run_daily_puzzles(
+            database=self.db_path, output_dir=output_dir, reference_date="2026-09-19", ahead=True
+        )
+        root = sorted(path.name for path in output_dir.glob("connections.2026-*.json"))
+        self.assertEqual(root, ["connections.2026-09-18.json", "connections.2026-09-19.json"])
+        nxt = sorted(path.name for path in (output_dir / "next").glob("connections.2026-*.json"))
+        self.assertEqual(nxt, ["connections.2026-09-20.json"])
+        for directory, day in ((output_dir, "2026-09-19"), (output_dir / "next", "2026-09-20")):
+            self.assertEqual(
+                (directory / f"connections.{day}.json").read_bytes(),
+                (directory / "connections.daily.json").read_bytes(),
+            )
+        with redirect_stdout(io.StringIO()):
+            code = web_publish_main([
+                "--output-dir", str(output_dir), "--verify", "--require-grid", "--require-connections",
+                "--require-name-guess", "--require-word-search", "--require-timeline",
+                "--require-connections-archive",
+            ])
+        self.assertEqual(code, 0)
+
+    def test_a_set_published_before_the_archive_gets_its_dated_copy(self):
+        output_dir = self.temp_path / "archive-migration"
+        self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))
+        for path in [*output_dir.glob("connections.2026-*.json"), *(output_dir / "next").glob("connections.2026-*.json")]:
+            path.unlink()
+        before = (output_dir / "connections.daily.json").read_bytes()
+
+        kept = run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-18")
+
+        self.assertTrue(kept["already_published"])
+        self.assertEqual((output_dir / "connections.daily.json").read_bytes(), before)
+        self.assertEqual((output_dir / "connections.2026-09-18.json").read_bytes(), before)
+        self.assertTrue((output_dir / "next" / "connections.2026-09-19.json").is_file())
+
+        (output_dir / "next" / "connections.2026-09-19.json").unlink()
+        promoted = run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-19")
+
+        self.assertTrue(promoted["promoted_from_next"])
+        self.assertEqual(
+            (output_dir / "connections.2026-09-19.json").read_bytes(),
+            (output_dir / "connections.daily.json").read_bytes(),
+        )
+        self.assertTrue((output_dir / "connections.2026-09-18.json").is_file())
+
+    def test_archive_migration_leaves_an_unreadable_board_alone(self):
+        directory = self.temp_path / "unreadable"
+        directory.mkdir()
+        self.assertIsNone(archive_connections_day(directory))
+        (directory / "connections.daily.json").write_text("{corrupt", encoding="utf-8")
+        self.assertIsNone(archive_connections_day(directory))
+        self.assertEqual(sorted(path.name for path in directory.iterdir()), ["connections.daily.json"])
+
+    def test_a_dry_run_writes_no_dated_copy(self):
+        output_dir = self.temp_path / "archive-dry"
+        self.published(output_dir, dict(reference_date="2026-09-18"))
+        for path in output_dir.glob("connections.2026-*.json"):
+            path.unlink()
+        run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-19", dry_run=True)
+        self.assertEqual(list(output_dir.glob("connections.2026-*.json")), [])
+
+    def test_served_next_day_is_archived_when_a_cron_day_is_missed(self):
+        output_dir = self.temp_path / "archive-missed-day"
+        self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))
+        served_next_bytes = (output_dir / "next" / "connections.2026-09-19.json").read_bytes()
+
+        run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-20", ahead=True)
+
+        self.assertTrue((output_dir / "connections.2026-09-18.json").is_file())
+        self.assertEqual((output_dir / "connections.2026-09-19.json").read_bytes(), served_next_bytes)
+        self.assertTrue((output_dir / "connections.2026-09-20.json").is_file())
+        self.assertTrue((output_dir / "next" / "connections.2026-09-21.json").is_file())
+        self.assertFalse((output_dir / "next" / "connections.2026-09-19.json").exists())
+        verify_artifacts(
+            output_dir,
+            require_grid=False,
+            require_code_groups=False,
+        )
+
+    def test_served_next_day_adoption_refuses_conflicting_root_copy(self):
+        output_dir = self.temp_path / "archive-missed-conflict"
+        self.published(output_dir, dict(reference_date="2026-09-18", ahead=True))
+        served = json.loads((output_dir / "next" / "connections.2026-09-19.json").read_text(encoding="utf-8"))
+        conflicting = {**served, "puzzle_id": "0" * 64}
+        root_copy = output_dir / "connections.2026-09-19.json"
+        root_copy.write_text(json.dumps(conflicting), encoding="utf-8")
+        before = root_copy.read_bytes()
+
+        with self.assertRaisesRegex(ValueError, "different Connections board for 2026-09-19"):
+            run_daily_puzzles(database=self.db_path, output_dir=output_dir, reference_date="2026-09-20", ahead=True)
+        self.assertEqual(root_copy.read_bytes(), before)
 
     def test_next_directory_keeps_only_one_day(self):
         output_dir = self.temp_path / "prune"

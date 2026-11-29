@@ -1,0 +1,11 @@
+---
+import ArchiveDayPage from "../../../../components/Connections/ArchiveDayPage.astro";
+import { listConnectionsArchiveDates } from "../../../../data/connections-archive-dates";
+
+export function getStaticPaths() {
+  return listConnectionsArchiveDates().map((date) => ({ params: { date } }));
+}
+
+const { date } = Astro.params as { date: string };
+---
+<ArchiveDayPage locale="en" date={date} />

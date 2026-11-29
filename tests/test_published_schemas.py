@@ -161,6 +161,8 @@ class PublishedSchemasTest(unittest.TestCase):
                 STRANDS_DAILY_FILENAME,
             ):
                 self.assertIn(name, basenames)
+            dated = {path: schema for path, schema in with_schema if path.startswith("connections.2")}
+            self.assertEqual(dated, {"connections.2026-11-13.json": "connections-puzzle-v1.json"})
             list_entries = {entry for _, entry in without_schema}
             self.assertIn("manifest-v2.json", list_entries)
             self.assertIn("daily-set.json", list_entries)
