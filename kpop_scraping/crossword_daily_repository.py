@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import itertools
+import re
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
@@ -18,6 +19,13 @@ PREDICATES = {'has_member', 'formed_on', 'record_label'}
 def digest(value) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
+def cited_year(source: dict) -> str | None:
+    """Year of a formation source, only when its own snippet states that year."""
+    match = re.fullmatch(r'(\d{4})(?:-\d{2}-\d{2})?', source['value'])
+    if source['predicate'] != 'formed_on' or not match:
+        return None
+    return match[1] if re.search(rf'(?<!\d){match[1]}(?!\d)', source['snippet']) else None
+
 def clue_text(sources: list[dict]) -> dict:
     """Describe documented relations without claiming a current affiliation."""
     atoms = {s['predicate']: s['value'] for s in sources}
@@ -25,6 +33,13 @@ def clue_text(sources: list[dict]) -> dict:
         member = atoms['has_member']
         return {'pt-BR': f'Grupo com participação documentada de {member}.',
                 'en': f'Group with documented membership of {member}.'}
+    if len(sources) == 2 and set(atoms) == {'has_member', 'formed_on'}:
+        year = cited_year(next(s for s in sources if s['predicate'] == 'formed_on'))
+        if year is None:
+            raise ValueError('formation year not stated by its source')
+        member = atoms['has_member']
+        return {'pt-BR': f'Grupo formado em {year} que já teve {member} entre os integrantes.',
+                'en': f'Group formed in {year} that has had {member} as a member.'}
     if len(sources) == 2 and set(atoms) == {'formed_on', 'record_label'}:
         formed, label = atoms['formed_on'], atoms['record_label']
         return {'pt-BR': f'Grupo formado em {formed}. Gravadora documentada: {label}.',
@@ -47,12 +62,26 @@ class FactBase:
         return sorted(set.intersection(*(self.matches.get((s['predicate'], s['value']), set())
                                         for s in sources))) if sources else []
 
+    def era(self, qid: str) -> dict | None:
+        """The formation source a member clue may cite, if one year is stated."""
+        formed = [s for s in self.sources.get(qid, []) if s['predicate'] == 'formed_on']
+        cited = [s for s in formed if cited_year(s)]
+        return cited[0] if cited and len({s['value'][:4] for s in formed}) == 1 else None
+
     def clues(self, qid: str) -> list[list[dict]]:
+        """Unique clues; a member clue also cites the formation year when the base has it.
+
+        The member alone must already identify the group, so adding the year
+        never changes which groups or how many clues each one has: the daily
+        draw picks the same words and only the wording gains the era.
+        """
         own = self.sources.get(qid, [])
         members = [[s] for s in own if s['predicate'] == 'has_member']
         pairs = [[a, b] for a, b in itertools.product(own, own)
                  if a['predicate'] == 'formed_on' and b['predicate'] == 'record_label']
-        return [ss for ss in members + pairs if self.matching(ss) == [qid]]
+        era = self.era(qid)
+        return [[*ss, era] if era and ss[0]['predicate'] == 'has_member' else ss
+                for ss in members + pairs if self.matching(ss) == [qid]]
 
     def eligible(self, excluded=()) -> dict[str, dict]:
         return {q: g for q, g in sorted(self.groups.items())

@@ -394,6 +394,13 @@ palavra, digite por célula (Tab e setas), verifique a grade quantas vezes
 quiser ou revele as respostas. O resultado mostra o veredito, o
 compartilhamento e o painel "Ver fonte" com os trechos e as revisões citadas.
 
+A pista de integrante cita o ano de formação do grupo quando a base tem esse
+fato com fonte e o trecho citado traz o ano ("Grupo formado em 2009 que já teve
+Jung Yong-hwa entre os integrantes."); sem esse fato, fica "Grupo com
+participação documentada de …". O ano entra como segunda fonte da entrada, com
+revisão e localizador, e não muda a escolha das palavras
+([guia](docs/crossword-daily.md)).
+
 Backspace apaga a casa preenchida. Numa casa vazia, volta à anterior da
 palavra selecionada e apaga sua letra; na primeira casa vazia não faz nada.
 A direção selecionada permanece nos cruzamentos. Tocar ou clicar de novo na

@@ -1,6 +1,7 @@
 """Synthetic deterministic fixtures; no real database or network dependencies."""
 import copy
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -38,6 +39,17 @@ def fixture():
         sources[qid] = [source]
         matches['has_member', source['value']] = {qid}
     return FactBase(groups, matches, sources)
+
+
+def with_formation(base, years):
+    for qid, year in years.items():
+        member = base.sources[qid][0]
+        base.sources[qid].append(dict(
+            member, statement_id=f'{qid}$formed', predicate='formed_on', value=year,
+            locator=member['locator'].replace('[0:10]', '[20:24]'),
+            snippet=f'{base.groups[qid]["canonical_name"]} is a group formed in {year[:4]}.'))
+        base.matches.setdefault(('formed_on', year), set()).add(qid)
+    return base
 
 
 def rehash(p):
@@ -136,6 +148,68 @@ class DailyCrosswordTests(unittest.TestCase):
         validate(p, self.base)
         with self.assertRaises(ValueError):
             clue_text(sources[:1])
+
+    def test_generated_member_clues_cite_formation_year_when_sourced(self):
+        years = {q: str(2000 + int(q[1:])) for q in self.base.groups if int(q[1:]) % 2 == 0}
+        years['Q2'] = '2012-03-21'
+        base = with_formation(fixture(), years)
+        p = generate(base, DAY, 'fixture', BOOT)
+        validate(p, base)
+        plain = copy.deepcopy(base)
+        plain.era = lambda qid: None
+        layout = lambda a: [(e['qid'], e['row'], e['col'], e['direction']) for e in a['puzzle']['entries']]
+        self.assertEqual(layout(p), layout(generate(plain, DAY, 'fixture', BOOT)))
+        cited = uncited = 0
+        for e in p['puzzle']['entries']:
+            member = base.sources[e['qid']][0]
+            if e['qid'] in years:
+                cited += 1
+                year = years[e['qid']][:4]
+                formed = base.sources[e['qid']][1]
+                self.assertEqual(e['sources'], [member, formed])
+                self.assertEqual(e['clue'], {
+                    'pt-BR': f"Grupo formado em {year} que já teve {member['value']} entre os integrantes.",
+                    'en': f"Group formed in {year} that has had {member['value']} as a member."})
+                for s in e['sources']:
+                    validate_source(s, e['qid'])
+                    self.assertRegex(s['url'], r'oldid=\d+$')
+                    self.assertIn('#', s['locator'])
+                self.assertIn(year, formed['snippet'])
+            else:
+                uncited += 1
+                self.assertEqual(e['sources'], [member])
+                self.assertEqual(e['clue'], {'pt-BR': f"Grupo com participação documentada de {member['value']}.",
+                                             'en': f"Group with documented membership of {member['value']}."})
+            for lang in ('pt-BR', 'en'):
+                self.assertNotRegex(e['clue'][lang], r'anos|the \d{4}s')
+                for year in re.findall(r'\d{4}', e['clue'][lang]):
+                    self.assertTrue(any(year in s['snippet'] and s['value'].startswith(year)
+                                        for s in e['sources'] if s['predicate'] == 'formed_on'))
+        self.assertTrue(cited and uncited, (cited, uncited))
+
+    def test_formation_year_never_invented(self):
+        base = with_formation(fixture(), {'Q1': '2012', 'Q2': '2013', 'Q3': '2014', 'Q4': '2016'})
+        base.sources['Q1'][1]['snippet'] = 'Q1 is a group formed by an agency.'
+        base.sources['Q2'][1]['value'] = '201'
+        base = with_formation(base, {'Q3': '2015', 'Q4': '2018'})
+        base.sources['Q4'][2]['snippet'] = 'Q4 is a group formed by an agency.'
+        for qid in ('Q1', 'Q2', 'Q3', 'Q4'):
+            with self.subTest(qid=qid):
+                self.assertIsNone(base.era(qid))
+                self.assertEqual(base.clues(qid), [base.sources[qid][:1]])
+        with self.assertRaisesRegex(ValueError, 'formation year'):
+            clue_text(base.sources['Q1'][:2])
+        base = with_formation(fixture(), {q: '2012' for q in self.base.groups})
+        p = generate(base, DAY, 'fixture', BOOT)
+        entry = p['puzzle']['entries'][0]
+        self.assertIn('2012', entry['clue']['pt-BR'])
+        for forged in [lambda e: e['clue'].update({'pt-BR': e['clue']['pt-BR'].replace('2012', '2013')}),
+                       lambda e: e['sources'][1].update(snippet='Formed by an agency.')]:
+            q = copy.deepcopy(p)
+            forged(q['puzzle']['entries'][0])
+            rehash(q)
+            with self.subTest(forged=forged), self.assertRaises(ValueError):
+                validate(q, base)
 
     def test_revision_locator_and_source_identity(self):
         s = copy.deepcopy(self.base.sources['Q1'][0])

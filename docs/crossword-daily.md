@@ -69,6 +69,17 @@ contra o universo inteiro; o corte de até nove caracteres vem depois. A prova
 aceita uma única atribuição de respostas aos slots e pistas fixados, sem exigir
 um único layout possível. Ver a ADR para as limitações epistemológicas.
 
+Quando o grupo tem um `formed_on` com fonte publicável e o trecho citado traz o
+mesmo ano, a pista de integrante cita também o ano de formação ("Grupo formado
+em 2009 que já teve Jung Yong-hwa entre os integrantes." / "Group formed in 2009
+that has had Jung Yong-hwa as a member."). A entrada passa a ter duas fontes,
+integrante e formação, cada uma com revisão e localizador. O ano vem do valor do
+fato e precisa aparecer no trecho; sem isso, ou com dois anos diferentes, a pista
+continua "Grupo com participação documentada de …". O integrante sozinho já
+identifica o grupo, então o ano não muda quais grupos entram nem o sorteio das
+palavras, só o texto da pista. O validador recalcula o texto e recusa um ano que
+o trecho não sustenta.
+
 ## Benchmark sequencial
 
 ```bash
