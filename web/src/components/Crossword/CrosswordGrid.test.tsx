@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import publishedJson from '../../../public/data/crossword-pilot.json';
 import type { CrosswordPuzzle } from '../../data/crossword';
 import { getMessages } from '../../i18n/catalog';
-import { CrosswordGrid, revealBoard, type CrosswordInputs } from './CrosswordGrid';
+import { CrosswordGrid, hiddenSides, revealBoard, sidewaysOffset, type CrosswordInputs } from './CrosswordGrid';
 
 const puzzle = publishedJson as unknown as CrosswordPuzzle;
 function Grid({ wrongCells = new Set<string>() }: { wrongCells?: ReadonlySet<string> } = {}) {
@@ -143,19 +143,24 @@ it('marks the squares of the last check as invalid', () => {
 
 /**
  * A board measuring `top` to `top + height` and a 174px sticky bar in a 740px
- * window, stuck at 566px or, at the end of the page, in its own place.
+ * window, stuck at 566px or, at the end of the page, in its own place. The
+ * focused square inside the board starts `squareAt` below its top.
  */
-function boardAt(top: number, height: number, barTop = 566) {
+function boardAt(top: number, height: number, barTop = 566, squareAt = 109) {
   const { container } = render(<section class="crossword">
-    <div class="crossword-board" />
+    <div class="crossword-board"><input class="focused" /></div>
     <div class="crossword-actions" style={{ position: 'sticky' }} />
   </section>);
   vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(740);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    const [t, h] = this.classList.contains('crossword-actions') ? [barTop, 174] : [top, height];
+    const [t, h] = this.classList.contains('crossword-actions') ? [barTop, 174] : this.classList.contains('focused') ? [top + squareAt, 48] : [top, height];
     return { top: t, bottom: t + h, left: 0, right: 360, width: 360, height: h, x: 0, y: t, toJSON() {} };
   });
-  return { board: container.querySelector<HTMLElement>('.crossword-board')!, scroll: vi.spyOn(window, 'scrollBy').mockImplementation(() => {}) };
+  return {
+    board: container.querySelector<HTMLElement>('.crossword-board')!,
+    square: container.querySelector<HTMLElement>('.focused')!,
+    scroll: vi.spyOn(window, 'scrollBy').mockImplementation(() => {}),
+  };
 }
 
 it('brings the active clue and the grid above the bar when a clue is picked below them', () => {
@@ -178,4 +183,35 @@ it('leaves a board already on screen, or one taller than the room above the bar,
     revealBoard(board);
     expect(scroll).not.toHaveBeenCalled();
   }
+});
+
+it('brings the clue of a board taller than the room on top when the focused square lands above the bar', () => {
+  const { board, square, scroll } = boardAt(-103, 600);
+  revealBoard(board, square);
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: -111, behavior: 'instant' });
+});
+
+it('leaves a taller board to keepSquareVisible when the focused square would land under the bar, or the clue already shows', () => {
+  for (const [top, squareAt] of [[-103, 520], [8, 109]] as const) {
+    cleanup();
+    vi.restoreAllMocks();
+    const { board, square, scroll } = boardAt(top, 600, 566, squareAt);
+    revealBoard(board, square);
+    expect(scroll).not.toHaveBeenCalled();
+  }
+});
+
+it('scrolls a square hidden past either side of the frame back in, clear of the fade', () => {
+  const frame = { left: 20, right: 300 };
+  expect(sidewaysOffset({ left: 270, right: 318 }, frame, 24)).toBe(42);
+  expect(sidewaysOffset({ left: -30, right: 18 }, frame, 24)).toBe(-74);
+  expect(sidewaysOffset({ left: 100, right: 148 }, frame, 24)).toBe(0);
+  expect(sidewaysOffset({ left: 44, right: 252 }, frame, 24)).toBe(0);
+});
+
+it('marks the sides of a scrolled grid that hide squares', () => {
+  expect(hiddenSides(0, 400, 400)).toEqual({ start: false, end: false });
+  expect(hiddenSides(0, 464, 296)).toEqual({ start: false, end: true });
+  expect(hiddenSides(80, 464, 296)).toEqual({ start: true, end: true });
+  expect(hiddenSides(167.5, 464, 296)).toEqual({ start: true, end: false });
 });

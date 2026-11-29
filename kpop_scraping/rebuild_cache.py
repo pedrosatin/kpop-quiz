@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .storage import MIGRATIONS
@@ -16,13 +17,33 @@ def schema_version() -> str:
 def marker_path(database: Path) -> Path:
     return database.with_name(database.name + ".schema")
 
+REFRESHED_AT_PREFIX = "refreshed_at="
+
 def compatible(database: Path) -> bool:
+    """True when the marker's first line is the current schema hash."""
     marker = marker_path(database)
-    return (
-        database.is_file()
-        and marker.is_file()
-        and marker.read_text().strip() == schema_version()
-    )
+    if not (database.is_file() and marker.is_file()):
+        return False
+    lines = marker.read_text().splitlines()
+    return bool(lines) and lines[0].strip() == schema_version()
+
+def write_marker(database: Path, refreshed_at: datetime) -> None:
+    """Mark a completed refresh: the schema hash, then when it finished (UTC)."""
+    moment = refreshed_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    marker_path(database).write_text(f"{schema_version()}\n{REFRESHED_AT_PREFIX}{moment}\n")
+
+def refreshed_at(database: Path) -> datetime | None:
+    """When the last completed refresh of a compatible database finished, if the marker says."""
+    if not compatible(database):
+        return None
+    for line in marker_path(database).read_text().splitlines()[1:]:
+        if line.startswith(REFRESHED_AT_PREFIX):
+            try:
+                moment = datetime.strptime(line[len(REFRESHED_AT_PREFIX):].strip(), "%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                return None
+            return moment.replace(tzinfo=timezone.utc)
+    return None
 
 def install_reserve(target: Path) -> None:
     """Install the publication-only database shipped with the source, without network."""

@@ -16,7 +16,8 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import redirect_stderr, suppress
+from contextlib import redirect_stderr, redirect_stdout, suppress
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,14 +28,19 @@ from kpop_scraping.exit_codes import (
     RESERVED_EXIT_CODES,
 )
 from kpop_scraping.mediawiki import DEFAULT_MAXLAG_BUDGET_SECONDS, MAXLAG_BUDGET_ENV
+from kpop_scraping.rebuild_cache import marker_path, refreshed_at, schema_version, write_marker
+from kpop_scraping.wikidata_lag import LagProbeError, LagReading
 from scripts.rebuild_database import (
     EXIT_ATTEMPT_TIMED_OUT,
     EXIT_COMMAND_NOT_STARTED,
     EXIT_USAGE,
+    LagCheck,
     Limits,
+    backup_path,
     limits_from_environment,
     main,
     rebuild,
+    restore_cache,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -248,7 +254,9 @@ class RebuildJobTests(unittest.TestCase):
             encoding="utf-8",
         )
         script = self.folder / "step.sh"
-        script.write_text(run_block(REBUILD_STEP), encoding="utf-8")
+        block = run_block(REBUILD_STEP)
+        self.assertIn(" --lag-limit 10 -- ", block)
+        script.write_text(block.replace(" --lag-limit 10 -- ", " -- "), encoding="utf-8")
         self.step_log = self.folder / "step.log"
         with self.step_log.open("w", encoding="utf-8") as log:
             process = subprocess.Popen(
@@ -367,7 +375,7 @@ class RebuildJobTests(unittest.TestCase):
         self.assertEqual(job.rebuild.returncode, EXIT_OK, job.rebuild.stdout)
         self.assertEqual(len(self.collector_pids()), 2)
         self.assertIsNone(job.restore)
-        self.assertEqual(self.step_outputs(), {})
+        self.assertEqual(self.step_outputs(), {"refreshed": "true"})
         self.assertEqual(self.facts(), ["cached", "attempt-1", "attempt-2"])
         self.assertEqual(self.raw_files(), ["attempt-1.json", "attempt-2.json", "cached.json"])
         self.assertNotIn("kpop.db.cached", job.files_after_rebuild)
@@ -450,6 +458,182 @@ class RebuildJobTests(unittest.TestCase):
         self.assertEqual(rebuild.returncode, EXIT_COMMAND_NOT_STARTED, rebuild.stdout)
         self.assertEqual(rebuild.stdout.count("Rebuild attempt"), 1)
         self.assertIn("could not start", self.step_outputs()["failure"])
+
+
+class FakeLag:
+    def __init__(self, lag: float | None = None, error: str | None = None):
+        self.lag = lag
+        self.error = error
+        self.calls = 0
+
+    def __call__(self) -> LagReading:
+        self.calls += 1
+        if self.error is not None:
+            raise LagProbeError(self.error)
+        return LagReading(lag=self.lag, host="wdqs1016", kind="wikibase-queryservice")
+
+
+class LagCheckTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.database = self.folder / "data" / "kpop.db"
+        self.database.parent.mkdir()
+        with sqlite3.connect(self.database) as connection:
+            connection.execute("CREATE TABLE facts (value TEXT)")
+            connection.execute("INSERT INTO facts VALUES ('cached')")
+        connection.close()
+        write_marker(self.database, datetime(2026, 11, 28, 22, 0, tzinfo=timezone.utc))
+        self.output = self.folder / "github-output"
+        self.summary = self.folder / "step-summary"
+        environment = patch.dict(os.environ, {
+            "GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
+        })
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def run_rebuild(self, probe: FakeLag, outcome: int = EXIT_OK, **options):
+        with (
+            patch("scripts.rebuild_database.run_attempt", return_value=outcome) as run_attempt,
+            redirect_stdout(io.StringIO()) as log,
+        ):
+            code = rebuild(
+                self.database, ["main.py"], Limits(), schema_cache=True,
+                lag_check=LagCheck(10, probe), **options,
+            )
+        return code, run_attempt, log.getvalue()
+
+    def outputs(self) -> dict[str, str]:
+        if not self.output.exists():
+            return {}
+        return dict(line.split("=", 1) for line in self.output.read_text(encoding="utf-8").splitlines())
+
+    def test_low_lag_refreshes_and_marks_the_time(self):
+        probe = FakeLag(lag=2.87)
+        finished = datetime(2026, 11, 29, 23, 10, tzinfo=timezone.utc)
+        code, run_attempt, log = self.run_rebuild(probe, now=lambda: finished)
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(probe.calls, 1)
+        run_attempt.assert_called_once()
+        self.assertIn("Wikidata reported 2.87 s of lag (wikibase-queryservice on wdqs1016)", log)
+        self.assertEqual(self.outputs(), {"refreshed": "true"})
+        self.assertEqual(refreshed_at(self.database), finished)
+        self.assertIn("within the 10 s limit; refreshing", self.summary.read_text(encoding="utf-8"))
+
+    def test_lag_at_the_limit_still_refreshes(self):
+        code, run_attempt, _log = self.run_rebuild(FakeLag(lag=10))
+        self.assertEqual(code, EXIT_OK)
+        run_attempt.assert_called_once()
+
+    def test_high_lag_gives_up_before_any_attempt_and_the_cache_publishes(self):
+        probe = FakeLag(lag=31.5)
+        with patch("scripts.rebuild_database.time.sleep") as sleep:
+            code, run_attempt, log = self.run_rebuild(probe)
+        self.assertEqual(code, EXIT_TRANSIENT)
+        self.assertEqual(probe.calls, 1)
+        run_attempt.assert_not_called()
+        sleep.assert_not_called()
+        reason = self.outputs()["failure"]
+        self.assertIn("Wikidata reported 31.5 s of lag", reason)
+        self.assertIn("above the 10 s limit", reason)
+        self.assertIn(f"Rebuild failed: {reason}", log)
+        self.assertIn(f"Refresh skipped: {reason}", self.summary.read_text(encoding="utf-8"))
+        self.assertNotIn("refreshed", self.outputs())
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(restore_cache(self.database, self.database.parent / "raw", reason), EXIT_OK)
+        self.assertIn(f"{WARNING}Rebuild failed: Wikidata reported 31.5 s of lag", stdout.getvalue())
+        with sqlite3.connect(self.database) as connection:
+            self.assertEqual(connection.execute("SELECT value FROM facts").fetchall(), [("cached",)])
+        connection.close()
+
+    def test_unreadable_lag_refreshes_as_without_the_check(self):
+        probe = FakeLag(error="lag request to https://www.wikidata.org/w/api.php failed: timed out")
+        code, run_attempt, log = self.run_rebuild(probe)
+        self.assertEqual(code, EXIT_OK)
+        run_attempt.assert_called_once()
+        self.assertIn("Could not read the Wikidata lag", log)
+        self.assertIn("refreshing without the check", self.summary.read_text(encoding="utf-8"))
+
+    def test_without_the_option_nothing_is_read(self):
+        with (
+            patch("scripts.rebuild_database.wikidata_lag.read_lag") as read_lag,
+            patch("scripts.rebuild_database.run_attempt", return_value=EXIT_OK),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(rebuild(self.database, ["main.py"], Limits(), schema_cache=True), EXIT_OK)
+        read_lag.assert_not_called()
+
+    def test_main_reads_the_lag_only_with_the_option(self):
+        for arguments, expected in (([], None), (["--lag-limit", "7.5"], 7.5)):
+            with self.subTest(arguments=arguments), patch("scripts.rebuild_database.rebuild") as run:
+                main(["rebuild", "--database", "data/kpop.db", *arguments, "--", "python", "main.py"])
+                lag_check = run.call_args.kwargs["lag_check"]
+                self.assertEqual(None if lag_check is None else lag_check.limit, expected)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(["rebuild", "--database", "data/kpop.db", "--lag-limit", "-1", "--", "python", "main.py"])
+
+
+class SecondScheduleTests(unittest.TestCase):
+    NOW = datetime(2026, 11, 30, 4, 0, tzinfo=timezone.utc)
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.database = Path(folder.name) / "data" / "kpop.db"
+        self.database.parent.mkdir()
+        self.database.write_bytes(b"cached database")
+
+    def run_rebuild(self, window: float = 12):
+        with (
+            patch("scripts.rebuild_database.run_attempt", return_value=EXIT_OK) as run_attempt,
+            redirect_stdout(io.StringIO()) as log,
+        ):
+            code = rebuild(
+                self.database, ["main.py"], Limits(), schema_cache=True,
+                lag_check=LagCheck(10, FakeLag(lag=1)),
+                skip_when_refreshed_within=window, now=lambda: self.NOW,
+            )
+        return code, run_attempt, log.getvalue()
+
+    def test_refresh_of_the_same_night_skips_the_second_run(self):
+        write_marker(self.database, self.NOW - timedelta(hours=5, minutes=30))
+        marker = marker_path(self.database).read_text()
+        code, run_attempt, log = self.run_rebuild()
+        self.assertEqual(code, EXIT_OK)
+        run_attempt.assert_not_called()
+        self.assertIn("refreshed at 2026-11-29 22:30 UTC, 5.5 h ago, within the 12 h window", log)
+        self.assertEqual(self.database.read_bytes(), b"cached database")
+        self.assertEqual(marker_path(self.database).read_text(), marker)
+        self.assertFalse(backup_path(self.database).exists())
+
+    def test_refresh_of_the_previous_night_does_not(self):
+        write_marker(self.database, self.NOW - timedelta(hours=26))
+        code, run_attempt, _log = self.run_rebuild()
+        self.assertEqual(code, EXIT_OK)
+        run_attempt.assert_called_once()
+        self.assertEqual(refreshed_at(self.database), self.NOW)
+
+    def test_marker_without_a_refresh_time_does_not(self):
+        marker_path(self.database).write_text(schema_version() + "\n")
+        _code, run_attempt, _log = self.run_rebuild()
+        run_attempt.assert_called_once()
+
+    def test_marker_of_another_schema_does_not(self):
+        marker_path(self.database).write_text(f"previous-schema\nrefreshed_at=2026-11-30T03:00:00Z\n")
+        with patch("scripts.rebuild_database.rebuild_cache.install_reserve") as install_reserve:
+            _code, run_attempt, _log = self.run_rebuild()
+        install_reserve.assert_called_once()
+        run_attempt.assert_called_once()
+
+    def test_the_option_needs_the_schema_cache(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            main([
+                "rebuild", "--database", "data/kpop.db", "--skip-when-refreshed-within", "12",
+                "--", "python", "main.py",
+            ])
+        self.assertEqual(raised.exception.code, EXIT_USAGE)
 
 
 class LimitsTests(unittest.TestCase):
@@ -570,7 +754,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("\n        continue-on-error: true\n", step)
         self.assertRegex(
             step,
-            r"python3 scripts/rebuild_database\.py rebuild --schema-cache --database data/kpop\.db -- \\\n"
+            r"python3 scripts/rebuild_database\.py rebuild --schema-cache --database data/kpop\.db --lag-limit 10 -- \\\n"
             r"\s+python main\.py --facts --releases --release-rotate \"\$mode\" --database data/kpop\.db \\\n"
             r"\s+--person-evidence=born_on --person-pages-max-age 7 --person-evidence-on-default-database\n",
         )

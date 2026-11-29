@@ -86,7 +86,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
     const input = inputs.current[entryCellKey(puzzle.entries[index]!, 0)];
     input?.focus({ preventScroll: true });
     input?.select();
-    if (board.current) revealBoard(board.current);
+    if (board.current) revealBoard(board.current, input ?? null);
     setActive(index);
   };
   const returnToCursor = useRef(false);

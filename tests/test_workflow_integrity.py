@@ -1330,5 +1330,90 @@ class PagesCatalogBuildTests(unittest.TestCase):
         self.assertNotIn("--catalog-only", publish)
 
 
+def schedules(path: Path) -> list[str]:
+    return re.findall(r"^    - cron: '([^']+)'$", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+
+
+def with_block(step: str) -> str:
+    lines = step.split("\n        with:\n", 1)[1].split("\n")
+    return "\n".join(line for line in lines if line.startswith(" " * 10)) + "\n"
+
+
+class RefreshScheduleTests(unittest.TestCase):
+    RETRY = WORKFLOWS / "refresh-retry.yml"
+    LAG = WORKFLOWS / "wikidata-lag.yml"
+    REBUILD = "Rebuild database from Wikipedia and Wikidata"
+    SKIP = " --skip-when-refreshed-within 12"
+
+    def setUp(self):
+        self.cron_steps = dict(job_steps(CRON.read_text(encoding="utf-8"), "daily-puzzles"))
+        self.retry_steps = dict(job_steps(self.RETRY.read_text(encoding="utf-8"), "refresh"))
+
+    def test_each_workflow_has_one_schedule_at_a_distinct_time(self):
+        cron, retry = schedules(CRON), schedules(self.RETRY)
+        self.assertEqual(len(cron), 1)
+        self.assertEqual(len(retry), 1)
+        self.assertNotEqual(cron, retry)
+        hour = lambda expression: int(expression.split()[1])
+        self.assertGreaterEqual((hour(retry[0]) - hour(cron[0])) % 24, 4)
+
+    def test_both_check_the_lag_and_only_the_retry_skips_a_recent_refresh(self):
+        cron = step_script(CRON, "daily-puzzles", self.REBUILD)
+        retry = step_script(self.RETRY, "refresh", self.REBUILD)
+        self.assertIn(" --lag-limit 10 ", cron)
+        self.assertNotIn("--skip-when-refreshed-within", cron)
+        self.assertEqual(retry.count(self.SKIP), 1)
+        self.assertEqual(retry.replace(self.SKIP, ""), cron)
+        for name in ("id: rebuild", "continue-on-error: true", "timeout-minutes: 60"):
+            self.assertIn(f"\n        {name}\n", self.retry_steps[self.REBUILD], name)
+
+    def test_retry_runs_the_skip_condition_on_the_cached_marker(self):
+        self.assertEqual(
+            with_block(self.retry_steps["Restore database cache"]),
+            with_block(self.cron_steps["Restore database cache"]),
+        )
+        self.assertIn("actions/cache/restore@", self.retry_steps["Restore database cache"])
+        self.assertIn("--schema-cache", step_script(self.RETRY, "refresh", self.REBUILD))
+
+    def test_retry_saves_the_cache_only_after_a_completed_refresh(self):
+        save = self.retry_steps["Save the refreshed database"]
+        self.assertIn("if: steps.rebuild.outputs.refreshed == 'true'\n", save)
+        self.assertIn("actions/cache/save@", save)
+        restore = with_block(self.retry_steps["Restore database cache"])
+        self.assertEqual(with_block(save), restore.split("          restore-keys:", 1)[0])
+        report = self.retry_steps["Report a refresh that did not complete"]
+        self.assertIn("if: steps.rebuild.outcome == 'failure'\n", report)
+
+    def test_retry_never_generates_publishes_or_deploys(self):
+        text = self.RETRY.read_text(encoding="utf-8")
+        self.assertEqual(job_names(self.RETRY), ["refresh"])
+        for forbidden in ("daily_puzzles_cli", "web/public/data", "contents: write", "git push", "npm "):
+            self.assertNotIn(forbidden, text)
+        name = re.search(r"^name: (.+)$", text, flags=re.MULTILINE).group(1)
+        pages = (WORKFLOWS / "pages.yml").read_text(encoding="utf-8")
+        self.assertNotIn(name, pages)
+
+    def test_retry_shares_the_cron_concurrency_group(self):
+        self.assertEqual(workflow_concurrency(self.RETRY), workflow_concurrency(CRON))
+        self.assertEqual(workflow_concurrency(CRON)["cancel-in-progress"], "false")
+
+    def test_lag_measurement_is_hourly_light_and_writes_nothing_to_the_repository(self):
+        text = self.LAG.read_text(encoding="utf-8")
+        cron = schedules(self.LAG)
+        self.assertEqual(len(cron), 1)
+        self.assertRegex(cron[0], r"^\d{1,2} \* \* \* \*$")
+        self.assertIn("permissions:\n  contents: read\n", text)
+        self.assertNotIn("contents: write", text)
+        self.assertNotIn("git push", text)
+        self.assertNotEqual(workflow_concurrency(self.LAG)["group"], workflow_concurrency(CRON)["group"])
+        script = step_script(self.LAG, "measure", "Read the lag once")
+        self.assertEqual(script.count("python3 -m kpop_scraping.wikidata_lag"), 1)
+        self.assertIn('>>"$GITHUB_STEP_SUMMARY"', script)
+        upload = dict(job_steps(text, "measure"))["Upload the reading"]
+        self.assertIn("actions/upload-artifact@", upload)
+        self.assertIn("path: ${{ runner.temp }}/wikidata-lag.txt", upload)
+        self.assertRegex(text, r"\n    timeout-minutes: \d\n")
+
+
 if __name__ == "__main__":
     unittest.main()

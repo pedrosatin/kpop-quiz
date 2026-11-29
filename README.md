@@ -362,6 +362,14 @@ The budget fits the attempt and the night:
 
 The workflow does not set `MAXLAG_BUDGET_SECONDS`, and a test fails if it does. `python -m kpop_scraping.map_pilot_refresh` builds its Wikidata client with a 5-minute budget, because its workflow runs it up to 4 times, 15 minutes apart, inside a 90-minute step. [ADR 033](docs/decisions/033-espera-por-maxlag-e-versao-das-regras.md) records the decision.
 
+#### Skipping a lagged night and the second schedule
+
+The rebuild step passes `--lag-limit 10`. After the backup is in place and before the first attempt, the script asks Wikidata for its lag with one request (`python -m kpop_scraping.wikidata_lag`: `action=query&meta=siteinfo&maxlag=-1`, which the API always refuses with the current `lag`, timeout 15 seconds, the project's `User-Agent`). Above 10 seconds it exits `75` at once with `Wikidata reported <lag> s of lag ... above the 10 s limit`, so the night costs seconds instead of the two 15-minute `maxlag` budgets, and `Restore cached database` publishes the day as after any failed rebuild. When the lag cannot be read, the attempts run as they did before the check. The collector keeps `maxlag=5`.
+
+`.github/workflows/refresh-retry.yml` runs the same command about six hours after the daily schedule, with `--skip-when-refreshed-within 12`, in the `daily-puzzles` concurrency group. A completed refresh adds `refreshed_at=<UTC time>` to `data/kpop.db.schema`, under the schema hash. When the cached marker shows a refresh less than 12 hours old, the retry exits without a request. Otherwise it refreshes and saves the cache only if the refresh completes. It never generates or publishes, and `pages.yml` does not deploy after it; the next daily run restores the newer cache.
+
+`.github/workflows/wikidata-lag.yml` reads the lag once an hour and writes it to the job summary and the `wikidata-lag` artifact. Both schedules are provisional until those readings show the hour with the lowest lag.
+
 #### Evidence rules version
 
 Each fact run records the `EVIDENCE_RULES_VERSION` (`kpop_scraping/evidence.py`) that decided its facts in `fact_runs.evidence_rules_version` (migration 11); the fact stage and the release stage both fill it, and runs from before the migration keep `NULL`. `run_daily_puzzles` returns `evidence_rules`, with the version of the code (`code`) and the version of the last completed fact run in the database (`database`, `None` when the database never recorded one). `daily_puzzles_cli` prints `Evidence rules: database <version>, code <version>`; when the two differ, it writes a warning to stderr and, in GitHub Actions, emits `::warning title=Evidence rules differ::` with both versions. That happens when the run restored a cached database collected before a change of the evidence rules: the day is published with facts decided by the older rules, and the run summary says so. The value lives only in the result of the run and in its log; no published file carries it, and `web/` reads nothing new.
@@ -393,6 +401,13 @@ dia, gerada pelo runner diário (`crossword.daily.json`, contrato
 palavra, digite por célula (Tab e setas), verifique a grade quantas vezes
 quiser ou revele as respostas. O resultado mostra o veredito, o
 compartilhamento e o painel "Ver fonte" com os trechos e as revisões citadas.
+
+A pista de integrante cita o ano de formação do grupo quando a base tem esse
+fato com fonte e o trecho citado traz o ano ("Grupo formado em 2009 que já teve
+Jung Yong-hwa entre os integrantes."); sem esse fato, fica "Grupo com
+participação documentada de …". O ano entra como segunda fonte da entrada, com
+revisão e localizador, e não muda a escolha das palavras
+([guia](docs/crossword-daily.md)).
 
 Backspace apaga a casa preenchida. Numa casa vazia, volta à anterior da
 palavra selecionada e apaga sua letra; na primeira casa vazia não faz nada.

@@ -1,0 +1,94 @@
+name: Retry the database refresh
+
+# Second schedule of the nightly refresh. daily-puzzles-cron.yml refreshes the
+# database and publishes the day; when its refresh did not complete (maxlag,
+# a lag above --lag-limit, a timeout), this run refreshes the cached database
+# again so the next day's puzzles use current facts. It never generates or
+# publishes, and pages.yml does not deploy after it.
+#
+# --skip-when-refreshed-within 12 ends the step at once, with no request, when
+# the cached schema marker records a refresh completed less than 12 hours ago:
+# the first run of the same night did it. The hour is provisional, about six
+# hours after the first schedule, and moves with it once wikidata-lag.yml has
+# measured the lowest lag window.
+on:
+  schedule:
+    - cron: '30 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The group of daily-puzzles-cron.yml: one refresh at a time, so the requests
+# to Wikimedia stay sequential and the two runs never save the cache at once.
+concurrency:
+  group: daily-puzzles
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Determine archive schema
+        id: archive-schema
+        run: echo "version=$(python3 -m kpop_scraping.rebuild_cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore database cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/kpop.db
+            data/raw
+            data/kpop.db.schema
+          key: kpop-db-${{ steps.archive-schema.outputs.version }}-${{ github.run_id }}
+          restore-keys: |
+            kpop-db-${{ steps.archive-schema.outputs.version }}-
+            kpop-db-
+
+      # The same command as the rebuild step of daily-puzzles-cron.yml, plus
+      # --skip-when-refreshed-within (tests/test_workflow_integrity.py keeps
+      # the two in step). A failed refresh saves nothing: the cache keeps the
+      # database of the last completed refresh.
+      - name: Rebuild database from Wikipedia and Wikidata
+        id: rebuild
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          mode=--incremental
+          if [ "$(date -u +%u)" = 7 ]; then mode=--full-refresh; fi
+          exec python3 scripts/rebuild_database.py rebuild --schema-cache --database data/kpop.db --lag-limit 10 --skip-when-refreshed-within 12 -- \
+            python main.py --facts --releases --release-rotate "$mode" --database data/kpop.db \
+            --person-evidence=born_on --person-pages-max-age 7 --person-evidence-on-default-database
+
+      - name: Report a refresh that did not complete
+        if: steps.rebuild.outcome == 'failure'
+        env:
+          REBUILD_FAILURE: ${{ steps.rebuild.outputs.failure }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from kpop_scraping.workflow_commands import warning
+          cause = os.environ["REBUILD_FAILURE"] or "the step did not finish"
+          warning(f"Retry failed: {cause}; the cache keeps the previous database", title="Database not refreshed")
+          PY
+
+      - name: Save the refreshed database
+        if: steps.rebuild.outputs.refreshed == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/kpop.db
+            data/raw
+            data/kpop.db.schema
+          key: kpop-db-${{ steps.archive-schema.outputs.version }}-${{ github.run_id }}
