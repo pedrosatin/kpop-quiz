@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CONNECTIONS_ARCHIVE_SITEMAP_ROUTES } from "../lib/connections-archive";
 import { INDEXABLE_SEO_ROUTES, seoAbsoluteUrl } from "../lib/seo-routes";
+
+const SITEMAP_ROUTES = [...INDEXABLE_SEO_ROUTES, ...CONNECTIONS_ARCHIVE_SITEMAP_ROUTES];
 import { GET } from "../pages/sitemap.xml";
 
 afterEach(() => {
@@ -27,18 +30,22 @@ describe("sitemap.xml", () => {
     },
   );
 
-  it("serves all 22 canonical URLs with their language pair and English x-default", async () => {
+  it("serves all 24 canonical URLs, the Connections archive included, with their language pair and English x-default", async () => {
     const response = await GET({} as Parameters<typeof GET>[0]);
     const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
     expect(xml.querySelector("parsererror")).toBeNull();
     const urls = [...xml.getElementsByTagName("url")];
-    expect(urls).toHaveLength(22);
+    expect(urls).toHaveLength(24);
     expect(urls.map((url) => url.querySelector("loc")?.textContent)).toEqual(
-      INDEXABLE_SEO_ROUTES.map((route) => seoAbsoluteUrl(route.path)),
+      SITEMAP_ROUTES.map((route) => seoAbsoluteUrl(route.path)),
     );
+    expect(urls.map((url) => url.querySelector("loc")?.textContent)).toEqual(expect.arrayContaining([
+      "https://kpopquiz.online/pt-br/conexoes/arquivo/",
+      "https://kpopquiz.online/en/connections/archive/",
+    ]));
     for (const [index, url] of urls.entries()) {
-      const route = INDEXABLE_SEO_ROUTES[index]!;
-      const alternate = INDEXABLE_SEO_ROUTES.find((entry) => entry.path === route.alternatePath)!;
+      const route = SITEMAP_ROUTES[index]!;
+      const alternate = SITEMAP_ROUTES.find((entry) => entry.path === route.alternatePath)!;
       const english = route.locale === "en" ? route : alternate;
       const links = [...url.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link")];
       expect(links).toHaveLength(3);

@@ -106,7 +106,7 @@ class PublishVerificationTests(unittest.TestCase):
             "Verify downloaded data",
             [
                 "python3 -m kpop_scraping.publish_file_set web/public/data --suffix .json",
-                f"python3 -m kpop_scraping.web_publish {shlex.join(gate_arguments())}",
+                f"python3 -m kpop_scraping.web_publish {shlex.join(gate_arguments())} --require-connections-archive",
             ],
         ),
         (

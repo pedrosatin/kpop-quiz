@@ -1,6 +1,9 @@
 import type { SeoRoute } from "./seo-routes";
 import { seoAbsoluteUrl } from "./seo-routes";
 
+/** What the sitemap needs of a route: its language, path and paired path. */
+export type SitemapRoute = Pick<SeoRoute, "locale" | "path" | "alternatePath">;
+
 /**
  * Sitemap XML for the canonical production routes. Every URL carries
  * `xhtml:link` alternates for its own language, the paired one and
@@ -8,12 +11,12 @@ import { seoAbsoluteUrl } from "./seo-routes";
  * Omit `lastmod` until reliable per-route significant modification dates
  * are available.
  */
-export function buildSitemapXml(routes: readonly SeoRoute[]): string {
+export function buildSitemapXml(routes: readonly SitemapRoute[]): string {
   const byPath = new Map(routes.map((route) => [route.path, route]));
   const urls = routes.map((route) => {
     const alternate = byPath.get(route.alternatePath);
     const pair = [route, alternate].filter(
-      (entry): entry is SeoRoute => entry !== undefined,
+      (entry): entry is SitemapRoute => entry !== undefined,
     );
     const links = [...pair]
       .sort((a, b) => a.locale.localeCompare(b.locale))

@@ -526,6 +526,84 @@ class WebPublishTests(unittest.TestCase):
             )
             self.assertEqual(code_both, 0)
 
+    def test_publish_writes_the_dated_copy_of_the_connections_board(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            dated = output / f"connections.{puzzle['reference_date']}.json"
+            self.assertEqual(dated.read_bytes(), (output / CONNECTIONS_DAILY_FILENAME).read_bytes())
+            self.assertEqual(
+                web_publish.connections_archive_filename(puzzle["reference_date"]), dated.name
+            )
+            verify(output, require_connections=True, require_connections_archive=True)
+
+    def test_dated_connections_copies_accumulate_across_days(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            first = self.connections()
+            second = {**first, "reference_date": "2026-12-01"}
+            publish(output, self.sessions(), connections=first)
+            publish(output, self.sessions(), connections=second)
+            names = sorted(path.name for path in output.glob("connections.*-*.json"))
+            self.assertEqual(
+                names, sorted([f"connections.{first['reference_date']}.json", "connections.2026-12-01.json"])
+            )
+            verify(output, require_connections_archive=True)
+
+    def test_verify_requires_the_dated_copy_only_when_asked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            (output / f"connections.{puzzle['reference_date']}.json").unlink()
+            verify(output, require_connections=True)
+            with self.assertRaisesRegex(ValueError, "missing dated copy of connections.daily.json"):
+                verify(output, require_connections_archive=True)
+            self.assertEqual(
+                main(["--output-dir", str(output), "--verify", "--require-connections-archive"]), 1
+            )
+
+    def test_verify_rejects_a_dated_copy_of_another_board(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            dated = output / f"connections.{puzzle['reference_date']}.json"
+            other = {**puzzle, "puzzle_id": "f" * 64}
+            dated.write_text(json.dumps(other), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "holds another board"):
+                verify(output)
+
+    def test_verify_checks_every_dated_copy_in_the_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            wrong_day = output / "connections.2026-01-02.json"
+            wrong_day.write_text(json.dumps(puzzle), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "connections.2026-01-02.json.*not the date in its name"):
+                verify(output)
+            wrong_day.write_text(json.dumps({"schema_version": "invalid"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "connections.2026-01-02.json"):
+                verify(output)
+            wrong_day.unlink()
+            (output / "connections.2026-01-02.json.tmp").write_text("{}", encoding="utf-8")
+            verify(output)
+
+    def test_verify_keeps_dated_copies_when_the_day_omits_connections(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            puzzle = self.connections()
+            publish(output, self.sessions(), connections=puzzle)
+            (output / CONNECTIONS_DAILY_FILENAME).unlink()
+            verify(output, require_connections_archive=True)
+
+    def test_cli_require_connections_archive_without_verify_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            code = main(["--output-dir", directory, "--require-connections-archive"])
+            self.assertEqual(code, 1)
+
     def test_verify_validates_existing_name_guess_artifact(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)

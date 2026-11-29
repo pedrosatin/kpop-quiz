@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
@@ -51,6 +52,7 @@ ENRICHED_MANIFEST_VERSION = "kpop-quiz-web-manifest-v3"
 ENRICHED_MANIFEST_FILENAME = "manifest-v3.json"
 GRID_DAILY_FILENAME = "grid.daily.json"
 CONNECTIONS_DAILY_FILENAME = "connections.daily.json"
+CONNECTIONS_ARCHIVE_PATTERN = re.compile(r"connections\.(\d{4}-\d{2}-\d{2})\.json")
 NAME_GUESS_DAILY_FILENAME = "name-guess.daily.json"
 WORD_SEARCH_DAILY_FILENAME = "word-search.daily.json"
 TIMELINE_DAILY_FILENAME = "timeline.daily.json"
@@ -173,6 +175,10 @@ def _read_crossword(path: Path) -> dict[str, Any]:
 
 def _read_strands(path: Path) -> dict[str, Any]:
     return _read_validated_json(path, validate_strands_puzzle, what="strands")
+
+def connections_archive_filename(reference_date: str) -> str:
+    """Name of the dated Connections board kept for the archive of past days."""
+    return f"connections.{parse_daily_date(reference_date)}.json"
 
 def parse_daily_date(date_str: str | None) -> str:
     """Validate ISO YYYY-MM-DD date or return current UTC date."""
@@ -396,7 +402,9 @@ def publish(
         grid: Optional intersection grid payload (written to grid.daily.json).
             When provided, validated against intersection grid schema before writing.
             When None, grid artifact is omitted.
-        connections: Optional connections puzzle payload (written to connections.daily.json).
+        connections: Optional connections puzzle payload (written to connections.daily.json
+            and to its dated copy, ``connections.<reference_date>.json``, which the
+            archive of past days serves after the day is over).
             When provided, validated against connections puzzle schema before writing.
             When None, connections artifact is omitted.
         name_guess: Optional name guess puzzle payload (written to name-guess.daily.json).
@@ -447,6 +455,9 @@ def publish(
         write_intersection_grid_atomic(output_dir / GRID_DAILY_FILENAME, grid)
     if connections is not None:
         write_connections_puzzle_atomic(output_dir / CONNECTIONS_DAILY_FILENAME, connections)
+        write_connections_puzzle_atomic(
+            output_dir / connections_archive_filename(connections["reference_date"]), connections
+        )
     if name_guess is not None:
         write_name_guess_puzzle_atomic(output_dir / NAME_GUESS_DAILY_FILENAME, name_guess)
     if word_search is not None:
@@ -488,6 +499,7 @@ def verify(
     require_catalog: bool = False,
     require_crossword: bool = False,
     require_strands: bool = False,
+    require_connections_archive: bool = False,
 ) -> None:
     """Verify published static quiz artifacts, manifest and daily puzzle files.
 
@@ -557,6 +569,14 @@ def verify(
             a day whose solver finds no unique grid publishes without it. A
             present file must pass the Strands schema. When True the file is
             mandatory unless ``daily-set.json`` lists the game as omitted.
+        require_connections_archive: Policy flag for the dated copy of the
+            day's Connections board (``connections.<date>.json``). Every dated
+            copy in the directory is always checked: it must pass the
+            connections schema and be for the date in its name, and the copy
+            of the day of ``connections.daily.json`` must hold the same board.
+            When True, a directory that publishes ``connections.daily.json``
+            must also hold its dated copy. The cron passes it after the runner,
+            which writes the copy for every day it publishes, keeps or promotes.
     """
     day_set = read_daily_set(output_dir)
     omitted = day_set["omitted"] if day_set is not None else {}
@@ -613,7 +633,29 @@ def verify(
     }
     if day_set is not None:
         _verify_dates(output_dir, day, payloads, sessions, shortcuts)
+    _verify_connections_archive(output_dir, payloads.get("connections"), require_connections_archive)
     verify_crossword_history(output_dir)
+
+def _verify_connections_archive(
+    output_dir: Path, today: dict[str, Any] | None, required: bool
+) -> None:
+    for path in sorted(output_dir.glob("connections.*.json")):
+        match = CONNECTIONS_ARCHIVE_PATTERN.fullmatch(path.name)
+        if match is None:
+            continue
+        with _located(path):
+            payload = _read_connections(path)
+            if payload["reference_date"] != match.group(1):
+                raise ValueError(f"is for {payload['reference_date']}, not the date in its name")
+    if today is None:
+        return
+    dated = output_dir / connections_archive_filename(today["reference_date"])
+    if not dated.is_file():
+        if required:
+            raise ValueError(f"missing dated copy of {CONNECTIONS_DAILY_FILENAME}: {dated}")
+        return
+    if json.loads(dated.read_text(encoding="utf-8")) != today:
+        raise ValueError(f"{dated} holds another board than {output_dir / CONNECTIONS_DAILY_FILENAME}")
 
 def _verify_dates(
     output_dir: Path,
@@ -802,6 +844,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Require strands.daily.json to exist and pass schema validation during --verify",
     )
     parser.add_argument(
+        "--require-connections-archive",
+        action="store_true",
+        help="Require the dated copy of connections.daily.json (connections.<date>.json) during --verify",
+    )
+    parser.add_argument(
         "--require-catalog",
         action="store_true",
         help="Require the question catalog to exist and verify completely during --verify",
@@ -835,6 +882,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--require-crossword can only be used with --verify")
         if args.require_strands and not args.verify:
             raise ValueError("--require-strands can only be used with --verify")
+        if args.require_connections_archive and not args.verify:
+            raise ValueError("--require-connections-archive can only be used with --verify")
         if args.require_catalog and not args.verify:
             raise ValueError("--require-catalog can only be used with --verify")
         if args.catalog and args.verify:
@@ -856,6 +905,7 @@ def main(argv: list[str] | None = None) -> int:
                         require_catalog=args.require_catalog and directory is args.output_dir,
                         require_crossword=args.require_crossword,
                         require_strands=args.require_strands,
+                        require_connections_archive=args.require_connections_archive,
                     )
             verify_crossword_history(args.output_dir, next_dir)
         elif args.database:

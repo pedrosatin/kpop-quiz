@@ -18,6 +18,10 @@
       "schema": "grid-publication-v1.json"
     },
     {
+      "regex": "^connections\\.\\d{4}-\\d{2}-\\d{2}\\.json$",
+      "schema": "connections-puzzle-v1.json"
+    },
+    {
       "regex": "^session\\..+\\.json$",
       "schema": "quiz-session-v2.json"
     },
