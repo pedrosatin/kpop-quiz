@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
+import "../../styles/games/map-pilot.css";
 import {
   mapPilotCountries,
   mapPilotEvents,

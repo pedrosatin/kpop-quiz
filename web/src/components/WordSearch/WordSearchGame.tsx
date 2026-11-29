@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import "../../styles/games/word-search.css";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import { WordSearchArtifactError, loadWordSearchPuzzle } from "../../data/word-search-loader";
 import { WordSearchGameContent } from "./WordSearchGameContent";

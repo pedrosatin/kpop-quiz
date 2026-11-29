@@ -40,6 +40,7 @@ export const nodeTestFiles = [
   "src/tests/e2e-shards.test.ts",
   "src/tests/ga4-consent.test.ts",
   "src/tests/game-about.test.ts",
+  "src/tests/game-css-isolation.test.ts",
   "src/tests/game-intro.test.ts",
   "src/tests/game-layout.test.ts",
   "src/tests/llms.test.ts",

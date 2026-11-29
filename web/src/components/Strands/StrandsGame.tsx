@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import "../../styles/games/word-search.css";
+import "../../styles/games/strands.css";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import {
   StrandsArtifactError,

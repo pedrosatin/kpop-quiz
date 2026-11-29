@@ -160,10 +160,23 @@ describe("Local Font Assets and CSS Declarations", () => {
     expect(tokensCss).toContain("--duration-feedback-result:");
   });
 
-  it("imports every stylesheet from the global entry point", () => {
+  it("imports only shared stylesheets from the global entry point", () => {
     const css = fs.readFileSync(cssPath, "utf-8");
-    for (const file of ["tokens", "base", "components", "stats", "games/quiz", "games/grid", "games/connections", "games/name-guess", "games/word-search"]) {
+    for (const file of ["tokens", "base", "components", "stats"]) {
       expect(css).toContain(`@import "./${file}.css";`);
+    }
+    for (const file of [
+      "games/quiz",
+      "games/grid",
+      "games/connections",
+      "games/name-guess",
+      "games/word-search",
+      "games/strands",
+      "games/map-pilot",
+      "games/timeline",
+      "games/crossword",
+    ]) {
+      expect(css).not.toContain(`@import "./${file}.css";`);
     }
   });
 
