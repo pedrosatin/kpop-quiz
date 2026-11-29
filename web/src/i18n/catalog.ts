@@ -200,6 +200,7 @@ export interface Messages {
   consentPreferences: string;
   consentPrivacyLink: string;
   privacyLink: string;
+  authorCredit: string;
   howToPlayTitle: string;
   quizHowToPlay: string[];
   gridHowToPlay: string[];
@@ -700,6 +701,7 @@ const catalogs: Record<Locale, Messages> = {
     consentPreferences: "Preferências de privacidade",
     consentPrivacyLink: "Política de privacidade",
     privacyLink: "Privacidade",
+    authorCredit: "Feito por Pedro Satin",
     howToPlayTitle: "Como jogar",
     quizHowToPlay: [
       "Comece pelo Quiz do dia ou escolha o Quiz geral. Em Personalizar, escolha o modo. No Assistido aparecem pistas. No Padrão, abrir uma pista custa alguns pontos. No Especialista não há pistas.",
@@ -1300,6 +1302,7 @@ const catalogs: Record<Locale, Messages> = {
     consentPreferences: "Privacy preferences",
     consentPrivacyLink: "Privacy policy",
     privacyLink: "Privacy",
+    authorCredit: "Made by Pedro Satin",
     howToPlayTitle: "How to play",
     quizHowToPlay: [
       "Start with the daily quiz or pick the general quiz. Under Customize, pick a mode. Assisted shows clues, Standard lets you open a clue for a few points, and Expert has no clues.",
