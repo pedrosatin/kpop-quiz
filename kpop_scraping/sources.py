@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from ipaddress import ip_address
 from urllib.parse import urlparse
 
@@ -82,11 +81,6 @@ UNRELIABLE_SOURCES = frozenset(
         "domain:kpopsingers.com",
     }
 )
-
-@dataclass(frozen=True)
-class SourceVerdict:
-    key: str
-    status: str
 
 def registrable_domain(url: str) -> str | None:
     """Return a registrable domain only for the reviewed suffix subset."""

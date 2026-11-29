@@ -538,17 +538,6 @@ def _numeric_alternatives(value: int, values: list[int]) -> tuple[tuple[str, str
         return None
     return tuple((str(item), "number") for item in [value, *ordered[:3]])
 
-def _entity_alternatives(
-    answer: Entity, pool: list[Entity]
-) -> tuple[tuple[str, str], ...] | None:
-    others = [entity for entity in pool if entity.wikidata_id != answer.wikidata_id]
-    if len(others) < 3:
-        return None
-    ranked = sorted(others, key=lambda entity: digest(answer.wikidata_id, entity.wikidata_id))
-    return tuple(
-        (entity.wikidata_id, answer.entity_type) for entity in [answer, *ranked[:3]]
-    )
-
 def _entity_alternatives_excluding(
     answer: Entity,
     pool: list[Entity],
