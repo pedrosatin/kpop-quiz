@@ -38,6 +38,7 @@ export function StrandsGameContent({
     foundCellsMap,
     spangramKeys,
     spangramFound,
+    justAcceptedKeys,
     wordName,
     focusedCell,
     path,
@@ -108,11 +109,13 @@ export function StrandsGameContent({
             anchorCell={anchorCell}
             activePath={path}
             foundCellsMap={foundCellsMap}
-            cellExtraClass={(row, col) =>
-              spangramKeys.has(cellKey({ row, col })) && foundCellsMap.has(cellKey({ row, col }))
-                ? "is-spangram"
-                : undefined
-            }
+            cellExtraClass={(row, col) => {
+              const key = cellKey({ row, col });
+              const parts: string[] = [];
+              if (spangramKeys.has(key) && foundCellsMap.has(key)) parts.push("is-spangram");
+              if (justAcceptedKeys.has(key)) parts.push("is-just-accepted");
+              return parts.length > 0 ? parts.join(" ") : undefined;
+            }}
             onCellPointerDown={handleCellPointerDown}
             onCellPointerEnter={handleCellPointerEnter}
             onCellPointerUp={handleCellPointerUp}
