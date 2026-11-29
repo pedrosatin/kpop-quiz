@@ -112,6 +112,14 @@ def locale_source_name(entity: Entity, locale: str) -> str:
     return strip_zero_width(raw)
 
 
+def canonical_group_display(entity: Entity) -> str:
+    """Single canonical display name for contexts without per-locale disambiguators."""
+    short = GROUP_SHORT_DISPLAY.get(entity.wikidata_id)
+    if short is not None:
+        return strip_zero_width(str(short["display"]))
+    return strip_zero_width(entity.canonical_name)
+
+
 def group_display_labels(entity: Entity) -> dict[str, str]:
     """Bilingual labels for a published group item (ADR 028 B6.1).
 

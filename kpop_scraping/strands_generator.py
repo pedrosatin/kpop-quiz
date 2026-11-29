@@ -55,7 +55,7 @@ from .daily_relevance import (
 )
 from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE
 from .puzzle_schema import serialize_evidence
-from .display_names import group_display_labels, strip_zero_width
+from .display_names import canonical_group_display, strip_zero_width
 from .quiz_models import Entity, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
 from .strands_schema import (
@@ -239,9 +239,10 @@ def _build_theme(theme: ThemeDefinition, facts: Sequence[Fact]) -> StrandsTheme:
             elif not group_evidence:
                 spangram_problem = "group_no_evidence"
             else:
+                spangram_label = canonical_group_display(group)
                 spangram = StrandsWord(
                     word=word,
-                    labels=group_display_labels(group),
+                    labels={"pt-BR": spangram_label, "en": spangram_label},
                     entity_id=group.wikidata_id,
                     canonical_name=strip_zero_width(group.canonical_name),
                     evidence=tuple(group_evidence),

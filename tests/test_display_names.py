@@ -83,6 +83,41 @@ class DisplayNamesTests(unittest.TestCase):
         )
         self.assertEqual(labels, {"pt-BR": "TWICE", "en": "TWICE"})
 
+    def test_canonical_group_display_skips_locale_disambiguators(self) -> None:
+        from kpop_scraping.display_names import canonical_group_display
+
+        winner = group("Q15116397", "Winner", pt="Winner (banda)", en="Winner")
+        akmu = group("Q10728972", "AKMU", pt="Akdong Musician", en="AKMU")
+        self.assertEqual(canonical_group_display(winner), "Winner")
+        self.assertEqual(canonical_group_display(akmu), "AKMU")
+
+    def test_grid_candidate_keeps_overridden_source_name_as_search_alias(self) -> None:
+        from kpop_scraping.grid_generator import _candidate_payload
+
+        akmu = group("Q10728972", "AKMU", pt="Akdong Musician", en="AKMU")
+        payload = _candidate_payload(akmu)
+        self.assertEqual(payload["names"], {"pt-BR": "AKMU", "en": "AKMU"})
+        self.assertIn("Akdong Musician", payload["aliases"])
+
+    def test_python_short_display_matches_web_overrides(self) -> None:
+        import json
+        from pathlib import Path
+
+        web_overrides_path = (
+            Path(__file__).resolve().parents[1]
+            / "web"
+            / "src"
+            / "data"
+            / "display-label-overrides.json"
+        )
+        web_overrides = json.loads(web_overrides_path.read_text(encoding="utf-8"))
+        by_qid: dict[str, set[str]] = {}
+        for item in web_overrides["overrides"]:
+            by_qid.setdefault(item["qid"], set()).add(item["display"])
+        for qid, entry in GROUP_SHORT_DISPLAY.items():
+            self.assertIn(qid, by_qid, f"{qid} missing from display-label-overrides.json")
+            self.assertEqual(by_qid[qid], {entry["display"]})
+
 
 if __name__ == "__main__":
     unittest.main()

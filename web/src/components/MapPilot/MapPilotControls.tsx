@@ -70,7 +70,7 @@ export function MapPilotPickForm({
         <option value="" disabled>{copy.pickPlaceholder}</option>
         {sortedCountries.map((country) => (
           <option key={country.map_feature_id} value={country.map_feature_id}>
-            {mapPilotCountryChoiceLabel(country, locale)}
+            {mapPilotCountryAccessibleLabel(country, locale)}
           </option>
         ))}
       </select>
@@ -117,7 +117,7 @@ export function MapPilotCountryList({
               disabled={answered}
               onClick={() => onPick(country.map_feature_id)}
               data-testid={`answer-country-${country.iso_3166_1}`}
-              aria-label={choiceName === fullName ? undefined : fullName}
+              aria-label={choiceName === fullName ? undefined : `${choiceName}, ${fullName}`}
             >
               {choiceName}
             </button>

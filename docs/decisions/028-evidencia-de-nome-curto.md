@@ -71,11 +71,11 @@ Adendo de 2026-11-29. Consolida as decisões do conselho de auditoria (4–0) so
 
 ### B6.1 — Grupos
 
-O nome de exibição de um grupo é o **nome canônico curto comprovado**, igual em `pt-BR` e `en`, quando houver evidência revisada (rótulo ou alias do Wikidata, título ou grafia estilizada da Wikipédia em inglês em revisão fixada). Exemplos: `AKMU` (não "Akdong Musician"), `BIGBANG` (grafia em maiúsculas citada na página do grupo), `(G)I-DLE` (alias estilizado).
+O nome de exibição de um grupo é o **nome canônico curto comprovado**, igual em `pt-BR` e `en`, quando houver evidência revisada (rótulo ou alias do Wikidata, título ou grafia estilizada da Wikipédia em inglês em revisão fixada). Exemplos: `AKMU` (não "Akdong Musician"), `BIGBANG` (grafia em maiúsculas citada na página do grupo), `(G)I-DLE` (mantido conforme critério do conselho; ressalva: em 2025 o grupo passou a usar oficialmente `i-dle`, então o operador pode revisar essa entrada se preferir a grafia pós-rebrand).
 
 Todo nome publicado passa por limpeza dos caracteres de largura zero `U+200B`, `U+200C`, `U+200D` e `U+FEFF` antes de entrar no artefato ou na camada de exibição. A limpeza não altera `puzzle_id`, chaves de resposta nem aliases de busca dos artefatos já publicados: a camada web aplica a limpeza e as sobrescritas revisadas só na renderização; a regeneração futura emite o nome já limpo.
 
-No Mapa em inglês, país com nome longo demais para o botão (ex.: "United States of America") usa sigla curta no rótulo visível (`USA`), com o nome completo no nome acessível (`aria-label` ou texto só para leitores de tela).
+No Mapa em inglês, país com nome longo demais para o botão na lista de desktop (ex.: "United States of America") usa sigla curta no rótulo visível (`USA`) com `aria-label` começando pela sigla (`"USA, United States of America"`, preservando WCAG 2.5.3 Label in Name); o `<select>` nativo do celular mantém o nome completo.
 
 ### B6.2 — Integrantes
 

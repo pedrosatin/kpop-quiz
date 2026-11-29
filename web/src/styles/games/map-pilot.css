@@ -39,7 +39,7 @@
 .map-pilot-answers { display: none; }
 .map-pilot-country-heading { margin: 0 0 var(--space-2); font-size: 0.9375rem; line-height: 1.25; }
 .map-pilot-country-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.map-pilot-country { min-height: var(--control-height); padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 0.9375rem; line-height: 1.15; white-space: nowrap; cursor: pointer; }
+.map-pilot-country { min-height: var(--control-height); padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 0.9375rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 @media (hover: hover) {
   .map-pilot-country:hover:not(:disabled) { border-color: var(--color-action); background: var(--color-surface-muted); }
 }

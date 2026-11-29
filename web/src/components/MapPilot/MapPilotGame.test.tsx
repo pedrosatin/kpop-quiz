@@ -177,7 +177,7 @@ describe("map pilot game", () => {
     const view = render(<MapPilotGame locale="en" seedDate={DATE} />);
     const usa = view.getByTestId("answer-country-US");
     expect(usa.textContent).toBe("USA");
-    expect(usa.getAttribute("aria-label")).toBe("United States of America");
+    expect(usa.getAttribute("aria-label")).toBe("USA, United States of America");
     expect(usa.tagName).toBe("BUTTON");
   });
 

@@ -18,7 +18,7 @@ from .grid_membership import grid_member_facts
 from .grid_schema import GRID_SCHEMA_VERSION, validate_intersection_grid
 from .lazy_order import combination_at, shuffled_blocks, shuffled_combinations
 from .puzzle_schema import serialize_evidence
-from .display_names import group_display_labels, strip_zero_width
+from .display_names import group_display_labels, locale_source_name, strip_zero_width
 from .quiz_models import DEFAULT_REFERENCE_DATE, Entity, Evidence, Fact
 from .quiz_repository import (
     _dataset_version,
@@ -721,8 +721,17 @@ def _candidate_payload(
     matched_criterion_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     names = group_display_labels(group)
-    shown = {group.canonical_name, *names.values()}
-    aliases = sorted({alias.strip() for alias in group.aliases} - shown - {""})
+    canonical = strip_zero_width(group.canonical_name)
+    shown = {canonical, *names.values()}
+    source_labels = {
+        locale_source_name(group, "pt-BR"),
+        locale_source_name(group, "en"),
+    }
+    aliases = sorted(
+        ({strip_zero_width(alias).strip() for alias in group.aliases} | source_labels)
+        - shown
+        - {""}
+    )
     return {
         "id": group.wikidata_id,
         "canonical_name": group.canonical_name,
