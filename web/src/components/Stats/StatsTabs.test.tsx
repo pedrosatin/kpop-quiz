@@ -18,7 +18,7 @@ describe("StatsTabs component", () => {
       "Quiz",
       "Grid",
       "Connections",
-      "Guess",
+      "Name Guess",
       "Word search",
       "Timeline",
       "Map",

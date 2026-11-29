@@ -83,7 +83,7 @@ describe("StrandsGame board", () => {
     expect(item).toHaveClass("is-found");
     expect(item).toHaveClass("is-spangram");
     expect(item).toHaveTextContent(spangram.labels["pt-BR"]);
-    expect(item.textContent).toMatch(/spangram encontrado/);
+    expect(item.textContent).toMatch(/palavra-chave do tema encontrada/);
   });
 
   it("builds a trail with keyboard Space/Enter and cancels with Escape", async () => {

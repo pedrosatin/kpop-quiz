@@ -42,9 +42,9 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
     dataSourcesDetailsLabel: "Para curiosos",
     games: {
       grid: {
-        howToPlayHeading: "Como jogar a Grade de interseções de K-pop",
-        dataSourcesHeading: "De onde vêm os dados da Grade de interseções de K-pop",
-        faqHeading: "Perguntas sobre a Grade de interseções de K-pop",
+        howToPlayHeading: "Como jogar a Grade de grupos de K-pop",
+        dataSourcesHeading: "De onde vêm os dados da Grade de grupos de K-pop",
+        faqHeading: "Perguntas sobre a Grade de grupos de K-pop",
         howToPlay: [
           "A grade tem 3 linhas e 3 colunas. Cada linha e cada coluna traz um critério sobre grupos de K-pop, como a agência, a década de formação ou o número de integrantes. Em cada uma das 9 casas, o grupo escolhido precisa atender ao critério da linha e ao da coluna.",
           "São 9 palpites para as 9 casas, e um palpite errado também conta. Cada grupo vale para uma casa só. Quando um nome serve em mais de um cruzamento, guarde-o para a casa com menos opções. A busca lista apenas os grupos do catálogo do jogo, então a grafia ou a romanização do nome não atrapalha.",
@@ -100,11 +100,11 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
         ],
       },
       nameGuess: {
-        howToPlayHeading: "Como jogar o Wordle de K-pop",
-        dataSourcesHeading: "De onde vêm os dados do Wordle de K-pop",
-        faqHeading: "Perguntas sobre o Wordle de K-pop",
+        howToPlayHeading: "Como jogar Adivinhe o nome de K-pop",
+        dataSourcesHeading: "De onde vêm os dados de Adivinhe o nome de K-pop",
+        faqHeading: "Perguntas sobre Adivinhe o nome de K-pop",
         howToPlay: [
-          "O jogo funciona como um Wordle de K-pop. A resposta é o nome de um artista ou grupo, com 3 a 10 letras, e você tem 6 palpites. O número de casas na tela mostra o tamanho do nome. Espaços e símbolos ficam de fora, então (G)I-DLE vira GIDLE e LE SSERAFIM vira LESSERAFIM.",
+          "Adivinhe o nome de um artista ou grupo de K-pop. A resposta tem 3 a 10 letras, e você tem 6 palpites. O número de casas na tela mostra o tamanho do nome. Espaços e símbolos ficam de fora, então (G)I-DLE vira GIDLE e LE SSERAFIM vira LESSERAFIM.",
           "Depois de cada palpite, as letras mudam de cor. Verde indica a letra certa na posição certa. Amarelo indica que a letra está no nome em outra posição, e cinza indica que ela não aparece. O palpite precisa estar na lista de nomes aceitos. Se não estiver, o jogo avisa e a tentativa não conta. Com as cores de alto contraste, azul e laranja substituem o verde e o amarelo.",
         ],
         dataSourcesSummary:
@@ -125,7 +125,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
               "O palpite precisa estar na lista de nomes aceitos, que reúne os nomes e apelidos do catálogo com o mesmo número de letras da resposta e alguns nomes conhecidos do K-pop. Um nome fora dessa lista é recusado e a tentativa não conta.",
           },
           {
-            question: "Tem um Wordle de K-pop novo todo dia?",
+            question: "Tem um nome novo para adivinhar todo dia?",
             answer:
               "Sim. O nome novo entra no ar à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores do dia, então o resultado compartilhado pode ser comparado. Só o nome do dia está disponível; ainda não há arquivo de dias anteriores.",
           },
@@ -287,17 +287,17 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
         howToPlay: [
           "O tema do dia aparece no topo. Ligue letras vizinhas, inclusive nas diagonais, para formar as palavras do tema. Cada célula entra em no máximo uma palavra, e todas as letras da grade fazem parte da solução.",
           "Arraste para traçar a trilha e solte para confirmar. No toque célula a célula, use Confirmar ou Enter para validar e Limpar ou Esc para descartar. No teclado, mova com as setas e estenda com Espaço.",
-          "O spangram liga dois lados opostos da grade e resume o tema. O progresso mostra quantas palavras você achou e se o spangram já saiu. No fim, Ver fonte lista a revisão que confirma cada nome.",
+          "A palavra-chave do tema liga dois lados opostos da grade e resume o tema. O progresso mostra quantas palavras você achou e se a palavra-chave do tema já saiu. No fim, Ver fonte lista a revisão que confirma cada nome.",
         ],
         dataSourcesSummary:
           "As palavras vêm de temas da Wikipédia, e a grade só vai ao ar se as trilhas cobrirem as letras de um jeito só.",
         dataSources: [
-          "As palavras saem de temas de elencos e décadas montados com fatos aceitos no banco do projeto. Cada nome aponta para uma revisão da Wikipédia ou do Wikidata, com o local do trecho citado. O gerador só publica a grade quando prova uma única cobertura das palavras nas trilhas, com o spangram ligando lados opostos.",
+          "As palavras saem de temas de elencos e décadas montados com fatos aceitos no banco do projeto. Cada nome aponta para uma revisão da Wikipédia ou do Wikidata, com o local do trecho citado. O gerador só publica a grade quando prova uma única cobertura das palavras nas trilhas, com a palavra-chave do tema ligando lados opostos.",
           "A grade muda todo dia. Se o solver não fecha uma solução única, o dia sai sem este arquivo e a página avisa. Antes de mostrar a grade, o navegador confere a estrutura e o hash do arquivo. Os textos da Wikipédia seguem a licença CC BY-SA 4.0 e os dados do Wikidata são CC0.",
         ],
         faq: [
           {
-            question: "O que é o spangram?",
+            question: "O que é a palavra-chave do tema?",
             answer:
               "É a palavra mais longa do tema. Ela liga dois lados opostos da grade e resume o tema do dia. Conta como uma das palavras a achar.",
           },
@@ -315,9 +315,9 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
     dataSourcesDetailsLabel: "For the curious",
     games: {
       grid: {
-        howToPlayHeading: "How to play the K-pop Intersection Grid",
-        dataSourcesHeading: "Where the K-pop Intersection Grid data comes from",
-        faqHeading: "K-pop Intersection Grid FAQ",
+        howToPlayHeading: "How to play the K-pop Group Grid",
+        dataSourcesHeading: "Where the K-pop Group Grid data comes from",
+        faqHeading: "K-pop Group Grid FAQ",
         howToPlay: [
           "The grid has 3 rows and 3 columns. Each row and each column carries a rule about K-pop groups, such as the agency, the formation decade or the number of members. For each of the 9 squares, pick a group that matches both its row and its column.",
           "You get 9 guesses for 9 squares, and a wrong guess still uses one up. A group can fill only one square, so if a name fits several crossings, save it for the square with the fewest options. The search box only lists groups from the game's catalog, so spelling and romanization won't trip you up.",
@@ -378,11 +378,11 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
         ],
       },
       nameGuess: {
-        howToPlayHeading: "How to play the K-pop Wordle",
-        dataSourcesHeading: "Where the K-pop Wordle data comes from",
-        faqHeading: "K-pop Wordle FAQ",
+        howToPlayHeading: "How to play K-pop Name Guess",
+        dataSourcesHeading: "Where the K-pop Name Guess data comes from",
+        faqHeading: "K-pop Name Guess FAQ",
         howToPlay: [
-          "This is a K-pop Wordle. The answer is the name of an artist or group, 3 to 10 letters long, and you have 6 guesses. The row of tiles shows how long the name is. Spaces and symbols are dropped, so (G)I-DLE becomes GIDLE and LE SSERAFIM becomes LESSERAFIM.",
+          "Guess the name of a K-pop artist or group. The answer is 3 to 10 letters long, and you have 6 guesses. The row of tiles shows how long the name is. Spaces and symbols are dropped, so (G)I-DLE becomes GIDLE and LE SSERAFIM becomes LESSERAFIM.",
           "After each guess the tiles change color. Green means the right letter in the right spot. Yellow means the letter is in the name but somewhere else, and gray means it isn't in the name at all. A guess has to be on the list of accepted names. If it isn't, the game tells you and the attempt doesn't count. High-contrast mode swaps green and yellow for blue and orange.",
         ],
         dataSourcesSummary:
@@ -403,7 +403,7 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
               "A guess has to be on the list of accepted names, which combines the catalog's names and aliases with the same number of letters as the answer plus a few well-known K-pop names. A name that isn't on the list is refused and the attempt doesn't count.",
           },
           {
-            question: "Is there a new K-pop Wordle every day?",
+            question: "Is there a new Name Guess every day?",
             answer:
               "Yes. A new name goes live at midnight São Paulo time (03:00 UTC), and everyone gets the same one that day, so shared results can be compared. Only today's name is available to play; there is no archive of past days yet.",
           },
@@ -565,17 +565,17 @@ export const gameAbout: Record<Locale, GameAboutMessages> = {
         howToPlay: [
           "Today's theme sits at the top. Link neighboring letters, including diagonals, to form the theme words. Each cell belongs to at most one word, and every letter on the board is part of the solution.",
           "Drag to draw a trail and release to confirm. With cell-by-cell taps, use Confirm or Enter to check and Clear or Esc to discard. With a keyboard, move with the arrows and extend with Space.",
-          "The spangram spans opposite sides of the board and names the theme. Progress shows how many words you found and whether the spangram is out. At the end, Show source lists the revision behind each name.",
+          "The theme phrase spans opposite sides of the board and names the theme. Progress shows how many words you found and whether the theme phrase is out. At the end, Show source lists the revision behind each name.",
         ],
         dataSourcesSummary:
           "The words come from Wikipedia themes, and the board only goes live when the trails cover the letters in one way.",
         dataSources: [
-          "The words come from roster and decade themes built from accepted facts in the project database. Each name points to a Wikipedia or Wikidata revision and the place of the quoted passage. The generator publishes a grid only when it proves a single covering of the words by trails, with the spangram spanning opposite sides.",
+          "The words come from roster and decade themes built from accepted facts in the project database. Each name points to a Wikipedia or Wikidata revision and the place of the quoted passage. The generator publishes a grid only when it proves a single covering of the words by trails, with the theme phrase spanning opposite sides.",
           "The grid changes every day. If the solver cannot close a unique solution, the day ships without this file and the page says so. Before showing the grid, the browser checks the file's structure and hash. Wikipedia text is licensed CC BY-SA 4.0 and Wikidata data is CC0.",
         ],
         faq: [
           {
-            question: "What is the spangram?",
+            question: "What is the theme phrase?",
             answer:
               "It is the longest theme word. It spans opposite sides of the board and names today's theme. It counts as one of the words to find.",
           },

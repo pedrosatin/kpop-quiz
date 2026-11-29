@@ -63,18 +63,112 @@ describe("SEO meta catalog", () => {
   }
 });
 
+const KPOP_TOKEN = /K[\u2011-]pop/;
+
+function collectStrings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(collectStrings);
+  if (value && typeof value === "object") return Object.values(value).flatMap(collectStrings);
+  return [];
+}
+
 describe("game page copy", () => {
   it.each(GAME_ABOUT_KEYS)("names K-pop in the %s h1 in both locales", (key) => {
     for (const locale of ["pt-BR", "en"] as const) {
-      expect(GAME_H1[key](getMessages(locale))).toContain("K-pop");
+      expect(GAME_H1[key](getMessages(locale))).toMatch(KPOP_TOKEN);
     }
   });
 
-  it("calls the name guess a K-pop Wordle in its title and description", () => {
+  it("keeps Wordle only in the name-guess title and meta description", () => {
     expect(getMessages("pt-BR").meta.nameGuess.title).toContain("Wordle de K-pop");
     expect(getMessages("pt-BR").meta.nameGuess.description).toContain("Wordle de K-pop");
     expect(getMessages("en").meta.nameGuess.title).toContain("K-pop Wordle");
     expect(getMessages("en").meta.nameGuess.description).toContain("K-pop Wordle");
+
+    for (const locale of ["pt-BR", "en"] as const) {
+      const messages = getMessages(locale);
+      const visible = [
+        messages.gameNameGuess,
+        messages.nameGuessTitle,
+        messages.nameGuessEyebrow,
+        messages.nameGuessIntro,
+        messages.overview.games.nameGuess.title,
+        messages.overview.games.nameGuess.description,
+        ...messages.about.games.nameGuess.howToPlay,
+        messages.about.games.nameGuess.howToPlayHeading,
+        messages.about.games.nameGuess.dataSourcesHeading,
+        messages.about.games.nameGuess.faqHeading,
+        ...messages.about.games.nameGuess.faq.flatMap((item) => [item.question, item.answer]),
+      ].join("\n");
+      expect(visible).not.toMatch(/Wordle/i);
+    }
+  });
+
+  it("names the grid without intersections and mentions spangram only once in parentheses", () => {
+    for (const locale of ["pt-BR", "en"] as const) {
+      const messages = getMessages(locale);
+      const gridVisible = [
+        messages.gridTitle,
+        messages.overview.games.grid.title,
+        messages.about.games.grid.howToPlayHeading,
+        messages.about.games.grid.dataSourcesHeading,
+        messages.about.games.grid.faqHeading,
+      ].join("\n");
+      expect(gridVisible).not.toMatch(/interse|Intersection/i);
+      expect(messages.gridTitle).toMatch(locale === "pt-BR" ? /Grade de grupos/ : /Group Grid/);
+
+      const strandsVisible = [
+        messages.strandsEyebrow,
+        messages.strandsIntro,
+        messages.strands.spangramLabel,
+        messages.strands.spangramFound,
+        messages.strands.spangramPending,
+        messages.strands.progressAnnouncement(1, 2, false),
+        messages.strands.spangramFeedback("x", 1, 2),
+        messages.overview.games.strands.description,
+        ...messages.strandsHowToPlay,
+        ...messages.about.games.strands.howToPlay,
+        ...messages.about.games.strands.dataSources,
+        ...messages.about.games.strands.faq.flatMap((item) => [item.question, item.answer]),
+        messages.statsWinRule.strands,
+      ].join("\n");
+      const spangramMentions = strandsVisible.match(/spangram/gi) ?? [];
+      expect(spangramMentions).toHaveLength(1);
+      expect(messages.strandsEyebrow).toMatch(/\(spangram\)/i);
+      expect(strandsVisible).toMatch(locale === "pt-BR" ? /palavra-chave do tema/i : /theme phrase/i);
+    }
+  });
+
+  it("uses U+2011 in narrow UI eyebrows/intros and keeps ASCII in SEO, JSON-LD and share text", () => {
+    for (const locale of ["pt-BR", "en"] as const) {
+      const messages = getMessages(locale);
+      expect(messages.connectionsEyebrow).toContain("K\u2011pop");
+      expect(messages.connectionsIntro).toContain("K\u2011pop");
+      expect(messages.nameGuessIntro).toContain("K\u2011pop");
+      expect(messages.timelineIntro).toContain("K\u2011pop");
+      expect(messages.connectionsTitle).toContain("K-pop");
+      expect(messages.connectionsTitle).not.toContain("\u2011");
+      expect(messages.gameNavLabel).toContain("K-pop");
+      expect(messages.gameNavLabel).not.toContain("\u2011");
+      expect(messages.meta.nameGuess.title).toContain("K-pop");
+      expect(messages.meta.nameGuess.title).not.toContain("\u2011");
+      expect(messages.meta.nameGuess.description).not.toContain("\u2011");
+      expect(messages.dailySetShareHeader("2026-11-29")).toContain("K-pop");
+      expect(messages.dailySetShareHeader("2026-11-29")).not.toContain("\u2011");
+      expect(messages.nameGuessShareHeader("2026-11-29", "1/6")).toContain("K-pop");
+      expect(messages.nameGuessShareHeader("2026-11-29", "1/6")).not.toContain("\u2011");
+      expect(messages.connectionsArchive.metaTitle).toContain("K-pop");
+      expect(messages.connectionsArchive.metaTitle).not.toContain("\u2011");
+      expect(messages.reportAnswer.intro).toContain("K-pop");
+      expect(messages.reportAnswer.intro).not.toContain("\u2011");
+      for (const text of [
+        ...collectStrings(messages.meta),
+        ...collectStrings(messages.overview),
+        ...collectStrings(messages.about),
+      ]) {
+        expect(text).not.toContain("\u2011");
+      }
+    }
   });
 
   it.each(GAME_ABOUT_KEYS)("gives %s 300 to 500 words of static text with 3 to 4 FAQ entries", (key) => {
@@ -119,7 +213,7 @@ describe("game page copy", () => {
     for (const locale of ["pt-BR", "en"] as const) {
       const copy = getMessages(locale).about.games[key];
       for (const heading of [copy.howToPlayHeading, copy.dataSourcesHeading, copy.faqHeading]) {
-        expect(heading, `${locale}.${key} heading`).toContain("K-pop");
+        expect(heading, `${locale}.${key} heading`).toMatch(KPOP_TOKEN);
       }
       expect(copy.howToPlayHeading).toMatch(/^(Como jogar |How to play )/);
       expect(copy.dataSourcesHeading).toMatch(/^(De onde vêm os dados |Where the .+ data comes from$)/);

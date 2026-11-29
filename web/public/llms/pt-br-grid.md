@@ -1,4 +1,4 @@
-# Grade de interseções de K-pop
+# Grade de grupos de K-pop
 
 Canonical: https://kpopquiz.online/pt-br/grid/
 Também em inglês: https://kpopquiz.online/en/grid/
