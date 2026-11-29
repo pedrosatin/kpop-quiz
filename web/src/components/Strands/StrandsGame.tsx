@@ -59,7 +59,7 @@ export function StrandsGame({
         tabIndex={-1}
         aria-live="polite"
         aria-busy="true"
-        class="game-card game-card--wide state strands-state"
+        class="game-card game-card--wide state strands-state strands-loading"
         data-testid="strands-loading"
       >
         <span class="loader" aria-hidden="true" />

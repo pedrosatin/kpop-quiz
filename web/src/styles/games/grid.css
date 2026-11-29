@@ -675,3 +675,25 @@
     color: HighlightText;
   }
 }
+
+.state.grid-loading {
+  min-height: 30.75rem;
+}
+
+@media (min-width: 30rem) {
+  .state.grid-loading {
+    min-height: 30rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.grid-loading {
+    min-height: 31rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .state.grid-loading {
+    min-height: 31.75rem;
+  }
+}

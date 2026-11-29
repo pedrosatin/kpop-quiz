@@ -29,7 +29,7 @@ export function CrosswordGame({ locale, baseUrl }: { locale: Locale; baseUrl?: s
 
   if (status === "loading") {
     return (
-      <section id="crossword" tabIndex={-1} class="game-card game-card--wide state" aria-live="polite" aria-busy="true">
+      <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading" aria-live="polite" aria-busy="true">
         <span class="loader" aria-hidden="true" />
         <p class="text-muted">{messages.loading}</p>
       </section>

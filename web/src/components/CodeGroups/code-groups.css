@@ -96,3 +96,19 @@
 .code-result {
   scroll-margin-top: 1rem;
 }
+
+.state.code-groups-loading {
+  min-height: 44rem;
+}
+
+@media (min-width: 30rem) {
+  .state.code-groups-loading {
+    min-height: 31rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.code-groups-loading {
+    min-height: 33rem;
+  }
+}

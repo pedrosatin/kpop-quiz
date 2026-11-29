@@ -45,7 +45,7 @@ export function ConnectionsGame({
   if (status === "loading") {
     return (
       <div id="connections">
-        <QuizState message={messages.loading} busy={true} wide />
+        <QuizState message={messages.loading} busy={true} wide className="connections-loading" />
       </div>
     );
   }

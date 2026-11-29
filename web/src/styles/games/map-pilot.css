@@ -137,3 +137,27 @@
   .map-pilot-country,
   .map-pilot-select { border: 2px solid ButtonText; }
 }
+
+.map-pilot-loading {
+  display: grid;
+  place-content: center;
+  min-height: 31.25rem;
+}
+
+@media (min-width: 30rem) {
+  .map-pilot-loading {
+    min-height: 34.5rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .map-pilot-loading {
+    min-height: 40.25rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .map-pilot-loading {
+    min-height: 33.5rem;
+  }
+}

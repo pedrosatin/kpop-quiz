@@ -491,3 +491,25 @@
     border-color: ButtonBorder;
   }
 }
+
+.state.name-guess-loading {
+  min-height: 40.5rem;
+}
+
+@media (min-width: 30rem) {
+  .state.name-guess-loading {
+    min-height: 42.5rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.name-guess-loading {
+    min-height: 44.5rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .state.name-guess-loading {
+    min-height: 40rem;
+  }
+}

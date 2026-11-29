@@ -43,7 +43,7 @@ export function TimelineGame({
   if (status === "loading") {
     return (
       <div id="timeline">
-        <QuizState message={messages.loading} busy={true} wide />
+        <QuizState message={messages.loading} busy={true} wide className="timeline-loading" />
       </div>
     );
   }

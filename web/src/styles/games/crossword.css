@@ -289,3 +289,25 @@
     background: linear-gradient(to bottom left, CanvasText 50%, transparent 50%);
   }
 }
+
+.state.crossword-loading {
+  min-height: 56.5rem;
+}
+
+@media (min-width: 30rem) {
+  .state.crossword-loading {
+    min-height: 57.5rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.crossword-loading {
+    min-height: 58rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .state.crossword-loading {
+    min-height: 37.75rem;
+  }
+}

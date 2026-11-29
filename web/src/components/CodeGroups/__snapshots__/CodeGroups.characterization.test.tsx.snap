@@ -62,7 +62,7 @@ https://kpopquiz.online/pt-br/codigo/?s=code",
 exports[`code characterization > renders the play, win and share states the same way in en > 01 loading 1`] = `
 {
   "focus": "body",
-  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Loading the game...</p></section>",
+  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Loading the game...</p></section>",
   "saved": null,
   "scrolls": [],
 }
@@ -255,7 +255,7 @@ exports[`code characterization > renders the play, win and share states the same
 exports[`code characterization > renders the play, win and share states the same way in pt-BR > 01 loading 1`] = `
 {
   "focus": "body",
-  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Carregando o jogo...</p></section>",
+  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Carregando o jogo...</p></section>",
   "saved": null,
   "scrolls": [],
 }

@@ -30,7 +30,7 @@ export function CodeGroupsGame({ locale, baseUrl }: { locale: Locale; baseUrl?: 
 
   if (status === "loading") {
     return (
-      <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state" aria-live="polite" aria-busy="true">
+      <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true">
         <span class="loader" aria-hidden="true" />
         <p class="text-muted">{messages.loading}</p>
       </section>

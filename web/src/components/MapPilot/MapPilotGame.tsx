@@ -36,7 +36,7 @@ export function MapPilotGame({ locale, seedDate }: MapPilotGameProps) {
   );
 
   if (game === null) {
-    return <section class="map-pilot-state" role="status">{copy.loading}</section>;
+    return <section class="map-pilot-state map-pilot-loading" role="status">{copy.loading}</section>;
   }
 
   if (round.length === 0) {

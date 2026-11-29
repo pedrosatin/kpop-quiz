@@ -36,7 +36,7 @@ export function IntersectionGrid({ locale, baseUrl, messages: propMessages }: In
 
   if (status === "loading") {
     return (
-      <section id="grid" class="game-card game-card--wide state" aria-live="polite" aria-busy="true">
+      <section id="grid" class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
         <span class="loader" aria-hidden="true" />
         <p>{messages.loading}</p>
       </section>

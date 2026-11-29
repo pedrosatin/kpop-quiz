@@ -13,6 +13,7 @@ export interface QuizStateProps {
    * otherwise. The page tests tell an absent artifact from a broken one by it.
    */
   errorKind?: "missing" | "invalid" | undefined;
+  className?: string | undefined;
 }
 
 export function QuizState({
@@ -24,13 +25,14 @@ export function QuizState({
   onAction,
   wide = false,
   errorKind,
+  className,
 }: QuizStateProps) {
   const content = message ?? label;
   const buttonLabel = actionLabel ?? action;
   return (
     <section
       id="quiz"
-      class={wide ? "game-card game-card--wide state" : "game-card state"}
+      class={[wide ? "game-card game-card--wide state" : "game-card state", className].filter(Boolean).join(" ")}
       aria-live="polite"
       aria-busy={busy}
       data-testid={errorKind ? "game-missing" : undefined}
