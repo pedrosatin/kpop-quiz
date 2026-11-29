@@ -1,12 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { cleanup } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Locale, TimelinePuzzle } from "../../lib/quiz-types";
+import type { TimelinePuzzle } from "../../lib/quiz-types";
 import fixture from "../../tests/fixtures/timeline.daily.json";
 import { calculateScore, getCanonicalChronologicalOrder, loadTimelineSavedState } from "./timeline-utils";
-import { RESULT_GUARD_MS, TimelineShare } from "./TimelineShare";
 
-// Pins which submitted saves the board restores and how the share button
-// renders after a copy and after a failure, before both are split.
+// Pins which submitted saves the board restores.
 
 const puzzle = fixture as unknown as TimelinePuzzle;
 const key = `kpop-timeline-${puzzle.puzzle_id}`;
@@ -78,51 +76,5 @@ describe("loadTimelineSavedState characterization", () => {
     ["results shorter than the order", { score: 4, results: [true, true, true, true] }],
   ])("refuses %s", (_name, change) => {
     expect(load({ ...valid, ...change })).toBeNull();
-  });
-});
-
-describe("TimelineShare characterization", () => {
-  let clock = 1000;
-
-  beforeEach(() => {
-    clock = 1000;
-    vi.spyOn(performance, "now").mockImplementation(() => clock);
-  });
-
-  async function share(name: string) {
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name }));
-  }
-
-  it.each([
-    ["pt-BR", "Compartilhar"],
-    ["en", "Share"],
-  ] as const)("renders the copied and failed states the same way in %s", async (locale: Locale, button) => {
-    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Denied")).mockResolvedValueOnce(undefined);
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const { container } = render(<TimelineShare shareText={"text\nurl"} locale={locale} />);
-    expect(container.innerHTML).toMatchSnapshot("initial");
-
-    await share(button);
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(container.querySelector(".timeline-share-live span")?.textContent).not.toBe(""));
-    expect(container.innerHTML).toMatchSnapshot("copied");
-
-    await share(button);
-    await screen.findByRole("textbox");
-    expect(container.innerHTML).toMatchSnapshot("failed");
-
-    await share(button);
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-    expect(container.innerHTML).toMatchSnapshot("copied after a failure");
-  });
-
-  it("uses custom messages over the defaults", async () => {
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("Denied")) } });
-    const messages = { share: "Enviar", shareFailed: "Falhou", shareTextLabel: "Texto" };
-    const { container } = render(<TimelineShare shareText="text" locale="en" messages={messages} />);
-    await share("Enviar");
-    await screen.findByRole("textbox");
-    expect(container.innerHTML).toMatchSnapshot();
   });
 });

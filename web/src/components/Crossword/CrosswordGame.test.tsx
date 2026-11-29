@@ -324,7 +324,7 @@ describe("CrosswordGame", () => {
     await act(async () => {});
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
-    await pressAfterGuard(pt.share);
+    await pressAfterGuard(pt.copyResult);
     const field = screen.getByRole("textbox", { name: pt.shareTextLabel }) as HTMLTextAreaElement;
     expect(field.value).toMatch(/^K-pop Quiz #\d+ · Cruzadinha\n/);
     expect(field.value).toContain("?s=crossword");

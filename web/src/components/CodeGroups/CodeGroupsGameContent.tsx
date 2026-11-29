@@ -1,9 +1,8 @@
-import { useId, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Locale } from "../../lib/quiz-types";
 import type { Messages } from "../../i18n/catalog";
 import { feedbackMessage, generateShareText, groupNamesByQid } from "./code-groups-text";
-import { useCodeGroupsShare } from "./useCodeGroupsShare";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { CodeGroupsResult } from "./code-groups-result";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
@@ -37,11 +36,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages }: CodeGroupsGa
   useFocusOnChange(resultRef, finished && playedHere.current);
   useCodeGroupsFeedbackScroll(feedback, finished, playedHere, resultRef, feedbackRef);
 
-  const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare, shareFeedback } = useCodeGroupsShare(locale);
-
-  const shareTextId = useId();
-  const shareFailedId = useId();
+  const { ignoreRepeat } = useResultActionGuard();
 
   const nameByQid = groupNamesByQid(puzzle);
   const label = (id: string) => nameByQid.get(id) ?? id;
@@ -64,18 +59,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages }: CodeGroupsGa
           attemptsUsed={history.length}
           nameByQid={nameByQid}
           resultRef={resultRef}
-          share={{
-            text: shareText,
-            copied,
-            failed: shareFailed,
-            feedback: shareFeedback,
-            textId: shareTextId,
-            failedId: shareFailedId,
-            onShare: guarded(() => {
-              void handleShare(shareText);
-            }),
-            onKeyDown: ignoreRepeat,
-          }}
+          shareText={shareText}
         />
       ) : (
         <p class="code-hud" data-testid="code-remaining">

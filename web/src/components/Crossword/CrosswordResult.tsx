@@ -6,9 +6,7 @@ import type { Messages } from "../../i18n/catalog";
 import type { Locale } from "../../lib/quiz-types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
-import { useGameShareAction } from "../Results/use-game-share-action";
-import { useResultActionGuard } from "../Results/use-result-action-guard";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 import { isEntrySolved, type CrosswordStatus } from "./crossword-save";
 
@@ -51,8 +49,8 @@ interface CrosswordResultProps {
 
 /**
  * End of the round, shown in the action bar in place of the controls: the
- * verdict, Share, Show source and the next daily game. The cited clues open below on
- * request, so the solved grid stays in view.
+ * verdict and the end actions (Share, the next daily game, Show source). The
+ * cited clues open below on request, so the solved grid stays in view.
  */
 export function CrosswordResult({
   puzzle,
@@ -70,15 +68,7 @@ export function CrosswordResult({
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
-  const shareTextId = useId();
-  const shareFailedId = useId();
   const source = useRef<HTMLDivElement>(null);
-  const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({
-    analytics: { game: "crossword", locale, daily: "yes" },
-    onCopied,
-    onShareFailed,
-  });
   const shareText = generateCrosswordShareText(puzzle, values, status, checks, messages, locale);
   const won = status === "won";
 
@@ -103,46 +93,28 @@ export function CrosswordResult({
         </p>
       </div>
 
-      <div class="crossword-result-buttons">
-        <button
-          type="button"
-          class="btn btn-primary"
-          onKeyDown={ignoreRepeat}
-          onClick={guarded(() => {
-            void handleShare(shareText);
-          })}
-        >
-          {copied ? messages.copiedToClipboard : messages.share}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onClick={() => setSourceOpen((open) => !open)}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      <DailyNext game="crossword" locale={locale} shareText={shareText} referenceDate={puzzle.reference_date} />
-
-      {shareFailed && (
-        <div class="crossword-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            id={shareTextId}
-            class="share-preview"
-            readOnly
-            rows={3}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "crossword", locale, daily: "yes" }}
+        daily={{ game: "crossword", referenceDate: puzzle.reference_date }}
+        links={
+          <button
+            type="button"
+            class={END_ACTION_LINK}
+            aria-expanded={sourceOpen}
+            aria-controls={sourceId}
+            onClick={() => setSourceOpen((open) => !open)}
+          >
+            {sourceOpen ? messages.hideSource : messages.showSource}
+          </button>
+        }
+        guard
+        fallbackRows={3}
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <div ref={source} id={sourceId} class="crossword-source source-panel" hidden={!sourceOpen}>
         {puzzle.entries.map((entry) => (

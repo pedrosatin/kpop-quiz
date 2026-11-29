@@ -22,7 +22,7 @@ const locales = {
     wrong: "9 quadrados a corrigir.",
     reveal: "Revelar respostas",
     confirmReveal: "Sim, revelar",
-    share: "Compartilhar resultado",
+    share: "Copiar resultado",
     copied: "Resultado copiado.",
   },
   en: {
@@ -34,7 +34,7 @@ const locales = {
     wrong: "9 squares to fix.",
     reveal: "Reveal answers",
     confirmReveal: "Yes, reveal",
-    share: "Share result",
+    share: "Copy result",
     copied: "Result copied.",
   },
 } as const;

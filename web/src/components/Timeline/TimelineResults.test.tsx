@@ -6,7 +6,7 @@ import fixture from "../../tests/fixtures/timeline.daily.json";
 import releaseFixture from "../../tests/fixtures/timeline-releases.daily.json";
 import { calculateScore, getCanonicalChronologicalOrder } from "./timeline-utils";
 import { TimelineResults } from "./TimelineResults";
-import { RESULT_GUARD_MS, TimelineShare } from "./TimelineShare";
+import { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 const puzzle = fixture as unknown as TimelinePuzzle;
 const canonicalEvents = getCanonicalChronologicalOrder(puzzle.events);
@@ -123,23 +123,27 @@ describe("TimelineResults", () => {
     expect(screen.getByText("unsafe, revisão 2, no trecho citado.")).toBeInTheDocument();
   });
 
-  it("calls navigator.share when available and invokes onShareSuccess", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    const onShareSuccess = vi.fn();
-    vi.stubGlobal("navigator", { share: shareMock });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" onShareSuccess={onShareSuccess} />);
+  function renderShare(props: { locale?: "pt-BR" | "en"; onCopied?: () => void; onShareFailed?: () => void } = {}) {
+    const result = render(
+      <TimelineResults score={3} totalEvents={5} canonicalEvents={canonicalEvents} results={[true, false, true, false, true]} shareText={sampleShareText} locale="pt-BR" {...props} />
+    );
     clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    return result;
+  }
+
+  it("shares through navigator.share when available", async () => {
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share: shareMock });
+    renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
     await waitFor(() => expect(shareMock).toHaveBeenCalledWith(sampleSharePayload));
-    expect(onShareSuccess).toHaveBeenCalledTimes(1);
   });
 
   it("handles AbortError without displaying share error", async () => {
     const shareMock = vi.fn().mockRejectedValue(new DOMException("Abort", "AbortError"));
     vi.stubGlobal("navigator", { share: shareMock });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByText(/Não deu para copiar/)).not.toBeInTheDocument();
@@ -150,62 +154,59 @@ describe("TimelineResults", () => {
     const shareMock = vi.fn().mockRejectedValue(notAllowedError);
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share: shareMock, clipboard: { writeText } });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
     await waitFor(() => expect(shareMock).toHaveBeenCalledWith(sampleSharePayload));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(sampleShareText));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copiado para a área de transferência!"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Resultado copiado."));
   });
 
-  it("falls back to navigator.clipboard.writeText when navigator.share is undefined", async () => {
+  it("copies with navigator.clipboard.writeText when navigator.share is undefined", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
+    const onCopied = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    renderShare({ onCopied });
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(sampleShareText));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copiado para a área de transferência!"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Resultado copiado."));
+    expect(onCopied).toHaveBeenCalledTimes(1);
   });
 
-  it("renders manual copy textarea when clipboard fails and calls onShareError", async () => {
+  it("renders manual copy textarea when clipboard fails and calls onShareFailed", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
-    const onShareError = vi.fn();
+    const onShareFailed = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" onShareError={onShareError} />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    renderShare({ onShareFailed });
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
     const textarea = await screen.findByRole("textbox");
     expect(textarea).toHaveValue(sampleShareText);
-    expect(onShareError).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Não deu para copiar. Selecione o texto abaixo e copie.", { selector: "p" })).toBeInTheDocument();
+    expect(onShareFailed).toHaveBeenCalledTimes(1);
+    expect(textarea).toHaveAccessibleDescription("Não deu para copiar. Selecione o texto abaixo e copie.");
   });
 
   it("announces failure message in aria-live region when clipboard fails", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const { unmount } = render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    const { unmount } = renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Não deu para copiar. Selecione o texto abaixo e copie."));
 
     unmount();
-    render(<TimelineShare shareText={sampleShareText} locale="en" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    renderShare({ locale: "en" });
+    fireEvent.click(screen.getByRole("button", { name: "Copy result" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Could not copy. Select the text below and copy it."));
   });
 
   it("announces copy success in aria-live region and updates key on repeated copy", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
+    renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Resultado copiado."));
     clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copiado para a área de transferência!"));
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copiado para a área de transferência!"));
+    fireEvent.click(screen.getByRole("button", { name: "Resultado copiado." }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("status")).toHaveTextContent("Resultado copiado.");
   });
 
   it("has zero accessibility violations with axe-core", async () => {
@@ -217,9 +218,8 @@ describe("TimelineResults", () => {
     unmount();
     const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const { container: fallbackContainer } = render(<TimelineShare shareText={sampleShareText} locale="pt-BR" />);
-    clock += RESULT_GUARD_MS;
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar" }));
+    const { container: fallbackContainer } = renderShare();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
     await screen.findByRole("textbox");
     expect((await axe.run(fallbackContainer)).violations).toEqual([]);
   });

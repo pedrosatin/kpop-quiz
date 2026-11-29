@@ -261,7 +261,7 @@ describe("NameGuessGame component", () => {
 
     // Click copy results
     advanceClock();
-    const copyBtn = screen.getByRole("button", { name: tPt.copyResults });
+    const copyBtn = screen.getByRole("button", { name: getMessages("pt-BR").copyResult });
     fireEvent.click(copyBtn);
 
     await waitFor(() => {
@@ -347,7 +347,7 @@ describe("NameGuessGame component", () => {
     expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
     expect(screen.getByText(`${tPt.attemptsLeft}: 5/6`)).toBeInTheDocument();
 
-    const share = screen.getByRole("button", { name: tPt.copyResults });
+    const share = screen.getByRole("button", { name: getMessages("pt-BR").copyResult });
     share.focus();
     fireEvent.keyDown(window, { key: "Enter" });
     fireEvent.keyDown(share, { key: "Enter" });
@@ -370,7 +370,7 @@ describe("NameGuessGame component", () => {
     const result = screen.getByRole("region", { name: tPt.wonTitle });
     expect(result.closest(".game-actions")).not.toBeNull();
     expect(result.closest(".game-actions")).toHaveClass("is-correct");
-    expect(within(result).getByRole("button", { name: tPt.copyResults })).toBeInTheDocument();
+    expect(within(result).getByRole("button", { name: getMessages("pt-BR").copyResult })).toBeInTheDocument();
     // The final board stays on the card, above the bar.
     expect(within(screen.getByRole("group", { name: "Palpite 1" })).getByLabelText("Posição 1: letra T, posição certa")).toBeInTheDocument();
   });
@@ -493,7 +493,7 @@ describe("NameGuessGame component", () => {
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
     typeGuess("TWICE");
-    const copy = screen.getByRole("button", { name: tPt.copyResults });
+    const copy = screen.getByRole("button", { name: getMessages("pt-BR").copyResult });
 
     fireEvent.click(copy);
     // A held Enter repeats keydown; its default action is canceled.
@@ -787,7 +787,7 @@ describe("NameGuess share", () => {
     typeGuess("TWICE");
     advanceClock();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: tPt.copyResults }));
+      fireEvent.click(screen.getByTestId("end-actions-share"));
     });
     return view;
   }
@@ -893,8 +893,8 @@ describe("NameGuess share", () => {
     expect(field).toHaveAttribute("readonly");
     expect((field as HTMLTextAreaElement).value).toBe(shareText());
     expect(field).toHaveAccessibleDescription(tPt.shareFailed);
-    expect(document.querySelector(".name-guess-share-fallback p")).toHaveTextContent(tPt.shareFailed);
-    expect(screen.getByRole("button", { name: tPt.copyResults })).toBeInTheDocument();
+    expect(document.querySelector(".end-actions-fallback p")).toHaveTextContent(tPt.shareFailed);
+    expect(screen.getByRole("button", { name: getMessages("pt-BR").copyResult })).toBeInTheDocument();
 
     // Focus or a click selects the whole text.
     const textarea = field as HTMLTextAreaElement;

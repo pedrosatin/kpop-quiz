@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total_comments": 2496,
+  "total_comments": 2495,
   "files": {
     "tests/conftest.py": 3,
     "tests/daily_fixtures.py": 6,
@@ -204,7 +204,7 @@
     "web/src/components/Timeline/TimelineBoard.test.tsx": 12,
     "web/src/components/Timeline/TimelineGame.test.tsx": 2,
     "web/src/components/Timeline/record-match.characterization.test.tsx": 3,
-    "web/src/components/Timeline/timeline-save-share.characterization.test.tsx": 2,
+    "web/src/components/Timeline/timeline-save-share.characterization.test.tsx": 1,
     "web/src/components/Timeline/useTimelineGame.test.ts": 7,
     "web/src/components/WordSearch/WordSearch.characterization.test.tsx": 19,
     "web/src/components/WordSearch/WordSearchGame.test.tsx": 32,

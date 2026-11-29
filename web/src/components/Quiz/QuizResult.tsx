@@ -4,9 +4,9 @@ import type { Locale, PlayMode } from "../../lib/quiz-types";
 import type { Messages } from "../../i18n/catalog";
 import type { QuestionResult } from "./types";
 import { ScoreSummary } from "../Results/ScoreSummary";
-import { generateShareText, ShareResult } from "../Results/ShareResult";
+import { generateShareText } from "../Results/ShareResult";
 import { ReviewAnswers } from "../Results/ReviewAnswers";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 
 export interface QuizResultProps {
   score: number;
@@ -38,6 +38,37 @@ export interface QuizResultProps {
   shareUrl?: string | undefined;
 }
 
+function quizEndLinks({
+  dailyDate,
+  messages,
+  onRestart,
+  onOpenSetup,
+  onPlayGeneral,
+}: Pick<QuizResultProps, "dailyDate" | "messages" | "onRestart" | "onOpenSetup" | "onPlayGeneral">) {
+  if (!dailyDate) {
+    return (
+      <button class={END_ACTION_LINK} type="button" onClick={onRestart}>
+        {messages.restart}
+      </button>
+    );
+  }
+  if (!onOpenSetup && !onPlayGeneral) return undefined;
+  return (
+    <>
+      {onOpenSetup ? (
+        <button class={END_ACTION_LINK} type="button" data-testid="quiz-open-setup" onClick={onOpenSetup}>
+          {messages.quizOpenSetup}
+        </button>
+      ) : null}
+      {onPlayGeneral ? (
+        <button class={END_ACTION_LINK} type="button" data-testid="quiz-play-general" onClick={onPlayGeneral}>
+          {messages.quizPlayGeneral}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export function QuizResult({
   score,
   messages,
@@ -62,20 +93,18 @@ export function QuizResult({
   const correct = correctCount ?? history.filter((h) => h.isCorrect).length;
   const clues = cluesUsedCount ?? history.reduce((acc, h) => acc + h.cluesUsedCount, 0);
   const results = history.map((h) => h.isCorrect);
-  const dayShareText = dailyDate
-    ? generateShareText({
-        correctCount: correct,
-        totalQuestions: total,
-        results,
-        playMode,
-        cluesUsedCount: clues,
-        elapsedSeconds,
-        messages,
-        locale,
-        dailyDate,
-        ...(shareUrl !== undefined ? { shareUrl } : {}),
-      })
-    : undefined;
+  const shareText = generateShareText({
+    correctCount: correct,
+    totalQuestions: total,
+    results,
+    playMode,
+    cluesUsedCount: clues,
+    elapsedSeconds,
+    messages,
+    locale,
+    dailyDate,
+    ...(shareUrl !== undefined ? { shareUrl } : {}),
+  });
 
   return (
     <section id="quiz" class="game-card game-card--wide result quiz-result" data-testid="game-result" aria-labelledby="result-heading">
@@ -103,42 +132,16 @@ export function QuizResult({
             {generalNote}
           </p>
         )}
-        <div class="btn-row">
-          <ShareResult
-            correctCount={correct}
-            totalQuestions={total}
-            results={results}
-            playMode={playMode}
-            cluesUsedCount={clues}
-            elapsedSeconds={elapsedSeconds}
-            messages={messages}
-            locale={locale}
-            dailyDate={dailyDate}
-            {...(shareUrl !== undefined ? { shareUrl } : {})}
-          />
-          {!dailyDate && (
-            <button class="btn btn-primary" type="button" onClick={onRestart}>
-              {messages.restart}
-            </button>
-          )}
-        </div>
-        {dailyDate && (onOpenSetup || onPlayGeneral) ? (
-          <div class="quiz-daily-done-actions">
-            {onOpenSetup ? (
-              <button class="btn btn-secondary" type="button" data-testid="quiz-open-setup" onClick={onOpenSetup}>
-                {messages.quizOpenSetup}
-              </button>
-            ) : null}
-            {onPlayGeneral ? (
-              <button class="btn btn-secondary" type="button" data-testid="quiz-play-general" onClick={onPlayGeneral}>
-                {messages.quizPlayGeneral}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        {dailyDate && dayShareText ? (
-          <DailyNext game="quiz" locale={locale} shareText={dayShareText} referenceDate={dailyDate} />
-        ) : null}
+        <EndActions
+          locale={locale}
+          messages={messages}
+          shareText={shareText}
+          analytics={{ game: "quiz", locale, mode: playMode, daily: dailyDate ? "yes" : "no" }}
+          daily={dailyDate ? { game: "quiz", referenceDate: dailyDate } : undefined}
+          links={quizEndLinks({ dailyDate, messages, onRestart, onOpenSetup, onPlayGeneral })}
+          announce
+          fallbackRows={3}
+        />
       </div>
       {feedbackEligible && <Feedback locale={locale} />}
       <ReviewAnswers items={history} messages={messages} />

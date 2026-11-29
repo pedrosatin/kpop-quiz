@@ -231,7 +231,7 @@ for (const locale of ["pt", "en"] as const) {
     await expect(page.locator(".code-result")).toBeFocused();
     await visibleAboveBanner(page, ".code-result h2");
     await page.waitForTimeout(350);
-    await page.getByRole("button", { name: locale === "pt" ? "Compartilhar resultado" : "Share result" }).click();
+    await page.getByTestId("end-actions-share").click();
     await expect(page.getByRole("button", { name: locale === "pt" ? "Resultado copiado." : "Result copied." })).toBeVisible();
     const shared = await page.evaluate(() => navigator.clipboard.readText());
     expect(shared).toContain(locale === "pt" ? "Código descoberto em 1 tentativa." : "Code solved in 1 attempt.");

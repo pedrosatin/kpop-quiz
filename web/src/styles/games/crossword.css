@@ -183,28 +183,6 @@
   margin: 0;
 }
 
-.crossword-result-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.crossword-share-fallback {
-  flex: 1 1 100%;
-  display: grid;
-  gap: var(--space-2);
-  color: var(--color-text);
-  font-size: 0.875rem;
-}
-
-.crossword-share-fallback p {
-  margin: 0;
-}
-
-.crossword-share-fallback .share-preview {
-  max-width: none;
-}
-
 .crossword-source {
   flex: 1 1 100%;
   display: grid;
@@ -253,13 +231,11 @@
 }
 
 @media (max-width: 30rem) {
-  .crossword-controls,
-  .crossword-result-buttons {
+  .crossword-controls {
     flex: 1 1 100%;
   }
 
-  .crossword-controls > .btn,
-  .crossword-result-buttons > .btn {
+  .crossword-controls > .btn {
     flex: 1 1 auto;
     padding-inline: var(--space-3);
   }

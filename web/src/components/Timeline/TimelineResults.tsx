@@ -4,8 +4,8 @@ import type { TimelineResultsProps } from "./types";
 import { DEFAULT_TIMELINE_MESSAGES } from "./types";
 import { getCanonicalChronologicalOrder } from "./timeline-utils";
 import { TimelineEvidenceList } from "./TimelineEvidenceList";
-import { TimelineShare } from "./TimelineShare";
-import { DailyNext } from "../Results/DailyNext";
+import { getMessages } from "../../i18n/catalog";
+import { EndActions } from "../Results/EndActions";
 
 export function TimelineResults({
   score,
@@ -17,8 +17,6 @@ export function TimelineResults({
   referenceDate,
   shareText,
   locale = "pt-BR",
-  onShareSuccess,
-  onShareError,
   onCopied,
   onShareFailed,
   messages,
@@ -81,15 +79,17 @@ export function TimelineResults({
         </div>
       </details>
 
-      <TimelineShare
-        shareText={shareText}
+      <EndActions
         locale={locale}
-        messages={messages}
-        onShareSuccess={onShareSuccess ?? onCopied}
-        onShareError={onShareError ?? onShareFailed}
+        messages={getMessages(locale)}
+        shareText={shareText}
+        analytics={{ game: "timeline", locale, daily: "yes" }}
+        daily={{ game: "timeline", referenceDate }}
+        guard
+        announce
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
       />
-
-      <DailyNext game="timeline" locale={locale} shareText={shareText} referenceDate={referenceDate} />
     </section>
   );
 }

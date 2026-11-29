@@ -381,7 +381,7 @@ describe("CodeGroups share", () => {
     guess(puzzle.secret as string[]);
     clock += RESULT_GUARD_MS + 1;
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: pt.codeShareButton }));
+      fireEvent.click(screen.getByRole("button", { name: pt.copyResult }));
     });
   }
 

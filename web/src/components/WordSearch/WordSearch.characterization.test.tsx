@@ -97,7 +97,7 @@ const original = {
 
 /** Presses Share, whose label reads "copied" after a copy. */
 async function pressShare() {
-  const button = document.querySelector<HTMLButtonElement>(".word-search-result-buttons .btn-primary")!;
+  const button = document.querySelector<HTMLButtonElement>("[data-testid=end-actions-share]")!;
   button.focus();
   await act(async () => {
     fireEvent.click(button);

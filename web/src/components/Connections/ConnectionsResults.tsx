@@ -7,9 +7,7 @@ import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { seoRoute, seoShareUrl } from "../../lib/seo-routes";
 import { CONNECTIONS_ARCHIVE_PATHS, connectionsArchiveShareUrl } from "../../lib/connections-archive";
 import { withShareUrl } from "../Results/share-text";
-import { useGameShareAction } from "../Results/use-game-share-action";
-import { useResultActionGuard } from "../Results/use-result-action-guard";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { citedSite, SourceLink } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
@@ -115,14 +113,10 @@ export function ConnectionsResults({
   archive = false,
 }: ConnectionsResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
-  const shareTextId = useId();
-  const shareFailedId = useId();
   const [sourceOpen, setSourceOpen] = useState(false);
   const titleId = useId();
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
-  const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "connections", locale, daily: archive ? "no" : "yes" } });
 
   useEffect(() => {
     if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
@@ -155,53 +149,37 @@ export function ConnectionsResults({
         <p class="connections-result-summary">{summary}</p>
       </div>
 
-      <div class="connections-result-buttons">
-        <button type="button" class="btn btn-primary" onKeyDown={ignoreRepeat} onClick={guarded(() => { void handleShare(shareText); })}>
-          {copied ? messages.copiedToClipboard : messages.connectionsShareButton}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onClick={() => setSourceOpen((open) => !open)}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      {archive ? (
-        <div class="connections-archive-actions" data-testid="archive-next">
-          <a class="btn btn-secondary" href={archiveHref}>{messages.connectionsArchive.otherDays}</a>
-          <a class="btn btn-secondary" href={`${base}${seoRoute("connections", locale).path}`}>
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "connections", locale, daily: archive ? "no" : "yes" }}
+        daily={archive ? undefined : { game: "connections", referenceDate: puzzle.reference_date }}
+        secondary={
+          <a class="btn btn-secondary" data-testid="archive-next" href={`${base}${seoRoute("connections", locale).path}`}>
             {messages.connectionsArchive.playToday}
           </a>
-        </div>
-      ) : (
-        <>
-          <DailyNext game="connections" locale={locale} shareText={shareText} referenceDate={puzzle.reference_date} />
-          <p class="connections-archive-link">
-            <a href={archiveHref}>{messages.connectionsArchive.link}</a>
-          </p>
-        </>
-      )}
-
-      {shareFailed && (
-        <div class="connections-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            id={shareTextId}
-            class="share-preview"
-            readOnly
-            rows={4}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+        }
+        links={
+          <>
+            <button
+              type="button"
+              class={END_ACTION_LINK}
+              aria-expanded={sourceOpen}
+              aria-controls={sourceId}
+              onClick={() => setSourceOpen((open) => !open)}
+            >
+              {sourceOpen ? messages.hideSource : messages.showSource}
+            </button>
+            <a class={END_ACTION_LINK} href={archiveHref}>
+              {archive ? messages.connectionsArchive.otherDays : messages.connectionsArchive.link}
+            </a>
+          </>
+        }
+        guard
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <label class="share-toggle connections-share-toggle">
         <input

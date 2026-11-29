@@ -66,7 +66,7 @@ describe("GridResults component", () => {
     expect(title).toHaveAttribute("tabindex", "-1");
     expect(title).toHaveAccessibleDescription("2 de 9 casas certas com 5 palpites");
     expect(screen.queryByText(ptMessages.gridEyebrow)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Compartilhar resultado" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar resultado" })).toBeInTheDocument();
   });
 
   it("builds the share text with colored or high-contrast squares", () => {
@@ -89,7 +89,7 @@ describe("GridResults component", () => {
     renderResults();
 
     fireEvent.click(screen.getByRole("checkbox", { name: /alto contraste/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const text = writeText.mock.calls[0]![0] as string;
@@ -103,7 +103,7 @@ describe("GridResults component", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const props = renderResults();
 
-    fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
 
     await waitFor(() => expect(props.onCopied).toHaveBeenCalledTimes(1));
     const copiedContent = writeText.mock.calls[0]![0] as string;

@@ -5,8 +5,7 @@ import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/catalog";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { formatTime, generateWordSearchShareSummary } from "./utils";
-import { useGameShareAction } from "../Results/use-game-share-action";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceCitation } from "../Source/SourceCitation";
 
 interface SourceLine {
@@ -80,10 +79,7 @@ export function WordSearchResult({
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
-  const shareTextId = useId();
-  const shareFailedId = useId();
   const source = useRef<HTMLDivElement>(null);
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "word-search", locale, daily: daily ? "yes" : "no" } });
 
   const total = puzzle.words.length;
   const found = foundCount ?? total;
@@ -111,46 +107,27 @@ export function WordSearchResult({
         <p id={summaryId} class="word-search-result-summary">{t.resultSummary(found, formatTime(elapsedSeconds))}</p>
       </div>
 
-      <div class="word-search-result-buttons">
-        <button type="button" class="btn btn-primary" onClick={() => { void handleShare(shareText); }}>
-          {copied ? messages.copiedToClipboard : messages.share}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onClick={() => setSourceOpen((open) => !open)}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      {daily && (
-        <DailyNext
-          game="wordSearch"
-          locale={locale}
-          shareText={shareText}
-          referenceDate={puzzle.reference_date}
-        />
-      )}
-
-      {shareFailed && (
-        <div class="word-search-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            id={shareTextId}
-            class="share-preview"
-            readOnly
-            rows={2}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "word-search", locale, daily: daily ? "yes" : "no" }}
+        daily={daily ? { game: "wordSearch", referenceDate: puzzle.reference_date } : undefined}
+        links={
+          <button
+            type="button"
+            class={END_ACTION_LINK}
+            aria-expanded={sourceOpen}
+            aria-controls={sourceId}
+            onClick={() => setSourceOpen((open) => !open)}
+          >
+            {sourceOpen ? messages.hideSource : messages.showSource}
+          </button>
+        }
+        fallbackRows={2}
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <div ref={source} id={sourceId} class="word-search-source source-panel" hidden={!sourceOpen}>
         {puzzle.words.map((word) => {

@@ -96,7 +96,7 @@ describe("TimelineGame", () => {
     const heading = await screen.findByRole("heading", { name: /Pontuação:/ });
     expect(heading).toBeInTheDocument();
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByRole("button", { name: "Compartilhar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar resultado" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verificar ordem" })).not.toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ describe("TimelineGame", () => {
     expect(screen.getByText(locale === "pt-BR" ? "Pontuação da sequência: 5/5" : "Sequence score: 5/5")).toBeInTheDocument();
     expect(loadPlayerStats().games.timeline).toMatchObject({ played: 1, won: 0 });
     vi.mocked(performance.now).mockReturnValue(2000);
-    fireEvent.click(screen.getByRole("button", { name: locale === "pt-BR" ? "Compartilhar" : "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: locale === "pt-BR" ? "Compartilhar resultado" : "Share result" }));
     expect(share).toHaveBeenCalledWith({ text: expect.stringContaining(locale === "pt-BR" ? "Desistência · Pontuação da sequência: 5/5" : "Gave up · Sequence score: 5/5") });
     unmount();
     render(<TimelineGame locale={locale} puzzle={puzzle} />);

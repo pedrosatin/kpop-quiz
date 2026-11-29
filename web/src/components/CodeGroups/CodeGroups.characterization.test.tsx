@@ -99,7 +99,7 @@ const original = {
 /** Presses Share, whose label reads "copied" after a copy. */
 async function pressShare() {
   clock += RESULT_GUARD_MS + 1;
-  const button = document.querySelector<HTMLButtonElement>(".code-result-buttons button")!;
+  const button = document.querySelector<HTMLButtonElement>("[data-testid=end-actions-share]")!;
   button.focus();
   await act(async () => {
     fireEvent.click(button);

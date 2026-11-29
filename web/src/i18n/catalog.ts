@@ -28,7 +28,6 @@ export interface NameGuessMessages {
   wonTitle: string;
   lostTitle: string;
   targetWas: string;
-  copyResults: string;
   copied: string;
   /** Shown when neither the share sheet nor the clipboard took the result. */
   shareFailed: string;
@@ -344,7 +343,6 @@ export interface Messages {
   gridClosePicker: string;
   gridGameOverTitle: string;
   gridGameOverSummary: (correct: number, guesses: number) => string;
-  gridShareButton: string;
   gridHighContrastShare: string;
   gridHint: string;
   gridGuessRight: (groupName: string) => string;
@@ -387,7 +385,6 @@ export interface Messages {
   connectionsShareHeader: (date: string) => string;
   connectionsShareResultLine: (solved: number) => string;
   connectionsShareGuessesLine: (guesses: number, mistakes: number) => string;
-  connectionsShareButton: string;
   connectionsHighContrastShare: string;
   connectionsCategorySolvedAria: (difficulty: number, label: string, items: string) => string;
   connectionsBoardAria: string;
@@ -500,7 +497,6 @@ export interface Messages {
   codeSecretLabel: string;
   codeAttemptsUsed: string;
   codeAboutGroups: string;
-  codeShareButton: string;
   codeShareHeader: (date: string) => string;
   codeShareWon: (attempts: number) => string;
   codeShareLost: string;
@@ -895,7 +891,6 @@ const catalogs: Record<Locale, Messages> = {
     gridClosePicker: "Fechar",
     gridGameOverTitle: "Fim da partida",
     gridGameOverSummary: (correct, guesses) => `${correct} de 9 casas certas com ${guesses} palpites`,
-    gridShareButton: "Compartilhar resultado",
     gridHighContrastShare: "Versão sem cores (alto contraste)",
     gridHint: "Escolha uma casa e um grupo para ela.",
     gridGuessRight: (groupName) => `Certa: ${groupName}.`,
@@ -940,7 +935,6 @@ const catalogs: Record<Locale, Messages> = {
     connectionsShareResultLine: (solved) => `Resultado: ${solved}/4 categorias`,
     connectionsShareGuessesLine: (guesses, mistakes) =>
       `Palpites: ${guesses} (${mistakes} ${mistakes === 1 ? "erro" : "erros"})`,
-    connectionsShareButton: "Compartilhar resultado",
     connectionsHighContrastShare: "Versão sem cores (alto contraste)",
     connectionsCategorySolvedAria: (difficulty, label, items) => `Nível ${difficulty}: ${label}. Nomes: ${items}.`,
     connectionsBoardAria: "Tabuleiro do Conexões",
@@ -967,7 +961,6 @@ const catalogs: Record<Locale, Messages> = {
       wonTitle: "Você acertou!",
       lostTitle: "Não foi dessa vez",
       targetWas: "A resposta era",
-      copyResults: "Compartilhar resultado",
       copied: "Resultado copiado.",
       shareFailed: "Não deu para copiar. Selecione o texto abaixo e copie.",
       shareTextLabel: "Texto do resultado",
@@ -1021,7 +1014,6 @@ const catalogs: Record<Locale, Messages> = {
     codeSecretLabel: "Sequência secreta",
     codeAttemptsUsed: "Tentativas usadas",
     codeAboutGroups: "Sobre os grupos",
-    codeShareButton: "Compartilhar resultado",
     codeShareHeader: (date) => `${dailyShareHeader("code", gameNames["pt-BR"].code, date)}`,
     codeShareWon: (attempts) => `Código descoberto em ${attempts} ${attempts === 1 ? "tentativa" : "tentativas"}.`,
     codeShareLost: "Código não descoberto nas 10 tentativas.",
@@ -1516,7 +1508,6 @@ const catalogs: Record<Locale, Messages> = {
     gridClosePicker: "Close",
     gridGameOverTitle: "Game over",
     gridGameOverSummary: (correct, guesses) => `${correct} of 9 squares correct in ${guesses} guesses`,
-    gridShareButton: "Share result",
     gridHighContrastShare: "No-color version (high contrast)",
     gridHint: "Pick a square, then a group for it.",
     gridGuessRight: (groupName) => `Correct: ${groupName}.`,
@@ -1561,7 +1552,6 @@ const catalogs: Record<Locale, Messages> = {
     connectionsShareResultLine: (solved) => `Result: ${solved}/4 categories`,
     connectionsShareGuessesLine: (guesses, mistakes) =>
       `Guesses: ${guesses} (${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"})`,
-    connectionsShareButton: "Share result",
     connectionsHighContrastShare: "No-color version (high contrast)",
     connectionsCategorySolvedAria: (difficulty, label, items) => `Level ${difficulty}: ${label}. Names: ${items}.`,
     connectionsBoardAria: "Connections board",
@@ -1588,7 +1578,6 @@ const catalogs: Record<Locale, Messages> = {
       wonTitle: "You got it!",
       lostTitle: "Not this time",
       targetWas: "The answer was",
-      copyResults: "Share result",
       copied: "Result copied.",
       shareFailed: "Could not copy. Select the text below and copy it.",
       shareTextLabel: "Result text",
@@ -1642,7 +1631,6 @@ const catalogs: Record<Locale, Messages> = {
     codeSecretLabel: "Secret sequence",
     codeAttemptsUsed: "Attempts used",
     codeAboutGroups: "About the groups",
-    codeShareButton: "Share result",
     codeShareHeader: (date) => `${dailyShareHeader("code", gameNames.en.code, date)}`,
     codeShareWon: (attempts) => `Code solved in ${attempts} ${attempts === 1 ? "attempt" : "attempts"}.`,
     codeShareLost: "Code not found in 10 attempts.",

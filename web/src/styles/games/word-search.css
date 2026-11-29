@@ -439,39 +439,6 @@
   margin: 0;
 }
 
-.word-search-result-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.word-search-share-fallback {
-  flex: 1 1 100%;
-  display: grid;
-  gap: var(--space-2);
-  color: var(--color-text);
-  font-size: 0.875rem;
-  text-align: left;
-}
-
-.word-search-share-fallback p {
-  margin: 0;
-}
-
-.word-search-share-fallback .share-preview {
-  max-width: none;
-}
-
-@media (max-width: 30rem) {
-  .word-search-result-buttons {
-    flex: 1 1 100%;
-  }
-
-  .word-search-result-buttons > .btn {
-    flex: 1 1 auto;
-    padding-inline: var(--space-3);
-  }
-}
 
 .word-search-source {
   flex: 1 1 100%;

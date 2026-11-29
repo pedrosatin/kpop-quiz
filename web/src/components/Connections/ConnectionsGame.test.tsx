@@ -406,7 +406,7 @@ describe("ConnectionsGame component integration", () => {
     expect(bar).toHaveClass("is-correct");
     const title = within(bar as HTMLElement).getByRole("heading", { level: 2, name: pt.connectionsGameOverWon });
     expect(document.activeElement).toBe(title);
-    expect(within(bar as HTMLElement).getByRole("button", { name: pt.connectionsShareButton })).toBeInTheDocument();
+    expect(within(bar as HTMLElement).getByRole("button", { name: pt.copyResult })).toBeInTheDocument();
     expect(container.querySelector(".connections-controls")).toBeNull();
     // No dialog: the result is part of the page.
     expect(container.querySelector("[role='dialog']")).toBeNull();
@@ -593,7 +593,7 @@ describe("Connections share", () => {
     for (const category of puzzle.categories) guess(category.item_ids);
     clock += RESULT_GUARD_MS;
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: pt.connectionsShareButton }));
+      fireEvent.click(screen.getByTestId("end-actions-share"));
     });
     return view;
   }
@@ -664,7 +664,7 @@ describe("Connections share", () => {
     expect(field).toHaveAttribute("readonly");
     expect((field as HTMLTextAreaElement).value).toBe(shareText());
     expect(field).toHaveAccessibleDescription(pt.shareFailed);
-    expect(screen.getByRole("button", { name: pt.connectionsShareButton })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: pt.copyResult })).toBeInTheDocument();
   });
 
   it("shows the text to copy by hand when there is no clipboard", async () => {
