@@ -219,7 +219,11 @@
       "names": {
         "pt-BR": "TWICE",
         "en": "TWICE"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_jyp",
+        "row_formed_2010s"
+      ]
     },
     {
       "id": "Q15629342",
@@ -227,7 +231,11 @@
       "names": {
         "pt-BR": "GOT7",
         "en": "GOT7"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_jyp",
+        "row_formed_2010s"
+      ]
     },
     {
       "id": "Q494217",
@@ -235,7 +243,11 @@
       "names": {
         "pt-BR": "EXO",
         "en": "EXO"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_sm",
+        "row_formed_2010s"
+      ]
     },
     {
       "id": "Q17466548",
@@ -243,7 +255,11 @@
       "names": {
         "pt-BR": "Red Velvet",
         "en": "Red Velvet"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_sm",
+        "row_formed_2010s"
+      ]
     },
     {
       "id": "Q25056705",
@@ -251,7 +267,12 @@
       "names": {
         "pt-BR": "BLACKPINK",
         "en": "BLACKPINK"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_yg",
+        "row_formed_2010s",
+        "row_members_4"
+      ]
     },
     {
       "id": "Q14896798",
@@ -259,7 +280,11 @@
       "names": {
         "pt-BR": "WINNER",
         "en": "WINNER"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_yg",
+        "row_formed_2010s"
+      ]
     },
     {
       "id": "Q484432",
@@ -267,7 +292,11 @@
       "names": {
         "pt-BR": "Wonder Girls",
         "en": "Wonder Girls"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_jyp",
+        "row_formed_2000s"
+      ]
     },
     {
       "id": "Q489898",
@@ -275,7 +304,11 @@
       "names": {
         "pt-BR": "2PM",
         "en": "2PM"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_jyp",
+        "row_formed_2000s"
+      ]
     },
     {
       "id": "Q20153",
@@ -283,7 +316,11 @@
       "names": {
         "pt-BR": "Girls' Generation",
         "en": "Girls' Generation"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_sm",
+        "row_formed_2000s"
+      ]
     },
     {
       "id": "Q243884",
@@ -291,7 +328,11 @@
       "names": {
         "pt-BR": "SHINee",
         "en": "SHINee"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_sm",
+        "row_formed_2000s"
+      ]
     },
     {
       "id": "Q282287",
@@ -299,7 +340,11 @@
       "names": {
         "pt-BR": "BIGBANG",
         "en": "BIGBANG"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_yg",
+        "row_formed_2000s"
+      ]
     },
     {
       "id": "Q483257",
@@ -307,7 +352,12 @@
       "names": {
         "pt-BR": "2NE1",
         "en": "2NE1"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_yg",
+        "row_formed_2000s",
+        "row_members_4"
+      ]
     },
     {
       "id": "Q284897",
@@ -315,7 +365,11 @@
       "names": {
         "pt-BR": "Miss A",
         "en": "Miss A"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_jyp",
+        "row_members_4"
+      ]
     },
     {
       "id": "Q100877991",
@@ -323,7 +377,11 @@
       "names": {
         "pt-BR": "aespa",
         "en": "aespa"
-      }
+      },
+      "matched_criterion_ids": [
+        "col_sm",
+        "row_members_4"
+      ]
     }
   ]
 }

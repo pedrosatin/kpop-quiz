@@ -339,6 +339,12 @@ export interface CandidateEntity {
    * Grids published before the field existed lack it.
    */
   aliases?: string[];
+  /**
+   * IDs of this board's row_criteria and col_criteria that the candidate
+   * satisfies with accepted evidence. Grids published before the field
+   * existed lack it; the client then falls back to cell valid_entity_ids.
+   */
+  matched_criterion_ids?: string[];
 }
 
 export interface IntersectionGrid {
@@ -370,6 +376,7 @@ const BILINGUAL_FIELDS = ["pt-BR", "en"];
 const DIMENSIONS_FIELDS = ["rows", "cols"];
 const CELL_FIELDS = ["row_index", "col_index", "valid_entity_ids", "evidence"];
 const CANDIDATE_FIELDS = ["id", "canonical_name", "names"];
+const CANDIDATE_OPTIONAL_FIELDS = ["aliases", "matched_criterion_ids"] as const;
 const GRID_EVIDENCE_FIELDS = ["fact_base_id", "locator", "revision_id", "source_key", "source_url"];
 
 export type BilingualText = { "pt-BR": string; en: string };
@@ -389,10 +396,15 @@ function isGridCriterion(value: unknown): value is GridCriterion {
     && isBilingualText(value.label);
 }
 
+function isMatchedCriterionIdList(value: unknown): value is string[] {
+  return isDistinctStringList(value, true) && value.every(isNonEmptyString);
+}
+
 function isCandidate(value: unknown): value is CandidateEntity {
   return isRecord(value)
-    && hasExactKeys(value, CANDIDATE_FIELDS, ["aliases"])
+    && hasExactKeys(value, CANDIDATE_FIELDS, [...CANDIDATE_OPTIONAL_FIELDS])
     && (value.aliases === undefined || isAliasList(value.aliases))
+    && (value.matched_criterion_ids === undefined || isMatchedCriterionIdList(value.matched_criterion_ids))
     && isQid(value.id)
     && isNonEmptyString(value.canonical_name)
     && isBilingualText(value.names);

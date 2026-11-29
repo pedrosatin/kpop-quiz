@@ -138,6 +138,12 @@
           "type": "array",
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1}
+        },
+        "matched_criterion_ids": {
+          "description": "IDs of this board's row_criteria and col_criteria that the candidate satisfies with accepted evidence. Absent in grids published before the field existed; when present, the client can say which axis a refused guess failed.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
         }
       }
     }

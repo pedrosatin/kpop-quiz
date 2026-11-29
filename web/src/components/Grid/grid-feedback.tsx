@@ -1,7 +1,16 @@
 import type { Messages } from "../../i18n/catalog";
+import type { CriterionFit } from "./grid-criterion-fit";
 
 export type GridFeedback =
-  | { kind: "right" | "wrong"; name: string; n: number }
+  | { kind: "right"; name: string; n: number }
+  | {
+      kind: "wrong";
+      name: string;
+      n: number;
+      rowLabel: string;
+      colLabel: string;
+      fit: CriterionFit;
+    }
   | { kind: "repeat"; name: string; n: number }
   | { kind: "copied" | "shareFailed"; n: number };
 
@@ -45,14 +54,25 @@ export function GridFeedbackMessage({
     );
   }
 
-  if (feedback?.kind === "right" || feedback?.kind === "wrong") {
-    const wrong = feedback.kind === "wrong";
+  if (feedback?.kind === "right") {
     return (
-      <p key={feedback.n} class={`game-actions-title${wrong ? " grid-refused" : ""}`}>
-        <span class="grid-verdict">
-          {wrong ? messages.gridGuessWrong(feedback.name) : messages.gridGuessRight(feedback.name)}
+      <p key={feedback.n} class="game-actions-title">
+        <span class="grid-verdict">{messages.gridGuessRight(feedback.name)}</span>
+        <span class="visually-hidden">
+          {" "}
+          {messages.gridGuessesLeft(guessesLeft)}. {messages.gridCorrectCount(solvedCount, 9)}.
         </span>
-        {wrong && <span class="grid-catalog-limit"> {messages.gridCatalogLimit}</span>}
+      </p>
+    );
+  }
+
+  if (feedback?.kind === "wrong") {
+    return (
+      <p key={feedback.n} class="game-actions-title grid-refused">
+        <span class="grid-verdict">
+          {messages.gridGuessWrongFit(feedback.name, feedback.rowLabel, feedback.colLabel, feedback.fit)}
+        </span>
+        <span class="grid-catalog-limit"> {messages.gridCatalogLimit}</span>
         <span class="visually-hidden">
           {" "}
           {messages.gridGuessesLeft(guessesLeft)}. {messages.gridCorrectCount(solvedCount, 9)}.

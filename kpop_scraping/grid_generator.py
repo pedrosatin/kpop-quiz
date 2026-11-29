@@ -689,7 +689,10 @@ def _select_axes(
         list(active_criteria.values()), criterion_groups, seed, avoid, budget
     )
 
-def _candidate_payload(group: Entity) -> dict[str, Any]:
+def _candidate_payload(
+    group: Entity,
+    matched_criterion_ids: Iterable[str] = (),
+) -> dict[str, Any]:
     names = {
         "pt-BR": group.names.get("pt") or group.names.get("pt-BR") or group.canonical_name,
         "en": group.names.get("en") or group.canonical_name,
@@ -701,6 +704,7 @@ def _candidate_payload(group: Entity) -> dict[str, Any]:
         "canonical_name": group.canonical_name,
         "names": names,
         "aliases": aliases,
+        "matched_criterion_ids": sorted(matched_criterion_ids),
     }
 
 def generate_intersection_grid(
@@ -756,6 +760,7 @@ def generate_intersection_grid(
 
     row_criteria_payload = [_to_criterion_payload(c) for c in chosen_row]
     col_criteria_payload = [_to_criterion_payload(c) for c in chosen_col]
+    board_criterion_ids = {criterion["id"] for criterion in (*chosen_row, *chosen_col)}
 
     cells_payload: list[dict[str, Any]] = []
     for r in range(3):
@@ -778,7 +783,14 @@ def generate_intersection_grid(
             )
 
     candidate_pool = [
-        _candidate_payload(group)
+        _candidate_payload(
+            group,
+            {
+                criterion_id
+                for criterion_id in board_criterion_ids
+                if group.wikidata_id in criterion_groups.get(criterion_id, ())
+            },
+        )
         for group in sorted(candidate_groups.values(), key=lambda g: g.wikidata_id)
     ]
 

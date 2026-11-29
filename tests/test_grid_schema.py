@@ -31,6 +31,22 @@ def sample_evidence(fact_id: str = "fb-1") -> dict:
     }
 
 
+def _fill_matched_criterion_ids(grid: dict) -> None:
+    from collections import defaultdict
+
+    by_crit: dict[str, set[str]] = defaultdict(set)
+    rows = grid["row_criteria"]
+    cols = grid["col_criteria"]
+    for cell in grid["cells"]:
+        by_crit[rows[cell["row_index"]]["id"]].update(cell["valid_entity_ids"])
+        by_crit[cols[cell["col_index"]]["id"]].update(cell["valid_entity_ids"])
+    board = [criterion["id"] for criterion in (*rows, *cols)]
+    for candidate in grid["candidate_pool"]:
+        candidate["matched_criterion_ids"] = sorted(
+            criterion_id for criterion_id in board if candidate["id"] in by_crit[criterion_id]
+        )
+
+
 def sample_intersection_grid() -> dict:
     """Return a complete, valid sample intersection grid matching schemas/intersection-grid-v1.json."""
     row_criteria = [
@@ -514,6 +530,28 @@ class IntersectionGridSchemaTest(unittest.TestCase):
             with self.subTest(aliases=aliases), self.assertRaises(ValueError):
                 validate_intersection_grid(fixture)
 
+    def test_matched_criterion_ids_are_optional_and_bound_to_the_board(self):
+        legacy = sample_intersection_grid()
+        self.assertNotIn("matched_criterion_ids", legacy["candidate_pool"][0])
+        validate_intersection_grid(legacy)
+
+        fixture = sample_intersection_grid()
+        _fill_matched_criterion_ids(fixture)
+        if self.json_validator is not None:
+            self.json_validator(fixture)
+        validate_intersection_grid(fixture)
+
+        for matched in ("row_formed_2010s", [""], [1], ["row_formed_2010s", "row_formed_2010s"], ["not_on_board"]):
+            bad = sample_intersection_grid()
+            bad["candidate_pool"][0]["matched_criterion_ids"] = matched
+            with self.subTest(matched=matched), self.assertRaises(ValueError):
+                validate_intersection_grid(bad)
+
+        incomplete = sample_intersection_grid()
+        incomplete["candidate_pool"][0]["matched_criterion_ids"] = ["row_formed_2010s"]
+        with self.assertRaises(ValueError):
+            validate_intersection_grid(incomplete)
+
     def test_invalid_types_fail(self):
         invalid_cases = [
             ("grid_id", 123456789),
@@ -601,6 +639,19 @@ class IntersectionGridSchemaTest(unittest.TestCase):
             self.assertEqual(loaded["schema_version"], GRID_SCHEMA_VERSION)
             self.assertEqual(len(loaded["cells"]), 9)
             validate_intersection_grid(loaded)
+
+    def test_matched_criterion_ids_listing_cell_row_and_col_requires_cell_membership(self):
+        fixture = sample_intersection_grid()
+        row_id = fixture["row_criteria"][0]["id"]
+        col_id = fixture["col_criteria"][0]["id"]
+        target = next(
+            cand
+            for cand in fixture["candidate_pool"]
+            if cand["id"] not in fixture["cells"][0]["valid_entity_ids"]
+        )
+        target["matched_criterion_ids"] = [row_id, col_id]
+        with self.assertRaises(ValueError):
+            validate_intersection_grid(fixture)
 
 
 if __name__ == "__main__":
