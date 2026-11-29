@@ -3,6 +3,11 @@
 *.db
 *.csv
 
+# Quiz question catalog shards (ADR 026): generated in the Pages production
+# build from the rebuild cache, never committed.
+/web/public/data/catalog-manifest-v1.json
+/web/public/data/catalog.*.json
+
 __pycache__
 .hypothesis/
 /data/raw/

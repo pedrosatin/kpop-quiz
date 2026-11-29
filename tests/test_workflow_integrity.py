@@ -70,12 +70,12 @@ class PinnedActionTests(unittest.TestCase):
         self.assertEqual({name: shas for name, shas in commits.items() if len(shas) > 1}, {})
 
     def test_cache_matches_the_cron(self):
-        cron = {action for _n, action, _r in uses_lines(CRON) if action.startswith("actions/cache@")}
+        cron = {action.partition("@")[2] for _n, action, _r in uses_lines(CRON) if action.startswith("actions/cache@")}
         self.assertEqual(len(cron), 1)
         for path in workflows():
             for number, action, _rest in uses_lines(path):
-                if action.startswith("actions/cache@"):
-                    self.assertIn(action, cron, f"{path.name}:{number}")
+                if action.startswith(("actions/cache@", "actions/cache/restore@")):
+                    self.assertIn(action.partition("@")[2], cron, f"{path.name}:{number}")
 
 
 class AnalyticsIdTests(unittest.TestCase):
@@ -1266,6 +1266,68 @@ class WorkflowShellEscapeTests(unittest.TestCase):
         workflow = (WORKFLOWS / "pages.yml").read_text(encoding="utf-8")
         self.assertIn("jq -Rs . indexnow-response.txt", workflow)
         self.assertNotIn("cat indexnow-response.txt", workflow)
+
+
+class PagesCatalogBuildTests(unittest.TestCase):
+
+    PAGES = WORKFLOWS / "pages.yml"
+    PRODUCTION = "github.event_name != 'pull_request' && github.ref == 'refs/heads/master'"
+
+    def setUp(self):
+        self.build = job_text(self.PAGES, "build")
+        self.steps = dict(job_steps(self.PAGES.read_text(encoding="utf-8"), "build"))
+        self.cron = CRON.read_text(encoding="utf-8")
+
+    def test_production_build_restores_the_same_database_cache_as_the_cron(self):
+        restore = self.steps["Restore database cache"]
+        self.assertIn(self.PRODUCTION, restore)
+        self.assertIn("actions/cache/restore@", restore)
+        self.assertNotIn("actions/cache@", restore)
+        self.assertIn("data/kpop.db\n            data/raw\n            data/kpop.db.schema", restore)
+        self.assertIn(
+            "key: kpop-db-${{ steps.archive-schema.outputs.version }}-${{ github.run_id }}",
+            restore,
+        )
+        self.assertIn(
+            "restore-keys: |\n            kpop-db-${{ steps.archive-schema.outputs.version }}-\n            kpop-db-",
+            restore,
+        )
+        schema = self.steps["Determine archive schema"]
+        self.assertIn(self.PRODUCTION, schema)
+        self.assertIn('version=$(python3 -m kpop_scraping.rebuild_cache)', schema)
+
+    def test_catalog_generation_runs_only_on_production_before_the_site_build(self):
+        names = [name for name, _text in job_steps(self.PAGES.read_text(encoding="utf-8"), "build")]
+        self.assertLess(names.index("Generate quiz catalog"), names.index("Build production site"))
+        generate = self.steps["Generate quiz catalog"]
+        self.assertIn(f"if: {self.PRODUCTION}\n", generate)
+        self.assertIn("--catalog-only", generate)
+        self.assertIn("--require-catalog", generate)
+        self.assertIn("RELATED_CLUES: ${{ vars.QUIZ_RELATED_CLUES }}", generate)
+        self.assertIn("--related-clues", generate)
+        self.assertIn("data/kpop.db is missing after cache restore", generate)
+        self.assertIn("schema marker does not match", generate)
+        self.assertIn("it does not download Wikipedia or Wikidata", generate)
+        self.assertNotIn("main.py", generate)
+        self.assertNotIn("rebuild_database", generate)
+        self.assertNotIn("scripts/rebuild", generate)
+
+    def test_pull_requests_skip_catalog_generation(self):
+        for name in ("Determine archive schema", "Restore database cache", "Generate quiz catalog"):
+            self.assertIn(f"if: {self.PRODUCTION}\n", self.steps[name], name)
+        e2e = job_text(self.PAGES, "e2e")
+        self.assertNotIn("--catalog-only", e2e)
+        self.assertNotIn("Generate quiz catalog", e2e)
+
+    def test_catalog_shards_are_gitignored_and_not_committed_by_the_cron(self):
+        ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("/web/public/data/catalog-manifest-v1.json", ignore)
+        self.assertIn("/web/public/data/catalog.*.json", ignore)
+        self.assertIn("Leave QUIZ_CATALOG unset", self.cron)
+        self.assertIn("CATALOG: ${{ vars.QUIZ_CATALOG }}", self.cron)
+        publish = job_text(CRON, "publish")
+        self.assertIn("git add web/public/data", publish)
+        self.assertNotIn("--catalog-only", publish)
 
 
 if __name__ == "__main__":

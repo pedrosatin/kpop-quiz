@@ -861,7 +861,35 @@ def build_parser() -> argparse.ArgumentParser:
             "its shards) built from the same dataset as the sessions"
         ),
     )
+    parser.add_argument(
+        "--catalog-only",
+        action="store_true",
+        help=(
+            "Publish only the question catalog from --database into --output-dir, "
+            "leaving every other artifact untouched. Used by the Pages production "
+            "build so the shards stay out of Git"
+        ),
+    )
+    parser.add_argument(
+        "--related-clues",
+        action="store_true",
+        help=(
+            "Include related decade clues in the catalog dataset (same rule as "
+            "daily_puzzles_cli --related-clues). Only applies when publishing a catalog"
+        ),
+    )
     return parser
+
+def _open_dataset(database: Path, *, related_clues: bool) -> dict[str, Any]:
+    if not database.is_file():
+        raise ValueError(f"database does not exist: {database}")
+    connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+    try:
+        dataset, _ = generate_dataset(connection, related_clues=related_clues)
+    finally:
+        connection.close()
+    return dataset
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
@@ -888,6 +916,16 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--require-catalog can only be used with --verify")
         if args.catalog and args.verify:
             raise ValueError("--catalog publishes; it cannot be used with --verify")
+        if args.catalog_only and args.verify:
+            raise ValueError("--catalog-only publishes; it cannot be used with --verify")
+        if args.catalog_only and args.catalog:
+            raise ValueError("--catalog-only already publishes the catalog; omit --catalog")
+        if args.catalog_only and not args.database:
+            raise ValueError("--catalog-only requires --database")
+        if args.related_clues and args.verify:
+            raise ValueError("--related-clues only applies when publishing a catalog")
+        if args.related_clues and not (args.catalog or args.catalog_only):
+            raise ValueError("--related-clues requires --catalog or --catalog-only")
         if args.verify:
             next_dir = args.output_dir / "next"
             for directory in (args.output_dir, next_dir):
@@ -908,15 +946,12 @@ def main(argv: list[str] | None = None) -> int:
                         require_connections_archive=args.require_connections_archive,
                     )
             verify_crossword_history(args.output_dir, next_dir)
+        elif args.catalog_only:
+            dataset = _open_dataset(args.database, related_clues=args.related_clues)
+            publish_catalog(args.output_dir, build_catalog(dataset))
+            verify_question_catalog(args.output_dir, None, None, required=True)
         elif args.database:
-            if not args.database.is_file():
-                raise ValueError(f"database does not exist: {args.database}")
-            connection = sqlite3.connect(f"{args.database.resolve().as_uri()}?mode=ro", uri=True)
-            connection.row_factory = sqlite3.Row
-            try:
-                dataset, _ = generate_dataset(connection)
-            finally:
-                connection.close()
+            dataset = _open_dataset(args.database, related_clues=args.related_clues)
             base_sessions = {
                 f"{locale}.{difficulty}": create_session(
                     dataset,
