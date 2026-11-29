@@ -286,6 +286,24 @@ class TimelineRelevanceFloorTests(unittest.TestCase):
         self.assertEqual(len(puzzle["events"]), 5)
         self.assertTrue(any("timeline" in message for message in logs.output))
 
+    def test_timeline_releases_inherit_performer_relevance(self) -> None:
+        from kpop_scraping.quiz_models import Entity, Fact
+        from kpop_scraping.timeline_generator import _high_timeline_entity_ids
+
+        high_group = Entity("Q100", "group", "Top", {"en": "Top"})
+        low_group = Entity("Q200", "group", "Obscure", {"en": "Obscure"})
+        top_album = Entity("Q300", "album", "Hit Album", {"en": "Hit Album"})
+        low_album = Entity("Q400", "album", "Rare Album", {"en": "Rare Album"})
+        facts = [
+            Fact("s1", top_album, "performed_by", high_group, None, None, None, None, None, None, (), ()),
+            Fact("s2", low_album, "performed_by", low_group, None, None, None, None, None, None, (), ()),
+        ]
+        allowed = _high_timeline_entity_ids(
+            facts, {"Q100": DAILY_TARGET_MIN_SCORE, "Q200": 100}
+        )
+        self.assertIn("Q300", allowed)
+        self.assertNotIn("Q400", allowed)
+
 
 class StrandsRelevanceFloorUnitTests(unittest.TestCase):
     def test_theme_meets_daily_floor_roster_and_decade(self) -> None:
@@ -326,6 +344,27 @@ class StrandsRelevanceFloorUnitTests(unittest.TestCase):
         self.assertFalse(theme_meets_daily_floor(roster, frozenset({"Q9"})))
         self.assertTrue(theme_meets_daily_floor(decade, high))
         self.assertFalse(theme_meets_daily_floor(decade, frozenset({"Q2"})))
+        self.assertFalse(theme_meets_daily_floor(decade, high, rows=9, cols=9))
+        feasible_words = tuple(
+            StrandsWord(
+                word=f"GROUP{chr(65 + i)}A",
+                labels={"pt-BR": f"G{i}", "en": f"G{i}"},
+                entity_id=f"Q{i + 1}",
+            )
+            for i in range(6)
+        )
+        feasible_decade = StrandsTheme(
+            theme_id="formed_on:2010",
+            category="formed_on",
+            target_id="2010",
+            theme={"pt-BR": "2010", "en": "2010"},
+            theme_description=None,
+            spangram=StrandsWord(word="DECADES", labels={"pt-BR": "2010", "en": "2010"}),
+            spangram_kind="theme",
+            words=feasible_words,
+            discarded=(),
+        )
+        self.assertTrue(theme_meets_daily_floor(feasible_decade, high, rows=7, cols=7))
 
 
 class DailyRelevanceHelpersTests(unittest.TestCase):

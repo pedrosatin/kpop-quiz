@@ -20,10 +20,10 @@ Os geradores diários usam o score da ADR 014 gravado em `group_relevance_scores
 |---|---|---|
 | Adivinhe (`name_guess`) | quartil superior (`DAILY_TARGET_MIN_SCORE = 7 500`) | o alvo; pessoa usa o maior score dos grupos documentados dela |
 | Código (`code_groups`) | 7 500 | cada um dos 6 símbolos |
-| Strands | 7 500 | tema de elenco: o grupo; tema de década: palavras escolhíveis com score ≥ piso em número suficiente para montar o grid |
+| Strands | 7 500 | tema de elenco: o grupo; tema de década: subconjunto viável para fechar o grid só com palavras de score ≥ piso (sem recuar em silêncio para o pool completo) |
 | Grade | relevância alta (`ASSISTED_MIN_SCORE = 6 667`) | ≥ 1 resposta por casa com score ≥ 6 667 |
-| Linha do Tempo | 7 500 | cada um dos 5 eventos (entidade do evento) |
-| Caça-palavras | 7 500 | tema de elenco: o grupo-alvo |
+| Linha do Tempo | 7 500 | cada um dos 5 eventos (grupo, pessoa pelo maior score de seus grupos, ou lançamento pelo maior score de seus intérpretes) |
+| Caça-palavras | 7 500 | tema de elenco: o grupo-alvo; outros temas: ≥ 3 candidatos com score ≥ piso |
 
 O Quiz diário permanece no modo `standard` da ADR 014 (sem filtro de relevância). Os modos assistido e expert já aplicam os terços 6 667 / 3 333.
 

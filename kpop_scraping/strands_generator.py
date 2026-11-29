@@ -320,8 +320,14 @@ def build_strands_themes(entities: dict[int, Entity], facts: list[Fact]) -> list
     return themes
 
 
-def theme_meets_daily_floor(theme: StrandsTheme, high_ids: frozenset[str]) -> bool:
-    """Roster themes need the group; decade themes need enough high-score words."""
+def theme_meets_daily_floor(
+    theme: StrandsTheme,
+    high_ids: frozenset[str],
+    rows: int | None = None,
+    cols: int | None = None,
+    deadline: float | None = None,
+) -> bool:
+    """Roster themes need the group; decade themes need a feasible high-score subset."""
     if theme.category == "has_member":
         return theme.target_id in high_ids
     high_words = [
@@ -329,7 +335,18 @@ def theme_meets_daily_floor(theme: StrandsTheme, high_ids: frozenset[str]) -> bo
         for word in theme.words
         if word.entity_id is not None and word.entity_id in high_ids
     ]
-    return len(high_words) >= STRANDS_MIN_WORDS - 1
+    if len(high_words) < STRANDS_MIN_WORDS - 1:
+        return False
+    if rows is not None and cols is not None and theme.spangram is not None:
+        target = rows * cols - len(theme.spangram.word)
+        return _subset_sums_possible(
+            [len(w.word) for w in high_words],
+            target,
+            STRANDS_MIN_WORDS - 1,
+            STRANDS_MAX_WORDS - 1,
+            deadline,
+        )
+    return True
 
 def _subset_sums_possible(
     lengths: Sequence[int], target: int, min_count: int, max_count: int,
@@ -1009,7 +1026,11 @@ def generate_strands_puzzle(
     scores = load_daily_relevance_scores(connection)
     high_ids = daily_target_ids(scores) if scores else None
     preferred = (
-        [t for t in feasible if theme_meets_daily_floor(t, high_ids)]
+        [
+            t
+            for t in feasible
+            if theme_meets_daily_floor(t, high_ids, rows=rows, cols=cols, deadline=deadline)
+        ]
         if high_ids is not None
         else list(feasible)
     )
@@ -1046,10 +1067,6 @@ def generate_strands_puzzle(
                 chosen = choose_word_subset(
                     word_pool, target, rng, theme.spangram.word, deadline=deadline
                 )
-                if chosen is None and word_pool is not theme.words:
-                    chosen = choose_word_subset(
-                        theme.words, target, rng, theme.spangram.word, deadline=deadline
-                    )
                 if chosen is None:
                     stats.events.append(f"{theme.theme_id}: no word subset")
                     break

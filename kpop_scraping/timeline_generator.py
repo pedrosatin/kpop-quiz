@@ -407,6 +407,24 @@ def _puzzle_from_theme(
     validate_timeline_puzzle(puzzle_candidate)
     return puzzle_candidate
 
+def _high_timeline_entity_ids(
+    facts: list[Fact], scores: dict[str, int]
+) -> frozenset[str]:
+    high = set(daily_target_ids(scores))
+    for person_id, score in group_scores_for_people(facts, scores).items():
+        if meets_relevance_floor(score, DAILY_TARGET_MIN_SCORE):
+            high.add(person_id)
+    for fact in facts:
+        if (
+            fact.subject.entity_type in RELEASE_ENTITY_TYPES
+            and fact.predicate == "performed_by"
+            and fact.value_entity is not None
+            and fact.value_entity.wikidata_id in high
+        ):
+            high.add(fact.subject.wikidata_id)
+    return frozenset(high)
+
+
 def generate_timeline_puzzle(
     connection: sqlite3.Connection,
     reference_date: date | str | None = None,
@@ -487,14 +505,9 @@ def generate_timeline_puzzle(
     ]
 
     scores = load_daily_relevance_scores(connection)
-    person_scores = group_scores_for_people(facts, scores) if scores else {}
-    high_entity_ids: frozenset[str] | None = None
-    if scores:
-        high = set(daily_target_ids(scores))
-        for person_id, score in person_scores.items():
-            if meets_relevance_floor(score, DAILY_TARGET_MIN_SCORE):
-                high.add(person_id)
-        high_entity_ids = frozenset(high)
+    high_entity_ids: frozenset[str] | None = (
+        _high_timeline_entity_ids(facts, scores) if scores else None
+    )
 
     chosen_theme = rng.choice(themes)
     theme_order = [chosen_theme] + [theme for theme in themes if theme is not chosen_theme]

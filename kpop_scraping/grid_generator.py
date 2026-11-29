@@ -757,14 +757,19 @@ def generate_intersection_grid(
 
     scores = load_daily_relevance_scores(connection)
     preferred_high_ids = high_relevance_ids(scores) if scores else None
-    selection = _select_axes(
-        all_criteria,
-        criterion_groups,
-        seed,
-        avoid,
-        max_search_steps,
-        high_ids=preferred_high_ids,
-    )
+    try:
+        selection = _select_axes(
+            all_criteria,
+            criterion_groups,
+            seed,
+            avoid,
+            max_search_steps,
+            high_ids=preferred_high_ids,
+        )
+    except ValueError:
+        if preferred_high_ids is None:
+            raise
+        selection = None
     if selection is None and preferred_high_ids is not None:
         log_relevance_fallback(
             "grid",
@@ -874,9 +879,14 @@ def _drawn_criteria(connection: sqlite3.Connection, day: date) -> frozenset[str]
     _, criterion_groups, _, all_criteria, _ = _eligible_criteria(connection, day)
     scores = load_daily_relevance_scores(connection)
     preferred_high_ids = high_relevance_ids(scores) if scores else None
-    selection = _select_axes(
-        all_criteria, criterion_groups, _daily_seed(day), high_ids=preferred_high_ids
-    )
+    try:
+        selection = _select_axes(
+            all_criteria, criterion_groups, _daily_seed(day), high_ids=preferred_high_ids
+        )
+    except ValueError:
+        if preferred_high_ids is None:
+            raise
+        selection = None
     if selection is None and preferred_high_ids is not None:
         selection = _select_axes(
             all_criteria, criterion_groups, _daily_seed(day), high_ids=None
