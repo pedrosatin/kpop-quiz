@@ -18,6 +18,7 @@ from .grid_membership import grid_member_facts
 from .grid_schema import GRID_SCHEMA_VERSION, validate_intersection_grid
 from .lazy_order import combination_at, shuffled_blocks, shuffled_combinations
 from .puzzle_schema import serialize_evidence
+from .display_names import group_display_labels, strip_zero_width
 from .quiz_models import DEFAULT_REFERENCE_DATE, Entity, Evidence, Fact
 from .quiz_repository import (
     _dataset_version,
@@ -183,8 +184,8 @@ def _get_label_criterion(entity: Entity) -> dict[str, Any]:
             "wikidata_id": entity.wikidata_id,
         }
     crit_id = f"label_{entity.wikidata_id.lower()}"
-    pt_name = entity.names.get("pt") or entity.names.get("pt-BR") or entity.canonical_name
-    en_name = entity.names.get("en") or entity.canonical_name
+    pt_name = strip_zero_width(entity.names.get("pt") or entity.names.get("pt-BR") or entity.canonical_name)
+    en_name = strip_zero_width(entity.names.get("en") or entity.canonical_name)
     return {
         "id": crit_id,
         "category": "record_label",
@@ -719,10 +720,7 @@ def _candidate_payload(
     group: Entity,
     matched_criterion_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
-    names = {
-        "pt-BR": group.names.get("pt") or group.names.get("pt-BR") or group.canonical_name,
-        "en": group.names.get("en") or group.canonical_name,
-    }
+    names = group_display_labels(group)
     shown = {group.canonical_name, *names.values()}
     aliases = sorted({alias.strip() for alias in group.aliases} - shown - {""})
     return {

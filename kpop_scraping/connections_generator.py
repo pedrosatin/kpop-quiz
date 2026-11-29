@@ -21,6 +21,7 @@ from .quiz_repository import (
     _load_entities,
     _load_facts,
 )
+from .display_names import group_display_labels, strip_zero_width
 from .quiz_utils import hash_payload
 
 QID_REGEX = re.compile(r"^Q[1-9][0-9]*$")
@@ -136,8 +137,8 @@ def _get_record_label_criterion(entity: Entity) -> dict[str, Any]:
         en_name = label["en"]
     else:
         crit_id = f"label_{entity.wikidata_id.lower()}"
-        pt_name = entity.names.get("pt") or entity.names.get("pt-BR") or entity.canonical_name
-        en_name = entity.names.get("en") or entity.canonical_name
+        pt_name = strip_zero_width(entity.names.get("pt") or entity.names.get("pt-BR") or entity.canonical_name)
+        en_name = strip_zero_width(entity.names.get("en") or entity.canonical_name)
 
     return {
         "id": crit_id,
@@ -651,14 +652,7 @@ def generate_connections_puzzle(
             {
                 "id": qid,
                 "canonical_name": group.canonical_name,
-                "labels": {
-                    "pt-BR": (
-                        group.names.get("pt")
-                        or group.names.get("pt-BR")
-                        or group.canonical_name
-                    ),
-                    "en": group.names.get("en") or group.canonical_name,
-                },
+                "labels": group_display_labels(group),
             }
         )
     rng.shuffle(items_payload)

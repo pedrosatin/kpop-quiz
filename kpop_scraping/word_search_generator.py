@@ -14,6 +14,7 @@ from .connections_generator import KNOWN_RECORD_LABELS
 from .daily_relevance import daily_target_ids, load_daily_relevance_scores, log_relevance_fallback
 from .group_relevance_scoring import DAILY_TARGET_MIN_SCORE
 from .puzzle_schema import serialize_evidence
+from .display_names import GROUP_SHORT_DISPLAY, strip_zero_width
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
 from .quiz_utils import hash_payload
@@ -123,24 +124,28 @@ def _merge_serialized_evidence(*groups: Iterable[dict[str, Any]]) -> list[dict[s
     return [unique[key] for key in sorted(unique)]
 
 def _display_name(entity: Entity, min_dim: int) -> tuple[str, str] | None:
-    canonical_norm = normalize_word(entity.canonical_name)
-    if len(canonical_norm) < 3:
+    short = GROUP_SHORT_DISPLAY.get(entity.wikidata_id)
+    preferred = strip_zero_width(str(short["display"])) if short else strip_zero_width(entity.canonical_name)
+    preferred_norm = normalize_word(preferred)
+    if len(preferred_norm) < 3:
         return None
 
     max_len = min(16, min_dim)
-    if len(canonical_norm) <= max_len:
-        return entity.canonical_name, canonical_norm
+    if len(preferred_norm) <= max_len:
+        return preferred, preferred_norm
 
     names = [
+        preferred,
         entity.names.get("pt"),
         entity.names.get("en"),
         *entity.aliases,
     ]
     for name in names:
         if name:
-            word = normalize_word(name)
+            cleaned = strip_zero_width(name)
+            word = normalize_word(cleaned)
             if 3 <= len(word) <= max_len:
-                return name, word
+                return cleaned, word
     return None
 
 def _build_candidate(

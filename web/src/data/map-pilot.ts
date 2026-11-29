@@ -89,10 +89,36 @@ const PORTUGUESE_COUNTRY_LABELS: Record<string, string> = {
   US: "Estados Unidos",
 };
 
+const ENGLISH_SHORT_COUNTRY_LABELS: Record<string, string> = {
+  US: "USA",
+};
+
 export function mapPilotCountryLabel(country: MapPilotCountry, locale: "pt-BR" | "en"): string {
   return locale === "pt-BR"
     ? PORTUGUESE_COUNTRY_LABELS[country.iso_3166_1] ?? country.label
     : country.label;
+}
+
+/** Full localized name for aria-label / screen readers. */
+export function mapPilotCountryAccessibleLabel(
+  country: MapPilotCountry,
+  locale: "pt-BR" | "en",
+): string {
+  return mapPilotCountryLabel(country, locale);
+}
+
+/**
+ * Visible label on the country choice button or select option. English long
+ * names use a short form so the control stays on one line at phone widths.
+ */
+export function mapPilotCountryChoiceLabel(
+  country: MapPilotCountry,
+  locale: "pt-BR" | "en",
+): string {
+  if (locale === "en") {
+    return ENGLISH_SHORT_COUNTRY_LABELS[country.iso_3166_1] ?? country.label;
+  }
+  return mapPilotCountryLabel(country, locale);
 }
 
 function isListedConcert(event: Record<string, unknown>): boolean {

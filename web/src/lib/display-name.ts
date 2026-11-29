@@ -16,22 +16,29 @@ const OVERRIDES = new Map<string, LabelOverride>(
   ]),
 );
 
+const ZERO_WIDTH_RE = /[\u200B\u200C\u200D\uFEFF]/g;
+
+export function stripZeroWidth(name: string): string {
+  return name.replace(ZERO_WIDTH_RE, "");
+}
+
 /** The reviewed spelling, only while the label still reads as published. */
 export function applyDisplayOverride(
   label: string,
   id: string | null | undefined,
   locale: Locale | null | undefined,
 ): string {
-  if (!id || !locale) return label;
+  const cleaned = stripZeroWidth(label);
+  if (!id || !locale) return cleaned;
   const override = OVERRIDES.get(`${id}:${locale}`);
-  return override && override.published === label ? override.display : label;
+  return override && override.published === cleaned ? override.display : cleaned;
 }
 
 const TRAILING_DISAMBIG =
   /\s+\((?:grupo(?:\s+musical)?(?:\s+sul-coreano)?|banda|group(?:\s+sul-coreano)?|musical\s+group|band|girl\s+group|boy\s+band|south\s+korean\s+band|south\s+korean\s+group)\)$/i;
 
 export function stripTrailingDisambiguator(name: string): string {
-  return name.replace(TRAILING_DISAMBIG, "").trim();
+  return stripZeroWidth(name).replace(TRAILING_DISAMBIG, "").trim();
 }
 
 function caseKey(value: string): string {
@@ -46,7 +53,9 @@ export function resolveDisplayLabels(
   }>,
   locale?: Locale,
 ): string[] {
-  const raw = entries.map(({ label, canonical }) => (label ?? "").trim() || canonical);
+  const raw = entries.map(({ label, canonical }) =>
+    stripZeroWidth((label ?? "").trim() || canonical),
+  );
   const stripped = raw.map(stripTrailingDisambiguator);
   const counts = new Map<string, number>();
   for (const value of stripped) {
@@ -71,7 +80,11 @@ export function alignLoneLabel(
   id?: string,
   locale?: Locale,
 ): string {
-  return applyDisplayOverride((label ?? "").trim() || canonical, id, locale);
+  return applyDisplayOverride(
+    stripZeroWidth((label ?? "").trim() || canonical),
+    id,
+    locale,
+  );
 }
 
 /** Build id → display name for a pool that publishes `names` or `labels`. */

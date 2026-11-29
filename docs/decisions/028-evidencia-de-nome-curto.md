@@ -64,3 +64,30 @@ Rejeitada. A descrição varia entre páginas e recusaria créditos corretos, co
 - Controles sobre as mesmas revisões: 76 nomes curtos do catálogo testados em 2.160 páginas de lançamento não passaram em nenhuma página em que o grupo não fosse o artista declarado; 147 grafias diferentes da citada não foram aceitas; `Can`, `Toy` e `UN` não passaram em nenhuma página.
 - Se o P175 do Wikidata apontar para o grupo errado, a frase "by Can" da página continua confirmando esse erro. Esse risco já existia para nomes longos e depende da identidade da afirmação, não do comprimento do nome.
 - Esta decisão e a mudança de código não publicam dados. O reprocessamento é feito em cópia do banco, e a entrada de fatos novos em jogos depende da aprovação do operador sobre a amostra.
+
+## Adendo: nomes de exibição consistentes (B6.1, B6.2, B6.3)
+
+Adendo de 2026-11-29. Consolida as decisões do conselho de auditoria (4–0) sobre nomes mostrados nos jogos. A evidência de nome curto das seções anteriores continua valendo para crédito e lista de integrantes; este adendo fixa o que o jogador lê na interface e nos artefatos publicados.
+
+### B6.1 — Grupos
+
+O nome de exibição de um grupo é o **nome canônico curto comprovado**, igual em `pt-BR` e `en`, quando houver evidência revisada (rótulo ou alias do Wikidata, título ou grafia estilizada da Wikipédia em inglês em revisão fixada). Exemplos: `AKMU` (não "Akdong Musician"), `BIGBANG` (grafia em maiúsculas citada na página do grupo), `(G)I-DLE` (alias estilizado).
+
+Todo nome publicado passa por limpeza dos caracteres de largura zero `U+200B`, `U+200C`, `U+200D` e `U+FEFF` antes de entrar no artefato ou na camada de exibição. A limpeza não altera `puzzle_id`, chaves de resposta nem aliases de busca dos artefatos já publicados: a camada web aplica a limpeza e as sobrescritas revisadas só na renderização; a regeneração futura emite o nome já limpo.
+
+No Mapa em inglês, país com nome longo demais para o botão (ex.: "United States of America") usa sigla curta no rótulo visível (`USA`), com o nome completo no nome acessível (`aria-label` ou texto só para leitores de tela).
+
+### B6.2 — Integrantes
+
+O nome de exibição de um integrante é o **nome artístico comprovado**: Wikidata `P742` (pseudônimo) ou rótulo curto pela regra de evidência desta ADR. O nome civil só aparece quando não houver evidência de nome artístico. A implementação desta regra e os testes de `P742` ficam no passo seguinte do ticket `prod-playtest/18`.
+
+### B6.3 — Recorte no Caça-palavras
+
+Quando o tema lista só parte dos integrantes de um grupo, o título ou o subtítulo declara o recorte (ex.: "5 integrantes do BTS"). A implementação fica no passo seguinte do mesmo ticket.
+
+### Regra de fallback
+
+1. Grupo com sobrescrita revisada de nome curto: os dois idiomas recebem essa grafia.
+2. Grupo sem sobrescrita: cada idioma mantém o rótulo publicado da fonte, depois da limpeza de largura zero e da remoção segura de desambiguadores (ADR 050).
+3. Integrante com `P742` ou evidência de nome artístico curto: usa esse nome; senão, o nome civil disponível.
+4. Artefato já publicado: `puzzle_id`, identidades e saves permanecem; só a exibição muda via limpeza e sobrescritas revisadas.

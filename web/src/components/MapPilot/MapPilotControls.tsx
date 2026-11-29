@@ -1,6 +1,9 @@
 import type { Ref } from "preact";
 import type { MapPilotCountry } from "../../data/map-pilot";
-import { mapPilotCountryLabel } from "../../data/map-pilot";
+import {
+  mapPilotCountryAccessibleLabel,
+  mapPilotCountryChoiceLabel,
+} from "../../data/map-pilot";
 import type { Locale } from "../../lib/quiz-types";
 import type { MapPilotCopy } from "./map-pilot-copy";
 import { classes } from "./map-pilot-targets";
@@ -67,7 +70,7 @@ export function MapPilotPickForm({
         <option value="" disabled>{copy.pickPlaceholder}</option>
         {sortedCountries.map((country) => (
           <option key={country.map_feature_id} value={country.map_feature_id}>
-            {mapPilotCountryLabel(country, locale)}
+            {mapPilotCountryChoiceLabel(country, locale)}
           </option>
         ))}
       </select>
@@ -99,22 +102,27 @@ export function MapPilotCountryList({
     <div class="map-pilot-answers" role="group" aria-labelledby="map-country-choices">
       <h3 id="map-country-choices" class="map-pilot-country-heading">{copy.countryChoices}</h3>
       <div class="map-pilot-country-list">
-        {countries.map((country) => (
-          <button
-            key={country.map_feature_id}
-            type="button"
-            class={classes(
-              "map-pilot-country",
-              highlightFeature === country.map_feature_id && "is-selected",
-              answered && country.map_feature_id === answerFeature && "is-answer",
-            )}
-            disabled={answered}
-            onClick={() => onPick(country.map_feature_id)}
-            data-testid={`answer-country-${country.iso_3166_1}`}
-          >
-            {mapPilotCountryLabel(country, locale)}
-          </button>
-        ))}
+        {countries.map((country) => {
+          const fullName = mapPilotCountryAccessibleLabel(country, locale);
+          const choiceName = mapPilotCountryChoiceLabel(country, locale);
+          return (
+            <button
+              key={country.map_feature_id}
+              type="button"
+              class={classes(
+                "map-pilot-country",
+                highlightFeature === country.map_feature_id && "is-selected",
+                answered && country.map_feature_id === answerFeature && "is-answer",
+              )}
+              disabled={answered}
+              onClick={() => onPick(country.map_feature_id)}
+              data-testid={`answer-country-${country.iso_3166_1}`}
+              aria-label={choiceName === fullName ? undefined : fullName}
+            >
+              {choiceName}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -173,6 +173,14 @@ describe("map pilot game", () => {
     expect(view.container.querySelector("[fillRule]")).toBeNull();
   });
 
+  it("shows USA on the EN country button with the full accessible name", () => {
+    const view = render(<MapPilotGame locale="en" seedDate={DATE} />);
+    const usa = view.getByTestId("answer-country-US");
+    expect(usa.textContent).toBe("USA");
+    expect(usa.getAttribute("aria-label")).toBe("United States of America");
+    expect(usa.tagName).toBe("BUTTON");
+  });
+
   it("keeps the schedule notice in the answer for screen readers", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     answer(view, wrongFor(round[0]!).country_iso_3166_1);
