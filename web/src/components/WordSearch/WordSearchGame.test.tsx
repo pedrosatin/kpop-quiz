@@ -460,7 +460,7 @@ describe("WordSearch end of puzzle", () => {
     const title = within(bar).getByRole("heading", { level: 2, name: tPt.congratulations });
     expect(document.activeElement).toBe(title);
     expect(bar).toHaveClass("is-correct");
-    expect(within(bar).getByRole("button", { name: pt.share })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: pt.copyResult })).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: pt.showSource })).toBeInTheDocument();
     expect(bar.querySelector(".word-search-progress")).toBeNull();
     expect(screen.queryByRole("button", { name: tPt.showWords })).not.toBeInTheDocument();
@@ -706,7 +706,7 @@ describe("WordSearch share", () => {
     storeFinished();
     const view = render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: pt.share }));
+      fireEvent.click(screen.getByTestId("end-actions-share"));
     });
     return view;
   }

@@ -12,7 +12,7 @@ import { QuizResult } from "../components/Quiz/QuizResult";
 import { QuizState } from "../components/Quiz/QuizState";
 import { QuizRound } from "../components/Quiz/QuizRound";
 import { ScoreSummary } from "../components/Results/ScoreSummary";
-import { ShareResult } from "../components/Results/ShareResult";
+import { EndActions, END_ACTION_LINK } from "../components/Results/EndActions";
 import { ReviewAnswers } from "../components/Results/ReviewAnswers";
 import { getMessages } from "../i18n/catalog";
 import type { LicensedMedia as LicensedMediaType, QuizOption, QuizQuestion } from "../lib/quiz-types";
@@ -292,7 +292,7 @@ describe("Automated accessibility audits with axe-core", () => {
     expect(results.violations).toEqual([]);
   });
 
-  it("validates final result screen with ScoreSummary, ShareResult, and ReviewAnswers", async () => {
+  it("validates final result screen with ScoreSummary, EndActions, and ReviewAnswers", async () => {
     const { container } = render(
       <QuizResult
         score={100}
@@ -331,7 +331,7 @@ describe("Automated accessibility audits with axe-core", () => {
     expect(screen.queryByText(/Você fez/)).toBeNull();
   });
 
-  it("validates standalone ScoreSummary, ShareResult, and ReviewAnswers components", async () => {
+  it("validates standalone ScoreSummary, EndActions, and ReviewAnswers components", async () => {
     const { container } = render(
       <div>
         <ScoreSummary
@@ -342,15 +342,13 @@ describe("Automated accessibility audits with axe-core", () => {
           cluesUsedCount={1}
           messages={ptMessages}
         />
-        <ShareResult
-          correctCount={1}
-          totalQuestions={2}
-          results={[true, false]}
-          playMode="standard"
-          cluesUsedCount={1}
-          elapsedSeconds={23}
-          messages={ptMessages}
+        <EndActions
           locale="pt-BR"
+          messages={ptMessages}
+          shareText="K-pop Quiz 1/2"
+          analytics={{ game: "quiz", locale: "pt-BR", daily: "no" }}
+          links={<button type="button" class={END_ACTION_LINK}>{ptMessages.restart}</button>}
+          announce
         />
         <ReviewAnswers items={sampleResults} messages={ptMessages} />
       </div>

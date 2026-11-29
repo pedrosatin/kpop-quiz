@@ -121,7 +121,7 @@ for (const row of crosswordMatrix) {
         for (const entry of puzzle.entries) await expect(board.locator('.crossword-source')).toContainText(entry.sources[0].snippet);
         // Read source URLs without visiting any third party.
         await crossGuard(page, RESULT_GUARD_MS + 1);
-        await board.getByRole('button', { name: locale === 'pt' ? 'Compartilhar resultado' : 'Share result', exact: true }).click();
+        await board.getByRole('button', { name: locale === 'pt' ? 'Copiar resultado' : 'Copy result', exact: true }).click();
         await expect(board.locator('.share-preview')).toHaveValue(
           locale === 'pt' ? /^K-pop Quiz #\d+ · Cruzadinha/m : /^K-pop Quiz #\d+ · Crossword/m,
         );

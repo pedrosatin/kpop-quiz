@@ -62,7 +62,7 @@ for (const lag of ["normal", "delayed effects"] as const) {
     await connections.expectResult();
     // Result buttons ignore presses for a moment after they replace the controls.
     await crossGuard(page, RESULT_GUARD_MS + 100);
-    await page.getByRole("button", { name: "Compartilhar resultado" }).click();
+    await page.getByRole("button", { name: "Copiar resultado" }).click();
     const text = await page.getByRole("textbox").inputValue();
     expect(text.split("\n")[0]).toMatch(/^K-pop Quiz #\d+ · Conexões$/);
     expect(text).toContain("?s=connections");

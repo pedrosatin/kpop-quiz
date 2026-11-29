@@ -6,9 +6,8 @@ import { cellKey, type GridCellState } from "./types";
 import { GridReview } from "./GridReview";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
-import { useGameShareAction } from "../Results/use-game-share-action";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 export interface GridResultsProps {
@@ -76,10 +75,8 @@ export function GridResults({
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
-  const shareFailedId = useId();
   const source = useRef<HTMLDivElement>(null);
   const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "grid", locale, daily: "yes" } });
 
   useEffect(() => {
     if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
@@ -109,23 +106,28 @@ export function GridResults({
         </p>
       </div>
 
-      <div class="grid-result-buttons">
-        <button type="button" class="btn btn-primary" onKeyDown={ignoreRepeat} onClick={guarded(() => { void handleShare(shareText); })}>
-          {copied ? messages.copiedToClipboard : messages.gridShareButton}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onKeyDown={ignoreRepeat}
-          onClick={guarded(() => setSourceOpen((open) => !open))}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      <DailyNext game="grid" locale={locale} shareText={shareText} referenceDate={challengeDate} />
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "grid", locale, daily: "yes" }}
+        daily={{ game: "grid", referenceDate: challengeDate }}
+        links={
+          <button
+            type="button"
+            class={END_ACTION_LINK}
+            aria-expanded={sourceOpen}
+            aria-controls={sourceId}
+            onKeyDown={ignoreRepeat}
+            onClick={guarded(() => setSourceOpen((open) => !open))}
+          >
+            {sourceOpen ? messages.hideSource : messages.showSource}
+          </button>
+        }
+        guard
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <label class="share-toggle grid-share-toggle">
         <input
@@ -135,22 +137,6 @@ export function GridResults({
         />
         <span>{messages.gridHighContrastShare}</span>
       </label>
-
-      {shareFailed && (
-        <div class="grid-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            class="share-preview"
-            readOnly
-            rows={4}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
 
       <div ref={source} id={sourceId} class="grid-source source-panel" hidden={!sourceOpen}>
         {sourceOpen && <GridReview grid={grid} cellStates={cellStates} locale={locale} messages={messages} />}

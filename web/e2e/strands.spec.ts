@@ -37,7 +37,7 @@ test.describe("strands playthrough", () => {
       Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     });
-    await page.getByRole("button", { name: /Compartilhar resultado|Share result/ }).click();
+    await page.getByRole("button", { name: /Copiar resultado|Copy result/ }).click();
     const shareField = page.locator(".word-search-result textarea, .strands-result textarea").first();
     await expect(shareField).toBeVisible();
     const shareText = await shareField.inputValue();

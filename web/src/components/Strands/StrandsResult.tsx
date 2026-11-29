@@ -3,8 +3,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/catalog";
-import { useGameShareAction } from "../Results/use-game-share-action";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceCitation } from "../Source/SourceCitation";
 import { formatStrandsTime, generateStrandsShareSummary } from "./strands-share";
 import { strandsWordKey } from "../../lib/strands-types";
@@ -71,14 +70,7 @@ export function StrandsResult({
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
-  const shareTextId = useId();
-  const shareFailedId = useId();
   const source = useRef<HTMLDivElement>(null);
-  const { copied, shareFailed, handleShare } = useGameShareAction({
-    onCopied,
-    onShareFailed,
-    analytics: { game: "strands", locale, daily: daily ? "yes" : "no" },
-  });
 
   const total = puzzle.words.length;
   const shareText = generateStrandsShareSummary(puzzle, foundCount, total, elapsedSeconds, locale, {
@@ -107,46 +99,27 @@ export function StrandsResult({
         <p data-testid="spangram-result">{spangramFound ? t.spangramFound : t.spangramPending}</p>
       </div>
 
-      <div class="word-search-result-buttons">
-        <button type="button" class="btn btn-primary" onClick={() => { void handleShare(shareText); }}>
-          {copied ? messages.copiedToClipboard : messages.share}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onClick={() => setSourceOpen((open) => !open)}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      {daily && (
-        <DailyNext
-          game="strands"
-          locale={locale}
-          shareText={shareText}
-          referenceDate={puzzle.reference_date}
-        />
-      )}
-
-      {shareFailed && (
-        <div class="word-search-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            id={shareTextId}
-            class="share-preview"
-            readOnly
-            rows={2}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "strands", locale, daily: daily ? "yes" : "no" }}
+        daily={daily ? { game: "strands", referenceDate: puzzle.reference_date } : undefined}
+        links={
+          <button
+            type="button"
+            class={END_ACTION_LINK}
+            aria-expanded={sourceOpen}
+            aria-controls={sourceId}
+            onClick={() => setSourceOpen((open) => !open)}
+          >
+            {sourceOpen ? messages.hideSource : messages.showSource}
+          </button>
+        }
+        fallbackRows={2}
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <div ref={source} id={sourceId} class="word-search-source source-panel" hidden={!sourceOpen}>
         {puzzle.words.map((word) => {

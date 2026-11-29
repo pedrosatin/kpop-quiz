@@ -501,10 +501,6 @@
     line-height: 1.35;
   }
 
-  .quiz-result:has(.daily-next) .btn-row {
-    gap: var(--space-2);
-  }
-
   .quiz-result:has(.daily-next) .daily-next {
     margin-top: var(--space-1);
   }
@@ -538,7 +534,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .quiz-result-summary > .btn-row,
+  .quiz-result-summary > .end-actions,
   .quiz-result-summary > .quiz-daily-done-actions,
   .quiz-result-summary > .quiz-daily-done-note,
   .quiz-result-summary > .daily-next {
@@ -546,41 +542,11 @@
     justify-self: stretch;
   }
 
-  .quiz-result-summary > .btn-row {
-    align-items: flex-start;
-    justify-content: flex-start;
-  }
-
-  .quiz-result .share-result {
-    align-items: flex-start;
-  }
-
   
   .quiz-result .review-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.share-result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.share-fallback {
-  display: grid;
-  gap: var(--space-1);
-  width: 100%;
-  max-width: 24rem;
-  text-align: left;
-}
-
-.share-fallback-label {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 
 .quiz-media {

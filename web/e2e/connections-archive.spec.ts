@@ -111,7 +111,7 @@ test.describe("Connections archive", () => {
     ]);
 
     await crossGuard(page, RESULT_GUARD_MS + 100);
-    await page.getByRole("button", { name: "Compartilhar resultado" }).click();
+    await page.getByRole("button", { name: "Copiar resultado" }).click();
     const text = await page.getByRole("textbox").inputValue();
     expect(text.split("\n")[0]).toBe(`K-pop Quiz #${dailyChallengeNumber("connections", LATEST)} · Conexões`);
     expect(text).toContain(`${PROD}${path}?s=connections`);

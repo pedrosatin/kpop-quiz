@@ -6,9 +6,7 @@ import { alignLoneLabel } from "../../lib/display-name";
 import type { GameStatus, LetterStatus, NameGuessTranslations } from "./types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
-import { useGameShareAction } from "../Results/use-game-share-action";
-import { useResultActionGuard } from "../Results/use-result-action-guard";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
@@ -75,9 +73,6 @@ export function NameGuessResults({
   onShareFailed,
   titleRef,
 }: NameGuessResultsProps) {
-  const shareTextId = useId();
-  const shareFailedId = useId();
-  const fallback = useRef<HTMLDivElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const titleId = useId();
   const detailsId = useId();
@@ -90,16 +85,11 @@ export function NameGuessResults({
     target.id,
     locale,
   );
-  const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "name-guess", locale, daily: "yes" } });
+  const messages = getMessages(locale);
 
   useEffect(() => {
     if (detailsOpen) details.current?.scrollIntoView?.({ block: "nearest" });
   }, [detailsOpen]);
-
-  useEffect(() => {
-    if (shareFailed) fallback.current?.scrollIntoView?.({ block: "nearest" });
-  }, [shareFailed]);
 
   const shareText = generateShareText({ puzzle, feedbacks, won, attempts: guesses.length, highContrast, locale });
 
@@ -121,46 +111,29 @@ export function NameGuessResults({
         </p>
       </div>
 
-      <div class="name-guess-result-buttons">
-        <button
-          type="button"
-          onKeyDown={ignoreRepeat}
-          onClick={guarded(() => { void handleShare(shareText); })}
-          class="btn btn-primary"
-        >
-          {copied ? t.copied : t.copyResults}
-        </button>
-        {hasDetails && (
-          <button
-            type="button"
-            class="btn btn-secondary"
-            aria-expanded={detailsOpen}
-            aria-controls={detailsId}
-            onClick={() => setDetailsOpen((open) => !open)}
-          >
-            {detailsOpen ? t.hideSource : t.showSource}
-          </button>
-        )}
-      </div>
-
-      <DailyNext game="nameGuess" locale={locale} shareText={shareText} referenceDate={puzzle.reference_date} />
-
-      {shareFailed && (
-        <div ref={fallback} class="name-guess-share-fallback">
-          <p id={shareFailedId}>{t.shareFailed}</p>
-          <textarea
-            id={shareTextId}
-            class="share-preview"
-            readOnly
-            rows={4}
-            value={shareText}
-            aria-label={t.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "name-guess", locale, daily: "yes" }}
+        daily={{ game: "nameGuess", referenceDate: puzzle.reference_date }}
+        links={
+          hasDetails ? (
+            <button
+              type="button"
+              class={END_ACTION_LINK}
+              aria-expanded={detailsOpen}
+              aria-controls={detailsId}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              {detailsOpen ? t.hideSource : t.showSource}
+            </button>
+          ) : undefined
+        }
+        guard
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       {hasDetails && (
         <div ref={details} id={detailsId} class="callout name-guess-hints source-panel" hidden={!detailsOpen}>

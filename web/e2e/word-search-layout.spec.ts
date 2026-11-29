@@ -106,7 +106,7 @@ for (const row of layoutMatrix) {
           await reloadPersisted(page);
           await expect(page.getByTestId("game-result")).toBeVisible();
           await expectContained(page);
-          await page.locator(".word-search-result-buttons > button").first().click();
+          await page.getByTestId("end-actions-share").click();
           await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(
             locale === "pt" ? /^K-pop Quiz #\d+ · Caça-palavras/m : /^K-pop Quiz #\d+ · Word search/m,
           );

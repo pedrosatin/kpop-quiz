@@ -272,12 +272,6 @@
   overflow-wrap: anywhere;
 }
 
-.name-guess-result-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 @media (max-width: 30rem) {
   .name-guess-actions:has(.name-guess-result) {
     padding-inline: var(--space-3);
@@ -286,41 +280,9 @@
   .name-guess-verdict {
     text-align: center;
   }
-
-  .name-guess-result-buttons {
-    display: grid;
-    flex: 1 1 100%;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .name-guess-result-buttons > .btn-primary:only-child {
-    grid-column: 1 / -1;
-  }
-
-  .name-guess-result-buttons > .btn {
-    padding-inline: var(--space-2);
-  }
 }
 
-.name-guess-share-fallback {
-  flex: 1 1 100%;
-  display: grid;
-  gap: var(--space-2);
-  color: var(--color-text);
-  font-size: 0.875rem;
-  text-align: left;
-  scroll-margin-bottom: calc(var(--consent-banner-height, 0px) + var(--space-3));
-}
-
-.name-guess-share-fallback p {
-  margin: 0;
-}
-
-.name-guess-share-fallback .share-preview {
-  max-width: none;
-}
-
-.name-guess-actions:has(.name-guess-share-fallback) {
+.name-guess-actions:has(.end-actions-fallback) {
   position: static;
 }
 
@@ -440,10 +402,6 @@
 
   .name-guess-result > * {
     flex: none;
-  }
-
-  .name-guess-result-buttons {
-    display: grid;
   }
 
   .name-guess-options {

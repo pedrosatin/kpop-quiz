@@ -7,7 +7,7 @@ import { TimelineBoard } from "./TimelineBoard";
 import { TimelineCard } from "./TimelineCard";
 import { TimelineGame } from "./TimelineGame";
 import { getCanonicalChronologicalOrder } from "./timeline-utils";
-import { RESULT_GUARD_MS } from "./TimelineShare";
+import { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 // Pins the rendered DOM, the focused element and the saved board of every
 // timeline state, so splitting the board and the cards can be checked against
@@ -21,7 +21,7 @@ const labels = {
   en: { submit: "Check order", giveUp: "Give up", confirmGiveUp: "Yes, give up", up: "up", down: "down" },
 } as const;
 
-const shareLabels = { "pt-BR": "Compartilhar", en: "Share" } as const;
+const shareLabels = { "pt-BR": "Copiar resultado", en: "Copy result" } as const;
 
 function describeFocus(): string {
   const element = document.activeElement;

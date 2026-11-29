@@ -36,14 +36,7 @@ export interface TimelineBoardMessages extends TimelineCardMessages {
   giveUp: string;
 }
 
-export interface TimelineShareMessages {
-  share: string;
-  copiedToClipboard: string;
-  shareFailed: string;
-  shareTextLabel: string;
-}
-
-export interface TimelineResultsMessages extends TimelineShareMessages {
+export interface TimelineResultsMessages {
   gaveUp: string;
   sequenceScore: (score: number, totalEvents: number) => string;
   scoreBanner: (score: number, totalEvents: number) => string;
@@ -77,10 +70,6 @@ export const DEFAULT_TIMELINE_MESSAGES: Record<Locale, TimelineMessages> = {
     playerPosition: (pos: number) => `Sua posição: ${pos}`,
     rightPosition: (pos: number) => `Posição certa: ${pos}`,
     viewEvidence: "Ver fontes e evidências",
-    share: "Compartilhar",
-    copiedToClipboard: "Copiado para a área de transferência!",
-    shareFailed: "Não deu para copiar. Selecione o texto abaixo e copie.",
-    shareTextLabel: "Texto do resultado para cópia manual",
   },
   en: {
     boardAria: "Event timeline",
@@ -101,10 +90,6 @@ export const DEFAULT_TIMELINE_MESSAGES: Record<Locale, TimelineMessages> = {
     playerPosition: (pos: number) => `Your position: ${pos}`,
     rightPosition: (pos: number) => `Right position: ${pos}`,
     viewEvidence: "View sources and evidence",
-    share: "Share",
-    copiedToClipboard: "Copied to clipboard!",
-    shareFailed: "Could not copy. Select the text below and copy it.",
-    shareTextLabel: "Result text for manual copy",
   },
 };
 
@@ -157,14 +142,6 @@ export interface TimelineControlsProps {
   disabled?: boolean | undefined;
 }
 
-export interface TimelineShareProps {
-  shareText: string;
-  locale?: Locale | undefined;
-  messages?: Partial<TimelineShareMessages> | undefined;
-  onShareSuccess?: (() => void) | undefined;
-  onShareError?: (() => void) | undefined;
-}
-
 export interface TimelineResultsProps {
   gaveUp?: boolean | undefined;
   score: number;
@@ -175,8 +152,6 @@ export interface TimelineResultsProps {
   referenceDate?: string | undefined;
   shareText: string;
   locale?: Locale | undefined;
-  onShareSuccess?: (() => void) | undefined;
-  onShareError?: (() => void) | undefined;
   onCopied?: (() => void) | undefined;
   onShareFailed?: (() => void) | undefined;
   messages?: Partial<TimelineResultsMessages> | undefined;

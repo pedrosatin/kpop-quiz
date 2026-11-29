@@ -2,8 +2,7 @@ import type { Ref } from "preact";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Messages } from "../../i18n/catalog";
 import type { Locale } from "../../lib/quiz-types";
-import { DailyNext } from "../Results/DailyNext";
-import type { CodeGroupsShareFeedback } from "./useCodeGroupsShare";
+import { EndActions } from "../Results/EndActions";
 
 export interface CodeGroupsResultProps {
   puzzle: CodeGroupsPuzzle;
@@ -13,35 +12,7 @@ export interface CodeGroupsResultProps {
   attemptsUsed: number;
   nameByQid: ReadonlyMap<string, string>;
   resultRef: Ref<HTMLElement>;
-  share: {
-    text: string;
-    copied: boolean;
-    failed: boolean;
-    feedback: CodeGroupsShareFeedback | null;
-    textId: string;
-    failedId: string;
-    onShare: () => void;
-    onKeyDown: (event: KeyboardEvent) => void;
-  };
-}
-
-function ShareFallback({ text, textId, failedId, messages }: { text: string; textId: string; failedId: string; messages: Messages }) {
-  return (
-    <div class="code-share-fallback">
-      <p id={failedId}>{messages.shareFailed}</p>
-      <textarea
-        id={textId}
-        class="share-preview"
-        readOnly
-        rows={4}
-        value={text}
-        aria-label={messages.shareTextLabel}
-        aria-describedby={failedId}
-        onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-        onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-      />
-    </div>
-  );
+  shareText: string;
 }
 
 function GroupSources({ puzzle, nameByQid, messages }: Pick<CodeGroupsResultProps, "puzzle" | "nameByQid" | "messages">) {
@@ -57,8 +28,8 @@ function GroupSources({ puzzle, nameByQid, messages }: Pick<CodeGroupsResultProp
   );
 }
 
-/** The finished round: verdict, revealed code, Share and the cited groups. */
-export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, share }: CodeGroupsResultProps) {
+/** The finished round: verdict, revealed code, the end actions and the cited groups. */
+export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, shareText }: CodeGroupsResultProps) {
   const label = (id: string) => nameByQid.get(id) ?? id;
   return (
     <section
@@ -80,27 +51,15 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
       <p>
         {messages.codeAttemptsUsed}: {attemptsUsed}/{puzzle.max_attempts}
       </p>
-      <div class="code-result-buttons">
-        <button
-          type="button"
-          class="btn btn-primary"
-          onKeyDown={share.onKeyDown}
-          onClick={share.onShare}
-        >
-          {share.copied ? messages.copiedToClipboard : messages.codeShareButton}
-        </button>
-      </div>
-      <DailyNext game="code" locale={locale} shareText={share.text} referenceDate={puzzle.reference_date} />
-      {share.failed && (
-        <ShareFallback text={share.text} textId={share.textId} failedId={share.failedId} messages={messages} />
-      )}
-      <div class="visually-hidden" role="status" aria-live="polite">
-        {share.feedback && (
-          <p key={share.feedback.n}>
-            {share.feedback.kind === "copied" ? messages.copiedToClipboard : messages.shareFailed}
-          </p>
-        )}
-      </div>
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "code", locale, daily: "yes" }}
+        daily={{ game: "code", referenceDate: puzzle.reference_date }}
+        guard
+        announce
+      />
       <h3>{messages.codeAboutGroups}</h3>
       <GroupSources puzzle={puzzle} nameByQid={nameByQid} messages={messages} />
       <p>Wikidata · CC0</p>
