@@ -411,7 +411,7 @@ export interface Messages {
   connectionsHint: string;
   connectionsWrong: string;
   connectionsSolved: (label: string) => string;
-  connectionsSourceItem: (name: string, project: string, revision: number) => string;
+  connectionsSourceItem: (name: string, site: string) => string;
   nameGuessTitle: string;
   nameGuessEyebrow: string;
   nameGuessIntro: string;
@@ -1010,7 +1010,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsHint: "Escolha 4 nomes com algo em comum e envie.",
     connectionsWrong: "Errou. Esses 4 nomes não formam uma categoria.",
     connectionsSolved: (label) => `Categoria encontrada: ${label}.`,
-    connectionsSourceItem: (name, project, revision) => `${name}, ${project}, revisão ${revision}.`,
+    connectionsSourceItem: (name, site) => `${name}, ${site}.`,
     nameGuessTitle: "Adivinhe o nome: Wordle de K-pop",
     nameGuessEyebrow: "6 palpites · 1 nome por dia",
     nameGuessIntro: "Descubra o artista ou grupo de K-pop do dia. A cada palpite, as cores mostram quais letras estão certas.",
@@ -1656,7 +1656,7 @@ const catalogs: Record<Locale, Messages> = {
     connectionsHint: "Pick 4 names that share something, then submit.",
     connectionsWrong: "Wrong. These 4 names are not a category.",
     connectionsSolved: (label) => `Category found: ${label}.`,
-    connectionsSourceItem: (name, project, revision) => `${name}: ${project}, revision ${revision}.`,
+    connectionsSourceItem: (name, site) => `${name}: ${site}.`,
     nameGuessTitle: "K-pop Wordle: Guess the Idol or Group",
     nameGuessEyebrow: "6 guesses · 1 name a day",
     nameGuessIntro: "Find today's K-pop artist or group. After each guess, colors show which letters are right.",

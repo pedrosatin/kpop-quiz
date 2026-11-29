@@ -27,7 +27,7 @@ interface ResultCopy {
   locator: string;
   musicBrainzEvent: string;
   openMusicBrainz: string;
-  wikidataCheck: (qid: string, revision: number) => string;
+  wikidataCheck: (qid: string) => string;
   checkedAt: (date: string) => string;
   scheduleNote: string;
 }
@@ -47,7 +47,7 @@ const COPY: Record<Locale, ResultCopy> = {
     locator: "Local na fonte:",
     musicBrainzEvent: "Evento no MusicBrainz.",
     openMusicBrainz: "Abrir o evento",
-    wikidataCheck: (qid, revision) => `País do local do show no Wikidata (${qid}), revisão ${revision}.`,
+    wikidataCheck: (qid) => `País do local do show no Wikidata (${qid}).`,
     checkedAt: (date) => `Agenda conferida em ${date}.`,
     scheduleNote: "Estar na agenda oficial não confirma que o show aconteceu.",
   },
@@ -65,7 +65,7 @@ const COPY: Record<Locale, ResultCopy> = {
     locator: "Location in source:",
     musicBrainzEvent: "MusicBrainz event.",
     openMusicBrainz: "Open the event",
-    wikidataCheck: (qid, revision) => `Country of the show's location on Wikidata (${qid}), revision ${revision}.`,
+    wikidataCheck: (qid) => `Country of the show's location on Wikidata (${qid}).`,
     checkedAt: (date) => `Schedule checked on ${date}.`,
     scheduleNote: "Being on the official schedule does not confirm the show took place.",
   },
@@ -162,8 +162,12 @@ function MapPilotReviewItem({
           <a href={event.musicbrainz_event_url} target="_blank" rel="noreferrer">{copy.openMusicBrainz}</a>
         </li>
         <li>
-          {copy.wikidataCheck(event.country_check_wikidata_id, event.country_check_wikidata_revid)}{" "}
-          <SourceLink url={wikidataRevisionUrl(event)} messages={messages} />
+          {copy.wikidataCheck(event.country_check_wikidata_id)}{" "}
+          <SourceLink
+            url={wikidataRevisionUrl(event)}
+            revision={event.country_check_wikidata_revid}
+            messages={messages}
+          />
         </li>
         <li class="map-pilot-source-locator">{copy.checkedAt(formatMapDate(event.source_checked_at, locale, "short"))}</li>
       </ul>

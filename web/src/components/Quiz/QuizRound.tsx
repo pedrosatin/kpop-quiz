@@ -118,6 +118,7 @@ export function QuizRound({
         evidence={question.evidence}
         seenClues={seenClues}
         messages={messages}
+        locale={question.language}
         isLastQuestion={questionIndex === totalQuestions - 1}
         onSubmit={onSubmit}
         onAdvance={onAdvance}

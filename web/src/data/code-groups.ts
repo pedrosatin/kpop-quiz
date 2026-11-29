@@ -9,6 +9,7 @@ import {
   hasExactKeys,
   isHash,
   isIntegerInRange,
+  isIsoUtcInstant,
   isLenientIsoDate,
   isNonBlankString,
   isQid,
@@ -19,6 +20,7 @@ export interface CodeGroupsSource {
   revision_id: number;
   locator: string;
   url: string;
+  revision_timestamp?: string;
 }
 
 export interface CodeGroupsSymbol {
@@ -57,10 +59,11 @@ const PUZZLE_FIELDS = [
 
 function isSymbolSource(value: unknown, qid: string): boolean {
   return isRecord(value)
-    && hasExactKeys(value, ["revision_id", "locator", "url"])
+    && hasExactKeys(value, ["revision_id", "locator", "url"], ["revision_timestamp"])
     && isIntegerInRange(value.revision_id, 1, Number.MAX_SAFE_INTEGER)
     && value.locator === "claims.P31"
-    && value.url === `https://www.wikidata.org/w/index.php?title=${qid}&oldid=${value.revision_id}`;
+    && value.url === `https://www.wikidata.org/w/index.php?title=${qid}&oldid=${value.revision_id}`
+    && (!Object.hasOwn(value, "revision_timestamp") || isIsoUtcInstant(value.revision_timestamp));
 }
 
 function isSymbol(value: unknown): value is CodeGroupsSymbol {

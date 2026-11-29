@@ -12,6 +12,7 @@ export function AnswerFeedbackSource({
   evidence,
   clues = [],
   messages,
+  locale = "pt-BR",
   onToggle,
 }: {
   sourceOpen: boolean;
@@ -21,6 +22,7 @@ export function AnswerFeedbackSource({
   evidence: DisplayEvidence[];
   clues?: { text: string; evidence: DisplayEvidence[] }[];
   messages: Messages;
+  locale?: "pt-BR" | "en";
   onToggle: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -43,13 +45,13 @@ export function AnswerFeedbackSource({
         {answers && <p>{answers}</p>}
         <p>{explanation}</p>
         {evidence.map((item) => (
-          <SourceItem key={`${item.source_url}-${item.revision_id}-${item.locator}`} item={item} messages={messages} />
+          <SourceItem key={`${item.source_url}-${item.revision_id}-${item.locator}`} item={item} messages={messages} locale={locale} />
         ))}
         {clues.map((clue) => (
           <div class="quiz-source-clue" data-testid="quiz-clue-source" key={clue.text}>
             <p><strong>{messages.clue}:</strong> {clue.text}</p>
             {clue.evidence.map((item) => (
-              <SourceItem key={`${item.source_url}-${item.revision_id}-${item.locator}`} item={item} messages={messages} />
+              <SourceItem key={`${item.source_url}-${item.revision_id}-${item.locator}`} item={item} messages={messages} locale={locale} />
             ))}
           </div>
         ))}
@@ -58,15 +60,17 @@ export function AnswerFeedbackSource({
   );
 }
 
-function SourceItem({ item, messages }: { item: DisplayEvidence; messages: Messages }) {
+function SourceItem({ item, messages, locale }: { item: DisplayEvidence; messages: Messages; locale: "pt-BR" | "en" }) {
   return (
     <p class="quiz-source-item">
       <SourceCitation
         url={item.source_url}
         revision={item.revision_id}
+        revisionTimestamp={item.revision_timestamp}
         locator={item.locator}
         fallbackSite={messages.source.project(item.project)}
         messages={messages}
+        locale={locale}
       >
         {item.declaredReference && (
           <> {messages.declaredReference}: {item.declaredReference}.</>

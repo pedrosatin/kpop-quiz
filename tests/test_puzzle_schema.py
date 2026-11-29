@@ -118,10 +118,17 @@ class SharedSchemaChecksTest(unittest.TestCase):
             (_with(source_key=""), "cell[0] source_key must be a non-empty string"),
             (_with(source_url="http://en.wikipedia.org/"), "cell[0] source_url must be an https URL"),
             (_with(source_url="https://"), "cell[0] source_url netloc cannot be empty"),
+            (
+                _with(revision_timestamp="2025-11-15"),
+                "cell[0] revision_timestamp must be an ISO-8601 UTC instant",
+            ),
         )
         for module in EVIDENCE_MODULES:
             with self.subTest(module=module.__name__):
                 module._validate_evidence(dict(VALID_EVIDENCE), "cell[0]")
+                module._validate_evidence(
+                    _with(revision_timestamp="2025-11-15T12:34:56Z"), "cell[0]"
+                )
                 for evidence, message in cases:
                     self.assert_rejects(
                         module, module._validate_evidence, (evidence, "cell[0]"), message

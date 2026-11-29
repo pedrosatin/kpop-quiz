@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from collections import defaultdict
 from datetime import date
@@ -427,11 +428,12 @@ def _validate_question_evidence(question: dict[str, Any], fact_base_ids: list[st
     evidenced_fact_ids: set[str] = set()
     for item in evidence:
         _require(isinstance(item, dict), "evidence item")
+        keys = set(item)
+        required = {
+            "fact_base_id", "locator", "revision_id", "source_key", "source_url"
+        }
         _require(
-            set(item)
-            == {
-                "fact_base_id", "locator", "revision_id", "source_key", "source_url"
-            },
+            required <= keys <= required | {"revision_timestamp"},
             "evidence fields",
         )
         fact_base_id = item.get("fact_base_id")
@@ -447,6 +449,13 @@ def _validate_question_evidence(question: dict[str, Any], fact_base_ids: list[st
             type(item.get("revision_id")) is int and item["revision_id"] > 0,
             "evidence.revision_id",
         )
+        if "revision_timestamp" in item:
+            timestamp = item["revision_timestamp"]
+            _require(
+                isinstance(timestamp, str)
+                and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp)),
+                "evidence.revision_timestamp",
+            )
     _require(evidenced_fact_ids == set(fact_base_ids), "fact_base evidence coverage")
 
 def _validate_clue(clue: Any) -> None:
@@ -467,7 +476,9 @@ def _validate_clue(clue: Any) -> None:
     covered: set[str] = set()
     for item in evidence:
         _require(isinstance(item, dict), "clue evidence item")
-        _require(set(item) == {"fact_base_id", "locator", "revision_id", "source_key", "source_url"}, "clue evidence fields")
+        required = {"fact_base_id", "locator", "revision_id", "source_key", "source_url"}
+        keys = set(item)
+        _require(required <= keys <= required | {"revision_timestamp"}, "clue evidence fields")
         _require(item.get("fact_base_id") in fact_ids, "clue evidence fact")
         covered.add(item["fact_base_id"])
         parsed = urlsplit(item.get("source_url", ""))
@@ -475,6 +486,13 @@ def _validate_clue(clue: Any) -> None:
         _require(isinstance(item.get("locator"), str) and item["locator"], "clue evidence locator")
         _require(isinstance(item.get("source_key"), str) and item["source_key"], "clue evidence source")
         _require(type(item.get("revision_id")) is int and item["revision_id"] > 0, "clue evidence revision")
+        if "revision_timestamp" in item:
+            timestamp = item["revision_timestamp"]
+            _require(
+                isinstance(timestamp, str)
+                and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp)),
+                "clue evidence revision_timestamp",
+            )
     _require(covered == set(fact_ids), "clue evidence coverage")
 
 def _validate_clue_coverage(report: dict[str, Any]) -> None:

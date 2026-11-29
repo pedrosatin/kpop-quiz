@@ -138,6 +138,7 @@ export function CrosswordResult({
                     locator={s.locator}
                     fallbackSite={projectSite(s.url, messages)}
                     messages={messages}
+                    locale={locale}
                   />
                   <span class="crossword-source-snippet">“{s.snippet}”</span>
                 </li>

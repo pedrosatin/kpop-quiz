@@ -321,7 +321,7 @@ class MediaWikiClient:
             "explaintext": "1",
             "inprop": "url",
             "ppprop": "wikibase_item|disambiguation",
-            "rvprop": "ids",
+            "rvprop": "ids|timestamp",
         })
         pages = []
         try:
@@ -371,7 +371,7 @@ class MediaWikiClient:
             "prop": "info|pageprops|revisions",
             "inprop": "url",
             "ppprop": "wikibase_item|disambiguation",
-            "rvprop": "ids",
+            "rvprop": "ids|timestamp",
         }, phase=rebuild_phases.REVISIONS)
         pages = []
         try:
@@ -460,7 +460,7 @@ class MediaWikiClient:
             "explaintext": "1",
             "inprop": "url",
             "ppprop": "wikibase_item|disambiguation",
-            "rvprop": "ids",
+            "rvprop": "ids|timestamp",
         })
 
     @staticmethod

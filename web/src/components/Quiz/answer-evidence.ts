@@ -3,6 +3,7 @@ import type { QuizQuestion } from "../../lib/quiz-types";
 export interface DisplayEvidence {
   source_url: string;
   revision_id: number;
+  revision_timestamp?: string | undefined;
   locator: string;
   project: "Wikidata" | "Wikipedia";
   declaredReference: string | null;
@@ -17,6 +18,7 @@ export function groupEvidence(evidenceItems: QuizQuestion["evidence"]): DisplayE
     groups.set(key, {
       source_url: evidence.source_url,
       revision_id: evidence.revision_id,
+      revision_timestamp: evidence.revision_timestamp,
       locator: evidence.locator,
       project: wikidata ? "Wikidata" : "Wikipedia",
       declaredReference:

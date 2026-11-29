@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 from .puzzle_schema import (
     EVIDENCE_FIELDS,
+    EVIDENCE_OPTIONAL_FIELDS,
     require_bilingual_text,
     require_hash,
     require_qid,
@@ -117,9 +118,11 @@ def timeline_date_span(date_str: str) -> tuple[date, date]:
 
 def _validate_evidence(evidence: Any, context: str) -> None:
     _require(isinstance(evidence, dict), f"{context} must be an object")
+    keys = set(evidence.keys())
     _require(
-        set(evidence.keys()) == EVIDENCE_FIELDS,
-        f"{context} fields must be {sorted(EVIDENCE_FIELDS)}",
+        EVIDENCE_FIELDS <= keys <= EVIDENCE_FIELDS | EVIDENCE_OPTIONAL_FIELDS,
+        f"{context} fields must be {sorted(EVIDENCE_FIELDS)} with optional "
+        f"{sorted(EVIDENCE_OPTIONAL_FIELDS)}",
     )
     _require(
         isinstance(evidence["fact_base_id"], str) and len(evidence["fact_base_id"]) > 0,
@@ -146,6 +149,13 @@ def _validate_evidence(evidence: Any, context: str) -> None:
         parsed.scheme == "https" and bool(parsed.netloc),
         f"{context}.source_url must be a valid https URL",
     )
+    if "revision_timestamp" in evidence:
+        timestamp = evidence["revision_timestamp"]
+        _require(
+            isinstance(timestamp, str)
+            and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp)),
+            f"{context}.revision_timestamp must be an ISO-8601 UTC instant",
+        )
 
 def compute_timeline_puzzle_id(payload: dict[str, Any]) -> str:
     """Compute deterministic SHA-256 hash for a timeline puzzle payload."""

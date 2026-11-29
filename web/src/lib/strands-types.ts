@@ -4,6 +4,7 @@ import {
   hasExactKeys,
   isHash,
   isIntegerInRange,
+  isIsoUtcInstant,
   isNonBlankString,
   isNonEmptyString,
   isQid,
@@ -72,6 +73,7 @@ const WORD_REGEX = /^[A-Z]{3,}$/;
 const SINGLE_LETTER_REGEX = /^[A-Z]$/;
 const BILINGUAL_KEYS = ["pt-BR", "en"] as const;
 const EVIDENCE_KEYS = ["fact_base_id", "locator", "revision_id", "source_key", "source_url"] as const;
+const EVIDENCE_OPTIONAL = ["revision_timestamp"] as const;
 const DIMENSIONS_KEYS = ["rows", "cols"] as const;
 
 function normalizeWord(name: string): string {
@@ -87,12 +89,13 @@ function isBilingualText(value: unknown): value is BilingualText {
 
 function isEvidence(value: unknown): value is GridEvidence {
   return isRecord(value)
-    && hasExactKeys(value, EVIDENCE_KEYS)
+    && hasExactKeys(value, EVIDENCE_KEYS, EVIDENCE_OPTIONAL)
     && isNonEmptyString(value.fact_base_id)
     && isNonEmptyString(value.locator)
     && isIntegerInRange(value.revision_id, 1)
     && isNonEmptyString(value.source_key)
-    && isHttpsUrl(value.source_url);
+    && isHttpsUrl(value.source_url)
+    && (!Object.hasOwn(value, "revision_timestamp") || isIsoUtcInstant(value.revision_timestamp));
 }
 
 function areNeighbors(a: StrandsCell, b: StrandsCell): boolean {

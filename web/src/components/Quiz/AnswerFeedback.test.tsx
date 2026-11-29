@@ -105,7 +105,8 @@ describe("AnswerFeedback", () => {
     expect(region).toBeVisible();
     expect(region).toHaveTextContent("TWICE estreou em 2015.");
     expect(screen.getByRole("link", { name: "Abrir esta revisão no Wikidata" })).toHaveAttribute("href", sampleEvidence[0]!.source_url);
-    expect(region).toHaveTextContent("Wikidata, revisão 100, no trecho citado.");
+    expect(region).toHaveTextContent("Wikidata, no trecho citado.");
+    expect(region.textContent).not.toMatch(/revisão\s+100/);
     advanceClock();
     fireEvent.click(screen.getByRole("button", { name: "Próxima pergunta" }));
     expect(onAdvance).toHaveBeenCalledTimes(1);
@@ -165,7 +166,7 @@ describe("AnswerFeedback", () => {
     const toggle = screen.getByRole("button", { name: "Ver fonte" });
     fireEvent.click(toggle);
     const region = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    expect(region).toHaveTextContent("Wikipédia, revisão 7, no resumo do artigo.");
+    expect(region).toHaveTextContent("Wikipédia, no resumo do artigo.");
     expect(region.querySelector("a")).toBeNull();
   });
 

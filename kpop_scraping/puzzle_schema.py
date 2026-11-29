@@ -21,6 +21,10 @@ BILINGUAL_FIELDS = frozenset({"pt-BR", "en"})
 EVIDENCE_FIELDS = frozenset(
     {"fact_base_id", "locator", "revision_id", "source_key", "source_url"}
 )
+EVIDENCE_OPTIONAL_FIELDS = frozenset({"revision_timestamp"})
+_REVISION_TIMESTAMP_PATTERN = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"
+)
 
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _QID_PATTERN = re.compile(r"^Q[1-9][0-9]*$")
@@ -55,8 +59,9 @@ def require_bilingual_text(_require: Require, value: Any, field_name: str) -> No
 
 def validate_evidence(_require: Require, evidence: Any, context: str) -> None:
     _require(isinstance(evidence, dict), f"{context} evidence item must be an object")
+    keys = set(evidence.keys())
     _require(
-        set(evidence.keys()) == EVIDENCE_FIELDS,
+        EVIDENCE_FIELDS <= keys <= EVIDENCE_FIELDS | EVIDENCE_OPTIONAL_FIELDS,
         f"{context} evidence item contains unexpected or missing fields",
     )
     _require(
@@ -82,6 +87,12 @@ def validate_evidence(_require: Require, evidence: Any, context: str) -> None:
     )
     parts = urlsplit(source_url)
     _require(bool(parts.netloc), f"{context} source_url netloc cannot be empty")
+    if "revision_timestamp" in evidence:
+        timestamp = evidence["revision_timestamp"]
+        _require(
+            isinstance(timestamp, str) and bool(_REVISION_TIMESTAMP_PATTERN.fullmatch(timestamp)),
+            f"{context} revision_timestamp must be an ISO-8601 UTC instant",
+        )
 
 
 def serialize_evidence(evidence_items: Iterable[Evidence]) -> list[dict[str, Any]]:
@@ -95,12 +106,18 @@ def serialize_evidence(evidence_items: Iterable[Evidence]) -> list[dict[str, Any
             ev.source_key,
             ev.source_url,
         )
-        if key not in unique:
-            unique[key] = {
-                "fact_base_id": ev.fact_base_id,
-                "locator": ev.locator,
-                "revision_id": ev.revision_id,
-                "source_key": ev.source_key,
-                "source_url": ev.source_url,
-            }
+        item = {
+            "fact_base_id": ev.fact_base_id,
+            "locator": ev.locator,
+            "revision_id": ev.revision_id,
+            "source_key": ev.source_key,
+            "source_url": ev.source_url,
+        }
+        if ev.revision_timestamp:
+            item["revision_timestamp"] = ev.revision_timestamp
+        existing = unique.get(key)
+        if existing is None or (
+            "revision_timestamp" not in existing and "revision_timestamp" in item
+        ):
+            unique[key] = item
     return [unique[k] for k in sorted(unique.keys())]

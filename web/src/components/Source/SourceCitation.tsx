@@ -1,15 +1,20 @@
 import type { ComponentChildren } from "preact";
 import type { Messages } from "../../i18n/catalog";
+import { formatRevisionTimestamp } from "../../lib/format-date";
+import type { Locale } from "../../lib/quiz-types";
 import { sourcePlace, sourceProject, sourceTarget } from "../../lib/source-label";
 
 export interface SourceCitationProps {
   url: string;
   revision: number | string | null;
-  /** The published locator: read as a place, kept whole in `title`. */
+  /** ISO-8601 UTC instant of the cited revision, when the artifact has it. */
+  revisionTimestamp?: string | null | undefined;
+  /** The published locator: read as a place, kept whole in `data-locator`. */
   locator?: string | undefined;
   /** Shown as the site when the URL cannot be linked. */
   fallbackSite?: string | undefined;
   messages: Messages;
+  locale?: Locale;
   /** Extra text between the citation and the link, such as a cited reference. */
   children?: ComponentChildren;
 }
@@ -32,12 +37,25 @@ export function projectSite(url: string, messages: Messages): string | undefined
   return project ? messages.source.project(project) : undefined;
 }
 
-function citationText(
-  { url, revision, locator, fallbackSite, messages }: SourceCitationProps,
+/** Visible site clause with an optional revision date, never the raw revision id. */
+export function citedRevisionLabel(
+  site: string,
+  revisionTimestamp: string | null | undefined,
+  messages: Messages,
+  locale: Locale,
 ): string {
+  return messages.source.citedWithVersion(
+    site,
+    formatRevisionTimestamp(revisionTimestamp, locale),
+  );
+}
+
+function citationText(
+  { url, revisionTimestamp, locator, fallbackSite, messages, locale = "pt-BR" }: SourceCitationProps,
+): string {
+  const site = citedSite(url, fallbackSite, messages);
   const parts = [
-    citedSite(url, fallbackSite, messages),
-    revision !== null && revision !== "" ? messages.source.revision(Number(revision)) : undefined,
+    site ? citedRevisionLabel(site, revisionTimestamp, messages, locale) : undefined,
     locator ? messages.source.place(sourcePlace(locator)) : undefined,
   ];
   return `${parts.filter(Boolean).join(", ")}.`;
@@ -46,33 +64,47 @@ function citationText(
 /**
  * The link to a cited revision, named after its destination ("Abrir esta
  * revisão na Wikipédia em inglês"). An unsafe or malformed URL renders
- * nothing. `locator` goes to the title, read as the link's description.
+ * nothing. The revision id goes to the title when present; otherwise the
+ * locator does.
  */
-export function SourceLink({ url, locator, messages }: { url: string; locator?: string | undefined; messages: Messages }) {
+export function SourceLink({
+  url,
+  locator,
+  revision,
+  messages,
+}: {
+  url: string;
+  locator?: string | undefined;
+  revision?: number | string | null | undefined;
+  messages: Messages;
+}) {
   const target = sourceTarget(url);
   if (!target) return null;
+  const title = revision !== null && revision !== undefined && revision !== ""
+    ? String(revision)
+    : locator;
   return (
-    <a class="source-citation-link" href={target.href} target="_blank" rel="noopener noreferrer" title={locator}>
+    <a class="source-citation-link" href={target.href} target="_blank" rel="noopener noreferrer" title={title}>
       {messages.source.open(target.site)}
     </a>
   );
 }
 
 /**
- * One cited revision as a player reads it: "Wikipédia em inglês, revisão
- * 123, no resumo do artigo." then a link that says where it leads. The raw
- * locator, the proof of where the fact sits, stays in the link's title (read
- * as its description) and in `data-locator`; an unsafe URL is not linked.
+ * One cited revision as a player reads it: "Wikipédia em inglês (versão de
+ * 15 de nov. de 2025), no resumo do artigo." then a link that says where it
+ * leads. The revision id stays in the link href and title; the raw locator
+ * stays in `data-locator`. An unsafe URL is not linked.
  */
 export function SourceCitation(props: SourceCitationProps) {
-  const { url, locator, messages, children } = props;
+  const { url, locator, revision, messages, children } = props;
   const linked = sourceTarget(url) !== null;
   return (
     <span class="source-citation" data-locator={locator}>
       <span class="source-citation-text" title={linked ? undefined : locator}>{citationText(props)}</span>
       {children}
       {linked && " "}
-      <SourceLink url={url} locator={locator} messages={messages} />
+      <SourceLink url={url} locator={locator} revision={revision} messages={messages} />
     </span>
   );
 }

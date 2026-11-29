@@ -184,7 +184,7 @@ describe("GridResults component", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expect(link).toHaveAccessibleName("Abrir esta revisão no Wikidata");
     }
-    expect(within(panel).getAllByText(/Wikidata, revisão 1001\./).length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText(/^Wikidata\.$/).length).toBeGreaterThan(0);
     expect(panel.querySelector(".grid-source-locator")).toHaveTextContent("Local na fonte: declaração P264 e sua referência");
     expect(within(panel).getAllByTitle("claims/P264/Q21461452$1234/references/hash1").length).toBeGreaterThan(0);
 
@@ -199,7 +199,9 @@ describe("GridResults component", () => {
     renderResults({ grid: { ...validGrid, cells } });
     fireEvent.click(screen.getByRole("button", { name: "Ver fonte" }));
     const link = screen.getAllByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" })[0]!;
-    expect(link.closest("li")!.textContent).toMatch(/^Wikipédia em inglês, revisão 77\./);
+    expect(link.closest("li")!.textContent).toMatch(/^Wikipédia em inglês\./);
+    expect(link.closest("li")!.textContent).not.toMatch(/revisão\s+77/);
+    expect(link).toHaveAttribute("title", "77");
   });
 
   it("ignores Ver fonte right after the result appears and on a held Enter", () => {

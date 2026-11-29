@@ -120,7 +120,7 @@ describe("TimelineResults", () => {
     render(<TimelineResults score={3} totalEvents={5} canonicalEvents={[eventWithInvalidUrl]} results={[true]} shareText={sampleShareText} locale="pt-BR" />);
     expect(screen.getByRole("link", { name: "Abrir a fonte em example.com" })).toHaveAttribute("href", "https://example.com/");
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
-    expect(screen.getByText("unsafe, revisão 2, no trecho citado.")).toBeInTheDocument();
+    expect(screen.getByText("unsafe, no trecho citado.")).toBeInTheDocument();
   });
 
   function renderShare(props: { locale?: "pt-BR" | "en"; onCopied?: () => void; onShareFailed?: () => void } = {}) {

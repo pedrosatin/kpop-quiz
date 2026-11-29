@@ -8,7 +8,7 @@ import { seoRoute, seoShareUrl } from "../../lib/seo-routes";
 import { CONNECTIONS_ARCHIVE_PATHS, connectionsArchiveShareUrl } from "../../lib/connections-archive";
 import { withShareUrl } from "../Results/share-text";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
-import { citedSite, SourceLink } from "../Source/SourceCitation";
+import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 export function generateShareText({
@@ -59,6 +59,7 @@ interface SourceLine {
   itemName: string | null;
   project: "Wikidata" | "Wikipedia";
   revision: number;
+  revisionTimestamp?: string | undefined;
   url: string;
 }
 
@@ -85,14 +86,16 @@ function categorySources(
       itemName: item ? displayNames.get(item.id) || item.canonical_name : null,
       project,
       revision: evidence.revision_id,
+      revisionTimestamp: evidence.revision_timestamp,
       url: evidence.source_url,
     });
   }
   return [...lines.values()];
 }
 
-function lineSite(line: SourceLine, messages: Messages): string {
-  return citedSite(line.url, messages.source.project(line.project), messages);
+function lineSite(line: SourceLine, messages: Messages, locale: Locale): string {
+  const site = citedSite(line.url, messages.source.project(line.project), messages);
+  return citedRevisionLabel(site ?? messages.source.project(line.project), line.revisionTimestamp, messages, locale);
 }
 
 /**
@@ -205,9 +208,9 @@ export function ConnectionsResults({
               {categorySources(puzzle, category.id, locale).map((line) => (
                 <li key={line.key}>
                   {line.itemName
-                    ? messages.connectionsSourceItem(line.itemName, lineSite(line, messages), line.revision)
-                    : `${lineSite(line, messages)}, ${messages.revision} ${line.revision}.`}{" "}
-                  <SourceLink url={line.url} messages={messages} />
+                    ? messages.connectionsSourceItem(line.itemName, lineSite(line, messages, locale))
+                    : `${lineSite(line, messages, locale)}.`}{" "}
+                  <SourceLink url={line.url} revision={line.revision} messages={messages} />
                 </li>
               ))}
             </ul>

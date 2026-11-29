@@ -100,4 +100,14 @@ describe("source copy", () => {
     expect(pt.revision(1304966710)).toBe("revisão 1304966710");
     expect(en.revision(1304966710)).toBe("revision 1304966710");
   });
+
+  it("names the site with an optional revision date", () => {
+    expect(pt.citedWithVersion("Wikipédia em inglês", "15 de nov. de 2025")).toBe(
+      "Wikipédia em inglês (versão de 15 de nov. de 2025)",
+    );
+    expect(en.citedWithVersion("English Wikipedia", "Nov 15, 2025")).toBe(
+      "English Wikipedia (version from Nov 15, 2025)",
+    );
+    expect(pt.citedWithVersion("Wikidata", null)).toBe("Wikidata");
+  });
 });

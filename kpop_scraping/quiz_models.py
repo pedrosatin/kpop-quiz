@@ -50,15 +50,19 @@ class Evidence:
     locator: str
     source_url: str
     revision_id: int
+    revision_timestamp: str | None = None
 
     def payload(self) -> dict[str, Any]:
-        return {
+        payload = {
             "fact_base_id": self.fact_base_id,
             "locator": self.locator,
             "revision_id": self.revision_id,
             "source_key": self.source_key,
             "source_url": self.source_url,
         }
+        if self.revision_timestamp:
+            payload["revision_timestamp"] = self.revision_timestamp
+        return payload
 
 @dataclass(frozen=True)
 class Fact:

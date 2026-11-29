@@ -496,8 +496,11 @@ describe("ConnectionsGame component integration", () => {
     render(<ConnectionsGame locale="pt-BR" puzzle={wikipedia} messages={pt} />);
     for (const category of wikipedia.categories) guess(category.item_ids);
     fireEvent.click(screen.getByRole("button", { name: pt.showSource }));
-    const line = screen.getByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" }).closest("li")!;
-    expect(line.textContent).toMatch(/Wikipédia em inglês, revisão 42\./);
+    const link = screen.getByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" });
+    const line = link.closest("li")!;
+    expect(line.textContent).toMatch(/Wikipédia em inglês\./);
+    expect(line.textContent).not.toMatch(/revisão\s+42/);
+    expect(link).toHaveAttribute("title", "42");
     expect(line.textContent).not.toContain("Wikipedia,");
   });
 

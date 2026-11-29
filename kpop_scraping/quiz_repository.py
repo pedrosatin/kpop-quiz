@@ -14,6 +14,7 @@ from .quiz_models import Entity, Evidence, Fact, GENERATOR_VERSION
 from .quiz_schema import DATASET_SCHEMA_VERSION
 from .quiz_templates import TEMPLATE_VERSION, TEMPLATES
 from .quiz_utils import hash_payload
+from .revision_time import stored_revision_timestamp
 from .sources import SOURCE_POLICY_VERSION
 
 def _load_group_relevance(connection: sqlite3.Connection) -> dict[str, int]:
@@ -151,8 +152,10 @@ def _load_evidence(connection: sqlite3.Connection) -> dict[int, tuple[Evidence, 
         """
         SELECT fe.fact_id, f.statement_id, fe.source_key, fe.locator, fe.evidence_type,
                ws.wikidata_id, ws.external_revision_id AS wikidata_revision,
+               ws.revision_timestamp AS wikidata_revision_timestamp,
                sp.language, sp.external_page_id,
-               sr.external_revision_id AS wikipedia_revision
+               sr.external_revision_id AS wikipedia_revision,
+               sr.revision_timestamp AS wikipedia_revision_timestamp
         FROM fact_evidence fe
         JOIN facts f ON f.id=fe.fact_id
         LEFT JOIN wikidata_entity_snapshots ws ON ws.id=fe.wikidata_snapshot_id
@@ -168,15 +171,22 @@ def _load_evidence(connection: sqlite3.Connection) -> dict[int, tuple[Evidence, 
                 f"https://{row['language']}.wikipedia.org/w/index.php?"
                 f"curid={row['external_page_id']}&oldid={revision}"
             )
+            timestamp = stored_revision_timestamp(row["wikipedia_revision_timestamp"])
         else:
             revision = int(row["wikidata_revision"])
             url = (
                 "https://www.wikidata.org/w/index.php?title="
                 f"Special:EntityPage/{row['wikidata_id']}&oldid={revision}"
             )
+            timestamp = stored_revision_timestamp(row["wikidata_revision_timestamp"])
         result[int(row["fact_id"])].append(
             Evidence(
-                row["statement_id"], row["source_key"], row["locator"], url, revision
+                row["statement_id"],
+                row["source_key"],
+                row["locator"],
+                url,
+                revision,
+                timestamp,
             )
         )
     return {key: tuple(values) for key, values in result.items()}
