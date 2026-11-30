@@ -167,6 +167,7 @@ export const messages: Messages = {
     consentPreferences: "Preferências de privacidade",
     consentPrivacyLink: "Política de privacidade",
     privacyLink: "Privacidade",
+    authorCredit: "Feito por Pedro Satin",
     howToPlayTitle: "Como jogar",
     quizHowToPlay: [
       "Comece pelo Quiz do dia ou escolha o Quiz geral. Em Personalizar, escolha o modo. No Assistido aparecem pistas. No Padrão, abrir uma pista custa alguns pontos. No Especialista não há pistas.",

@@ -523,6 +523,10 @@ footer p {
   margin: 0;
 }
 
+footer a {
+  white-space: nowrap;
+}
+
 .footer-privacy-preferences {
   padding: 0;
   color: var(--color-link);
