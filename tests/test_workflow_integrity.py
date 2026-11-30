@@ -1546,6 +1546,7 @@ class RefreshAfterMigrationTests(unittest.TestCase):
 
     def test_push_keeps_the_concurrency_group_lag_check_and_command_of_the_schedule(self):
         self.assertEqual(workflow_concurrency(self.RETRY), workflow_concurrency(CRON))
+        self.assertEqual(workflow_concurrency(CRON)["queue"], "max")
         rebuild = self.steps[self.REBUILD]
         self.assertIn(" --lag-limit 10 ", rebuild)
         self.assertIn(" --skip-when-refreshed-within 12 ", rebuild)

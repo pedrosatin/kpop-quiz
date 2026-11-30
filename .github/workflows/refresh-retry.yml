@@ -39,6 +39,7 @@ permissions:
 concurrency:
   group: daily-puzzles
   cancel-in-progress: false
+  queue: max
 
 jobs:
   refresh:
