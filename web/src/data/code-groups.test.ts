@@ -98,6 +98,8 @@ function walkJson(dir: string, pred: (name: string) => boolean, out: string[] = 
   return out;
 }
 
+const DATED_COPY = /\.\d{4}-\d{2}-\d{2}\.json$/;
+
 describe("published and fixture code-groups artifacts", () => {
   const paths = [
     ...walkJson(join(WEB_ROOT, "public/data"), (n) => n.includes("code-groups") && n.endsWith(".json")),
@@ -106,13 +108,21 @@ describe("published and fixture code-groups artifacts", () => {
   ].sort();
 
   it("lists every published and fixture code-groups JSON", () => {
-    expect(paths.map((path) => relative(WEB_ROOT, path))).toEqual([
+    const names = paths.map((path) => relative(WEB_ROOT, path));
+    expect(names.filter((name) => !DATED_COPY.test(name))).toEqual([
       "e2e/fixtures/fixed-data/code-groups.daily.json",
-      "public/data/code-groups.2026-11-28.json",
       "public/data/code-groups.daily.json",
       "public/data/code-groups.pilot.json",
       "public/data/next/code-groups.daily.json",
     ]);
+  });
+
+  it("names every dated copy of the archive after its day", () => {
+    const dated = paths.map((path) => relative(WEB_ROOT, path)).filter((name) => DATED_COPY.test(name));
+    expect(dated.length).toBeGreaterThan(0);
+    for (const name of dated) {
+      expect(name).toMatch(/^public\/data\/(next\/)?code-groups\.\d{4}-\d{2}-\d{2}\.json$/);
+    }
   });
 
   it.each(paths.map((path) => [relative(WEB_ROOT, path), path] as const))(

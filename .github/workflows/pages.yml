@@ -171,8 +171,8 @@ jobs:
       # writes (data/kpop.db). Shards land in web/public/data/ before
       # `npm run build` copies them into dist/; they are never committed.
       # Pull requests skip this: a PR must not depend on the rebuild cache.
-      # A missing or schema-incompatible base fails the production build
-      # instead of publishing a partial catalog or calling Wikipedia/Wikidata.
+      # A missing or schema-incompatible base ships the deploy without the
+      # catalog, never a partial one, and never calls Wikipedia/Wikidata.
       - name: Determine archive schema
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         id: archive-schema
@@ -197,20 +197,31 @@ jobs:
           RELATED_CLUES: ${{ vars.QUIZ_RELATED_CLUES }}
         run: |
           set -euo pipefail
+          verify=(python -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline)
+          reason=""
           if [ ! -f data/kpop.db ]; then
-            echo "::error::data/kpop.db is missing after cache restore. The Pages production build needs the rebuild cache written by daily-puzzles-cron; it does not download Wikipedia or Wikidata, and it will not publish a partial catalog."
-            exit 1
+            reason="data/kpop.db is missing after cache restore. The Pages production build needs the rebuild cache written by daily-puzzles-cron; it does not download Wikipedia or Wikidata, and it will not publish a partial catalog."
+          elif ! python3 -c 'from pathlib import Path; from kpop_scraping.rebuild_cache import compatible; raise SystemExit(0 if compatible(Path("data/kpop.db")) else 1)'; then
+            reason="data/kpop.db is present but its schema marker does not match this commit. Refusing to publish a catalog from an incompatible cache."
           fi
-          if ! python3 -c 'from pathlib import Path; from kpop_scraping.rebuild_cache import compatible; raise SystemExit(0 if compatible(Path("data/kpop.db")) else 1)'; then
-            echo "::error::data/kpop.db is present but its schema marker does not match this commit. Refusing to publish a catalog from an incompatible cache."
-            exit 1
+          if [ -n "$reason" ]; then
+            echo "::warning::$reason This deploy ships without the quiz catalog; the general Quiz falls back to the published sessions until a refresh with this schema completes."
+            {
+              echo "### Quiz catalog skipped"
+              echo
+              echo "$reason"
+              echo
+              echo "The daily games are published; the general Quiz uses the published sessions until the next completed refresh."
+            } >> "$GITHUB_STEP_SUMMARY"
+            "${verify[@]}"
+            exit 0
           fi
           args=(--database data/kpop.db --output-dir web/public/data --catalog-only)
           if [ "$RELATED_CLUES" = "true" ]; then
             args+=(--related-clues)
           fi
           python -m kpop_scraping.web_publish "${args[@]}"
-          python -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline --require-catalog
+          "${verify[@]}" --require-catalog
       # The analytics IDs end up in every built page, so they are repository
       # variables. The secret of the same name is the fallback until the
       # variable exists; then the secret can go (ADR 040).
