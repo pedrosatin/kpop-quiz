@@ -207,6 +207,7 @@ export interface Messages {
   consentPreferences: string;
   consentPrivacyLink: string;
   privacyLink: string;
+  authorCredit: string;
   howToPlayTitle: string;
   quizHowToPlay: string[];
   gridHowToPlay: string[];

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getMessages, type Messages, type SeoRouteKey } from "./catalog";
 import type { GameAboutKey } from "./game-about";
@@ -249,6 +251,15 @@ describe("how to play catalog", () => {
 });
 
 describe("UI copy", () => {
+  it("credits the author with a link to the author site, in the page language", () => {
+    expect(getMessages("pt-BR").authorCredit).toBe("Feito por Pedro Satin");
+    expect(getMessages("en").authorCredit).toBe("Made by Pedro Satin");
+    const layout = readFileSync(join(import.meta.dirname, "../layouts/BaseLayout.astro"), "utf8");
+    expect(layout).toContain('href="https://pedrosatin.com">{messages.authorCredit}');
+    expect(layout).toContain('href="https://github.com/pedrosatin"');
+    expect(layout).not.toContain("Criado por");
+  });
+
   it("defines a skip link for every route and the privacy page", () => {
     for (const locale of ["pt-BR", "en"] as const) {
       const { skipLinks } = getMessages(locale);

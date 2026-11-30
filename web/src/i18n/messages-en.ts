@@ -155,6 +155,7 @@ export const messages: Messages = {
     consentPreferences: "Privacy preferences",
     consentPrivacyLink: "Privacy policy",
     privacyLink: "Privacy",
+    authorCredit: "Made by Pedro Satin",
     howToPlayTitle: "How to play",
     quizHowToPlay: [
       "Start with the daily quiz or pick the general quiz. Under Customize, pick a mode. Assisted shows clues, Standard lets you open a clue for a few points, and Expert has no clues.",
