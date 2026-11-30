@@ -248,6 +248,8 @@ function walkJson(dir: string, pred: (name: string) => boolean, out: string[] = 
   return out;
 }
 
+const DATED_COPY = /\.\d{4}-\d{2}-\d{2}\.json$/;
+
 describe("published and fixture word-search artifacts", () => {
   const paths = [
     ...walkJson(join(WEB_ROOT, "public/data"), (n) => n.includes("word-search") && n.endsWith(".json")),
@@ -256,14 +258,22 @@ describe("published and fixture word-search artifacts", () => {
   ].sort();
 
   it("lists every published and fixture word-search JSON", () => {
-    expect(paths.map((path) => relative(WEB_ROOT, path))).toEqual([
+    const names = paths.map((path) => relative(WEB_ROOT, path));
+    expect(names.filter((name) => !DATED_COPY.test(name))).toEqual([
       "e2e/fixtures/fixed-data/word-search.daily.json",
       "public/data/group-pages/stray-kids/word-search.json",
       "public/data/next/word-search.daily.json",
-      "public/data/word-search.2026-11-28.json",
       "public/data/word-search.daily.json",
       "src/tests/fixtures/word-search.daily.json",
     ]);
+  });
+
+  it("names every dated copy of the archive after its day", () => {
+    const dated = paths.map((path) => relative(WEB_ROOT, path)).filter((name) => DATED_COPY.test(name));
+    expect(dated.length).toBeGreaterThan(0);
+    for (const name of dated) {
+      expect(name).toMatch(/^public\/data\/(next\/)?word-search\.\d{4}-\d{2}-\d{2}\.json$/);
+    }
   });
 
   it.each(paths.map((path) => [relative(WEB_ROOT, path), path] as const))(
