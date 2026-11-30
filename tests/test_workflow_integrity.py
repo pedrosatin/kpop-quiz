@@ -6,12 +6,14 @@ PyYAML is not in the standard library.
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -1387,14 +1389,16 @@ class RefreshScheduleTests(unittest.TestCase):
         report = self.retry_steps["Report a refresh that did not complete"]
         self.assertIn("if: steps.rebuild.outcome == 'failure'\n", report)
 
-    def test_retry_never_generates_publishes_or_deploys(self):
+    def test_retry_never_generates_or_publishes_and_deploys_only_by_dispatching_pages(self):
         text = self.RETRY.read_text(encoding="utf-8")
-        self.assertEqual(job_names(self.RETRY), ["refresh"])
-        for forbidden in ("daily_puzzles_cli", "web/public/data", "contents: write", "git push", "npm "):
+        self.assertEqual(job_names(self.RETRY), ["refresh", "redeploy"])
+        for forbidden in ("daily_puzzles_cli", "web/public/data", "contents: write", "git push", "npm ", "wrangler"):
             self.assertNotIn(forbidden, text)
         name = re.search(r"^name: (.+)$", text, flags=re.MULTILINE).group(1)
         pages = (WORKFLOWS / "pages.yml").read_text(encoding="utf-8")
         self.assertNotIn(name, pages)
+        self.assertRegex(pages, r"\n  workflow_dispatch:\n")
+        self.assertNotIn("permissions:", job_text(self.RETRY, "refresh"))
 
     def test_retry_shares_the_cron_concurrency_group(self):
         self.assertEqual(workflow_concurrency(self.RETRY), workflow_concurrency(CRON))
@@ -1416,6 +1420,276 @@ class RefreshScheduleTests(unittest.TestCase):
         self.assertIn("actions/upload-artifact@", upload)
         self.assertIn("path: ${{ runner.temp }}/wikidata-lag.txt", upload)
         self.assertRegex(text, r"\n    timeout-minutes: \d\n")
+
+
+def trigger_block(path: Path, event: str) -> str:
+    on = path.read_text(encoding="utf-8").split("\non:\n", 1)[1].split("\npermissions:\n", 1)[0]
+    match = re.search(rf"^  {event}:\n((?:    .*\n|\s*#.*\n)*)", on, flags=re.MULTILINE)
+    if not match:
+        raise AssertionError(f"{path.name} has no {event} trigger")
+    return "".join(line + "\n" for line in match.group(1).splitlines() if not line.strip().startswith("#"))
+
+
+def step_condition(step: str) -> str:
+    match = re.search(r"^        if: (.+)$", step, flags=re.MULTILINE)
+    return match.group(1).strip() if match else ""
+
+
+def evaluate(condition: str, context: dict[str, str]) -> bool:
+    def value(match: re.Match[str]) -> str:
+        if match.group(0) not in context:
+            raise ValueError(f"no value for {match.group(0)} in {condition!r}")
+        return repr(context[match.group(0)])
+
+    expression = re.sub(r"\b(?:github|steps|needs)(?:\.[\w-]+)+", value, condition)
+    expression = expression.replace("&&", " and ").replace("||", " or ")
+    if re.search(r"[A-Za-z_]\w*\(", expression) or "!" in expression.replace("!=", ""):
+        raise ValueError(f"cannot evaluate {condition!r}")
+    return bool(eval(expression, {"__builtins__": {}}))  # noqa: S307 - input is this repository's own workflow
+
+
+COMPATIBLE_CHECK = re.compile(r"python3 -c '[^']*compatible[^']*'")
+
+
+def fake_command(path: Path, log: Path) -> None:
+    path.write_text(
+        f"""#!/bin/bash
+echo "$*" >> "{log}"
+case " $* " in
+  *" --verify "*) exit "${{FAKE_VERIFY_EXIT:-0}}" ;;
+  *" --catalog-only "*) exit "${{FAKE_CATALOG_EXIT:-0}}" ;;
+esac
+exit "${{FAKE_GH_EXIT:-0}}"
+""",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+
+
+class StepSandbox:
+    def __init__(self, test: unittest.TestCase):
+        holder = tempfile.TemporaryDirectory()
+        test.addCleanup(holder.cleanup)
+        self.dir = Path(holder.name)
+        self.bin = self.dir / "bin"
+        self.work = self.dir / "work"
+        self.bin.mkdir()
+        (self.work / "data").mkdir(parents=True)
+        self.log = self.dir / "calls"
+        self.summary = self.dir / "summary"
+        self.output = self.dir / "output"
+        for name in ("python", "gh"):
+            fake_command(self.bin / name, self.log)
+        python3 = self.bin / "python3"
+        python3.write_text(f'#!/bin/bash\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+        python3.chmod(0o755)
+
+    def database(self, marker: str | None) -> None:
+        (self.work / "data" / "kpop.db").write_bytes(b"")
+        if marker is not None:
+            (self.work / "data" / "kpop.db.schema").write_text(f"{marker}\nrefreshed_at=2026-11-29T22:08:00Z\n", encoding="utf-8")
+
+    def run(self, script: str, **env: str) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+        for path in (self.log, self.summary, self.output):
+            path.write_text("", encoding="utf-8")
+        (self.dir / "script.sh").write_text(script, encoding="utf-8")
+        completed = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(self.dir / "script.sh")],
+            cwd=self.work,
+            env={
+                "PATH": f"{self.bin}:{os.environ['PATH']}",
+                "PYTHONPATH": str(ROOT),
+                "GITHUB_STEP_SUMMARY": str(self.summary),
+                "GITHUB_OUTPUT": str(self.output),
+                **env,
+            },
+            capture_output=True,
+            text=True,
+        )
+        return completed, self.log.read_text(encoding="utf-8").splitlines()
+
+
+class RefreshAfterMigrationTests(unittest.TestCase):
+    RETRY = WORKFLOWS / "refresh-retry.yml"
+    PAGES = WORKFLOWS / "pages.yml"
+    CHECK = "Check the cached schema"
+    REBUILD = "Rebuild database from Wikipedia and Wikidata"
+
+    def setUp(self):
+        self.steps = dict(job_steps(self.RETRY.read_text(encoding="utf-8"), "refresh"))
+        self.redeploy = job_text(self.RETRY, "redeploy")
+
+    def test_push_on_master_runs_for_the_files_that_decide_the_schema_hash(self):
+        self.assertEqual(
+            trigger_block(self.RETRY, "push"),
+            '    branches: [master]\n    paths:\n'
+            '      - "kpop_scraping/storage.py"\n      - "kpop_scraping/rebuild_cache.py"\n',
+        )
+        self.assertEqual(schedules(self.RETRY), ["30 21 * * *"])
+        self.assertIn("\n  workflow_dispatch:\n", self.RETRY.read_text(encoding="utf-8").split("\npermissions:", 1)[0])
+
+    def test_the_schema_hash_reads_only_the_migrations_of_storage(self):
+        rebuild_cache = ast.parse((ROOT / "kpop_scraping" / "rebuild_cache.py").read_text(encoding="utf-8"))
+        local = [
+            (node.module, [alias.name for alias in node.names])
+            for node in ast.walk(rebuild_cache)
+            if isinstance(node, ast.ImportFrom) and node.level
+        ]
+        self.assertEqual(local, [("storage", ["MIGRATIONS"])])
+        storage = ast.parse((ROOT / "kpop_scraping" / "storage.py").read_text(encoding="utf-8"))
+        assigned = [
+            node.value for node in storage.body
+            if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "MIGRATIONS"
+        ]
+        self.assertEqual(len(assigned), 1)
+        self.assertTrue(ast.literal_eval(assigned[0]))
+
+    def test_push_keeps_the_concurrency_group_lag_check_and_command_of_the_schedule(self):
+        self.assertEqual(workflow_concurrency(self.RETRY), workflow_concurrency(CRON))
+        rebuild = self.steps[self.REBUILD]
+        self.assertIn(" --lag-limit 10 ", rebuild)
+        self.assertIn(" --skip-when-refreshed-within 12 ", rebuild)
+        self.assertNotIn("github.event_name", step_script(self.RETRY, "refresh", self.REBUILD))
+
+    def test_rebuild_runs_on_every_schedule_and_on_a_push_only_for_a_stale_cache(self):
+        check, rebuild = step_condition(self.steps[self.CHECK]), step_condition(self.steps[self.REBUILD])
+        for event, stale, checks, rebuilds in (
+            ("schedule", "", False, True),
+            ("workflow_dispatch", "", False, True),
+            ("push", "true", True, True),
+            ("push", "", True, False),
+        ):
+            with self.subTest(event=event, stale=stale):
+                context = {"github.event_name": event, "steps.cached-schema.outputs.stale": stale}
+                self.assertEqual(evaluate(check, context), checks)
+                self.assertEqual(evaluate(rebuild, context), rebuilds)
+        names = list(self.steps)
+        self.assertLess(names.index("Restore database cache"), names.index(self.CHECK))
+        self.assertLess(names.index(self.CHECK), names.index(self.REBUILD))
+
+    def test_only_a_completed_push_refresh_deploys_pages_again(self):
+        self.assertIn("    outputs:\n      refreshed: ${{ steps.rebuild.outputs.refreshed }}\n", job_text(self.RETRY, "refresh"))
+        self.assertEqual(job_needs(self.redeploy), ["refresh"])
+        condition = job_condition(self.redeploy)
+        for event, refreshed, deploys in (
+            ("push", "true", True),
+            ("push", "", False),
+            ("schedule", "true", False),
+            ("workflow_dispatch", "true", False),
+        ):
+            with self.subTest(event=event, refreshed=refreshed):
+                context = {"github.event_name": event, "needs.refresh.outputs.refreshed": refreshed}
+                self.assertEqual(evaluate(condition, context), deploys)
+
+    def test_redeploy_only_dispatches_pages_with_the_one_permission_it_needs(self):
+        self.assertIn("    permissions:\n      actions: write\n    steps:\n", self.redeploy)
+        self.assertNotIn("uses:", self.redeploy)
+        self.assertIn("REF: ${{ github.ref_name }}", self.redeploy)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", self.redeploy)
+        sandbox = StepSandbox(self)
+        script = step_script(self.RETRY, "redeploy", "Run the Pages deploy again")
+        completed, calls = sandbox.run(script, GH_TOKEN="t", REPOSITORY="o/r", REF="master")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(calls, ["workflow run pages.yml --repo o/r --ref master"])
+        self.assertIn("runs again on master", sandbox.summary.read_text(encoding="utf-8"))
+        completed, _calls = sandbox.run(script, GH_TOKEN="t", REPOSITORY="o/r", REF="master", FAKE_GH_EXIT="1")
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_dispatched_pages_run_passes_every_job_condition(self):
+        for job in ("artifacts", "python", "vitest", "build", "e2e", "e2e-report", "e2e-verdict"):
+            with self.subTest(job=job):
+                self.assertIn("github.event_name != 'workflow_run' ||", job_condition(job_text(self.PAGES, job)))
+        self.assertIn(
+            "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'",
+            job_text(self.PAGES, "deploy"),
+        )
+
+    def test_check_uses_the_compatibility_test_of_the_pages_catalog(self):
+        check = step_script(self.RETRY, "refresh", self.CHECK)
+        pages = step_script(self.PAGES, "build", "Generate quiz catalog")
+        self.assertEqual(COMPATIBLE_CHECK.findall(check), COMPATIBLE_CHECK.findall(pages))
+        self.assertEqual(len(COMPATIBLE_CHECK.findall(check)), 1)
+
+    def test_check_marks_a_missing_or_other_schema_cache_as_stale(self):
+        from kpop_scraping.rebuild_cache import schema_version
+
+        script = step_script(self.RETRY, "refresh", self.CHECK)
+        for marker, stale in ((None, True), ("0" * 64, True), (schema_version(), False)):
+            with self.subTest(marker=marker):
+                sandbox = StepSandbox(self)
+                if marker is not None:
+                    sandbox.database(marker)
+                completed, _calls = sandbox.run(script)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(sandbox.output.read_text(encoding="utf-8"), "stale=true\n" if stale else "")
+                summary = sandbox.summary.read_text(encoding="utf-8")
+                self.assertIn("rebuilding it" if stale else "nothing to rebuild", summary)
+
+
+class PagesCatalogStepTests(unittest.TestCase):
+    VERIFY = (
+        "-m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections "
+        "--require-name-guess --require-word-search --require-timeline"
+    )
+    CATALOG = "-m kpop_scraping.web_publish --database data/kpop.db --output-dir web/public/data --catalog-only"
+
+    def setUp(self):
+        self.script = step_script(WORKFLOWS / "pages.yml", "build", "Generate quiz catalog")
+        self.sandbox = StepSandbox(self)
+
+    def run_step(self, related: str = "", **env: str):
+        return self.sandbox.run(self.script, RELATED_CLUES=related, **env)
+
+    def assert_skipped(self, completed, calls, reason: str):
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(calls, [self.VERIFY])
+        self.assertIn("::warning::", completed.stdout)
+        self.assertIn("This deploy ships without the quiz catalog", completed.stdout)
+        summary = self.sandbox.summary.read_text(encoding="utf-8")
+        self.assertTrue(summary.startswith("### Quiz catalog skipped\n"), summary)
+        self.assertIn(reason, summary)
+
+    def test_missing_base_ships_without_the_catalog_after_verifying_the_daily_games(self):
+        completed, calls = self.run_step()
+        self.assert_skipped(completed, calls, "data/kpop.db is missing after cache restore")
+
+    def test_base_of_another_schema_ships_without_the_catalog(self):
+        for marker in (None, "0" * 64):
+            with self.subTest(marker=marker):
+                self.sandbox.database(marker)
+                completed, calls = self.run_step()
+                self.assert_skipped(completed, calls, "schema marker does not match this commit")
+
+    def test_compatible_base_generates_and_verifies_the_catalog(self):
+        from kpop_scraping.rebuild_cache import schema_version
+
+        self.sandbox.database(schema_version())
+        for related, extra in (("", ""), ("true", " --related-clues")):
+            with self.subTest(related=related):
+                completed, calls = self.run_step(related)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(calls, [self.CATALOG + extra, self.VERIFY + " --require-catalog"])
+                self.assertNotIn("::warning::", completed.stdout)
+                self.assertEqual(self.sandbox.summary.read_text(encoding="utf-8"), "")
+
+    def test_a_failed_verification_of_the_daily_games_fails_the_step_on_every_path(self):
+        from kpop_scraping.rebuild_cache import schema_version
+
+        for marker in ("absent", "0" * 64, schema_version()):
+            with self.subTest(marker=marker):
+                if marker != "absent":
+                    self.sandbox.database(marker)
+                completed, calls = self.run_step(FAKE_VERIFY_EXIT="1")
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertTrue(calls[-1].startswith(self.VERIFY), calls)
+
+    def test_a_failed_catalog_generation_fails_before_the_verification(self):
+        from kpop_scraping.rebuild_cache import schema_version
+
+        self.sandbox.database(schema_version())
+        completed, calls = self.run_step(FAKE_CATALOG_EXIT="1")
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertEqual(calls, [self.CATALOG])
 
 
 if __name__ == "__main__":

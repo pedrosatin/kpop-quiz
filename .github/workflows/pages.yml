@@ -25,6 +25,9 @@ on:
       - "requirements-ci.txt"
       - ".github/workflows/pages.yml"
       - ".github/workflows/changes.yml"
+  # Besides manual runs: refresh-retry.yml dispatches this workflow on master
+  # once a push that changed the migrations has rebuilt the cache with the
+  # new schema, so "Generate quiz catalog" below finds a compatible base.
   workflow_dispatch:
   workflow_run:
     workflows: ["Generate and publish daily K-pop puzzles", "Refresh map pilot tour dates"]
