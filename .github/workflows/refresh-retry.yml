@@ -4,31 +4,49 @@ name: Retry the database refresh
 # database and publishes the day; when its refresh did not complete (maxlag,
 # a lag above --lag-limit, a timeout), this run refreshes the cached database
 # again so the next day's puzzles use current facts. It never generates or
-# publishes, and pages.yml does not deploy after it.
+# publishes, and pages.yml does not deploy after a scheduled or manual run.
 #
 # --skip-when-refreshed-within 12 ends the step at once, with no request, when
 # the cached schema marker records a refresh completed less than 12 hours ago:
 # the first run of the same night did it. The hour is provisional, about six
 # hours after the first schedule, and moves with it once wikidata-lag.yml has
 # measured the lowest lag window.
+#
+# A push to master that touches the migrations also runs it. pages.yml builds
+# the quiz catalog only from a cache with the schema of the deployed commit,
+# so after a migration the site ships without the catalog until a refresh
+# with the new schema completes. The push run rebuilds that cache at once and
+# then runs pages.yml again (job redeploy), instead of waiting for the cron.
 on:
   schedule:
     - cron: '30 21 * * *'
   workflow_dispatch:
+  # The files that decide rebuild_cache.schema_version(): the hash of
+  # storage.MIGRATIONS, computed in rebuild_cache.py. Most pushes to these
+  # files leave the schema alone; the run then ends after the check below.
+  push:
+    branches: [master]
+    paths:
+      - "kpop_scraping/storage.py"
+      - "kpop_scraping/rebuild_cache.py"
 
 permissions:
   contents: read
 
 # The group of daily-puzzles-cron.yml: one refresh at a time, so the requests
 # to Wikimedia stay sequential and the two runs never save the cache at once.
+# A push run waits here too, even when it finds nothing to rebuild.
 concurrency:
   group: daily-puzzles
   cancel-in-progress: false
+  queue: max
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    outputs:
+      refreshed: ${{ steps.rebuild.outputs.refreshed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,12 +74,31 @@ jobs:
             kpop-db-${{ steps.archive-schema.outputs.version }}-
             kpop-db-
 
+      # A push run rebuilds only when the restored cache is not on this
+      # commit's schema, the same check as "Generate quiz catalog" in
+      # pages.yml. A push that leaves the migrations alone finds a
+      # compatible cache, sends no request and deploys nothing.
+      - name: Check the cached schema
+        id: cached-schema
+        if: github.event_name == 'push'
+        run: |
+          if python3 -c 'from pathlib import Path; from kpop_scraping.rebuild_cache import compatible; raise SystemExit(0 if compatible(Path("data/kpop.db")) else 1)'; then
+            echo "The cached database already has the schema of this commit; nothing to rebuild." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The cached database is missing or has another schema; rebuilding it for this commit." >> "$GITHUB_STEP_SUMMARY"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # The same command as the rebuild step of daily-puzzles-cron.yml, plus
       # --skip-when-refreshed-within (tests/test_workflow_integrity.py keeps
       # the two in step). A failed refresh saves nothing: the cache keeps the
-      # database of the last completed refresh.
+      # database of the last completed refresh. A push run keeps the option:
+      # it gets here only with a cache of another schema, whose marker never
+      # counts as a recent refresh. A lag above the limit gives up, says why
+      # in the job summary and leaves the rebuild to the next schedule.
       - name: Rebuild database from Wikipedia and Wikidata
         id: rebuild
+        if: github.event_name != 'push' || steps.cached-schema.outputs.stale == 'true'
         continue-on-error: true
         timeout-minutes: 60
         run: |
@@ -92,3 +129,27 @@ jobs:
             data/raw
             data/kpop.db.schema
           key: kpop-db-${{ steps.archive-schema.outputs.version }}-${{ github.run_id }}
+
+  # Runs pages.yml again once a push run saved a cache with the new schema, so
+  # the deploy of the migration commit gets its quiz catalog back. A run that
+  # found the schema cached, gave up on the lag or failed deploys nothing.
+  # workflow_run cannot tell those apart: the rebuild step continues on error,
+  # so the run concludes success either way. A workflow_dispatch event sent
+  # with GITHUB_TOKEN starts a run, unlike the other events it sends. The
+  # dispatched run deploys the head of master and publishes no puzzles.
+  redeploy:
+    needs: refresh
+    if: github.event_name == 'push' && needs.refresh.outputs.refreshed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Run the Pages deploy again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          gh workflow run pages.yml --repo "$REPOSITORY" --ref "$REF"
+          echo "The cache now has the schema of this commit; pages.yml runs again on $REF to deploy the quiz catalog." >> "$GITHUB_STEP_SUMMARY"
