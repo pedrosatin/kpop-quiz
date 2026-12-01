@@ -43,16 +43,17 @@ def run_gate(data: Path) -> tuple[int, str]:
 
 
 def copy_published(source: Path, target: Path) -> None:
-    """Copy a published set without the orphan sessions no manifest names.
+    """Copy a published set without the orphan sessions no manifest (v2 or v3) names.
 
     A set published without the quiz has no manifest and keeps no session.
     """
     target.mkdir()
-    manifest_path = source / web_publish.MANIFEST_FILENAME
     sessions = set(web_publish.SESSION_SHORTCUT_FILENAMES)
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        sessions |= {item["path"] for item in manifest["sessions"].values()}
+    for filename in (web_publish.MANIFEST_FILENAME, web_publish.ENRICHED_MANIFEST_FILENAME):
+        manifest_path = source / filename
+        if manifest_path.is_file():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            sessions |= {item["path"] for item in manifest["sessions"].values()}
     for path in source.iterdir():
         if path.is_dir():
             copy_published(path, target / path.name)
