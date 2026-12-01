@@ -21,16 +21,6 @@
   outline-offset: -2px;
 }
 
-@keyframes strands-accepted {
-  0% { transform: scale(0.94); }
-  60% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
-.word-search-cell.is-just-accepted {
-  animation: strands-accepted var(--duration-feedback) var(--ease-out) both;
-}
-
 .word-search-item.is-spangram {
   font-weight: 600;
 }

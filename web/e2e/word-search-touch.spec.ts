@@ -243,7 +243,14 @@ for (const row of touchMatrix) {
         for (let i = 1; i <= 8; i++) {
           points.push({ x: start.x + (end.x - start.x) * i / 8 + across.x, y: start.y + (end.y - start.y) * i / 8 + across.y });
         }
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         await touchDrag(page, points);
+        const flashed = page.locator(".word-search-cell.is-just-accepted");
+        await expect(flashed).toHaveCount(cellsOf(word).length);
+        await expect(flashed.first()).toHaveCSS("animation-name", "strands-accepted");
+        await page.clock.runFor(180);
+        await expect(flashed).toHaveCount(0);
+        await expect(page.locator(cellSelector(word.start_row, word.start_col))).toHaveCSS("animation-name", "none");
         await expect(page.getByTestId("found-counter")).toContainText(t.progress(1, puzzle.words.length));
         await expect(page.locator(".word-search-actions")).toHaveClass(/is-correct/);
       });

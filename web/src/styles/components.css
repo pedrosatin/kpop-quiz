@@ -238,8 +238,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   animation: feedback-incorrect var(--duration-feedback) var(--ease-out) both;
 }
 
-.result-title[data-feedback="result"],
-.game-actions-title[data-feedback="result"] {
+[data-feedback="result"] {
   animation: feedback-result var(--duration-feedback-result) var(--ease-out) both;
 }
 
@@ -882,8 +881,41 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .daily-set-body {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.daily-set-count {
   color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .daily-set-title[data-feedback="result"] {
+    animation-delay: 80ms;
+  }
+
+  .daily-set-complete--enter > :is(.daily-set-body, .daily-set-share) {
+    animation: daily-set-enter var(--duration-feedback) var(--ease-out) both;
+    animation-delay: 140ms;
+  }
+
+  .daily-set-complete--enter > .daily-set-share {
+    animation-delay: 180ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-set-title[data-feedback="result"] {
+    animation-name: none;
+  }
+}
+
+@keyframes daily-set-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .daily-set-share {

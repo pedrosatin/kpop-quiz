@@ -4,7 +4,7 @@ import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
 import { staleDailyDate } from "../../data/daily-artifact";
-import { STRANDS_ACCEPT_FLASH_MS } from "./accept-feedback";
+import { ACCEPT_FLASH_MS } from "../WordSearch/use-accept-flash";
 import { StrandsGame } from "./StrandsGame";
 import { pathFromCells } from "./trail";
 
@@ -322,6 +322,7 @@ describe("StrandsGame give up", () => {
     fireEvent.click(screen.getByRole("button", { name: messagesPt.giveUpConfirmAction }));
     await waitFor(() => {
       expect(screen.getByTestId("game-result")).toBeInTheDocument();
+      expect(screen.getByTestId("game-result").querySelector("h2")).toHaveAttribute("data-feedback", "result");
     });
   });
 });
@@ -352,7 +353,7 @@ describe("StrandsGame accept feedback", () => {
   }
 
   it("marks accepted letters with is-just-accepted and clears the flash timer", async () => {
-    expect(STRANDS_ACCEPT_FLASH_MS).toBe(180);
+    expect(ACCEPT_FLASH_MS).toBe(180);
     stubMotion(false);
     vi.stubGlobal("navigator", { vibrate: vi.fn(() => true) });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -373,7 +374,7 @@ describe("StrandsGame accept feedback", () => {
     );
 
     await act(async () => {
-      vi.advanceTimersByTime(STRANDS_ACCEPT_FLASH_MS);
+      vi.advanceTimersByTime(ACCEPT_FLASH_MS);
     });
     for (const step of path) {
       expect(cell(step.row, step.col)).not.toHaveClass("is-just-accepted");

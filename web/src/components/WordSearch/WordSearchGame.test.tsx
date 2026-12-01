@@ -308,6 +308,7 @@ describe("WordSearch action bar", () => {
     expect(region).toHaveTextContent(tPt.foundFeedback("Shindong"));
     expect(region).toHaveTextContent(tPt.progressAnnouncement(1, puzzle.words.length));
     expect(container.querySelector(".game-actions")).toHaveClass("is-correct");
+    expect(container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "correct");
     expect(cell(target.start_row, target.start_col)).toHaveAttribute("data-found", "true");
     // The grid is the same node: the verdict lives in the bar, not above it.
     expect(screen.getByRole("grid")).toBe(grid);
@@ -346,6 +347,7 @@ describe("WordSearch action bar", () => {
     const letters = puzzle.grid[0]!.slice(0, 3).join("");
     expect(liveRegion(container)).toHaveTextContent(tPt.missFeedback(letters));
     expect(container.querySelector(".game-actions")).toHaveClass("is-incorrect");
+    expect(container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "incorrect");
   });
 
   it("says when a word was already found", () => {
@@ -476,7 +478,7 @@ describe("WordSearch end of puzzle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    expect(screen.getByRole("heading", { level: 2, name: pt.resultTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: pt.resultTitle })).toHaveAttribute("data-feedback", "result");
     expect(screen.queryByTestId("found-counter")).not.toBeInTheDocument();
     // Give-up reveals every word in the list, found or not.
     for (const word of puzzle.words) {

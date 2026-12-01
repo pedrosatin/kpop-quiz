@@ -1,3 +1,6 @@
+import { vibrateOnSuccess } from "../../lib/motion";
+import { useFinishVibration } from "../../lib/use-finish-vibration";
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import type { Ref } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CandidateEntity, IntersectionGrid, Locale } from "../../lib/quiz-types";
@@ -101,7 +104,7 @@ function GridSideColumn({
           <p>{correctionText}</p>
         </aside>
       )}
-      <div class={`game-actions grid-actions${barState}`}>
+      <div class={`game-actions grid-actions${barState}`} data-feedback={actionBarFeedback(barState, isComplete)}>
         <div
           class={`game-actions-message grid-message${isComplete ? " visually-hidden" : ""}`}
           role="status"
@@ -180,6 +183,7 @@ export function IntersectionGridContent({
   const [finalVerdict, setFinalVerdict] = useState<string | null>(null);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   useFocusOnChange(resultTitle, isComplete && playedHere.current);
+  useFinishVibration(isComplete && playedHere.current);
 
   useEffect(() => {
     if (!focusCell || isComplete) return;
@@ -219,6 +223,7 @@ export function IntersectionGridContent({
     playedHere.current = true;
     const n = ++announcements.current;
     if (result.success) {
+      vibrateOnSuccess();
       setFeedback({ kind: "right", name: result.name!, n });
       if (result.finished) setFinalVerdict(messages.gridGuessRight(result.name!));
     } else {

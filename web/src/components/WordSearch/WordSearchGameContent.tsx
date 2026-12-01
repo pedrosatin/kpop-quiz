@@ -1,3 +1,6 @@
+import { cellKey } from "./word-search-state";
+import { useFinishVibration } from "../../lib/use-finish-vibration";
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import { useRef } from "preact/hooks";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import type { Locale } from "../../lib/quiz-types";
@@ -48,6 +51,7 @@ export function WordSearchGameContent({
     anchorCell,
     activePath,
     foundCellsMap,
+    justAcceptedKeys,
     revealedCells,
     lastCheck,
     handleCellPointerDown,
@@ -65,6 +69,7 @@ export function WordSearchGameContent({
   const finishedOnLoad = useRef(completed);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   useFocusOnChange(resultTitle, completed && !finishedOnLoad.current);
+  useFinishVibration(completed && !finishedOnLoad.current);
 
   const { shareNote, onCopied, onShareFailed } = useShareNote();
   const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();
@@ -105,6 +110,7 @@ export function WordSearchGameContent({
             anchorCell={anchorCell}
             activePath={activePath}
             foundCellsMap={foundCellsMap}
+            cellExtraClass={(row, col) => justAcceptedKeys.has(cellKey({ row, col })) ? "is-just-accepted" : undefined}
             revealedCells={revealedCells}
             onCellPointerDown={handleCellPointerDown}
             onCellPointerEnter={handleCellPointerEnter}
@@ -124,7 +130,7 @@ export function WordSearchGameContent({
         />
       </div>
 
-      <div class={`game-actions word-search-actions${barState}`}>
+      <div class={`game-actions word-search-actions${barState}`} data-feedback={actionBarFeedback(barState, completed)}>
         <div
           class={`game-actions-message word-search-message${completed ? " visually-hidden" : ""}`}
           role="status"

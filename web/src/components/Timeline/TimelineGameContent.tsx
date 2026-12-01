@@ -1,3 +1,4 @@
+import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { useCallback, useRef, useState } from "preact/hooks";
 import type { Locale, TimelinePuzzle } from "../../lib/quiz-types";
 import { archiveRound } from "../../lib/daily-archive";
@@ -40,6 +41,7 @@ export function TimelineGameContent({
   const playedHere = useRef(false);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   useFocusOnChange(resultTitle, gameStatus === "submitted" && playedHere.current);
+  useFinishVibration(gameStatus === "submitted" && playedHere.current);
 
   const isButtonAction = useRef(false);
 

@@ -1,3 +1,4 @@
+import { vibrateOnSuccess } from "../../lib/motion";
 import { useRef, useState } from "preact/hooks";
 import type { MapPilotEvent } from "../../data/map-pilot";
 import type { RoundState } from "./map-pilot-turn";
@@ -68,6 +69,7 @@ export function useMapRoundActions({
     answeredAt.current = performance.now();
     setListChoice("");
     setGame({ ...game, answers: [...game.answers, featureId] });
+    if (featureId === round[game.index]?.map_feature_id) vibrateOnSuccess();
   }
 
   function nextQuestion() {

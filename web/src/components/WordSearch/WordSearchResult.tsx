@@ -107,6 +107,7 @@ export function WordSearchResult({
           tabIndex={-1}
           aria-describedby={summaryId}
           class="game-actions-title word-search-result-title"
+          data-feedback="result"
         >
           {gaveUp ? messages.resultTitle : t.congratulations}
         </h2>

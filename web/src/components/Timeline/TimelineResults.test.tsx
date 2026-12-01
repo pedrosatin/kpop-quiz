@@ -37,7 +37,7 @@ describe("TimelineResults", () => {
     const { unmount } = render(
       <TimelineResults score={3} totalEvents={5} canonicalEvents={customEvents} results={[true, false]} shareText={sampleShareText} locale="pt-BR" />
     );
-    expect(screen.getByText("Pontuação: 3/5")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pontuação: 3/5" })).toHaveAttribute("data-feedback", "result");
     expect(within(screen.getAllByRole("list")[0]!).getByText(customEvents[0]!.entity_name)).toBeInTheDocument();
     expect(screen.getAllByRole("list")[0]).toHaveAttribute("role", "list");
 

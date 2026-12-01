@@ -146,6 +146,7 @@ export function ConnectionsResults({
           {...(titleRef ? { ref: titleRef } : {})}
           tabIndex={-1}
           class={`game-actions-title connections-result-title ${isWon ? "is-won" : "is-lost"}`}
+          data-feedback="result"
         >
           {title}
         </h2>

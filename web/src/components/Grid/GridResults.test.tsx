@@ -63,6 +63,7 @@ describe("GridResults component", () => {
     renderResults({ cellStates: sampleCellStates([[0, 0], [1, 1]]), guessesUsed: 5 });
 
     const title = screen.getByRole("heading", { name: "Fim da partida" });
+    expect(title).toHaveAttribute("data-feedback", "result");
     expect(title).toHaveAttribute("tabindex", "-1");
     expect(title).toHaveAccessibleDescription("2 de 9 casas certas com 5 palpites");
     expect(screen.queryByText(ptMessages.gridEyebrow)).not.toBeInTheDocument();

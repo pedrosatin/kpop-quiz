@@ -5,7 +5,8 @@ import { NEXT_GUARD_MS } from "../src/components/Quiz/AnswerFeedback";
 import { SUBMIT_GUARD_MS } from "../src/components/Connections/ConnectionsGameContent";
 import { crossGuard } from "./helpers/guard-clock";
 import { visibleLabels } from "./helpers/visible-names";
-import { fixedConnections } from "./helpers/fixed-daily";
+import { fixedConnections, fixedGrid } from "./helpers/fixed-daily";
+import { GridPage } from "./pages/grid.page";
 
 async function animationSnapshot(locator: import("@playwright/test").Locator) {
   return locator.evaluate((el) => {
@@ -23,11 +24,11 @@ async function animationSnapshot(locator: import("@playwright/test").Locator) {
 }
 
 /**
- * Boundary checks for feel feedback: observable state on the Quiz pilot,
+ * Boundary checks for feel feedback: observable state on the game bars,
  * motion opt-in via data-feedback, and collapsed duration under
  * prefers-reduced-motion. No golden frames.
  */
-test.describe("feel feedback (Quiz pilot)", () => {
+test.describe("feel feedback", () => {
   test.describe.configure({ timeout: 60_000 });
 
   test("answer bar exposes data-feedback after submit", async ({ page, baseURL }) => {
@@ -86,7 +87,7 @@ test.describe("feel feedback (Quiz pilot)", () => {
     await expect(page.getByTestId("game-board").or(page.getByTestId("game-result"))).toBeVisible();
   });
 
-  test("Connections wrong guess title does not animate", async ({ page, baseURL }) => {
+  test("Connections wrong guess animates the title and leaves buttons still", async ({ page, baseURL }) => {
     expect(baseURL).toBeTruthy();
 
     const connections = new ConnectionsPage(page, baseURL!);
@@ -110,11 +111,29 @@ test.describe("feel feedback (Quiz pilot)", () => {
 
     const bar = board.locator(".game-actions.is-incorrect");
     await expect(bar).toBeVisible();
-    expect(await bar.getAttribute("data-feedback")).toBeNull();
+    await expect(bar).toHaveAttribute("data-feedback", "incorrect");
 
     const title = bar.locator(".game-actions-title").first();
     await expect(title).toBeVisible();
     const snap = await animationSnapshot(title);
-    expect(snap.animationName).toBe("none");
+    expect(snap).toEqual({ animationName: "feedback-incorrect", durationMs: 180 });
+    await expect(submit).toHaveCSS("animation-name", "none");
+  });
+
+  test("Grade correct guess animates the title", async ({ page, baseURL }) => {
+    await new GridPage(page, baseURL!).open();
+    const { candidate_pool, cells } = fixedGrid;
+    const labels = visibleLabels(
+      candidate_pool.map((candidate) => ({ id: candidate.id, canonical_name: candidate.canonical_name, labels: candidate.names })),
+      "pt-BR",
+    );
+    const answer = labels.get(cells[0]!.valid_entity_ids[0]!)!;
+    await page.locator('.grid-cell-btn[data-row="0"][data-col="0"]').click();
+    await page.getByRole("option", { name: answer, exact: true }).click();
+
+    const bar = page.locator(".grid-actions.is-correct");
+    await expect(bar).toHaveAttribute("data-feedback", "correct");
+    await expect(bar.locator(".game-actions-title")).toHaveCSS("animation-name", "feedback-correct");
+    await expect(bar.locator(".btn").first()).toHaveCSS("animation-name", "none");
   });
 });
