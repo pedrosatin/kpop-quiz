@@ -25,6 +25,29 @@ test.describe("strands playthrough", () => {
     await strands.findByDrag(spangram);
     await strands.expectSpangramFound();
     await strands.expectFoundCount(3);
+    const themeLabel = page.locator(".strands-theme-label");
+    const { focus, muted } = await themeLabel.evaluate((label) => {
+      const probe = document.createElement("span");
+      label.append(probe);
+      probe.style.color = "var(--color-focus)";
+      probe.style.backgroundColor = "var(--color-text-muted)";
+      const style = getComputedStyle(probe);
+      const colors = { focus: style.color, muted: style.backgroundColor };
+      probe.remove();
+      return colors;
+    });
+    await expect(themeLabel).toHaveCSS("color", muted);
+    const foundCells = page.locator(".word-search-cell.is-spangram.is-found");
+    await expect(foundCells).toHaveCount(spangram.cells.length);
+    for (const cell of await foundCells.all()) {
+      await expect(cell).toHaveCSS("outline-width", "2px");
+      await expect(cell).toHaveCSS("outline-color", focus);
+    }
+    await expect(page.locator('[data-spangram="true"]')).toHaveCSS(
+      "box-shadow",
+      `${focus} 0px 0px 0px 2px inset`,
+    );
+
 
     for (const word of members.slice(2)) {
       await strands.findByDrag(word);

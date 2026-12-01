@@ -4,7 +4,7 @@ import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
 import { staleDailyDate } from "../../data/daily-artifact";
-import { STRANDS_ACCEPT_FLASH_MS, STRANDS_ACCEPT_VIBRATE_MS } from "./accept-feedback";
+import { STRANDS_ACCEPT_FLASH_MS } from "./accept-feedback";
 import { StrandsGame } from "./StrandsGame";
 import { pathFromCells } from "./trail";
 
@@ -352,6 +352,7 @@ describe("StrandsGame accept feedback", () => {
   }
 
   it("marks accepted letters with is-just-accepted and clears the flash timer", async () => {
+    expect(STRANDS_ACCEPT_FLASH_MS).toBe(180);
     stubMotion(false);
     vi.stubGlobal("navigator", { vibrate: vi.fn(() => true) });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -403,7 +404,7 @@ describe("StrandsGame accept feedback", () => {
         tPt.spangramFeedback(spangram.labels["pt-BR"], 1, puzzle.words.length),
       );
     });
-    expect(vibrate).toHaveBeenCalledWith(STRANDS_ACCEPT_VIBRATE_MS);
+    expect(vibrate).toHaveBeenCalledWith(15);
     for (const step of pathFromCells(spangram.cells)) {
       expect(cell(step.row, step.col)).toHaveClass("is-just-accepted");
     }

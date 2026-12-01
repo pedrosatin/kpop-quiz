@@ -30,14 +30,19 @@
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   text-decoration: none;
   color: inherit;
 }
 
-.game-archive-list a:hover,
 .game-archive-list a:focus-visible {
   border-color: var(--color-link);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-archive-list a:hover {
+    border-color: var(--color-link);
+  }
 }
 
 .game-archive-empty {

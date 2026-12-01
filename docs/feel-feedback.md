@@ -8,11 +8,43 @@ A celebração do set do dia (`DailyNext` ao fechar o nono jogo) reusa `data-fee
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Entrada / resposta ao jogador |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Entrada e resposta ao jogador |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Movimento na tela, como reordenação |
+| `--transition-fast` | `150ms ease` | Mudanças de cor |
+| `--duration-press` | `160ms` | Pressão em controles |
+| `--duration-ui` | `200ms` | Entrada de faixa ou modal e reordenação |
+| `--duration-fade` | `150ms` | Fade com movimento reduzido |
 | `--duration-feedback` | `180ms` | Acerto e erro, elementos **não** interativos |
 | `--duration-feedback-result` | `220ms` | Título de fim de partida |
 
-Limites: ≤250 ms em elementos não interativos; nada acima de 300 ms nem animação infinita em controle clicável. Em `web/src/styles/base.css`, `prefers-reduced-motion: reduce` reduz `animation` e `transition` para 0,01 ms.
+Use até 250 ms em elementos não interativos e até 300 ms em qualquer token de duração. Controles clicáveis não devem ter animação infinita.
+
+## Movimento reduzido
+
+Em `web/src/styles/base.css`, `prefers-reduced-motion: reduce` reduz as durações de animações e transições a 0,01 ms. O atributo `data-reduced-motion="fade"` devolve a duração de 150 ms apenas ao elemento marcado e apenas com essa preferência ativa. Use o atributo quando a variante animar somente opacidade ou cor. Se a versão padrão mover o elemento, troque a animação na media query antes de usar o atributo.
+
+Por exemplo, marque a faixa com `class="result-banner" data-reduced-motion="fade"` e use a variante abaixo quando a preferência estiver ativa:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .result-banner {
+    animation: result-banner-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
+
+@keyframes result-banner-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+```
+
+No JavaScript, consulte `prefersReducedMotion()` de `web/src/lib/motion.ts` antes de iniciar movimento com a Web Animations API, pois a regra de CSS não limita essas animações. O mesmo módulo oferece `vibrateOnSuccess()`, que usa 15 ms quando o navegador oferece vibração e a preferência por movimento reduzido está desativada.
+
+## Hover e foco
+
+Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
+
+O Vitest verifica todas as folhas em `web/src/styles/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
 
 ## Opt-in por atributo
 

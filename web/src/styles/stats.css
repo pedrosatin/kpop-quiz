@@ -54,8 +54,10 @@
   transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.stats-tab-btn:hover {
-  color: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .stats-tab-btn:hover {
+    color: var(--color-text);
+  }
 }
 
 .stats-tab-btn.is-active {

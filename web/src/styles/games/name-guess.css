@@ -219,7 +219,7 @@
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .keyboard-key:hover {
     --key-edge: var(--color-text);
   }

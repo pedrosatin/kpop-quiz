@@ -33,7 +33,7 @@
   color: var(--color-action-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) {
     background: var(--color-action-hover);
     border-color: var(--color-action-hover);
@@ -46,7 +46,7 @@
   color: var(--color-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-secondary:hover:not(:disabled) {
     background: var(--color-surface-muted);
     border-color: var(--color-text);
@@ -57,18 +57,25 @@
   color: var(--color-text-muted);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-ghost:hover:not(:disabled) {
     background: var(--color-surface-muted);
     color: var(--color-text);
   }
 }
 
-.btn[aria-pressed="true"],
-.btn[aria-pressed="true"]:hover:not(:disabled) {
+.btn[aria-pressed="true"] {
   background: var(--color-text);
   border-color: var(--color-text);
   color: var(--color-canvas);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-canvas);
+  }
 }
 
 .btn-sm {
@@ -104,8 +111,7 @@
   }
 
   .btn-primary,
-  .btn[aria-pressed="true"],
-  .btn[aria-pressed="true"]:hover:not(:disabled) {
+  .btn[aria-pressed="true"] {
     forced-color-adjust: none;
     background: Highlight;
     border-color: Highlight;
@@ -118,6 +124,15 @@
     background: Canvas;
     border-color: GrayText;
     color: GrayText;
+  }
+}
+
+@media (forced-colors: active) and (hover: hover) and (pointer: fine) {
+  .btn[aria-pressed="true"]:hover:not(:disabled) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
   }
 }
 
@@ -397,7 +412,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .choice:hover {
     border-color: var(--color-text);
   }
@@ -920,8 +935,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   cursor: pointer;
 }
 
-.end-actions-link:hover {
-  text-decoration-thickness: 0.14em;
+@media (hover: hover) and (pointer: fine) {
+  .end-actions-link:hover {
+    text-decoration-thickness: 0.14em;
+  }
 }
 
 .end-actions-report {
