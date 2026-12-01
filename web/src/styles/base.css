@@ -384,7 +384,7 @@ textarea {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-0.15em) rotate(45deg);
-  transition: transform var(--transition-fast);
+  transition: transform var(--duration-ui) var(--ease-out);
 }
 
 .how-to-play[open] summary::after {

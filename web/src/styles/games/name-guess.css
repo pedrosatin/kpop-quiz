@@ -95,13 +95,16 @@
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
-  transition: transform var(--transition-fast), background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.name-guess-cell.is-empty,
+.name-guess-cell.is-active {
+  transition: none;
 }
 
 .name-guess-cell.is-active {
   border-color: var(--color-text);
-  transform: scale(1.05);
-  animation: popIn 0.1s ease-in-out;
 }
 
 .name-guess-cell.is-correct,
@@ -166,7 +169,7 @@
   max-width: 100%;
   pointer-events: none;
   box-shadow: var(--shadow-overlay);
-  animation: shake 0.3s ease-in-out;
+  animation: feedback-incorrect var(--duration-feedback) var(--ease-out) both;
 }
 
 .virtual-keyboard {
@@ -411,22 +414,10 @@
   }
 }
 
-@keyframes popIn {
-  0% { transform: scale(0.9); }
-  50% { transform: scale(1.1); }
-  100% { transform: scale(1.05); }
-}
-
 @keyframes flipReveal {
   0% { transform: rotateX(0deg); }
   50% { transform: rotateX(90deg); }
   100% { transform: rotateX(0deg); }
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
 }
 
 @media (forced-colors: active) {
