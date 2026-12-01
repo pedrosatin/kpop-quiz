@@ -1,6 +1,7 @@
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import { useCallback, useEffect, useMemo, useReducer } from "preact/hooks";
+import { prefersReducedMotion } from "../../lib/motion";
 import { isDailyBoardRound } from "../../lib/player-stats";
 import type { NameGuessPuzzle, Locale } from "../../lib/quiz-types";
 import type { GameStatus, LetterStatus } from "./types";
@@ -54,6 +55,7 @@ interface GameState {
   highContrast: boolean;
   /** A letter past the end of the row was refused and announced; set until the row gets shorter. */
   overflowWarned: boolean;
+  revealed: number;
 }
 
 type GameAction =
@@ -63,6 +65,7 @@ type GameAction =
   | { type: "giveUp" }
   | { type: "toggleHighContrast" }
   | { type: "clearError" }
+  | { type: "finishReveal"; row: number }
   | { type: "reset" }
   | { type: "restore"; saved: SavedGameState };
 
@@ -74,6 +77,7 @@ const INITIAL_STATE: GameState = {
   errorMessage: null,
   highContrast: false,
   overflowWarned: false,
+  revealed: 0,
 };
 
 function nameGuessReducer(state: GameState, action: GameAction): GameState {
@@ -121,6 +125,8 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
       return { ...state, highContrast: !state.highContrast };
     case "clearError":
       return state.errorMessage === null ? state : { ...state, errorMessage: null };
+    case "finishReveal":
+      return action.row < state.revealed ? state : { ...state, revealed: action.row + 1 };
     case "reset":
       return {
         ...state,
@@ -130,6 +136,7 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
         status: "playing",
         errorMessage: null,
         overflowWarned: false,
+        revealed: 0,
       };
     case "restore":
       return {
@@ -138,6 +145,7 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
         feedbacks: action.saved.feedbacks,
         status: action.saved.status || "playing",
         highContrast: Boolean(action.saved.highContrast),
+        revealed: action.saved.guesses.length,
       };
   }
 }
@@ -150,7 +158,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
   const storageKey = `kpop_guess_state_${puzzle.puzzle_id}`;
 
   const [state, dispatch] = useReducer(nameGuessReducer, INITIAL_STATE);
-  const { guesses, feedbacks, currentInput, status, errorMessage, highContrast } = state;
+  const { guesses, feedbacks, currentInput, status, errorMessage, highContrast, revealed } = state;
 
   const analytics = useGameAnalytics(
     {
@@ -207,15 +215,19 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
 
   const toggleHighContrast = useCallback(() => dispatch({ type: "toggleHighContrast" }), []);
 
+  const finishReveal = useCallback((row: number) => dispatch({ type: "finishReveal", row }), []);
+
   const resetGame = useCallback(() => {
     analytics.reset();
     dispatch({ type: "reset" });
     removeLocalStorageItem(storageKey);
   }, [storageKey]);
 
+  const settled = prefersReducedMotion() ? guesses.length : revealed;
+
   const keyStatuses = useMemo(() => {
     const map: Record<string, LetterStatus> = {};
-    for (let g = 0; g < guesses.length; g++) {
+    for (let g = 0; g < settled; g++) {
       const word = guesses[g]!;
       const fb = feedbacks[g]!;
       for (let i = 0; i < word.length; i++) {
@@ -232,7 +244,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
       }
     }
     return map;
-  }, [guesses, feedbacks]);
+  }, [guesses, feedbacks, settled]);
 
   return {
     guesses,
@@ -241,12 +253,15 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
     status,
     errorMessage,
     highContrast,
+    revealed,
+    revealing: settled < guesses.length,
     keyStatuses,
     addLetter,
     removeLetter,
     submitGuess,
     giveUp,
     toggleHighContrast,
+    finishReveal,
     resetGame,
   };
 }
