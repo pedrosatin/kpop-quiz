@@ -44,6 +44,7 @@ export function StatsDistribution({ stats, locale }: StatsDistributionProps) {
 
   const rows = useMemo(() => distributionRows(stats, messages.statsLossRow), [stats, messages.statsLossRow]);
   const maxCount = Math.max(...rows.map((row) => row.count), 1);
+  const count = new Intl.NumberFormat(locale);
   const chartLabel = `${messages.statsGuessDistribution}: ${rows.map((row) => `${row.name}: ${row.count}`).join(", ")}`;
 
   return (
@@ -60,7 +61,7 @@ export function StatsDistribution({ stats, locale }: StatsDistributionProps) {
               <span class="stats-attempt-num">{row.label}</span>
               <div class="stats-bar-track">
                 <div class={fillClass} style={{ width: `${pct}%` }}>
-                  <span class="stats-bar-count">{row.count}</span>
+                  <span class="stats-bar-count">{count.format(row.count)}</span>
                 </div>
               </div>
             </div>

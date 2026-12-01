@@ -11,6 +11,13 @@ export type ConnectionsGameStatus = "in_progress" | "won" | "lost";
 
 export type ConnectionsDifficulty = 1 | 2 | 3 | 4;
 
+export type BannerEntrance = "solved" | "revealed";
+
+export interface EnteringBanners {
+  kind: BannerEntrance;
+  categoryIds: string[];
+}
+
 export interface ConnectionsStoredState {
   solvedCategoryIds: string[];
   mistakesRemaining: number;
@@ -39,6 +46,7 @@ export interface ConnectionsGameProps {
 export interface ConnectionsBoardProps {
   categories: ConnectionsCategory[];
   solvedCategoryIds: string[];
+  entering?: EnteringBanners | null;
   boardItems: ConnectionsItem[];
   allItems: ConnectionsItem[];
   selectedItemIds: string[];
@@ -66,6 +74,8 @@ export interface CategoryBannerProps {
   locale: Locale;
   messages: Messages;
   displayNames?: Map<string, string>;
+  enter?: BannerEntrance;
+  enterStep?: number;
 }
 
 export interface MistakesRemainingProps {

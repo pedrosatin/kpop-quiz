@@ -85,6 +85,48 @@
   text-align: center;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .connections-banner[data-enter] {
+    transform-origin: center;
+    animation: connections-banner-enter var(--duration-ui) var(--ease-out) both;
+  }
+
+  .connections-banner[data-enter="revealed"] {
+    animation-duration: var(--duration-feedback);
+  }
+
+  .connections-banner[data-enter-step="1"] {
+    animation-delay: 50ms;
+  }
+
+  .connections-banner[data-enter-step="2"] {
+    animation-delay: 90ms;
+  }
+
+  .connections-banner[data-enter-step="3"] {
+    animation-delay: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connections-banner[data-enter] {
+    animation: connections-banner-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
+
+@keyframes connections-banner-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes connections-banner-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .connections-banner-level-1 {
   background: var(--color-level-1);
   color: var(--color-level-1-text);

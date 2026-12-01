@@ -84,6 +84,15 @@ describe("StatsTabs component", () => {
       expect(list.scrollLeft).toBe(20);
     });
 
+    it("scrolls by layout pixels while the window is still scaled", () => {
+      const list = listWithSelected(0, 0);
+      Object.defineProperty(list, "offsetWidth", { value: 300 });
+      list.getBoundingClientRect = () => ({ left: 6, right: 294 }) as DOMRect;
+      list.querySelector("button")!.getBoundingClientRect = () => ({ left: 342, right: 390 }) as DOMRect;
+      revealSelectedTab(list);
+      expect(list.scrollLeft).toBe(150);
+    });
+
     it("leaves a visible tab alone", () => {
       const list = listWithSelected(100, 200);
       revealSelectedTab(list);

@@ -574,6 +574,31 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   box-shadow: var(--shadow-overlay);
 }
 
+.modal-enter {
+  transition: opacity var(--duration-ui) var(--ease-out);
+}
+
+.modal-card.modal-enter {
+  transform-origin: center;
+  transition: opacity var(--duration-ui) var(--ease-out), transform var(--duration-ui) var(--ease-out);
+}
+
+@starting-style {
+  .modal-enter {
+    opacity: 0;
+  }
+
+  .modal-card.modal-enter {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-card.modal-enter {
+    transition-property: opacity;
+  }
+}
+
 .modal-header {
   display: flex;
   align-items: flex-start;

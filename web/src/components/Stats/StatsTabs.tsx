@@ -19,8 +19,9 @@ export function revealSelectedTab(list: HTMLElement): void {
   if (!tab) return;
   const listBox = list.getBoundingClientRect();
   const tabBox = tab.getBoundingClientRect();
-  if (tabBox.left < listBox.left) list.scrollLeft -= listBox.left - tabBox.left;
-  else if (tabBox.right > listBox.right) list.scrollLeft += tabBox.right - listBox.right;
+  const scale = list.offsetWidth > 0 ? (listBox.right - listBox.left) / list.offsetWidth : 1;
+  if (tabBox.left < listBox.left) list.scrollLeft -= (listBox.left - tabBox.left) / scale;
+  else if (tabBox.right > listBox.right) list.scrollLeft += (tabBox.right - listBox.right) / scale;
 }
 
 export function StatsTabs({ activeTab, onSelect, locale }: StatsTabsProps) {
