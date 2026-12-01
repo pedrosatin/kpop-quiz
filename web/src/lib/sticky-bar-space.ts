@@ -102,7 +102,8 @@ export function mountsOrUnmountsBar(records: readonly MutationRecord[]): boolean
 
 function movesBox(animation: Animation): boolean {
   const effect = animation.effect as KeyframeEffect | null;
-  return animation.playState === "running" && Boolean(effect?.getKeyframes?.().some((frame) => frame.transform !== undefined));
+  if (animation.playState !== "running" || effect?.getTiming?.().iterations === Infinity) return false;
+  return Boolean(effect?.getKeyframes?.().some((frame) => frame.transform !== undefined));
 }
 
 function ancestorMotion(target: Element): Animation[] {

@@ -272,6 +272,27 @@ describe("installStickyBarSpace", () => {
     stop();
   });
 
+  it("does not wait for an endless animation on an ancestor, like a spinner", async () => {
+    const { cell } = mountGame();
+    boxes.set(cell, { top: 620, height: 44 });
+    const scrollIntoView = vi.fn();
+    cell.scrollIntoView = scrollIntoView;
+    const spin = {
+      playState: "running",
+      effect: {
+        getKeyframes: () => [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+        getTiming: () => ({ iterations: Infinity }),
+      },
+      finished: new Promise<void>(() => {}),
+    };
+    cell.parentElement!.getAnimations = () => [spin as unknown as Animation];
+    const stop = installStickyBarSpace(document);
+    cell.focus();
+    await nextFrame();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    stop();
+  });
+
   it("leaves focus above the bar where it is", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 500, height: 44 });
