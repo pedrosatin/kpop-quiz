@@ -160,6 +160,7 @@
   font-weight: 700;
   line-height: 1.25;
   color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 .timeline-results-item-title {
   margin: 0;
@@ -190,6 +191,14 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+}
+@media (max-width: 22.49rem) {
+  .timeline-card {
+    grid-template-areas:
+      "badge . actions"
+      "title title title"
+      "desc desc desc";
   }
 }
 .timeline-controls {

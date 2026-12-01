@@ -100,8 +100,29 @@ export function mountsOrUnmountsBar(records: readonly MutationRecord[]): boolean
   return records.some((record) => touchesBar(record.addedNodes) || touchesBar(record.removedNodes));
 }
 
-function revealIfCovered(target: Element, bar: HTMLElement | null, doc: Document, view: Window) {
+function movesBox(animation: Animation): boolean {
+  const effect = animation.effect as KeyframeEffect | null;
+  return animation.playState === "running" && Boolean(effect?.getKeyframes?.().some((frame) => frame.transform !== undefined));
+}
+
+function ancestorMotion(target: Element): Animation[] {
+  const motion: Animation[] = [];
+  for (let el = target.parentElement; el && typeof el.getAnimations === "function"; el = el.parentElement) {
+    motion.push(...el.getAnimations().filter(movesBox));
+  }
+  return motion;
+}
+
+function revealIfCovered(target: Element, bar: HTMLElement | null, doc: Document, view: Window): void {
   if (!bar || doc.activeElement !== target || target.contains(bar)) return;
+  const motion = ancestorMotion(target);
+  if (motion.length > 0) {
+    Promise.all(motion.map((animation) => animation.finished)).then(
+      () => revealIfCovered(target, bar, doc, view),
+      () => undefined,
+    );
+    return;
+  }
   const edge = Math.min(bar.getBoundingClientRect().top, bannerTop(doc, view));
   if (coveredAtBottom(target.getBoundingClientRect(), edge)) target.scrollIntoView({ block: "nearest" });
 }

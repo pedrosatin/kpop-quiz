@@ -106,8 +106,8 @@ export interface TimelineCardProps {
   gameStatus?: TimelineGameStatus | undefined;
   canMoveUp?: boolean | undefined;
   canMoveDown?: boolean | undefined;
-  onMoveUp?: ((index: number) => void) | undefined;
-  onMoveDown?: ((index: number) => void) | undefined;
+  onMoveUp?: ((index: number, byPointer?: boolean) => void) | undefined;
+  onMoveDown?: ((index: number, byPointer?: boolean) => void) | undefined;
   onDragStart?: ((index: number, event: DragEvent) => void) | undefined;
   onDragOver?: ((index: number, event: DragEvent) => void) | undefined;
   onDragLeave?: ((index: number, event: DragEvent) => void) | undefined;
