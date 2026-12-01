@@ -201,10 +201,12 @@ describe("Theme Switching and Layout Integration", () => {
   const layoutPath = path.resolve(__dirname, "../layouts/BaseLayout.astro");
   const fontsDir = path.resolve(__dirname, "../../public/fonts");
 
-  it("includes theme-color meta tags for light and dark schemes in BaseLayout", () => {
+  it("gives the browser bar the header surface color in each scheme", () => {
     const layout = fs.readFileSync(layoutPath, "utf-8");
-    expect(layout).toContain('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF8F0" />');
-    expect(layout).toContain('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17121C" />');
+    const light = token("color-surface", "light");
+    const dark = token("color-surface", "dark");
+    expect(layout).toContain(`<meta name="theme-color" media="(prefers-color-scheme: light)" content="${light}" />`);
+    expect(layout).toContain(`<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${dark}" />`);
   });
 
   it("includes storage event listener for kpop-quiz-theme synchronization", () => {
@@ -215,8 +217,8 @@ describe("Theme Switching and Layout Integration", () => {
 
   it("updates meta theme-color tags dynamically when theme changes", () => {
     const layout = fs.readFileSync(layoutPath, "utf-8");
-    expect(layout).toContain("#FFF8F0");
-    expect(layout).toContain("#17121C");
+    expect(layout).toContain(`savedTheme === "dark" ? "${token("color-surface", "dark")}" : "${token("color-surface", "light")}"`);
+    expect(layout).toContain(`theme === "dark" ? "${token("color-surface", "dark")}" : "${token("color-surface", "light")}"`);
     expect(layout).toContain('meta[name="theme-color"]');
   });
 

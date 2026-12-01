@@ -34,6 +34,9 @@
 }
 
 html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-family: var(--font-body);
   font-synthesis: none;
   color: var(--color-text);
@@ -82,6 +85,10 @@ a {
   }
 }
 
+a:active:not(.btn, .game-nav-item, .wordmark, .language-link, .skip-link) {
+  color: var(--color-text);
+}
+
 a,
 button,
 input,
@@ -90,6 +97,18 @@ select,
 summary,
 textarea {
   touch-action: manipulation;
+}
+
+button,
+summary,
+[role="button"],
+[role="option"],
+.option,
+.choice,
+.timer-choice,
+.share-toggle {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 :focus-visible {
@@ -179,6 +198,10 @@ textarea {
   color: var(--color-action);
 }
 
+.wordmark:active {
+  color: var(--color-text-muted);
+}
+
 .theme-toggle .theme-icon {
   display: none;
   flex: none;
@@ -209,6 +232,10 @@ textarea {
     color: var(--color-link);
     text-decoration: underline;
   }
+}
+
+.language-link:active {
+  color: var(--color-link);
 }
 
 .language-short {
@@ -284,6 +311,11 @@ textarea {
     color: var(--color-text);
     background: var(--color-surface-muted);
   }
+}
+
+.game-nav-item:active:not(.is-active) {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
 }
 
 .game-nav-done {
@@ -511,6 +543,10 @@ textarea {
   cursor: pointer;
 }
 
+.game-about-details summary:active {
+  color: var(--color-text);
+}
+
 .game-about-details[open] summary {
   margin-bottom: var(--space-2);
 }
@@ -544,6 +580,10 @@ footer a {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+.footer-privacy-preferences:active {
+  color: var(--color-text);
 }
 
 .privacy-notice,

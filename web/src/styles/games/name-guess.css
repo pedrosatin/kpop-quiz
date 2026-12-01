@@ -200,7 +200,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform 0.05s ease;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 .keyboard-key.key-action {
@@ -226,7 +226,7 @@
 }
 
 .keyboard-key:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .keyboard-key:focus-visible {
