@@ -34,6 +34,6 @@ Substituir o Drag and Drop nativo do HTML5 na Linha do Tempo por uma implementa�
 
 ## Consequências
 
-- Os testes unitários e E2E de arrasto (`TimelineBoard.test.tsx`, `Timeline.characterization.test.tsx`, `timeline-mouse-drag.spec.ts`, `timeline-drag-scroll.spec.ts`, `timeline-drag-under-bar.spec.ts`, `timeline-reorder-motion.spec.ts`) foram atualizados para Pointer Events em vez da semântica de eventos HTML5 (`dragstart`/`dragover`/`drop`), preservando todos os cenários anteriores (roda do mouse, borda sob a barra, soltura fora do tabuleiro) e somando cobertura de toque em 390×844.
+- Os testes unitários e E2E de arrasto (`TimelineBoard.test.tsx`, `Timeline.characterization.test.tsx`, `timeline-drag-scroll.spec.ts`, `timeline-drag-under-bar.spec.ts`, `timeline-reorder-motion.spec.ts`) foram atualizados para Pointer Events em vez da semântica de eventos HTML5 (`dragstart`/`dragover`/`drop`). O `timeline-mouse-drag.spec.ts` já usava `page.mouse` e continua válido sem mudança de lógica; só o comentário que explicava o arrasto HTML5 foi reescrito. Os testes preservam todos os cenários anteriores (roda do mouse, borda sob a barra, soltura fora do tabuleiro) e somam cobertura de toque em 390×844.
 - A autorrolagem na borda passa a depender da própria implementação com `requestAnimationFrame` em vez do comportamento interno do Drag and Drop do navegador.
 - O comportamento tátil em aparelhos reais (iPhone e Android) continua exigindo conferência manual do operador na revisão.
