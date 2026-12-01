@@ -43,6 +43,17 @@ interface Rect {
   bottom: number;
 }
 
+function activeCardMotion(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      Array.from(document.querySelectorAll(".timeline-card")).filter((card) =>
+        card.getAnimations().some((animation) =>
+          (animation.effect as KeyframeEffect).getKeyframes().some((frame) => frame.transform !== undefined),
+        ),
+      ).length,
+  );
+}
+
 function barRect(page: Page): Promise<Rect> {
   return page.evaluate(() => {
     const { top, bottom } = document.querySelector(".timeline-controls")!.getBoundingClientRect();
@@ -135,6 +146,7 @@ for (const locale of locales) {
 
       const expected = moved(opening, 0, target!.index);
       await expect.poll(() => cardIds(page)).toEqual(expected);
+      await expect.poll(() => activeCardMotion(page)).toBe(0);
       await settleEffects(page);
       expect(await savedOrder(page)).toEqual(expected);
       expect(await barVisibility(page), "the bar is back after the drop").toBe("visible");
@@ -184,6 +196,7 @@ for (const locale of locales) {
 
       const expected = moved(opening, 0, LAST);
       await expect.poll(() => cardIds(page)).toEqual(expected);
+      await expect.poll(() => activeCardMotion(page)).toBe(0);
       await settleEffects(page);
       expect(await barVisibility(page)).toBe("visible");
       const dropped = await cardRect(page, LAST);

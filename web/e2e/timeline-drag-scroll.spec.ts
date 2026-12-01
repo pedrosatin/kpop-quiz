@@ -43,11 +43,13 @@ test.use({ viewport: { width: 1280, height: 360 } });
  */
 function dropY(page: Page, index: number): Promise<number | null> {
   return page.evaluate((index) => {
-    const title = document.querySelectorAll(".timeline-card")[index]!.querySelector(".timeline-card-title")!;
-    const box = title.getBoundingClientRect();
+    const card = document.querySelectorAll<HTMLElement>(".timeline-card")[index]!;
+    const box = card.getBoundingClientRect();
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+    const restTop = box.top - matrix.m42;
     const bar = document.querySelector(".timeline-controls")?.getBoundingClientRect();
     const floor = bar && bar.top > 0 && bar.top < innerHeight ? bar.top : innerHeight;
-    const y = box.top + box.height / 2;
+    const y = restTop + box.height / 2;
     return y > 0 && y < floor ? y : null;
   }, index);
 }
