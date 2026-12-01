@@ -182,6 +182,12 @@ test.describe("press on a phone", () => {
     await expectNoScaleWhilePressed(page, page.locator(".word-search-cell").first());
   });
 
+  test("a crossword cell keeps its size under the finger", async ({ page, baseURL }) => {
+    await serveFixedCrossword(page);
+    await page.goto(joinBaseUrl(baseURL!, "/pt-br/cruzadinha/"));
+    await expectNoScaleWhilePressed(page, page.locator("#crossword input").first());
+  });
+
   test("the page drops the gray tap flash and keeps text at its own size", async ({ page, baseURL }) => {
     await openConnections(page, baseURL!);
     const root = await page.evaluate(() => {

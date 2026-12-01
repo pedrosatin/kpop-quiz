@@ -225,7 +225,7 @@
   }
 }
 
-.keyboard-key:active {
+.keyboard-key:active:not(:disabled) {
   transform: scale(0.97);
 }
 
