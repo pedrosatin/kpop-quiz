@@ -263,6 +263,11 @@ describe("motion rules (DESIGN.md)", () => {
     expect(fresh.map(key)).toEqual([]);
   });
 
+  it("lists only known offenders that still exist in the stylesheets", () => {
+    const current = new Set(styleSheets().flatMap((sheet) => findViolations(sheet.file, sheet.css)).map(key));
+    expect([...KNOWN_VIOLATIONS].filter((known) => !current.has(known))).toEqual([]);
+  });
+
   it("flags a violation added to a real stylesheet", () => {
     const quiz = styleSheets().find((sheet) => sheet.file === "games/quiz.css")!;
     const broken = `${quiz.css}\n.quiz-extra { transition: all 400ms ease-in; transform: scale(0); }`;
