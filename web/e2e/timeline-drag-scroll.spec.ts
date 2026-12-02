@@ -9,10 +9,10 @@ import { serveFixedTimeline } from "./helpers/fixed-daily";
 // scrolls, in a window too short to show the whole board.
 //
 // In a 360 px window the sticky action bar (.timeline-controls) covers the
-// bottom band, so the browser's drag autoscroll zone at the bottom edge sits
-// on the bar, and the last card scrolls in from under it. The bar does not
-// cancel dragover, so it does not accept a drop, and releasing there fires
-// dragend and no drop. A drag that aims at a card point measured inside the
+// bottom band, so the board's edge autoscroll zone at the bottom sits on the
+// bar, and the last card scrolls in from under it. The bar takes no drop, so
+// releasing there ends the drag and leaves the order alone. A drag that aims
+// at a card point measured inside the
 // viewport but under the bar, while the page is still scrolling, ends on the
 // bar and leaves the order alone. That is how a synthetic drag failed in the
 // review of #417 (scroll 435 to 452, no drop). The game took the drop in every
@@ -20,10 +20,9 @@ import { serveFixedTimeline } from "./helpers/fixed-daily";
 // autoscroll or by the wheel, so the helpers below re-measure the card on
 // every step and only aim at the part the bar leaves visible.
 //
-// Firefox under Playwright does not autoscroll during a drag: with the pointer
-// held at the bottom edge for 300 moves, scrollY stayed put. The wheel scrolls
-// the page during the drag in both browsers, so the wheel test runs in both,
-// and the edge autoscroll test runs in Chromium only.
+// The edge autoscroll test runs in Chromium only: it was measured there when
+// the browser's HTML5 drag scrolled the page, and the board's own autoscroll
+// has not been measured in Firefox and WebKit yet. The wheel test runs in both.
 
 const base = process.env.ASTRO_BASE?.replace(/\/$/, "") ?? "";
 
@@ -43,11 +42,13 @@ test.use({ viewport: { width: 1280, height: 360 } });
  */
 function dropY(page: Page, index: number): Promise<number | null> {
   return page.evaluate((index) => {
-    const title = document.querySelectorAll(".timeline-card")[index]!.querySelector(".timeline-card-title")!;
-    const box = title.getBoundingClientRect();
+    const card = document.querySelectorAll<HTMLElement>(".timeline-card")[index]!;
+    const box = card.getBoundingClientRect();
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+    const restTop = box.top - matrix.m42;
     const bar = document.querySelector(".timeline-controls")?.getBoundingClientRect();
     const floor = bar && bar.top > 0 && bar.top < innerHeight ? bar.top : innerHeight;
-    const y = box.top + box.height / 2;
+    const y = restTop + box.height / 2;
     return y > 0 && y < floor ? y : null;
   }, index);
 }

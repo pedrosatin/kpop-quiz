@@ -32,13 +32,7 @@ export function TimelineCardList({ items, locale, gameStatus, messages, drag, on
           canMoveDown={isPlaying && index < items.length - 1}
           onMoveUp={(_index, byPointer) => onMove(index, "up", byPointer)}
           onMoveDown={(_index, byPointer) => onMove(index, "down", byPointer)}
-          onDragStart={drag.handleDragStart}
-          onDragOver={drag.handleDragOver}
-          onDragLeave={drag.handleDragLeave}
-          onDrop={drag.handleDrop}
-          onDragEnd={drag.handleDragEnd}
-          isDragging={drag.dragIndex === index}
-          isDragOver={drag.dragOverIndex === index}
+          onPointerDown={drag.handlePointerDown}
           messages={messages}
         />
       ))}

@@ -8,28 +8,6 @@ import {
   timelineEventTitle,
 } from "./timeline-board-state";
 
-type CardDragProps = Pick<TimelineCardProps, "onDragStart" | "onDragOver" | "onDragLeave" | "onDrop" | "onDragEnd">;
-
-function cardDragHandlers(index: number, isSubmitted: boolean, handlers: CardDragProps) {
-  return {
-    onDragStart: (e: DragEvent) => {
-      if (!isSubmitted) handlers.onDragStart?.(index, e);
-    },
-    onDragOver: (e: DragEvent) => {
-      if (!isSubmitted) handlers.onDragOver?.(index, e);
-    },
-    onDragLeave: (e: DragEvent) => {
-      if (!isSubmitted) handlers.onDragLeave?.(index, e);
-    },
-    onDrop: (e: DragEvent) => {
-      if (!isSubmitted) handlers.onDrop?.(index, e);
-    },
-    onDragEnd: (e: DragEvent) => {
-      if (!isSubmitted) handlers.onDragEnd?.(e);
-    },
-  };
-}
-
 export function TimelineCard({
   event,
   index,
@@ -40,13 +18,8 @@ export function TimelineCard({
   canMoveDown,
   onMoveUp,
   onMoveDown,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
+  onPointerDown,
   isDragging = false,
-  isDragOver = false,
   messages,
 }: TimelineCardProps) {
   const isSubmitted = gameStatus === "submitted";
@@ -57,10 +30,11 @@ export function TimelineCard({
 
   return (
     <li
-      class={timelineCardClass(isDragging, isDragOver, isSubmitted)}
+      class={timelineCardClass(isDragging, false, isSubmitted)}
       role="listitem"
-      draggable={!isSubmitted}
-      {...cardDragHandlers(index, isSubmitted, { onDragStart, onDragOver, onDragLeave, onDrop, onDragEnd })}
+      onPointerDown={(e: PointerEvent) => {
+        if (!isSubmitted) onPointerDown?.(index, e);
+      }}
       data-testid={`timeline-card-${event.id}`}
       data-index={index}
     >
