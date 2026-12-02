@@ -390,6 +390,71 @@ describe("NameGuessGame component", () => {
     expect(title.closest(".game-actions")).toHaveClass("is-incorrect");
   });
 
+  it("waits for the sent row to finish turning before it colors the keys and shows the result", async () => {
+    let finishTurn = () => {};
+    const turning = new Promise<void>((resolve) => {
+      finishTurn = resolve;
+    });
+    const getAnimations = vi.fn(function (this: Element) {
+      return this.hasAttribute("data-reveal") ? [{ finished: turning } as unknown as Animation] : [];
+    });
+    Object.defineProperty(Element.prototype, "getAnimations", { value: getAnimations, configurable: true });
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+    try {
+      render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+      typeGuess("TWICE");
+
+      const cells = within(screen.getByRole("group", { name: "Palpite 1" })).getAllByRole("img");
+      expect(cells.map((cell) => cell.style.getPropertyValue("--ng-reveal-delay"))).toEqual(["0ms", "70ms", "130ms", "180ms", "220ms"]);
+      expect(cells.every((cell) => cell.hasAttribute("data-reveal") && cell.dataset.reducedMotion === "fade")).toBe(true);
+      expect(cells[0]).toHaveAccessibleName("Posição 1: letra T, posição certa");
+      expect(screen.getByText(`${tPt.attemptsLeft}: 5/6`)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "T" })).not.toHaveAttribute("data-status");
+      expect(screen.queryByTestId("game-result")).not.toBeInTheDocument();
+      expect(vibrate).not.toHaveBeenCalled();
+
+      finishTurn();
+
+      const title = await screen.findByRole("heading", { name: tPt.wonTitle });
+      expect(title).toHaveAttribute("data-feedback", "result");
+      await waitFor(() => expect(document.activeElement).toBe(title));
+      expect(title.closest(".game-actions")).toHaveClass("is-correct");
+      expect(title.closest(".game-actions")).not.toHaveAttribute("data-feedback");
+      expect(cells.some((cell) => cell.hasAttribute("data-reveal"))).toBe(false);
+      expect(vibrate).toHaveBeenCalledTimes(1);
+      expect(vibrate).toHaveBeenCalledWith(15);
+
+      fireEvent.click(screen.getByRole("button", { name: tPt.highContrast }));
+      expect(vibrate).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "getAnimations");
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
+  it("does not vibrate, animate the title or turn the rows when a finished game reopens", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+    try {
+      const first = render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+      typeGuess("AESPA");
+      typeGuess("TWICE");
+      expect(vibrate).toHaveBeenCalledTimes(1);
+      first.unmount();
+      vibrate.mockClear();
+
+      render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+
+      const title = screen.getByRole("heading", { name: tPt.wonTitle });
+      expect(title).not.toHaveAttribute("data-feedback");
+      expect(document.querySelectorAll("[data-reveal]")).toHaveLength(0);
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
   it("records the daily win", () => {
     onDay(puzzle.reference_date);
     try {

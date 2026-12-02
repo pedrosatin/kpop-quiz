@@ -12,6 +12,7 @@
   --ng-above: calc(18.75rem + var(--intro-coarse-extra));
   --ng-actions: 14.25rem;
   --ng-tile-max: 3.5rem;
+  --ng-flip: 250ms;
   --ng-board-max-h: calc(100dvh - var(--consent-banner-height, 0px) - var(--stale-notice-h, 0px) - var(--ng-above) - var(--ng-actions));
 }
 
@@ -95,22 +96,23 @@
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
-}
-
-.name-guess-cell.is-empty,
-.name-guess-cell.is-active {
-  transition: none;
 }
 
 .name-guess-cell.is-active {
   border-color: var(--color-text);
 }
 
-.name-guess-cell.is-correct,
-.name-guess-cell.is-present,
-.name-guess-cell.is-absent {
-  animation: flipReveal 0.4s ease forwards;
+.name-guess-cell[data-reveal] {
+  animation:
+    name-guess-flip var(--ng-flip) var(--ease-in-out) backwards,
+    name-guess-flip-color var(--ng-flip) step-start backwards;
+  animation-delay: var(--ng-reveal-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-guess-cell[data-reveal] {
+    animation: name-guess-fade var(--duration-fade) ease;
+  }
 }
 
 .name-guess-cell.is-correct {
@@ -414,10 +416,24 @@
   }
 }
 
-@keyframes flipReveal {
-  0% { transform: rotateX(0deg); }
+@keyframes name-guess-flip {
   50% { transform: rotateX(90deg); }
-  100% { transform: rotateX(0deg); }
+}
+
+@keyframes name-guess-flip-color {
+  0%, 50% {
+    border-color: var(--color-text);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
+}
+
+@keyframes name-guess-fade {
+  from {
+    border-color: var(--color-text);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
 }
 
 @media (forced-colors: active) {
