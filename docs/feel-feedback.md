@@ -40,6 +40,14 @@ Por exemplo, marque a faixa com `class="result-banner" data-reduced-motion="fade
 
 No JavaScript, consulte `prefersReducedMotion()` de `web/src/lib/motion.ts` antes de iniciar movimento com a Web Animations API, pois a regra de CSS não limita essas animações. O mesmo módulo oferece `vibrateOnSuccess()`, que usa 15 ms quando o navegador oferece vibração e a preferência por movimento reduzido está desativada.
 
+## Entradas de faixa e de modal
+
+Em Conexões, só a faixa que entra durante a visita recebe `data-enter`. A faixa do acerto recebe `data-enter="solved"` e entra de `scale(0.97)` e opacidade 0 em `--duration-ui`. Na derrota e ao desistir, as faixas reveladas recebem `data-enter="revealed"` e fazem a mesma entrada em `--duration-feedback`, com `data-enter-step` de 0 a 3 para os atrasos de 0, 50, 90 e 120 ms. As faixas ficam na ordem em que o jogador resolveu os grupos, e as reveladas vêm depois. Recarregar a página não anima nenhuma faixa, e os tiles restantes mudam de lugar sem animação.
+
+Os modais de desistir e de estatísticas usam a classe `modal-enter`. Pelo `@starting-style`, o cartão entra de `scale(0.96)` e opacidade 0, a partir do centro, e o fundo entra só com opacidade, os dois em `--duration-ui`. Fechar desmonta o modal na hora, e o foco segue as regras da ADR 048. O seletor da Grade não usa a classe, porque abre várias vezes por partida e acompanha o `visualViewport`. Navegador sem `@starting-style` abre os modais sem animação.
+
+Com movimento reduzido, faixas e modais mudam só a opacidade, em `--duration-fade` e sem atraso.
+
 ## Hover e foco
 
 Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
