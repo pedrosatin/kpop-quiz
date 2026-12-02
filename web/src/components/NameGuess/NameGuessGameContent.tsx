@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { NameGuessPuzzle, Locale } from "../../lib/quiz-types";
 import { NameGuessBoard } from "./NameGuessBoard";
+import { NameGuessHints } from "./NameGuessHints";
 import { NameGuessResults } from "./NameGuessResults";
 import { VirtualKeyboard } from "./VirtualKeyboard";
 import type { NameGuessTranslations } from "./types";
@@ -79,6 +80,8 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
     status,
     errorMessage,
     highContrast,
+    hintsUsed,
+    revealHint,
     revealed,
     revealing,
     keyStatuses,
@@ -99,7 +102,21 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
   const dailyDone = useDailyMatchDone("name-guess", puzzle.reference_date, nameGuessMatchId(puzzle), status !== "playing");
   const dayDone = dailyDone && !archive;
 
-  usePhysicalKeyboard(!dayDone, submit, removeLetter, addLetter);
+  const [hintConfirmOpen, setHintConfirmOpen] = useState(false);
+  const closeHintConfirm = useCallback(() => setHintConfirmOpen(false), []);
+  const hints = puzzle.target.clues?.hints ?? [];
+  const didRevealHint = useRef(false);
+  const lastHint = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (didRevealHint.current) lastHint.current?.focus();
+  }, [hintsUsed]);
+  usePhysicalKeyboard(!dayDone && !hintConfirmOpen, submit, removeLetter, addLetter);
+
+  const confirmHint = () => {
+    closeHintConfirm();
+    didRevealHint.current = true;
+    revealHint();
+  };
 
   const attemptsUsed = guesses.length;
   const attemptsRemaining = puzzle.max_attempts - attemptsUsed;
@@ -190,6 +207,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
                 status={status}
                 locale={locale}
                 highContrast={highContrast}
+                hintsUsed={hintsUsed}
                 t={t}
                 onCopied={() => setShareFeedback({ kind: "copied", n: ++shares.current })}
                 onShareFailed={() => setShareFeedback({ kind: "shareFailed", n: ++shares.current })}
@@ -208,6 +226,15 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
           </div>
 
           <div class="name-guess-options">
+            {!isGameOver && hintsUsed < hints.length && (
+              <button
+                type="button"
+                onClick={() => setHintConfirmOpen(true)}
+                class="btn btn-secondary btn-sm"
+              >
+                {t.requestHint}
+              </button>
+            )}
             {!isGameOver && (
               <button
                 type="button"
@@ -225,10 +252,22 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
             >
               {t.highContrast}
             </button>
+            {!isGameOver && hintsUsed > 0 && (
+              <NameGuessHints hints={hints.slice(0, hintsUsed)} locale={locale} lastHintRef={lastHint} />
+            )}
           </div>
         </div>
       </div>
 
+      <ConfirmDialog
+        isOpen={hintConfirmOpen && !isGameOver}
+        title={t.requestHint}
+        body={t.hintWarning}
+        confirmLabel={t.revealHint}
+        cancelLabel={messages.cancel}
+        onConfirm={confirmHint}
+        onCancel={closeHintConfirm}
+      />
       <ConfirmDialog
         isOpen={confirmGiveUpOpen}
         title={messages.giveUpConfirmTitle}

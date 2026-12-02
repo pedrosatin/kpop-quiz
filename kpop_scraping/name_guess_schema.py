@@ -52,7 +52,7 @@ TARGET_REQUIRED_FIELDS = frozenset(
 TARGET_ALL_FIELDS = TARGET_REQUIRED_FIELDS | frozenset({"clues"})
 
 CLUES_ALLOWED_FIELDS = frozenset(
-    {"debut_year", "agency", "members_count", "description"}
+    {"debut_year", "agency", "members_count", "description", "hints"}
 )
 
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -148,6 +148,16 @@ def generate_share_summary(
 
     return "\n".join(lines)
 
+def _validate_hints(hints: Any) -> None:
+    _require(isinstance(hints, list) and 1 <= len(hints) <= 2,
+             "target.clues.hints must contain one or two hints")
+    for index, hint in enumerate(hints):
+        path = f"target.clues.hints[{index}]"
+        _require(isinstance(hint, dict) and hint.keys() == {"text", "evidence"},
+                 f"{path} must contain text and evidence")
+        _require_bilingual_text(hint["text"], f"{path}.text")
+        _validate_evidence_list(hint["evidence"], f"{path}.evidence")
+
 def _validate_clues(clues: Any) -> None:
     _require(isinstance(clues, dict), "target.clues must be an object")
     _require(
@@ -178,13 +188,14 @@ def _validate_clues(clues: Any) -> None:
     if "description" in clues:
         _require_bilingual_text(clues["description"], "target.clues.description")
 
-def _validate_target_evidence(ev_list: Any) -> None:
-    _require(isinstance(ev_list, list), "target.evidence must be a list")
-    _require(
-        len(ev_list) >= 1, "target.evidence must contain at least one evidence item"
-    )
+    if "hints" in clues:
+        _validate_hints(clues["hints"])
+
+def _validate_evidence_list(ev_list: Any, path: str) -> None:
+    _require(isinstance(ev_list, list), f"{path} must be a list")
+    _require(len(ev_list) >= 1, f"{path} must contain at least one evidence item")
     for ev_idx, ev in enumerate(ev_list):
-        _validate_evidence(ev, f"target.evidence[{ev_idx}]")
+        _validate_evidence(ev, f"{path}[{ev_idx}]")
 
 def _validate_target(target: Any, word_length: int) -> str:
     _require(isinstance(target, dict), "target must be an object")
@@ -217,7 +228,7 @@ def _validate_target(target: Any, word_length: int) -> str:
     if "clues" in target:
         _validate_clues(target["clues"])
 
-    _validate_target_evidence(target["evidence"])
+    _validate_evidence_list(target["evidence"], "target.evidence")
 
     return normalized_name
 

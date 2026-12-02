@@ -26,6 +26,7 @@ from .name_guess_schema import (
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .release_quiz_drafts import _contains_identity, _group_identities
 from .stage_names import with_stage_names
 from .quiz_utils import hash_payload
 
@@ -102,6 +103,37 @@ CURATED_SUPPLEMENTAL_VOCABULARY: dict[int, list[str]] = {
     ],
 }
 
+def _formation_year(fact: Fact) -> int | None:
+    if fact.predicate != "formed_on" or not fact.value_time:
+        return None
+    match = re.match(r"^\+?(\d{4})(?:-|$)", fact.value_time)
+    if match:
+        year = int(match[1])
+        if 1900 <= year <= 2100:
+            return year
+    return None
+
+def _unambiguous_relation(facts: list[Fact], predicate: str) -> Fact | None:
+    relations = {
+        fact.value_entity.wikidata_id: fact
+        for fact in facts
+        if fact.predicate == predicate and fact.value_entity and fact.evidence
+    }
+    return next(iter(relations.values())) if len(relations) == 1 else None
+
+def _sourced_hint(pt: str, en: str, fact: Fact) -> dict[str, Any]:
+    return {"text": {"pt-BR": pt, "en": en}, "evidence": serialize_evidence(fact.evidence)}
+
+def _reveals_target(entity: Entity, *names: str) -> bool:
+    identities = _group_identities(entity)
+    if entity.display_name:
+        identities = (*identities, (entity.display_name, True))
+    return any(
+        _contains_identity(name, identity, allow_short=allow_short)
+        for name in names
+        for identity, allow_short in identities
+    )
+
 def _extract_clues_and_evidence(
     entity: Entity,
     entity_facts: list[Fact],
@@ -113,40 +145,55 @@ def _extract_clues_and_evidence(
         raise ValueError(f"Target entity {entity.wikidata_id} has no evidence")
     serialized_evidence = serialize_evidence([*all_evidence, *entity.display_evidence])
 
-    debut_year: int | None = None
-    agency_dict: dict[str, str] | None = None
-    members_count: int | None = None
-
-    for fact in entity_facts:
-        if fact.predicate in {"formed_on", "born_on"} and fact.value_time:
-            match = re.search(r"(\d{4})", fact.value_time)
-            if match:
-                try:
-                    year = int(match.group(1))
-                    if 1900 <= year <= 2100:
-                        debut_year = year
-                        break
-                except ValueError:
-                    pass
-
-    for fact in entity_facts:
-        if fact.predicate == "record_label" and fact.value_entity:
-            val_ent = fact.value_entity
-            pt_label = strip_zero_width(
-                val_ent.names.get("pt")
-                or val_ent.names.get("pt-BR")
-                or val_ent.canonical_name
-            )
-            en_label = strip_zero_width(val_ent.names.get("en") or val_ent.canonical_name)
-            agency_dict = {"pt-BR": pt_label, "en": en_label}
-            break
+    formation_year = None
+    agency_dict = None
+    members_count = None
+    hints = []
 
     if entity.entity_type == "group":
+        formations = {
+            year: fact
+            for fact in entity_facts
+            if fact.evidence and (year := _formation_year(fact)) is not None
+        }
+        if len(formations) == 1:
+            formation_year, formation = next(iter(formations.items()))
+            decade = formation_year // 10 * 10
+            hints.append(_sourced_hint(
+                f"Grupo formado na década de {decade}.",
+                f"Group formed in the {decade}s.",
+                formation,
+            ))
+
+        label = _unambiguous_relation(entity_facts, "record_label")
+        if label and (organization := label.value_entity):
+            agency_dict = {
+                locale: strip_zero_width(organization.name(locale))
+                for locale in ("pt-BR", "en")
+            }
+            if not _reveals_target(entity, *agency_dict.values()):
+                hints.append(_sourced_hint(
+                    f"Gravadora: {agency_dict['pt-BR']}.",
+                    f"Record label: {agency_dict['en']}.",
+                    label,
+                ))
+
         member_facts = [f for f in entity_facts if f.predicate == "has_member"]
         if member_facts:
             count = len(member_facts)
             if 1 <= count <= 50:
                 members_count = count
+
+    elif entity.entity_type == "person":
+        membership = _unambiguous_relation(entity_facts, "member_of")
+        if membership and (group := membership.value_entity):
+            names = group_display_labels(group)
+            if not _reveals_target(entity, *names.values()):
+                hints.append(_sourced_hint(
+                    f"Vínculo com o grupo {names['pt-BR']}.",
+                    f"Associated group: {names['en']}.",
+                    membership,
+                ))
 
     desc_pt_parts: list[str] = []
     desc_en_parts: list[str] = []
@@ -159,19 +206,16 @@ def _extract_clues_and_evidence(
             desc_pt_parts.append("Grupo musical do universo K-pop")
             desc_en_parts.append("K-pop music group")
 
-        if debut_year is not None:
-            desc_pt_parts.append(f"formado em {debut_year}")
-            desc_en_parts.append(f"formed in {debut_year}")
+        if formation_year is not None:
+            desc_pt_parts.append(f"formado em {formation_year}")
+            desc_en_parts.append(f"formed in {formation_year}")
 
         if agency_dict is not None:
-            desc_pt_parts.append(f"pela empresa {agency_dict['pt-BR']}")
-            desc_en_parts.append(f"managed by {agency_dict['en']}")
+            desc_pt_parts.append(f"com a gravadora {agency_dict['pt-BR']}")
+            desc_en_parts.append(f"on the label {agency_dict['en']}")
     else:
         desc_pt_parts.append("Artista e personalidade musical do K-pop")
         desc_en_parts.append("K-pop artist and music performer")
-        if debut_year is not None:
-            desc_pt_parts.append(f"em atividade desde {debut_year}")
-            desc_en_parts.append(f"active since {debut_year}")
 
     description = {
         "pt-BR": " ".join(desc_pt_parts) + ".",
@@ -179,12 +223,15 @@ def _extract_clues_and_evidence(
     }
 
     clues: dict[str, Any] = {"description": description}
-    if debut_year is not None:
-        clues["debut_year"] = debut_year
+    if formation_year is not None:
+        clues["debut_year"] = formation_year
     if agency_dict is not None:
         clues["agency"] = agency_dict
     if members_count is not None:
         clues["members_count"] = members_count
+
+    if hints:
+        clues["hints"] = hints
 
     return clues, serialized_evidence
 

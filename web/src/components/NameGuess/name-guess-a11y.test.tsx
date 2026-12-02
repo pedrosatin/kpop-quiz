@@ -29,6 +29,31 @@ describe("Automated accessibility audits with axe-core for NameGuess", () => {
     expect(results.violations).toEqual([]);
   });
 
+  it("validates NameGuessGame with a revealed hint mounted with zero violations", async () => {
+    const evidence = puzzle.target.evidence[0]!;
+    const withHints: NameGuessPuzzle = {
+      ...puzzle,
+      target: {
+        ...puzzle.target,
+        clues: {
+          ...puzzle.target.clues,
+          hints: [{
+            text: { "pt-BR": "Grupo formado na década de 2010.", en: "Group formed in the 2010s." },
+            evidence: [evidence],
+          }],
+        },
+      },
+    };
+    const { container, getByRole } = render(<NameGuessGame locale="pt-BR" puzzle={withHints} />);
+
+    fireEvent.click(getByRole("button", { name: tPt.requestHint }));
+    fireEvent.click(getByRole("button", { name: tPt.revealHint }));
+    expect(container.querySelector(".name-guess-hint-list li")).not.toBeNull();
+
+    const results = await axe.run(container);
+    expect(results.violations).toEqual([]);
+  });
+
   it("validates NameGuessGame with inputs entered and high contrast toggled with zero violations", async () => {
     const { container, getByRole } = render(
       <NameGuessGame locale="pt-BR" puzzle={puzzle} />
@@ -95,6 +120,7 @@ describe("Automated accessibility audits with axe-core for NameGuess", () => {
         status="won"
         locale="pt-BR"
         highContrast={false}
+        hintsUsed={2}
         t={tPt}
       />
     );

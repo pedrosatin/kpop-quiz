@@ -17,6 +17,7 @@ export function generateShareText({
   won,
   attempts,
   highContrast,
+  hintsUsed = 0,
   locale,
   archive = false,
 }: {
@@ -25,12 +26,15 @@ export function generateShareText({
   won: boolean;
   attempts: number;
   highContrast: boolean;
+  hintsUsed?: number;
   locale: Locale;
   archive?: boolean;
 }): string {
   const scoreText = won ? `${attempts}/${puzzle.max_attempts}` : `X/${puzzle.max_attempts}`;
   const messages = getMessages(locale);
-  const lines = [messages.nameGuessShareHeader(puzzle.reference_date, scoreText), ""];
+  const lines = [messages.nameGuessShareHeader(puzzle.reference_date, scoreText)];
+  if (hintsUsed > 0) lines.push(messages.nameGuess.hintsUsed(hintsUsed));
+  lines.push("");
 
   for (const fb of feedbacks) {
     const row = fb
@@ -54,6 +58,7 @@ interface NameGuessResultsProps {
   status: GameStatus;
   locale: Locale;
   highContrast: boolean;
+  hintsUsed?: number;
   t: NameGuessTranslations;
   onCopied?: () => void;
   onShareFailed?: () => void;
@@ -73,6 +78,7 @@ export function NameGuessResults({
   status,
   locale,
   highContrast,
+  hintsUsed = 0,
   t,
   onCopied,
   onShareFailed,
@@ -98,7 +104,7 @@ export function NameGuessResults({
     if (detailsOpen) details.current?.scrollIntoView?.({ block: "nearest" });
   }, [detailsOpen]);
 
-  const shareText = generateShareText({ puzzle, feedbacks, won, attempts: guesses.length, highContrast, locale, archive });
+  const shareText = generateShareText({ puzzle, feedbacks, won, attempts: guesses.length, highContrast, hintsUsed, locale, archive });
   const end = archiveEndActions("nameGuess", puzzle.reference_date, locale, archive);
 
   const hasDetails = Boolean(target.clues || target.evidence[0]);
@@ -118,6 +124,7 @@ export function NameGuessResults({
         <p class="name-guess-answer">
           {t.targetWas} <strong class="name-guess-target-name">{targetDisplayName}</strong>
         </p>
+        {hintsUsed > 0 && <p class="name-guess-answer">{t.hintsUsed(hintsUsed)}</p>}
       </div>
 
       <EndActions
@@ -166,9 +173,12 @@ export function NameGuessResults({
 function NameGuessDetails({ target, locale, t }: { target: NameGuessPuzzle["target"]; locale: Locale; t: NameGuessTranslations }) {
   const clues = target.clues;
   const agencyName = typeof clues?.agency === "object" ? clues.agency[locale] : clues?.agency;
-  const descriptionText = clues?.description?.[locale];
+  const formationYear = target.entity_type === "group" ? clues?.debut_year : undefined;
+  const descriptionText = target.entity_type === "person" && clues?.debut_year
+    ? t.artistDescription
+    : clues?.description?.[locale];
   const primaryEvidence = target.evidence[0];
-  const hasStats = Boolean(clues?.debut_year || agencyName || clues?.members_count);
+  const hasStats = Boolean(formationYear || agencyName || clues?.members_count);
   return (
     <>
       {descriptionText && (
@@ -178,14 +188,14 @@ function NameGuessDetails({ target, locale, t }: { target: NameGuessPuzzle["targ
       )}
       {clues && hasStats && (
         <div class="result-stats">
-          {clues.debut_year && (
+          {formationYear && (
             <div class="result-stat">
-              <span class="result-stat-label">{t.debutYear}</span> <strong class="result-stat-value">{clues.debut_year}</strong>
+              <span class="result-stat-label">{t.formationYear}</span> <strong class="result-stat-value">{formationYear}</strong>
             </div>
           )}
           {agencyName && (
             <div class="result-stat">
-              <span class="result-stat-label">{t.agency}</span> <strong class="result-stat-value name-guess-stat-text">{agencyName}</strong>
+              <span class="result-stat-label">{t.recordLabel}</span> <strong class="result-stat-value name-guess-stat-text">{agencyName}</strong>
             </div>
           )}
           {clues.members_count && (

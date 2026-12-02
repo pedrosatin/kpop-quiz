@@ -99,6 +99,32 @@ class TestNameGuessSchemaValidation(unittest.TestCase):
         if JSON_VALIDATOR:
             JSON_VALIDATOR(puzzle)
 
+    def test_optional_hint_requires_localized_text_and_cited_revision(self):
+        hint = {"text": {"pt-BR": "Pista.", "en": "Clue."}, "evidence": [sample_evidence()]}
+        scenarios = {
+            "valid": ([hint], True),
+            "too many": ([hint] * 3, False),
+            "empty": ([], False),
+            "no evidence": ([{**hint, "evidence": []}], False),
+            "no revision": ([{**hint, "evidence": [{**sample_evidence(), "revision_id": 0}]}], False),
+            "no locator": ([{**hint, "evidence": [{**sample_evidence(), "locator": ""}]}], False),
+            "missing translation": ([{**hint, "text": {"en": "Clue."}}], False),
+        }
+        for label, (hints, valid) in scenarios.items():
+            with self.subTest(label=label):
+                puzzle = sample_name_guess_puzzle()
+                puzzle["target"]["clues"]["hints"] = hints
+                puzzle["puzzle_id"] = name_guess_puzzle_id(puzzle)
+                validators = [validate_name_guess_puzzle]
+                if JSON_VALIDATOR:
+                    validators.append(JSON_VALIDATOR)
+                for validate in validators:
+                    if valid:
+                        validate(puzzle)
+                    else:
+                        with self.assertRaises(ValueError):
+                            validate(puzzle)
+
     def test_sample_puzzle_without_optional_clues_is_valid(self):
         puzzle = sample_name_guess_puzzle()
         del puzzle["target"]["clues"]

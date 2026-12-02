@@ -90,6 +90,7 @@ export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveD
     <>
       {archiveDate ? null : <StaleDailyNotice board={loadedPuzzle} locale={locale} />}
       <NameGuessGameContent
+        key={loadedPuzzle.puzzle_id}
         puzzle={loadedPuzzle}
         locale={locale}
         t={t}

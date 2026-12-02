@@ -284,7 +284,118 @@ describe("NameGuessGame component", () => {
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
-    expect(within(panel).queryByText(tPt.debutYear)).not.toBeInTheDocument();
+    expect(within(panel).queryByText(tPt.formationYear)).not.toBeInTheDocument();
+  });
+
+  it("warns before revealing a clue, restores both clues, and still allows a win", async () => {
+    const clues = {
+      ...puzzle.target.clues,
+      hints: [
+        {
+          text: { "pt-BR": "Grupo formado na década de 2010.", en: "Group formed in the 2010s." },
+          evidence: [puzzle.target.evidence[0]!],
+        },
+        {
+          text: { "pt-BR": "Gravadora: JYP Entertainment.", en: "Record label: JYP Entertainment." },
+          evidence: [{
+            ...puzzle.target.evidence[0]!,
+            locator: "claims/P264/Q21480414",
+          }],
+        },
+      ],
+    };
+    const withHints = { ...puzzle, target: { ...puzzle.target, clues } };
+    const round = <NameGuessGame locale="pt-BR" puzzle={withHints} />;
+    const request = () => fireEvent.click(screen.getByRole("button", { name: tPt.requestHint }));
+    const reveal = () => fireEvent.click(screen.getByRole("button", { name: tPt.revealHint }));
+    const key = `kpop_guess_state_${puzzle.puzzle_id}`;
+    const view = render(round);
+
+    request();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(tPt.hintWarning);
+    expect(screen.queryByText(clues.hints[0]!.text["pt-BR"])).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: getMessages("pt-BR").cancel }));
+    expect(localStorage.getItem(key)).toBeNull();
+
+    request();
+    reveal();
+    const first = screen.getByText(clues.hints[0]!.text["pt-BR"]).closest("li")!;
+    const citation = clues.hints[0]!.evidence[0]!;
+    expect(within(first).getByRole("link")).toHaveAttribute("href", citation.source_url);
+    expect(first.querySelector(".source-citation")).toHaveAttribute("data-locator", citation.locator);
+    expect(screen.queryByText(clues.hints[1]!.text["pt-BR"])).not.toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).hintsUsed).toBe(1));
+
+    view.unmount();
+    render(round);
+    expect(await screen.findByText(clues.hints[0]!.text["pt-BR"])).toBeVisible();
+    request();
+    reveal();
+    expect(screen.getByText(clues.hints[1]!.text["pt-BR"])).toBeVisible();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText(clues.hints[1]!.text["pt-BR"]).closest("li")),
+    );
+    expect(screen.queryByRole("button", { name: tPt.requestHint })).not.toBeInTheDocument();
+
+    typeGuess("TWICE");
+    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeVisible();
+    expect(screen.getByText("2 pistas usadas")).toBeVisible();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      advanceClock();
+      fireEvent.click(screen.getByTestId("end-actions-share"));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("2 pistas usadas")));
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("does not offer unavailable clues or count them from a stale save", async () => {
+    const key = `kpop_guess_state_${puzzle.puzzle_id}`;
+    localStorage.setItem(key, JSON.stringify({ guesses: [], feedbacks: [], status: "playing", hintsUsed: 1 }));
+    render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+
+    expect(screen.queryByRole("button", { name: tPt.requestHint })).not.toBeInTheDocument();
+    typeGuess("TWICE");
+    expect(screen.getByText(tPt.wonTitle)).toBeVisible();
+    expect(screen.queryByText(/pistas? usadas?/)).not.toBeInTheDocument();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).hintsUsed).toBe(0));
+  });
+
+  it("reports a single available clue in English without offering a second", () => {
+    const t = getMessages("en").nameGuess;
+    const hints = [{ text: { "pt-BR": "Gravadora: JYP Entertainment.", en: "Record label: JYP Entertainment." }, evidence: puzzle.target.evidence }];
+    const target = { ...puzzle.target, clues: { hints } };
+    render(<NameGuessGame locale="en" puzzle={{ ...puzzle, target }} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.requestHint }));
+    fireEvent.click(screen.getByRole("button", { name: t.revealHint }));
+    expect(screen.getByText("Record label: JYP Entertainment.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: t.requestHint })).not.toBeInTheDocument();
+    for (const letter of "TWICE") fireEvent.click(screen.getByRole("button", { name: letter }));
+    fireEvent.click(screen.getByRole("button", { name: t.enter }));
+    expect(screen.getByText("1 clue used")).toBeVisible();
+  });
+
+  it("hides the old birth year mislabeled as a debut on archived artist boards", () => {
+    const target = {
+      ...puzzle.target,
+      entity_type: "person" as const,
+      clues: {
+        debut_year: 1995,
+        description: { "pt-BR": "Em atividade desde 1995.", en: "Active since 1995." },
+      },
+    };
+    render(<NameGuessGame locale="pt-BR" puzzle={{ ...puzzle, target }} />);
+
+    typeGuess("TWICE");
+    fireEvent.click(screen.getByRole("button", { name: tPt.showSource }));
+    expect(screen.getByText(tPt.artistDescription)).toBeVisible();
+    expect(screen.queryByText(/1995/)).not.toBeInTheDocument();
   });
 
   it("names Wikipedia, not Wikidata, when the source is a Wikipedia revision", () => {

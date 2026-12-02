@@ -79,7 +79,7 @@ export const gameAbout: GameAboutMessages = {
         dataSourcesSummary:
           "O nome do dia vem de artistas e grupos com fonte na Wikipédia, e só entram palpites da lista aceita.",
         dataSources: [
-          "O nome do dia sai dos artistas e grupos do catálogo que têm ao menos um fato com fonte. A lista de palpites aceitos junta os nomes e apelidos do catálogo com o mesmo número de letras e uma lista curta de nomes conhecidos do K-pop. No fim da partida, Ver fonte mostra a estreia, a agência e os integrantes registrados, quando existem, e leva à página do Wikidata.",
+          "O nome do dia sai dos artistas e grupos do catálogo que têm ao menos um fato com fonte. A lista de palpites aceitos junta os nomes e apelidos do catálogo com o mesmo número de letras e uma lista curta de nomes conhecidos do K-pop. Quando há dados com fonte, você pode pedir até duas pistas sobre a década de formação, a gravadora ou o grupo do artista. O resultado e o texto de compartilhamento mostram quantas pistas você usou. No fim, Ver fonte abre os dados da resposta e o link da revisão citada.",
           "Um programa consulta a Wikipédia e o Wikidata para montar o catálogo e guarda a revisão de cada página. O nome do dia seguinte é escolhido às 15:00 UTC, meio-dia em Brasília, e o arquivo só é publicado depois da checagem de formato.",
         ],
         faq: [
@@ -96,7 +96,7 @@ export const gameAbout: GameAboutMessages = {
           {
             question: "Tem um nome novo para adivinhar todo dia?",
             answer:
-              "Sim. O nome novo entra no ar à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores do dia, então o resultado compartilhado pode ser comparado. Só o nome do dia está disponível; ainda não há arquivo de dias anteriores.",
+              "Sim. O nome novo entra no ar à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores do dia, então o resultado compartilhado pode ser comparado. O arquivo reúne os dias anteriores disponíveis.",
           },
           { question: "Em quais idiomas dá para jogar?", answer: ptLanguages("/en/guess/") },
         ],

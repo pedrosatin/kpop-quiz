@@ -84,7 +84,7 @@ export const gameAbout: GameAboutMessages = {
         dataSourcesSummary:
           "Today's name comes from artists and groups sourced on Wikipedia, and only guesses on the accepted list count.",
         dataSources: [
-          "Today's name is picked from artists and groups in the catalog that have at least one sourced fact. The accepted guesses combine the catalog's names and aliases that have the same number of letters with a short list of well-known K-pop names. When the game ends, Show source lists the debut year, agency and members on record, when there are any, and links to the Wikidata entry.",
+          "Today's name is picked from artists and groups in the catalog that have at least one sourced fact. The accepted guesses combine the catalog's names and aliases that have the same number of letters with a short list of well-known K-pop names. You can ask for up to two clues if the catalog has sourced facts. You might learn when a group formed, which label it was on, or which group an artist has belonged to. Your result and shared score include any clues you used. After the game, Show source opens the available details about the answer and a link to a cited revision.",
           "A program reads the Wikipedia and Wikidata APIs to build the catalog and stores the revision of every page. The next day's name is picked at 15:00 UTC, noon in São Paulo, and the file is published only after its format check.",
         ],
         faq: [
@@ -101,7 +101,7 @@ export const gameAbout: GameAboutMessages = {
           {
             question: "Is there a new Name Guess every day?",
             answer:
-              "Yes. A new name goes live at midnight São Paulo time (03:00 UTC), and everyone gets the same one that day, so shared results can be compared. Only today's name is available to play; there is no archive of past days yet.",
+              "Yes. A new name goes live at midnight São Paulo time (03:00 UTC), and everyone gets the same one that day, so shared results can be compared. The archive lists available games from previous days.",
           },
           { question: "Which languages can I play in?", answer: enLanguages("/pt-br/adivinhe/") },
         ],
