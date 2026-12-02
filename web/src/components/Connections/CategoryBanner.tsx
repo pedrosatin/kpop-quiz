@@ -7,6 +7,8 @@ export function CategoryBanner({
   locale,
   messages,
   displayNames,
+  enter,
+  enterStep = 0,
 }: CategoryBannerProps) {
   const itemsList = allItems ?? items ?? [];
   const itemNames = category.item_ids
@@ -27,6 +29,9 @@ export function CategoryBanner({
       class={`connections-banner connections-banner-level-${category.difficulty_level}`}
       role="region"
       aria-label={ariaDescription}
+      data-enter={enter}
+      data-enter-step={enter ? enterStep : undefined}
+      data-reduced-motion={enter ? "fade" : undefined}
     >
       <div class="connections-banner-content">
         <h3 class="connections-banner-title">

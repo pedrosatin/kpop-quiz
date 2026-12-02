@@ -18,10 +18,11 @@ export interface StatsSummaryProps {
 
 export function StatsSummary({ metrics, locale }: StatsSummaryProps) {
   const messages = getMessages(locale);
+  const count = new Intl.NumberFormat(locale);
   return (
     <div class="result-stats stats-summary-grid">
       <div class="result-stat">
-        <span class="result-stat-value">{metrics.played}</span>
+        <span class="result-stat-value">{count.format(metrics.played)}</span>
         <span class="result-stat-label">{messages.statsPlayed}</span>
       </div>
       <div class="result-stat">
@@ -29,19 +30,19 @@ export function StatsSummary({ metrics, locale }: StatsSummaryProps) {
         <span class="result-stat-label">{messages.statsWinRate}</span>
       </div>
       <div class="result-stat">
-        <span class="result-stat-value">{metrics.currentStreak}</span>
+        <span class="result-stat-value">{count.format(metrics.currentStreak)}</span>
         <span class="result-stat-label">{messages.statsCurrentStreak}</span>
         {metrics.currentStreak > 0 && metrics.graceDayUsed ? (
           <span class="result-stat-label">{messages.statsGraceDayUsed}</span>
         ) : null}
       </div>
       <div class="result-stat">
-        <span class="result-stat-value">{metrics.maxStreak}</span>
+        <span class="result-stat-value">{count.format(metrics.maxStreak)}</span>
         <span class="result-stat-label">{messages.statsMaxStreak}</span>
       </div>
       {metrics.dailySetsCompleted !== undefined ? (
         <div class="result-stat" data-testid="stats-daily-sets">
-          <span class="result-stat-value">{metrics.dailySetsCompleted}</span>
+          <span class="result-stat-value">{count.format(metrics.dailySetsCompleted)}</span>
           <span class="result-stat-label">{messages.statsDailySets}</span>
         </div>
       ) : null}

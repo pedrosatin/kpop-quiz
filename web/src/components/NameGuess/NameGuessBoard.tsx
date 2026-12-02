@@ -8,6 +8,8 @@ interface NameGuessBoardProps {
   guesses: string[];
   feedbacks: LetterStatus[][];
   currentInput: string;
+  revealed: number;
+  onRevealed: (row: number) => void;
   t: NameGuessTranslations;
   boardRef?: RefObject<HTMLDivElement> | undefined;
 }
@@ -18,6 +20,8 @@ export function NameGuessBoard({
   guesses,
   feedbacks,
   currentInput,
+  revealed,
+  onRevealed,
   t,
   boardRef,
 }: NameGuessBoardProps) {
@@ -35,6 +39,8 @@ export function NameGuessBoard({
         feedback={isSubmitted ? feedbacks[r] : undefined}
         isCurrent={isCurrent}
         currentInput={isCurrent ? currentInput : undefined}
+        revealing={isSubmitted && r >= revealed}
+        onRevealed={() => onRevealed(r)}
         rowIndex={r}
         t={t}
       />

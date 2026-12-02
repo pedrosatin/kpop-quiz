@@ -295,12 +295,19 @@ for (const row of touchMatrix) {
         await expect(status(page)).toHaveAttribute("aria-live", "polite");
       });
 
-      test("a second tap on the start and Esc both cancel a marked start", async ({ page, consentURL }) => {
+      test("a marked start holds a still ring; a second tap and Esc both cancel it", async ({ page, consentURL }) => {
         await open(page, consentURL + path, "rejected");
         const start = page.locator(cellSelector(3, 3));
 
         await tapCell(page, 3, 3);
         await expect(start).toHaveClass(/is-anchor/);
+        const ring = await start.evaluate((cell) => {
+          const style = getComputedStyle(cell);
+          return { animation: style.animationName, transition: style.transitionDuration, shadow: style.boxShadow };
+        });
+        expect(ring.animation).toBe("none");
+        expect(ring.transition).toBe("0s");
+        expect(ring.shadow).toMatch(/ 0px 0px 0px 3px inset$/);
         await expect(status(page)).toHaveText(t.anchorHint(await start.innerText()));
         await tapCell(page, 3, 3);
         await expect(page.locator(".word-search-cell.is-anchor")).toHaveCount(0);
