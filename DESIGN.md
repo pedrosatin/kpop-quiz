@@ -1,6 +1,6 @@
 # DESIGN
 
-Regras de motion e toque do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`. As regras marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`.
+Regras de motion, toque e viewport do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`. As regras marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`.
 
 ## Motion
 
@@ -31,6 +31,23 @@ Regras de motion e toque do cliente web (`web/`). Cada regra traz o porquê e a 
 - **Motion só com CSS e Web Animations API. Nenhuma biblioteca de motion, gesto ou foco.**
   Why: peso no bundle estático e superfície de CSP (ADR 048); a lista de bibliotecas da skill `pick-ui-library` é de React e exigiria `preact/compat` em cada ilha.
   <!-- 2026-11-22: ADR 048, alternativas rejeitadas: "bibliotecas terceiras de foco/gesture"; 2026-12-01: spec do polimento, regras comuns: "Nenhuma dependência nova"; docs/feel-feedback.md: "Não introduza dependência de motion (Rive etc.) sem aprovação" -->
+- **Sequências escalonadas usam intervalos que encolhem, nunca uniformes: Adivinhe 0, 70, 130, 180 e 220 ms; Conexões 0, 50, 90 e 120 ms.**
+  Why: da skill `choreograph`: "Equal gaps read as mechanical." Ela pede 30 a 80 ms entre itens em UI de produto.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item G4 (item 9 da #572): escrever citando a skill choreograph -->
+- **Modais entram de `opacity: 0` e `scale(0.96)` em `--duration-ui`, com origem no centro, e saem sem animação. A regra é de cada componente, não uma regra geral de saída.**
+  Why: quem fecha já decidiu.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item G5 (item 8 da #572): "quem fecha já decidiu"; regra por componente; texto da #569 -->
+- **O Adivinhe só gira a linha recém-enviada, nunca as linhas que voltam ao recarregar.**
+  Why: o giro é o resultado daquela jogada, e repeti-lo ao recarregar mostra de novo um resultado antigo.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K3 da #572: "o giro é o resultado daquela jogada, e repeti-lo ao recarregar mostra de novo um resultado antigo" -->
+- **No Adivinhe, a cor da peça muda no meio do giro, não antes.**
+  Why: a 50% a peça está de lado, e a cor nova só aparece quando ela vira.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K4 da #572: "a 50% a peça está de lado, e a cor nova só aparece quando ela vira" -->
+- **Em todo jogo, o efeito que repete o resultado de uma animação em curso espera ela terminar: teclado colorido, título do resultado, vibração do fim.**
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K5 da #572: regra de classe, para todos os jogos; spec do polimento, ticket 03: "causa e efeito" -->
+- **A celebração do set do dia é modesta, sem confete.**
+  Why: o resultado e o compartilhamento já dão o retorno.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K11 da #572: "o resultado e o compartilhamento já dão o retorno"; DECISOES.md, kpop-quiz: "modesta" -->
 
 ## Interaction
 
@@ -43,3 +60,21 @@ Regras de motion e toque do cliente web (`web/`). Cada regra traz o porquê e a 
 - **Campo de texto com 16 px em `pointer: coarse`. A busca de nomes próprios leva `enterkeyhint="search"`, `autocapitalize="none"`, `autocorrect="off"` e `spellcheck="false"`.**
   Why: um campo de 15 px faz o iPhone dar zoom a cada abertura da busca da Grade, e o jogador digita nomes próprios.
   <!-- 2026-12-01: DECISOES.md, regras comuns: "inputs com 16 px em pointer: coarse"; spec, Problem Statement e ticket 04: "porque o jogador digita nomes próprios" -->
+- **Controle desabilitado e `aria-disabled="true"` não reagem à pressão.**
+  Why: um controle desabilitado que reage parece acionável.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item G3 (item 6 da #572): "um controle desabilitado que reage parece acionável"; correção do coordenador na #563: "tecla desabilitada escalava" -->
+- **Células de arrasto (Caça-palavras, Strands) e de digitação (Cruzadinha) não escalam na pressão. Navegação, abas e links respondem só pela cor.**
+  Why: são ações de alta frequência (regra "Nada anima em ação de teclado nem de alta frequência", em Motion).
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K6 da #572: arrasto e digitação seguem a regra de alta frequência -->
+- **A vibração de 15 ms sai por `vibrateOnSuccess` (`web/src/lib/motion.ts`), só onde `navigator.vibrate` existe, e nunca com movimento reduzido.**
+  Why: a preferência do sistema vale também para vibração.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K10 da #572: "a preferência do sistema vale também para vibração" -->
+
+## Spacing & layout
+
+- **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.** Check: `viewport-height`.
+  Why: a barra de endereço do iOS muda a altura de `100vh`.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K7 da #572: regra e check; DECISOES.md: 100dvh no lugar de 100vh -->
+- **O viewport nunca leva `maximum-scale` nem `user-scalable=no`.**
+  Why: não travar o zoom de quem precisa.
+  <!-- 2026-12-02: resposta do operador por Q&A ao item K12 da #572: "não travar o zoom de quem precisa" -->

@@ -8,7 +8,8 @@ type Rule =
   | "ease-in"
   | "scale-zero"
   | "infinite-loop"
-  | "duration-over-300";
+  | "duration-over-300"
+  | "viewport-height";
 
 interface Violation {
   rule: Rule;
@@ -21,6 +22,8 @@ const SPINNER = "spin";
 
 const LAYOUT_PROPERTY =
   /^(?:(?:min-|max-)?(?:width|height)|top|right|bottom|left|inset(?:-[a-z]+)*|margin(?:-[a-z]+)*|padding(?:-[a-z]+)*|flex-basis|gap|grid-template-(?:rows|columns))$/;
+
+const VIEWPORT_HEIGHT = /(?<![\w.-])100vh(?![\w-])/i;
 
 const KEYWORDS = new Set([
   "all",
@@ -170,11 +173,18 @@ function rulesFor(prop: string, value: string): Rule[] {
 
 function findViolations(file: string, css: string): Violation[] {
   const found: Violation[] = [];
-  for (const { prop, value } of declarations(css)) {
-    for (const rule of new Set(rulesFor(prop, value))) {
+  const all = declarations(css);
+  all.forEach(({ prop, value }, index) => {
+    const rules = new Set(rulesFor(prop, value));
+    const next = all[index + 1];
+    const hasDvhFallback =
+      next?.prop === prop &&
+      next.value.toLowerCase() === value.toLowerCase().replace(/100vh/g, "100dvh");
+    if (VIEWPORT_HEIGHT.test(value) && !hasDvhFallback) rules.add("viewport-height");
+    for (const rule of rules) {
       found.push({ rule, file, text: `${prop}: ${value}` });
     }
-  }
+  });
   return found;
 }
 
@@ -232,6 +242,12 @@ describe("motion rules (DESIGN.md)", () => {
     ]);
     expect(rulesIn(".a { transition-duration: 0.5s; }")).toEqual(["duration-over-300"]);
     expect(rulesIn(":root { --duration-ui: 400ms; }")).toEqual(["duration-over-300"]);
+    expect(rulesIn(".a { min-height: 100vh; }")).toEqual(["viewport-height"]);
+    expect(rulesIn(".a { min-height: 100VH; }")).toEqual(["viewport-height"]);
+    expect(rulesIn(".a { height: calc(100vh - 2rem); }")).toEqual(["viewport-height"]);
+    expect(rulesIn(".a { min-height: 100vh; color: red; min-height: 100dvh; }")).toEqual([
+      "viewport-height",
+    ]);
     expect(rulesIn(".a { transition: width 1s ease-in; }").sort()).toEqual(
       ["duration-over-300", "ease-in", "layout-property"].sort(),
     );
@@ -247,6 +263,9 @@ describe("motion rules (DESIGN.md)", () => {
         .g { transition-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
         .h { scale: 0.96; width: 100%; padding: 0 1rem; }
         .i:hover { color: red; }
+        .j { min-height: 100vh; min-height: 100dvh; }
+        .k { height: calc(100vh - 2rem); height: calc(100dvh - 2rem); }
+        .l { max-height: 90vh; }
       `),
     ).toEqual([]);
   });
