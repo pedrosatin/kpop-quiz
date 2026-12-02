@@ -151,7 +151,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .timeline-btn:hover:not(:disabled) {
@@ -255,6 +255,7 @@
   padding: var(--space-2) var(--space-3);
 }
 .timeline-evidence-summary { font-family: var(--font-title); font-size: 0.9375rem; font-weight: 700; color: var(--color-text); cursor: pointer; padding: var(--space-1); }
+.timeline-evidence-summary:active { color: var(--color-text-muted); }
 .timeline-evidence-panel { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
 .timeline-evidence-event-title { margin: 0 0 var(--space-1); font-family: var(--font-title); font-size: 0.9375rem; color: var(--color-text); }
 .timeline-evidence-list { margin: 0; padding-left: var(--space-4); font-size: 0.875rem; color: var(--color-text-muted); }

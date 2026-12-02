@@ -18,7 +18,7 @@ export function ProgressHeader({
   messages,
 }: ProgressHeaderProps) {
   const currentNumber = currentIndex + 1;
-  const progress = totalQuestions > 0 ? (currentNumber / totalQuestions) * 100 : 0;
+  const progress = totalQuestions > 0 ? currentNumber / totalQuestions : 0;
   const counterText = messages.questionCounter(currentNumber, totalQuestions);
 
   return (
@@ -42,7 +42,7 @@ export function ProgressHeader({
         aria-valuenow={currentNumber}
         aria-label={counterText}
       >
-        <span style={{ width: `${progress}%` }} />
+        <span style={{ transform: `scaleX(${progress})` }} />
       </div>
     </header>
   );

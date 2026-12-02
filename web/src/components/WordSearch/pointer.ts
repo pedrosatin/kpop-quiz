@@ -1,6 +1,18 @@
 import type { WordSearchDimensions } from "../../lib/word-search-types";
 import { gridPositionAt, type GridPosition } from "./geometry";
 
+export interface CellBoxes {
+  first: DOMRect;
+  last: DOMRect;
+}
+
+export function measureCells(grid: HTMLElement | null): CellBoxes | null {
+  const cells = grid?.querySelectorAll<HTMLElement>(".word-search-cell") ?? [];
+  const first = cells[0]?.getBoundingClientRect();
+  const last = cells[cells.length - 1]?.getBoundingClientRect();
+  return first && last ? { first, last } : null;
+}
+
 /**
  * Where a pointer event falls on the grid, in cell units, from the boxes of
  * the first and the last cell: a point in a gap or in the grid's padding
@@ -8,14 +20,11 @@ import { gridPositionAt, type GridPosition } from "./geometry";
  * it went. Without layout (tests) the cell under the event stands in.
  */
 export function pointerPosition(
-  grid: HTMLElement | null,
+  boxes: CellBoxes | null,
   dimensions: WordSearchDimensions,
   e: PointerEvent,
 ): GridPosition | null {
-  const cells = grid?.querySelectorAll<HTMLElement>(".word-search-cell") ?? [];
-  const first = cells[0]?.getBoundingClientRect();
-  const last = cells[cells.length - 1]?.getBoundingClientRect();
-  const measured = first && last ? gridPositionAt(first, last, dimensions, e.clientX, e.clientY) : null;
+  const measured = boxes ? gridPositionAt(boxes.first, boxes.last, dimensions, e.clientX, e.clientY) : null;
   if (measured) return measured;
   const cell = (e.target as Element | null)?.closest?.<HTMLElement>(".word-search-cell");
   return cell ? { row: Number(cell.dataset.row), col: Number(cell.dataset.col) } : null;

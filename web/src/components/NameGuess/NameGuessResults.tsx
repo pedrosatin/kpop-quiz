@@ -58,6 +58,7 @@ interface NameGuessResultsProps {
   onCopied?: () => void;
   onShareFailed?: () => void;
   titleRef?: RefObject<HTMLHeadingElement> | undefined;
+  endedHere?: boolean;
 }
 
 /**
@@ -77,6 +78,7 @@ export function NameGuessResults({
   onShareFailed,
   titleRef,
   archive = false,
+  endedHere = false,
 }: NameGuessResultsProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const titleId = useId();
@@ -107,6 +109,7 @@ export function NameGuessResults({
         <h2
           id={titleId}
           {...(titleRef ? { ref: titleRef } : {})}
+          {...(endedHere ? { "data-feedback": "result" } : {})}
           tabIndex={-1}
           class={`game-actions-title name-guess-result-title ${won ? "is-won" : "is-lost"}`}
         >

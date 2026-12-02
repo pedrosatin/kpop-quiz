@@ -14,6 +14,7 @@ import { formatCalendarDate } from "../../lib/format-date";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 import { guessLetterFromKey } from "./key-letter";
+import { vibrateOnSuccess } from "../../lib/motion";
 
 function isTextEntry(el: HTMLElement): boolean {
   return (
@@ -78,12 +79,15 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
     status,
     errorMessage,
     highContrast,
+    revealed,
+    revealing,
     keyStatuses,
     addLetter,
     removeLetter,
     submitGuess,
     giveUp,
     toggleHighContrast,
+    finishReveal,
   } = useNameGuessGame(puzzle, locale, archive);
 
   const playedHere = useRef(false);
@@ -100,9 +104,14 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
   const attemptsUsed = guesses.length;
   const attemptsRemaining = puzzle.max_attempts - attemptsUsed;
   const isGameOver = status === "won" || status === "lost";
+  const showResult = isGameOver && !revealing;
+  const endedHere = showResult && playedHere.current;
 
   const resultTitle = useRef<HTMLHeadingElement>(null);
-  useFocusOnChange(resultTitle, isGameOver && playedHere.current);
+  useFocusOnChange(resultTitle, endedHere);
+  useEffect(() => {
+    if (endedHere) vibrateOnSuccess();
+  }, [endedHere]);
 
   const [shareFeedback, setShareFeedback] = useState<{ kind: "copied" | "shareFailed"; n: number } | null>(null);
   const shares = useRef(0);
@@ -128,7 +137,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
     );
   }
 
-  const actionsState = status === "won" ? " is-correct" : status === "lost" ? " is-incorrect" : "";
+  const actionsState = !showResult ? "" : status === "won" ? " is-correct" : " is-incorrect";
 
   if (dayDone) return <DailyDone game="nameGuess" locale={locale} referenceDate={puzzle.reference_date} />;
 
@@ -148,6 +157,8 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
             guesses={guesses}
             feedbacks={feedbacks}
             currentInput={currentInput}
+            revealed={revealed}
+            onRevealed={finishReveal}
             t={t}
           />
         </div>
@@ -171,7 +182,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
               {errorDisplay && <p>{errorDisplay}</p>}
               {shareMessage}
             </div>
-            {isGameOver ? (
+            {showResult ? (
               <NameGuessResults archive={archive}
                 puzzle={puzzle}
                 guesses={guesses}
@@ -183,6 +194,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
                 onCopied={() => setShareFeedback({ kind: "copied", n: ++shares.current })}
                 onShareFailed={() => setShareFeedback({ kind: "shareFailed", n: ++shares.current })}
                 titleRef={resultTitle}
+                endedHere={endedHere}
               />
             ) : (
               <VirtualKeyboard

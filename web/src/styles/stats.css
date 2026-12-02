@@ -60,6 +60,11 @@
   }
 }
 
+.stats-tab-btn:active:not(.is-active) {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
 .stats-tab-btn.is-active {
   color: var(--color-action);
   border-bottom-color: var(--color-action);
@@ -143,7 +148,6 @@
   border-radius: var(--radius-control);
   background: var(--color-border);
   color: var(--color-canvas);
-  transition: width 0.3s ease;
 }
 
 .stats-bar-fill.has-count {
