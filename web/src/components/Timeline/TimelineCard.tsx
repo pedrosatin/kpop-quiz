@@ -80,14 +80,14 @@ export function TimelineCard({
             direction="up"
             label={labels.moveUp(title)}
             disabled={upDisabled}
-            onMove={() => onMoveUp?.(index)}
+            onMove={(byPointer) => onMoveUp?.(index, byPointer)}
           />
           <TimelineMoveButton
             eventId={event.id}
             direction="down"
             label={labels.moveDown(title)}
             disabled={downDisabled}
-            onMove={() => onMoveDown?.(index)}
+            onMove={(byPointer) => onMoveDown?.(index, byPointer)}
           />
         </div>
       </div>

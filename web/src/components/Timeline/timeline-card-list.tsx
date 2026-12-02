@@ -11,7 +11,7 @@ interface TimelineCardListProps {
   gameStatus: TimelineGameStatus;
   messages: TimelineBoardMessages;
   drag: ReturnType<typeof useTimelineBoardDrag>;
-  onMove: (index: number, direction: MoveDirection) => void;
+  onMove: (index: number, direction: MoveDirection, byPointer?: boolean) => void;
   listRef: Ref<HTMLOListElement>;
 }
 
@@ -30,8 +30,8 @@ export function TimelineCardList({ items, locale, gameStatus, messages, drag, on
           gameStatus={gameStatus}
           canMoveUp={isPlaying && index > 0}
           canMoveDown={isPlaying && index < items.length - 1}
-          onMoveUp={() => onMove(index, "up")}
-          onMoveDown={() => onMove(index, "down")}
+          onMoveUp={(_index, byPointer) => onMove(index, "up", byPointer)}
+          onMoveDown={(_index, byPointer) => onMove(index, "down", byPointer)}
           onDragStart={drag.handleDragStart}
           onDragOver={drag.handleDragOver}
           onDragLeave={drag.handleDragLeave}

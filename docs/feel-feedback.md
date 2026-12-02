@@ -46,6 +46,14 @@ Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para q
 
 O Vitest verifica todas as folhas em `web/src/styles/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
 
+## Reordenação da Linha do Tempo
+
+Na Linha do Tempo, as cartas trocadas deslizam da posição antiga para a nova (FLIP com a Web Animations API, em `web/src/components/Timeline/timeline-slide.ts`). O tabuleiro mede onde cada carta está na tela, aplica a nova ordem, rola a carta movida para a vista e só então mede de novo e anima a diferença em `transform`, com `--duration-ui` e `--ease-in-out`. Medir depois da rolagem mantém a carta no lugar da tela em que o jogador a viu.
+
+Só anima a troca feita por clique ou toque nos ↑↓ (`event.detail > 0`) e o soltar do arrasto com mouse. Enter, Espaço e `prefers-reduced-motion: reduce` trocam na hora. Um novo toque cancela o deslize em curso e parte da posição visível, então toques seguidos não empilham animações. No soltar do arrasto, só as cartas vizinhas deslizam e a carta solta vai direto para a vaga.
+
+O foco volta ao botão com `preventScroll`, porque a carta já foi revelada. `revealIfCovered`, em `web/src/lib/sticky-bar-space.ts`, espera o fim do movimento de um ancestral antes de medir o elemento focado. Sem essas duas regras, o foco e a barra adesiva mediriam o botão ainda na posição antiga, sob a barra, e a página rolaria no meio do deslize.
+
 ## Opt-in por atributo
 
 A animação é **opt-in**: só anima quem define `data-feedback`. Classes de cor (`is-correct`, `is-incorrect`, `is-won`, `is-lost`) sozinhas não disparam motion.
