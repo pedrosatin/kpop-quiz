@@ -56,6 +56,7 @@ export function useStrandsTrail({ dimensions, grid, playing, judge }: StrandsTra
   }, []);
 
   const focusCell = useCallback((cell: CellCoord) => {
+    if (sameCell(focusedRef.current, cell)) return;
     focusedRef.current = cell;
     setFocusedCell(cell);
   }, []);

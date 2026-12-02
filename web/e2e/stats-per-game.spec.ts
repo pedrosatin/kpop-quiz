@@ -99,7 +99,7 @@ test("390: the Crossword tab is scrolled into view", async ({ page }) => {
   await expect(tab).toBeInViewport({ ratio: 1 });
 });
 
-test("Name Guess: the guess distribution shows a loss bar", async ({ page }) => {
+test("Name Guess: the guess distribution shows a loss bar, and no bar animates its width", async ({ page }) => {
   await page.addInitScript((key) => {
     const zero = { played: 0, won: 0, currentStreak: 0, maxStreak: 0 };
     window.localStorage.setItem(key, JSON.stringify({
@@ -129,4 +129,11 @@ test("Name Guess: the guess distribution shows a loss bar", async ({ page }) => 
   const lossRow = page.locator(".stats-distribution-row").last();
   await expect(lossRow.locator(".stats-attempt-num")).toHaveText("X");
   await expect(lossRow.locator(".stats-bar-fill.is-loss")).toHaveText("2");
+  const widthTransitions = await page.locator(".stats-bar-fill").evaluateAll((fills) => fills.filter((fill) => {
+    const style = getComputedStyle(fill);
+    const names = style.transitionProperty.split(",").map((name) => name.trim());
+    const durations = style.transitionDuration.split(",").map((value) => Number.parseFloat(value));
+    return names.some((name, i) => (name === "width" || name === "all") && durations[i % durations.length]! > 0);
+  }).length);
+  expect(widthTransitions).toBe(0);
 });
