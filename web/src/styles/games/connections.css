@@ -174,7 +174,7 @@
   hyphens: auto;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .connections-tile:hover:not(:disabled):not(.selected) {
     border-color: var(--color-text);
     background: color-mix(in srgb, var(--color-theme) 14%, var(--color-surface-muted));

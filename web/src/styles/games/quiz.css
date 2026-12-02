@@ -119,7 +119,7 @@
   transform: translateY(-25%) rotate(-135deg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .setup-customize-toggle:hover {
     background: var(--color-surface-muted);
   }
@@ -295,7 +295,7 @@
   transition: border-color var(--transition-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .option:hover {
     border-color: var(--color-text);
   }

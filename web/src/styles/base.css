@@ -22,6 +22,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  [data-reduced-motion="fade"] {
+    transition-duration: var(--duration-fade) !important;
+    animation-duration: var(--duration-fade) !important;
+  }
 }
 
 * {
@@ -71,8 +76,10 @@ a {
   text-underline-offset: 0.2em;
 }
 
-a:hover {
-  text-decoration-thickness: 0.14em;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-thickness: 0.14em;
+  }
 }
 
 a,
@@ -197,9 +204,11 @@ textarea {
   border-radius: var(--radius-control);
 }
 
-.language-link:hover {
-  color: var(--color-link);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .language-link:hover {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
 }
 
 .language-short {
@@ -270,7 +279,7 @@ textarea {
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .game-nav-item:hover {
     color: var(--color-text);
     background: var(--color-surface-muted);

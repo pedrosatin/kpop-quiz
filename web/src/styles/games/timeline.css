@@ -137,10 +137,12 @@
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
-.timeline-btn:hover:not(:disabled) {
-  color: var(--color-action-text);
-  background: var(--color-action);
-  border-color: var(--color-action);
+@media (hover: hover) and (pointer: fine) {
+  .timeline-btn:hover:not(:disabled) {
+    color: var(--color-action-text);
+    background: var(--color-action);
+    border-color: var(--color-action);
+  }
 }
 .timeline-btn:focus-visible,
 .timeline-evidence-summary:focus-visible { outline: none; box-shadow: var(--shadow-focus); }

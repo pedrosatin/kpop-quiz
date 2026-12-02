@@ -136,7 +136,7 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .grid-cell-btn:hover:not([aria-disabled="true"]) {
     border-color: var(--color-action);
     background: var(--color-surface-muted);
@@ -279,7 +279,7 @@
   background: var(--color-surface-muted);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .picker-candidate-item:hover {
     background: var(--color-surface-muted);
   }
@@ -620,7 +620,7 @@
   }
 }
 
-@media (forced-colors: active) and (hover: hover) {
+@media (forced-colors: active) and (hover: hover) and (pointer: fine) {
   .picker-candidate-item:hover {
     forced-color-adjust: none;
     background: Highlight;

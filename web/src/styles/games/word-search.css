@@ -157,7 +157,7 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .word-search-cell:hover:not(.is-selected, .is-anchor, .is-found) {
     background: var(--color-surface-muted);
   }

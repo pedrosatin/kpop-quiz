@@ -4,7 +4,8 @@ import { isDailyBoardRound } from "../../lib/player-stats";
 import type { Locale } from "../../lib/quiz-types";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
-import { STRANDS_ACCEPT_FLASH_MS, vibrateOnAccept } from "./accept-feedback";
+import { vibrateOnSuccess } from "../../lib/motion";
+import { STRANDS_ACCEPT_FLASH_MS } from "./accept-feedback";
 import {
   cellKey,
   foundCellColors,
@@ -97,7 +98,7 @@ export function useStrandsGame(
           flashTimer.current = null;
           setJustAcceptedKeys(new Set());
         }, STRANDS_ACCEPT_FLASH_MS);
-        vibrateOnAccept();
+        vibrateOnSuccess();
       }
       return verdict;
     },
