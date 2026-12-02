@@ -37,55 +37,23 @@ function capture(container: Element) {
   return { html: container.innerHTML, focus: describeFocus(), saved: saved ? JSON.parse(saved) : null };
 }
 
-const CARD_HEIGHT = 80;
-const CARD_GAP = 8;
-
-function mockCardLayout() {
-  const list = screen.getByRole("list");
-  vi.spyOn(list, "getBoundingClientRect").mockImplementation(() => ({
-    x: 0,
-    y: 100,
-    top: 100,
-    bottom: 100 + list.children.length * (CARD_HEIGHT + CARD_GAP),
-    left: 0,
-    right: 360,
-    width: 360,
-    height: list.children.length * (CARD_HEIGHT + CARD_GAP),
-    toJSON: () => ({}),
-  }));
-  Array.from(list.children).forEach((card, idx) => {
-    vi.spyOn(card, "getBoundingClientRect").mockImplementation(() => {
-      const currentIdx = Array.from(list.children).indexOf(card);
-      const baseTop = 100 + (currentIdx >= 0 ? currentIdx : idx) * (CARD_HEIGHT + CARD_GAP);
-      const match = /translateY\((-?\d+(?:\.\d+)?)px\)/.exec((card as HTMLElement).style.transform);
-      const shift = match ? Number(match[1]) : 0;
-      const y = baseTop + shift;
-      return {
-        x: 0,
-        y,
-        top: y,
-        bottom: y + CARD_HEIGHT,
-        left: 0,
-        right: 360,
-        width: 360,
-        height: CARD_HEIGHT,
-        toJSON: () => ({}),
-      };
-    });
-  });
-}
-
-function cardCenterY(index: number): number {
-  return 100 + index * (CARD_HEIGHT + CARD_GAP) + CARD_HEIGHT / 2;
-}
-
-function pointerDrag(from: number, to: number, pointerId = 1) {
-  const startY = cardCenterY(from);
-  const endY = cardCenterY(to);
-  fireEvent.pointerDown(cards()[from]!, { pointerId, pointerType: "mouse", button: 0, clientX: 50, clientY: startY });
-  fireEvent.pointerMove(window, { pointerId, pointerType: "mouse", clientX: 50, clientY: startY + 12 });
-  fireEvent.pointerMove(window, { pointerId, pointerType: "mouse", clientX: 50, clientY: endY });
-  fireEvent.pointerUp(window, { pointerId, pointerType: "mouse", clientX: 50, clientY: endY });
+/** A drag payload that records what the board writes to it. */
+function dataTransfer(from: number) {
+  const writes: unknown[] = [];
+  const dt = {
+    _effectAllowed: "",
+    _dropEffect: "",
+    get effectAllowed() { return this._effectAllowed; },
+    set effectAllowed(value: string) { writes.push(["effectAllowed", value]); this._effectAllowed = value; },
+    get dropEffect() { return this._dropEffect; },
+    set dropEffect(value: string) { writes.push(["dropEffect", value]); this._dropEffect = value; },
+    setData: (type: string, value: string) => writes.push(["setData", type, value]),
+    getData: (type: string) => {
+      writes.push(["getData", type]);
+      return String(from);
+    },
+  };
+  return { dt, writes };
 }
 
 /** The text the share button copies, read from a clipboard stub once the click guard is over. */
@@ -135,20 +103,23 @@ describe("timeline characterization", () => {
   it.each(["pt-BR", "en"] as const)("renders the board, drag and keyboard states the same way in %s", (locale: Locale) => {
     const l = labels[locale];
     const first = render(<TimelineGame locale={locale} puzzle={puzzle} />);
-    mockCardLayout();
     expect(capture(first.container)).toMatchSnapshot("01 initial");
 
-    const startY = cardCenterY(3);
-    const overY = cardCenterY(1);
-    fireEvent.pointerDown(cards()[3]!, { pointerId: 1, pointerType: "mouse", button: 0, clientX: 50, clientY: startY });
-    fireEvent.pointerMove(window, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: startY - 12 });
+    const { dt, writes } = dataTransfer(3);
+    fireEvent.dragStart(cards()[3]!, { dataTransfer: dt });
     expect(capture(first.container)).toMatchSnapshot("02 card selected");
 
-    fireEvent.pointerMove(window, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: overY });
+    fireEvent.dragOver(cards()[1]!, { dataTransfer: dt });
     expect(capture(first.container)).toMatchSnapshot("03 dragging over another card");
 
-    fireEvent.pointerUp(window, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: overY });
+    fireEvent.dragLeave(cards()[1]!, { dataTransfer: dt });
+    expect(capture(first.container)).toMatchSnapshot("04 drag left the card");
+
+    fireEvent.dragOver(cards()[1]!, { dataTransfer: dt });
+    fireEvent.drop(cards()[1]!, { dataTransfer: dt });
+    fireEvent.dragEnd(cards()[3]!, { dataTransfer: dt });
     expect(capture(first.container)).toMatchSnapshot("05 dropped");
+    expect(writes).toMatchSnapshot("05 drag payload writes");
 
     const up = within(cards()[4]!).getByRole("button", { name: new RegExp(`${l.up}"?$`) });
     up.focus();
@@ -242,14 +213,27 @@ describe("timeline board callbacks", () => {
     // The top card cannot move up.
     fireEvent.click(within(cards()[0]!).getByRole("button", { name: /para cima$/ }));
 
-    mockCardLayout();
-    pointerDrag(4, 0, 1);
+    const { dt, writes } = dataTransfer(4);
+    fireEvent.dragStart(cards()[4]!, { dataTransfer: dt });
+    fireEvent.dragOver(cards()[0]!, { dataTransfer: dt });
+    fireEvent.drop(cards()[0]!, { dataTransfer: dt });
+    fireEvent.dragEnd(cards()[4]!, { dataTransfer: dt });
 
-    pointerDrag(2, 2, 2);
-    pointerDrag(1, 2, 3);
+    // A drop on the dragged card itself and one with an index off the board change nothing.
+    const same = dataTransfer(2);
+    fireEvent.dragStart(cards()[2]!, { dataTransfer: same.dt });
+    fireEvent.drop(cards()[2]!, { dataTransfer: same.dt });
+    const outside = dataTransfer(9);
+    fireEvent.dragStart(cards()[1]!, { dataTransfer: outside.dt });
+    fireEvent.drop(cards()[3]!, { dataTransfer: outside.dt });
+
+    // Without a payload the drop falls back to the card where the drag started.
+    const empty = { setData: () => undefined, getData: () => "" };
+    fireEvent.dragStart(cards()[1]!, { dataTransfer: empty });
+    fireEvent.drop(cards()[2]!, { dataTransfer: empty });
 
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    expect({ calls, order: cardIds(), html: container.innerHTML, focus: describeFocus() }).toMatchSnapshot();
+    expect({ calls, writes, order: cardIds(), html: container.innerHTML, focus: describeFocus() }).toMatchSnapshot();
   });
 
   it("keeps a submitted board inert and renders it the same way", () => {
@@ -266,8 +250,10 @@ describe("timeline board callbacks", () => {
         onSubmit={record("submit")}
       />,
     );
-    mockCardLayout();
-    pointerDrag(3, 1, 4);
+    const { dt } = dataTransfer(3);
+    fireEvent.dragStart(cards()[3]!, { dataTransfer: dt });
+    fireEvent.dragOver(cards()[1]!, { dataTransfer: dt });
+    fireEvent.drop(cards()[1]!, { dataTransfer: dt });
     fireEvent.click(document.getElementById(`timeline-move-up-${puzzle.events[2]!.id}`)!);
     expect({ calls, order: cardIds(), html: container.innerHTML }).toMatchSnapshot();
   });
@@ -281,7 +267,7 @@ describe("timeline card", () => {
     ["index-based limits at the bottom", { index: 2, totalEvents: 3 }],
     ["explicit limits", { index: 1, totalEvents: 3, canMoveUp: false, canMoveDown: true }],
     ["submitted", { index: 1, totalEvents: 3, gameStatus: "submitted" as const }],
-    ["dragging", { index: 1, totalEvents: 3, isDragging: true }],
+    ["dragging over itself", { index: 1, totalEvents: 3, isDragging: true, isDragOver: true }],
     ["in English without messages", { index: 1, totalEvents: 3, locale: "en" as const }],
     ["with partial messages", { index: 1, totalEvents: 3, messages: { moveUp: (title: string) => `Subir ${title}` } }],
   ])("renders %s the same way", (_name, props) => {
@@ -305,17 +291,25 @@ describe("timeline card", () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 
-  it("forwards pointer and move events with its index until the board is submitted", () => {
+  it("forwards drag and move events with its index until the board is submitted", () => {
     const calls: unknown[] = [];
     const record = (name: string) => (...args: unknown[]) => calls.push([name, ...args.filter((arg) => typeof arg === "number")]);
     const handlers = {
       onMoveUp: record("moveUp"),
       onMoveDown: record("moveDown"),
-      onPointerDown: record("pointerDown"),
+      onDragStart: record("dragStart"),
+      onDragOver: record("dragOver"),
+      onDragLeave: record("dragLeave"),
+      onDrop: record("drop"),
+      onDragEnd: record("dragEnd"),
     };
     const fire = () => {
       const card = screen.getByRole("listitem");
-      fireEvent.pointerDown(card);
+      fireEvent.dragStart(card);
+      fireEvent.dragOver(card);
+      fireEvent.dragLeave(card);
+      fireEvent.drop(card);
+      fireEvent.dragEnd(card);
       fireEvent.click(document.getElementById(`timeline-move-up-${event.id}`)!);
       fireEvent.click(document.getElementById(`timeline-move-down-${event.id}`)!);
     };

@@ -108,8 +108,13 @@ export interface TimelineCardProps {
   canMoveDown?: boolean | undefined;
   onMoveUp?: ((index: number, byPointer?: boolean) => void) | undefined;
   onMoveDown?: ((index: number, byPointer?: boolean) => void) | undefined;
-  onPointerDown?: ((index: number, event: PointerEvent) => void) | undefined;
+  onDragStart?: ((index: number, event: DragEvent) => void) | undefined;
+  onDragOver?: ((index: number, event: DragEvent) => void) | undefined;
+  onDragLeave?: ((index: number, event: DragEvent) => void) | undefined;
+  onDrop?: ((index: number, event: DragEvent) => void) | undefined;
+  onDragEnd?: ((event: DragEvent) => void) | undefined;
   isDragging?: boolean | undefined;
+  isDragOver?: boolean | undefined;
   messages?: Partial<TimelineCardMessages> | undefined;
 }
 

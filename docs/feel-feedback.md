@@ -40,6 +40,14 @@ Por exemplo, marque a faixa com `class="result-banner" data-reduced-motion="fade
 
 No JavaScript, consulte `prefersReducedMotion()` de `web/src/lib/motion.ts` antes de iniciar movimento com a Web Animations API, pois a regra de CSS não limita essas animações. O mesmo módulo oferece `vibrateOnSuccess()`, que usa 15 ms quando o navegador oferece vibração e a preferência por movimento reduzido está desativada.
 
+## Entradas de faixa e de modal
+
+Em Conexões, só a faixa que entra durante a visita recebe `data-enter`. A faixa do acerto recebe `data-enter="solved"` e entra de `scale(0.97)` e opacidade 0 em `--duration-ui`. Na derrota e ao desistir, as faixas reveladas recebem `data-enter="revealed"` e fazem a mesma entrada em `--duration-feedback`, com `data-enter-step` de 0 a 3 para os atrasos de 0, 50, 90 e 120 ms. As faixas ficam na ordem em que o jogador resolveu os grupos, e as reveladas vêm depois. Recarregar a página não anima nenhuma faixa, e os tiles restantes mudam de lugar sem animação.
+
+Os modais de desistir e de estatísticas usam a classe `modal-enter`. Pelo `@starting-style`, o cartão entra de `scale(0.96)` e opacidade 0, a partir do centro, e o fundo entra só com opacidade, os dois em `--duration-ui`. Fechar desmonta o modal na hora, e o foco segue as regras da ADR 048. O seletor da Grade não usa a classe, porque abre várias vezes por partida e acompanha o `visualViewport`. Navegador sem `@starting-style` abre os modais sem animação.
+
+Com movimento reduzido, faixas e modais mudam só a opacidade, em `--duration-fade` e sem atraso.
+
 ## Hover e foco
 
 Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
@@ -50,9 +58,7 @@ O Vitest verifica todas as folhas em `web/src/styles/`. Uma guarda aponta seleto
 
 Na Linha do Tempo, as cartas trocadas deslizam da posição antiga para a nova (FLIP com a Web Animations API, em `web/src/components/Timeline/timeline-slide.ts`). O tabuleiro mede onde cada carta está na tela, aplica a nova ordem, rola a carta movida para a vista e só então mede de novo e anima a diferença em `transform`, com `--duration-ui` e `--ease-in-out`. Medir depois da rolagem mantém a carta no lugar da tela em que o jogador a viu.
 
-Só anima a troca feita por clique ou toque nos ↑↓ (`event.detail > 0`) e o arrasto por Pointer Events (`web/src/components/Timeline/useTimelineBoardDrag.ts`). Enter, Espaço e `prefers-reduced-motion: reduce` trocam na hora. Um novo toque cancela o deslize em curso e parte da posição visível, então toques seguidos não empilham animações.
-
-No arrasto, a carta segue o ponteiro 1:1 por `transform` direto no elemento, sem `setState` por `pointermove`; com toque, só a alça `.timeline-drag-handle` (`touch-action: none`, alvo de 44×44 px via `::before`) inicia o gesto para o resto da carta continuar rolando a página. Quando o ponto de inserção muda, as vizinhas abrem espaço com `--duration-ui` e `--ease-in-out`. Ao soltar ou cancelar (`Escape`, `pointercancel`), a carta assenta da posição atual até a vaga em `--duration-ui` com `--ease-out`, e tocar de novo durante o assentamento pega a carta de onde ela está. Com `prefers-reduced-motion: reduce`, a carta continua seguindo o dedo (manipulação direta), enquanto vizinhas e assentamento trocam sem animação.
+Só anima a troca feita por clique ou toque nos ↑↓ (`event.detail > 0`) e o soltar do arrasto com mouse. Enter, Espaço e `prefers-reduced-motion: reduce` trocam na hora. Um novo toque cancela o deslize em curso e parte da posição visível, então toques seguidos não empilham animações. No soltar do arrasto, só as cartas vizinhas deslizam e a carta solta vai direto para a vaga.
 
 O foco volta ao botão com `preventScroll`, porque a carta já foi revelada. `revealIfCovered`, em `web/src/lib/sticky-bar-space.ts`, espera o fim do movimento de um ancestral antes de medir o elemento focado. Sem essas duas regras, o foco e a barra adesiva mediriam o botão ainda na posição antiga, sob a barra, e a página rolaria no meio do deslize.
 

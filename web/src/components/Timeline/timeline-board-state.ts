@@ -65,6 +65,15 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
 }
 
 /**
+ * The index a drop moves the card from: the index written to the drag payload,
+ * else the card where the drag started.
+ */
+export function dropSourceIndex(payload: string | undefined, dragIndex: number | null): number | null {
+  if (payload === undefined || payload === "") return dragIndex;
+  return parseInt(payload, 10);
+}
+
+/**
  * The button that keeps focus after a move: the button that moved the card,
  * or the one that still works when the card reached an end of the board.
  */

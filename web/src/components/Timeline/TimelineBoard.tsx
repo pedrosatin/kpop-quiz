@@ -1,4 +1,3 @@
-import { useRef } from "preact/hooks";
 import { TimelineCardList } from "./timeline-card-list";
 import { TimelineControls } from "./TimelineControls";
 import { timelineBoardMessages } from "./timeline-board-state";
@@ -19,7 +18,6 @@ export function TimelineBoard({
 }: TimelineBoardProps) {
   const messages = timelineBoardMessages(locale, customMessages);
   const isSubmitted = gameStatus === "submitted";
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const { items, announcement, listRef, moveByButton, moveByDrag } = useTimelineBoardItems({
     events,
@@ -32,16 +30,14 @@ export function TimelineBoard({
   });
 
   const drag = useTimelineBoardDrag({
-    itemCount: items.length,
+    items,
     isSubmitted,
-    wrapperRef,
-    listRef,
     onReorder,
     onMoved: moveByDrag,
   });
 
   return (
-    <div ref={wrapperRef} class="timeline-board-wrapper">
+    <div class={drag.dragIndex === null ? "timeline-board-wrapper" : "timeline-board-wrapper is-dragging"}>
       <div class="timeline-live-region visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>

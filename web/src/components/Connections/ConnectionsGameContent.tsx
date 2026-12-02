@@ -40,6 +40,7 @@ export function ConnectionsGameContent({
   const {
     selectedItemIds,
     solvedCategoryIds,
+    entering,
     mistakesRemaining,
     guessHistory,
     gameStatus,
@@ -132,6 +133,7 @@ export function ConnectionsGameContent({
         <ConnectionsBoard
           categories={puzzle.categories}
           solvedCategoryIds={solvedCategoryIds}
+          entering={entering}
           boardItems={boardItems}
           allItems={puzzle.items}
           selectedItemIds={selectedItemIds}

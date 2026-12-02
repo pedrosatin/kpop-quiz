@@ -9,9 +9,9 @@ import { serveFixedTimeline } from "./helpers/fixed-daily";
 //
 // In 1280x720 the five compact play cards fit above the sticky bar on load.
 // Scrolling the page (GameAbout below the board) parks a lower card under the
-// bar. The board's edge autoscroll zone sits inside the bar. The bar takes
+// bar. The browser's drag autoscroll zone sits inside the bar. The bar takes
 // no drop, so while a card is dragged the board hides it with visibility: the
-// drop lands on the card under it, and the bar is back when the drag ends.
+// drop lands on the card under it, and the bar is back on drop and on dragend.
 // When the bar comes back over the dropped card, the board scrolls that card
 // into view above the bar; a card already in view leaves the page where it is.
 //
@@ -41,17 +41,6 @@ test.use({ viewport: { width: 1280, height: 720 } });
 interface Rect {
   top: number;
   bottom: number;
-}
-
-function activeCardMotion(page: Page): Promise<number> {
-  return page.evaluate(
-    () =>
-      Array.from(document.querySelectorAll(".timeline-card")).filter((card) =>
-        card.getAnimations().some((animation) =>
-          (animation.effect as KeyframeEffect).getKeyframes().some((frame) => frame.transform !== undefined),
-        ),
-      ).length,
-  );
 }
 
 function barRect(page: Page): Promise<Rect> {
@@ -146,7 +135,6 @@ for (const locale of locales) {
 
       const expected = moved(opening, 0, target!.index);
       await expect.poll(() => cardIds(page)).toEqual(expected);
-      await expect.poll(() => activeCardMotion(page)).toBe(0);
       await settleEffects(page);
       expect(await savedOrder(page)).toEqual(expected);
       expect(await barVisibility(page), "the bar is back after the drop").toBe("visible");
@@ -184,7 +172,7 @@ for (const locale of locales) {
 
       const pointer = await startDrag(page, 0);
       await page.mouse.wheel(0, WHEEL_NOTCH_PX * notches);
-      // A move after the wheel updates the drop point at the scrolled position.
+      // A move after the wheel delivers a dragover at the scrolled position.
       await page.mouse.move(pointer.x, pointer.y);
       await expect.poll(() => page.evaluate(() => window.scrollY), { message: "the wheel scrolled the page" }).toBeGreaterThan(scrollBefore);
 
@@ -196,7 +184,6 @@ for (const locale of locales) {
 
       const expected = moved(opening, 0, LAST);
       await expect.poll(() => cardIds(page)).toEqual(expected);
-      await expect.poll(() => activeCardMotion(page)).toBe(0);
       await settleEffects(page);
       expect(await barVisibility(page)).toBe("visible");
       const dropped = await cardRect(page, LAST);
@@ -211,7 +198,7 @@ for (const locale of locales) {
 
     const pointer = await startDrag(page, 0);
     expect(await barVisibility(page), "the bar hides during the drag").toBe("hidden");
-    // The page heading takes no drop, so releasing there ends the drag with no reorder.
+    // The page heading takes no drop, so the browser ends the drag with dragend alone.
     const heading = await page.locator("h1").first().boundingBox();
     expect(heading, "the heading has a box").not.toBeNull();
     await page.mouse.move(pointer.x, heading!.y + heading!.height / 2, { steps: 20 });

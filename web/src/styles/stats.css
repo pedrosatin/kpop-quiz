@@ -80,6 +80,11 @@
   grid-template-columns: repeat(4, 1fr);
 }
 
+.stats-summary-grid .result-stat {
+  justify-content: flex-start;
+  text-align: center;
+}
+
 .stats-win-rule {
   margin: 0;
   font-size: 0.875rem;

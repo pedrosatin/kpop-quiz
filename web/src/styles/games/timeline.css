@@ -44,7 +44,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
   touch-action: manipulation;
 }
 
@@ -60,14 +60,19 @@
   row-gap: var(--space-1);
 }
 .timeline-card:focus-within { outline: none; border-color: var(--color-focus); }
-.timeline-card:not(.is-submitted) { cursor: grab; }
-.timeline-board-wrapper.is-dragging .timeline-card:not(.is-submitted) { cursor: grabbing; }
+.timeline-card[draggable="true"] { cursor: grab; }
+.timeline-card[draggable="true"]:active { cursor: grabbing; }
 .timeline-card.is-dragging {
-  z-index: 2;
+  opacity: 0.45;
+  border-style: dashed;
   border-color: var(--color-action);
-  box-shadow: 0 0 0 2px var(--color-action), var(--shadow-overlay);
   cursor: grabbing;
-  transition: none;
+}
+.timeline-card.is-drag-over {
+  border-color: var(--color-action);
+  background: var(--color-surface-muted);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--color-action), var(--shadow-card);
 }
 .timeline-card.is-submitted {
   cursor: default;
@@ -99,7 +104,6 @@
   border-radius: var(--radius-pill);
 }
 .timeline-drag-handle {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,28 +111,8 @@
   font-size: 1rem;
   letter-spacing: -1px;
   cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
-.timeline-drag-handle::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--control-height);
-  height: var(--control-height);
-  transform: translate(-50%, -50%);
-}
-.timeline-drag-handle.is-disabled {
-  opacity: 0.4;
-  cursor: default;
-  touch-action: manipulation;
-}
-.timeline-drag-handle.is-disabled::before {
-  display: none;
-}
+.timeline-drag-handle.is-disabled { opacity: 0.4; cursor: default; }
 .timeline-card-actions {
   display: flex;
   align-items: center;
