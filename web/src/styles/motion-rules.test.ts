@@ -23,7 +23,7 @@ const SPINNER = "spin";
 const LAYOUT_PROPERTY =
   /^(?:(?:min-|max-)?(?:width|height)|top|right|bottom|left|inset(?:-[a-z]+)*|margin(?:-[a-z]+)*|padding(?:-[a-z]+)*|flex-basis|gap|grid-template-(?:rows|columns))$/;
 
-const VIEWPORT_HEIGHT = /(?<![\w.-])100vh(?![\w-])/;
+const VIEWPORT_HEIGHT = /(?<![\w.-])100vh(?![\w-])/i;
 
 const KEYWORDS = new Set([
   "all",
@@ -178,7 +178,8 @@ function findViolations(file: string, css: string): Violation[] {
     const rules = new Set(rulesFor(prop, value));
     const next = all[index + 1];
     const hasDvhFallback =
-      next?.prop === prop && next.value === value.replace(/100vh/g, "100dvh");
+      next?.prop === prop &&
+      next.value.toLowerCase() === value.toLowerCase().replace(/100vh/g, "100dvh");
     if (VIEWPORT_HEIGHT.test(value) && !hasDvhFallback) rules.add("viewport-height");
     for (const rule of rules) {
       found.push({ rule, file, text: `${prop}: ${value}` });
@@ -242,6 +243,7 @@ describe("motion rules (DESIGN.md)", () => {
     expect(rulesIn(".a { transition-duration: 0.5s; }")).toEqual(["duration-over-300"]);
     expect(rulesIn(":root { --duration-ui: 400ms; }")).toEqual(["duration-over-300"]);
     expect(rulesIn(".a { min-height: 100vh; }")).toEqual(["viewport-height"]);
+    expect(rulesIn(".a { min-height: 100VH; }")).toEqual(["viewport-height"]);
     expect(rulesIn(".a { height: calc(100vh - 2rem); }")).toEqual(["viewport-height"]);
     expect(rulesIn(".a { min-height: 100vh; color: red; min-height: 100dvh; }")).toEqual([
       "viewport-height",
