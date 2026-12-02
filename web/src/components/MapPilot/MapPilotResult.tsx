@@ -231,6 +231,7 @@ export function MapPilotResult({
           tabIndex={-1}
           aria-describedby={summaryId}
           class="game-actions-title map-pilot-result-title"
+          data-feedback="result"
         >
           {copy.complete}
         </h2>

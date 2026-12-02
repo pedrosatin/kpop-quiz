@@ -125,13 +125,15 @@ export function StatsModal({
 
   return (
     <div
-      class="modal-backdrop"
+      class="modal-backdrop modal-enter"
+      data-reduced-motion="fade"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        class="modal-card stats-modal-card"
+        class="modal-card modal-enter stats-modal-card"
+        data-reduced-motion="fade"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stats-modal-title"

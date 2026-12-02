@@ -1,18 +1,66 @@
 # Micro-feedback de acerto, erro e fim de partida
 
-Padrão reutilizável para feedback sensorial leve por jogada e no fim da partida. O piloto é o **Quiz** diário: só ele coloca `data-feedback` nesta entrega. Os demais jogos mantêm `is-correct` / `is-incorrect` (e `is-won` / `is-lost` onde já existiam) para cor, sem animar.
-
-A celebração do set do dia (`DailyNext` ao fechar o nono jogo) reusa `data-feedback="result"` no título.
+O Quiz, a Grade, Conexões, o Caça-palavras, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
 
 ## Tokens (`web/src/styles/tokens.css`)
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Entrada / resposta ao jogador |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Entrada e resposta ao jogador |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Movimento na tela, como reordenação |
+| `--transition-fast` | `150ms ease` | Mudanças de cor |
+| `--duration-press` | `160ms` | Pressão em controles |
+| `--duration-ui` | `200ms` | Entrada de faixa ou modal e reordenação |
+| `--duration-fade` | `150ms` | Fade com movimento reduzido |
 | `--duration-feedback` | `180ms` | Acerto e erro, elementos **não** interativos |
 | `--duration-feedback-result` | `220ms` | Título de fim de partida |
 
-Limites: ≤250 ms em elementos não interativos; nada acima de 300 ms nem animação infinita em controle clicável. Em `web/src/styles/base.css`, `prefers-reduced-motion: reduce` reduz `animation` e `transition` para 0,01 ms.
+Use até 250 ms em elementos não interativos e até 300 ms em qualquer token de duração. Controles clicáveis não devem ter animação infinita.
+
+## Movimento reduzido
+
+Em `web/src/styles/base.css`, `prefers-reduced-motion: reduce` reduz as durações de animações e transições a 0,01 ms. O atributo `data-reduced-motion="fade"` devolve a duração de 150 ms apenas ao elemento marcado e apenas com essa preferência ativa. Use o atributo quando a variante animar somente opacidade ou cor. Se a versão padrão mover o elemento, troque a animação na media query antes de usar o atributo.
+
+Por exemplo, marque a faixa com `class="result-banner" data-reduced-motion="fade"` e use a variante abaixo quando a preferência estiver ativa:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .result-banner {
+    animation: result-banner-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
+
+@keyframes result-banner-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+```
+
+No JavaScript, consulte `prefersReducedMotion()` de `web/src/lib/motion.ts` antes de iniciar movimento com a Web Animations API, pois a regra de CSS não limita essas animações. O mesmo módulo oferece `vibrateOnSuccess()`, que usa 15 ms quando o navegador oferece vibração e a preferência por movimento reduzido está desativada.
+
+## Entradas de faixa e de modal
+
+Em Conexões, só a faixa que entra durante a visita recebe `data-enter`. A faixa do acerto recebe `data-enter="solved"` e entra de `scale(0.97)` e opacidade 0 em `--duration-ui`. Na derrota e ao desistir, as faixas reveladas recebem `data-enter="revealed"` e fazem a mesma entrada em `--duration-feedback`, com `data-enter-step` de 0 a 3 para os atrasos de 0, 50, 90 e 120 ms. As faixas ficam na ordem em que o jogador resolveu os grupos, e as reveladas vêm depois. Recarregar a página não anima nenhuma faixa, e os tiles restantes mudam de lugar sem animação.
+
+Os modais de desistir e de estatísticas usam a classe `modal-enter`. Pelo `@starting-style`, o cartão entra de `scale(0.96)` e opacidade 0, a partir do centro, e o fundo entra só com opacidade, os dois em `--duration-ui`. Fechar desmonta o modal na hora, e o foco segue as regras da ADR 048. O seletor da Grade não usa a classe, porque abre várias vezes por partida e acompanha o `visualViewport`. Navegador sem `@starting-style` abre os modais sem animação.
+
+Com movimento reduzido, faixas e modais mudam só a opacidade, em `--duration-fade` e sem atraso.
+
+## Hover e foco
+
+Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
+
+O Vitest verifica todas as folhas em `web/src/styles/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
+
+## Reordenação da Linha do Tempo
+
+Na Linha do Tempo, as cartas trocadas deslizam da posição antiga para a nova (FLIP com a Web Animations API, em `web/src/components/Timeline/timeline-slide.ts`). O tabuleiro mede onde cada carta está na tela, aplica a nova ordem, rola a carta movida para a vista e só então mede de novo e anima a diferença em `transform`, com `--duration-ui` e `--ease-in-out`. Medir depois da rolagem mantém a carta no lugar da tela em que o jogador a viu.
+
+Só anima a troca feita por clique ou toque nos ↑↓ (`event.detail > 0`) e o arrasto por Pointer Events (`web/src/components/Timeline/useTimelineBoardDrag.ts`). Enter, Espaço e `prefers-reduced-motion: reduce` trocam na hora. Um novo toque cancela o deslize em curso e parte da posição visível, então toques seguidos não empilham animações.
+
+No arrasto, a carta segue o ponteiro 1:1 por `transform` direto no elemento, sem `setState` por `pointermove`; com toque, só a alça `.timeline-drag-handle` (`touch-action: none`, alvo de 44×44 px via `::before`) inicia o gesto para o resto da carta continuar rolando a página. Quando o ponto de inserção muda, as vizinhas abrem espaço com `--duration-ui` e `--ease-in-out`. Ao soltar ou cancelar (`Escape`, `pointercancel`), a carta assenta da posição atual até a vaga em `--duration-ui` com `--ease-out`, e tocar de novo durante o assentamento pega a carta de onde ela está. Com `prefers-reduced-motion: reduce`, a carta continua seguindo o dedo (manipulação direta), enquanto vizinhas e assentamento trocam sem animação.
+
+O foco volta ao botão com `preventScroll`, porque a carta já foi revelada. `revealIfCovered`, em `web/src/lib/sticky-bar-space.ts`, espera o fim do movimento de um ancestral antes de medir o elemento focado. Sem essas duas regras, o foco e a barra adesiva mediriam o botão ainda na posição antiga, sob a barra, e a página rolaria no meio do deslize.
 
 ## Opt-in por atributo
 
@@ -28,17 +76,34 @@ O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback
 
 ## Como outro jogo adota
 
-1. Na barra de ações, continue usando `is-correct` / `is-incorrect` para a cor de fundo.
-2. Quando quiser o motion compartilhado, acrescente `data-feedback="correct"` ou `data-feedback="incorrect"` no mesmo `.game-actions`.
-3. No título do resultado, acrescente `data-feedback="result"` quando quiser o enter de fim de partida. Cores de vitória/derrota (`is-won` / `is-lost`) ficam opcionais e independentes do motion.
-4. Garanta texto ou ícone legível além da cor de fundo; leitores de tela já cobertos por `role="status"` / `aria-live` na barra compartilhada.
-5. Não anime o `.btn` da barra. Não introduza dependência de motion (Rive etc.) sem aprovação.
+Na barra, derive o atributo e a cor do mesmo veredito. Nas barras que já retornam a classe de cor, `actionBarFeedback` traduz `is-correct` e `is-incorrect` para o atributo durante a partida. Cada aviso novo remonta seu texto, o que permite repetir a animação em jogadas consecutivas. No resultado, a barra pode manter a cor e o título usa `data-feedback="result"` por conta própria.
 
-Keyframes e regras ficam em `web/src/styles/components.css`. Jogos que já têm motion próprio (Name Guess `popIn` / `flipReveal` / `shake`, âncora do caça-palavras) podem convergir para estes tokens quando forem tocados de novo.
+Mantenha o texto do veredito no aviso de status e os botões da barra disponíveis durante a animação. As regras e keyframes das barras e títulos ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura.
+
+## Letras e vibração
+
+O Caça-palavras e Palavras conectadas marcam as células da palavra recém-aceita com `is-just-accepted` por 180 ms. A folha `word-search.css`, carregada pelos dois jogos, aplica o flash com `--ease-out`.
+
+Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15 ms no acerto, quando o navegador oferece a API e a preferência de movimento reduzido está desativada. O fim da partida também vibra em vitória ou derrota se a transição ocorreu nesta visita. Restaurar o resultado salvo mantém o dispositivo em silêncio.
+
+## Set do dia
+
+Quando o último jogo publicado conclui o set, `DailyNext` grava o progresso e dispara uma vibração. O título do jogo entra de imediato. O título do set começa após 80 ms, o texto após 140 ms e o compartilhamento após 180 ms. Texto e compartilhamento entram com opacidade e deslocamento de 4 px durante 180 ms, com `--ease-out`. A sequência termina em 360 ms. Ao reabrir o dia, o resumo aparece estático. Com movimento reduzido, a sequência também aparece estática.
+
+## Reveal do Adivinhe
+
+O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acontece uma vez por palpite, e a ordem é a leitura do resultado.
+
+- **Só a linha recém-enviada gira.** No envio, as células da linha ganham `data-reveal` e `data-reduced-motion="fade"`, e perdem os dois quando o giro termina. O render inicial e a retomada do `localStorage` nunca recebem o marcador, então recarregar mostra as linhas salvas paradas. As classes `is-correct`, `is-present` e `is-absent` dão só a cor final, sem transição.
+- **Tempos.** Cada letra gira 250 ms (`--ng-flip`) com `--ease-in-out`, porque a peça se transforma no lugar. O atraso de cada letra vem em `--ng-reveal-delay`, gravado na célula: 0, 70, 130, 180 e 220 ms para 5 letras, ou seja, intervalos que encolhem. Em outros comprimentos o intervalo segue encolhendo 10 ms por letra até o piso de 30 ms (370 ms na décima letra). Com 5 letras, a linha termina em 470 ms.
+- **Cor no meio do giro.** A keyframe `name-guess-flip-color` mantém a cor de digitação até 50% e troca com `step-start` quando a peça está de lado. Não há transição de cor partindo do início do giro.
+- **Teclado e resultado depois da linha.** O teclado virtual muda de cor quando todas as animações da linha terminam (`getAnimations()` e `finished`). Na jogada final, o resultado e a cor da barra também esperam a linha. Digitar o próximo palpite durante o giro continua possível, e um envio no meio do giro não reinicia a linha anterior.
+- **Fim de partida.** Quando a partida termina nesta visita, o título ganha `data-feedback="result"`, o foco vai para ele e `vibrateOnSuccess()` vibra uma vez. Reabrir uma partida concluída não vibra nem anima o título. A barra não ganha `data-feedback`, para o título não animar duas vezes.
+- **Movimento reduzido.** Sem giro e sem atraso: as letras da linha trocam de cor juntas num fade de `--duration-fade` (keyframe `name-guess-fade`), pelo opt-in `data-reduced-motion="fade"`. O teclado e o resultado mudam na hora.
+- **Acessibilidade.** Os rótulos das células e a contagem de tentativas (`aria-live`) mudam no envio, como antes. Só o foco no título do resultado chega depois da linha, porque o título só aparece quando ela termina.
 
 ## Testes
 
-- Presença de `data-feedback` / classes e de tokens/keyframes no CSS (Vitest).
-- Sem reduced motion, o título do Quiz tem `animationName` do keyframe e duração de 180 ms; com `prefers-reduced-motion: reduce`, a duração efetiva cai abaixo de 20 ms (E2E). Botões ficam com `animationName === "none"`.
-- Outro jogo (Connections) com erro prova que o título dele não anima enquanto não emitir `data-feedback`.
-- `playthrough` e `smoke` seguem com movimento normal.
+- Vitest verifica os atributos nos componentes, a vibração por acerto e por fim, a ausência de vibração ao restaurar e as proteções do helper.
+- O Playwright verifica nomes e durações das animações no navegador, botões estáticos, a retirada do flash e os atrasos do set. Com movimento reduzido, a duração efetiva das barras e dos títulos fica abaixo de 20 ms.
+- `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.

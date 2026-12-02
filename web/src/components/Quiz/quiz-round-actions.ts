@@ -1,3 +1,4 @@
+import { vibrateOnSuccess } from "../../lib/motion";
 import { computeAwardedPoints } from "./scoring";
 import { quizDailyDate } from "./daily-seed";
 import { recordQuizDailyResult } from "./daily-result";
@@ -93,7 +94,10 @@ export function submitAnswer({ match, question, persistProgress, analytics }: Qu
   match.setDeadlineMs(null);
   const isCorrect = selectedId === question.answer_option_id;
   const nextScore = isCorrect ? score + computeAwardedPoints(question, revealedClues) : score;
-  if (isCorrect) match.setScore(nextScore);
+  if (isCorrect) {
+    match.setScore(nextScore);
+    vibrateOnSuccess();
+  }
   const nextHistory = [
     ...history,
     { question, selectedOptionId: selectedId, isCorrect, cluesUsedCount: revealedClues.length },
@@ -113,6 +117,7 @@ function showResults(ctx: QuizPlayContext): void {
   const { match, persistProgress } = ctx;
   const nextElapsed = settleElapsed(match, match.elapsedSeconds === 0);
   match.setState("results");
+  vibrateOnSuccess();
   persistProgress("results", {
     questionDeadlineMs: null,
     elapsedSeconds: nextElapsed,
@@ -167,6 +172,7 @@ function giveUp(ctx: QuizPlayContext): void {
   const nextElapsed = settleElapsed(match, true);
   match.setHistory(nextHistory);
   match.setState("results");
+  vibrateOnSuccess();
   persistProgress("results", {
     history: nextHistory,
     questionDeadlineMs: null,

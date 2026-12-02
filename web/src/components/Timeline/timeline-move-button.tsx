@@ -5,7 +5,7 @@ interface TimelineMoveButtonProps {
   direction: MoveDirection;
   label: string;
   disabled: boolean;
-  onMove: () => void;
+  onMove: (byPointer: boolean) => void;
 }
 
 const ARROWS: Record<MoveDirection, string> = { up: "↑", down: "↓" };
@@ -23,8 +23,8 @@ export function TimelineMoveButton({ eventId, direction, label, disabled, onMove
       class={`btn btn-icon timeline-btn timeline-btn-${direction}`}
       aria-label={label}
       disabled={disabled}
-      onClick={() => {
-        if (!disabled) onMove();
+      onClick={(e) => {
+        if (!disabled) onMove(e.detail > 0);
       }}
       onKeyDown={ignoreRepeat}
     >

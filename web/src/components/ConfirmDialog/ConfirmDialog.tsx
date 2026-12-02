@@ -87,13 +87,15 @@ export function ConfirmDialog({
 
   return (
     <div
-      class="modal-backdrop"
+      class="modal-backdrop modal-enter"
+      data-reduced-motion="fade"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
       <div
-        class="modal-card confirm-dialog-card"
+        class="modal-card modal-enter confirm-dialog-card"
+        data-reduced-motion="fade"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

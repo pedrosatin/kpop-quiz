@@ -85,6 +85,48 @@
   text-align: center;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .connections-banner[data-enter] {
+    transform-origin: center;
+    animation: connections-banner-enter var(--duration-ui) var(--ease-out) both;
+  }
+
+  .connections-banner[data-enter="revealed"] {
+    animation-duration: var(--duration-feedback);
+  }
+
+  .connections-banner[data-enter-step="1"] {
+    animation-delay: 50ms;
+  }
+
+  .connections-banner[data-enter-step="2"] {
+    animation-delay: 90ms;
+  }
+
+  .connections-banner[data-enter-step="3"] {
+    animation-delay: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connections-banner[data-enter] {
+    animation: connections-banner-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
+
+@keyframes connections-banner-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes connections-banner-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .connections-banner-level-1 {
   background: var(--color-level-1);
   color: var(--color-level-1-text);
@@ -151,7 +193,11 @@
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
+}
+
+.connections-tile:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .connections-tile-text {
@@ -174,7 +220,7 @@
   hyphens: auto;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .connections-tile:hover:not(:disabled):not(.selected) {
     border-color: var(--color-text);
     background: color-mix(in srgb, var(--color-theme) 14%, var(--color-surface-muted));

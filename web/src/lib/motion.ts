@@ -1,7 +1,4 @@
-/** Duration of the accept flash on letters; matches `--duration-feedback`. */
-export const STRANDS_ACCEPT_FLASH_MS = 180;
-
-export const STRANDS_ACCEPT_VIBRATE_MS = 15;
+const SUCCESS_VIBRATE_MS = 15;
 
 export function prefersReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -14,8 +11,7 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
-/** Vibrates briefly on accept when supported and reduced motion is off. */
-export function vibrateOnAccept(): void {
+export function vibrateOnSuccess(): void {
   if (prefersReducedMotion()) return;
   const vibrate =
     typeof navigator !== "undefined" && typeof navigator.vibrate === "function"
@@ -23,7 +19,7 @@ export function vibrateOnAccept(): void {
       : null;
   if (!vibrate) return;
   try {
-    vibrate(STRANDS_ACCEPT_VIBRATE_MS);
+    vibrate(SUCCESS_VIBRATE_MS);
   } catch {
   }
 }

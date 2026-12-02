@@ -17,10 +17,12 @@
 .map-pilot-feature.is-playable { fill: color-mix(in srgb, var(--color-link) 55%, var(--color-surface)); }
 .map-pilot-feature.is-pickable { cursor: pointer; }
 .map-pilot-feature.is-focusable:focus { outline: none; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .map-pilot-feature.is-pickable:hover { fill: var(--color-action); }
   .map-pilot-target.is-marked.is-pickable:hover { stroke: var(--color-action); }
 }
+.map-pilot-feature.is-pickable:active { fill: var(--color-action); }
+.map-pilot-target.is-marked.is-pickable:active { stroke: var(--color-action); }
 .map-pilot-feature.is-focusable:focus-visible { fill: var(--color-action); }
 .map-pilot-world-map:focus { outline: none; }
 .map-pilot-world-map:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
@@ -39,10 +41,11 @@
 .map-pilot-answers { display: none; }
 .map-pilot-country-heading { margin: 0 0 var(--space-2); font-size: 0.9375rem; line-height: 1.25; }
 .map-pilot-country-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.map-pilot-country { min-height: var(--control-height); padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 0.9375rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-@media (hover: hover) {
+.map-pilot-country { min-height: var(--control-height); padding: 0.25rem 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 0.9375rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: transform var(--duration-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
   .map-pilot-country:hover:not(:disabled) { border-color: var(--color-action); background: var(--color-surface-muted); }
 }
+.map-pilot-country:active:not(:disabled) { transform: scale(0.97); }
 .map-pilot-country.is-selected { border-color: var(--color-action); background: var(--color-action); color: var(--color-action-text); }
 .map-pilot-country.is-answer { border-color: var(--color-success-text); box-shadow: inset 0 0 0 1px var(--color-success-text); }
 .map-pilot-country:disabled { cursor: default; opacity: 0.82; }

@@ -12,6 +12,7 @@
   --ng-above: calc(18.75rem + var(--intro-coarse-extra));
   --ng-actions: 14.25rem;
   --ng-tile-max: 3.5rem;
+  --ng-flip: 250ms;
   --ng-board-max-h: calc(100dvh - var(--consent-banner-height, 0px) - var(--stale-notice-h, 0px) - var(--ng-above) - var(--ng-actions));
 }
 
@@ -95,19 +96,23 @@
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
-  transition: transform var(--transition-fast), background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
 .name-guess-cell.is-active {
   border-color: var(--color-text);
-  transform: scale(1.05);
-  animation: popIn 0.1s ease-in-out;
 }
 
-.name-guess-cell.is-correct,
-.name-guess-cell.is-present,
-.name-guess-cell.is-absent {
-  animation: flipReveal 0.4s ease forwards;
+.name-guess-cell[data-reveal] {
+  animation:
+    name-guess-flip var(--ng-flip) var(--ease-in-out) backwards,
+    name-guess-flip-color var(--ng-flip) step-start backwards;
+  animation-delay: var(--ng-reveal-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-guess-cell[data-reveal] {
+    animation: name-guess-fade var(--duration-fade) ease;
+  }
 }
 
 .name-guess-cell.is-correct {
@@ -166,7 +171,7 @@
   max-width: 100%;
   pointer-events: none;
   box-shadow: var(--shadow-overlay);
-  animation: shake 0.3s ease-in-out;
+  animation: feedback-incorrect var(--duration-feedback) var(--ease-out) both;
 }
 
 .virtual-keyboard {
@@ -200,7 +205,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform 0.05s ease;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 .keyboard-key.key-action {
@@ -219,14 +224,14 @@
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .keyboard-key:hover {
     --key-edge: var(--color-text);
   }
 }
 
-.keyboard-key:active {
-  transform: scale(0.96);
+.keyboard-key:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .keyboard-key:focus-visible {
@@ -411,22 +416,24 @@
   }
 }
 
-@keyframes popIn {
-  0% { transform: scale(0.9); }
-  50% { transform: scale(1.1); }
-  100% { transform: scale(1.05); }
-}
-
-@keyframes flipReveal {
-  0% { transform: rotateX(0deg); }
+@keyframes name-guess-flip {
   50% { transform: rotateX(90deg); }
-  100% { transform: rotateX(0deg); }
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
+@keyframes name-guess-flip-color {
+  0%, 50% {
+    border-color: var(--color-text);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
+}
+
+@keyframes name-guess-fade {
+  from {
+    border-color: var(--color-text);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
 }
 
 @media (forced-colors: active) {

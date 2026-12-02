@@ -4,9 +4,9 @@ import { isDailyBoardRound } from "../../lib/player-stats";
 import type { Locale } from "../../lib/quiz-types";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
-import { STRANDS_ACCEPT_FLASH_MS, vibrateOnAccept } from "./accept-feedback";
+import { vibrateOnSuccess } from "../../lib/motion";
+import { useAcceptFlash } from "../WordSearch/use-accept-flash";
 import {
-  cellKey,
   foundCellColors,
   isSpangramFound,
   judgeTrail,
@@ -46,13 +46,10 @@ export function useStrandsGame(
   const [foundKeys, setFoundKeys] = useState<string[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [status, setStatus] = useState<GameStatus>("in_progress");
-  const [justAcceptedKeys, setJustAcceptedKeys] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const { flash, justAcceptedKeys } = useAcceptFlash();
 
   const foundRef = useRef(foundKeys);
   foundRef.current = foundKeys;
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (status !== "in_progress") return;
@@ -61,13 +58,6 @@ export function useStrandsGame(
     }, 1000);
     return () => clearInterval(interval);
   }, [status]);
-
-  useEffect(
-    () => () => {
-      if (flashTimer.current !== null) clearTimeout(flashTimer.current);
-    },
-    [],
-  );
 
   const analytics = useGameAnalytics(
     {
@@ -91,17 +81,12 @@ export function useStrandsGame(
         setFoundKeys(next);
         if (next.length === puzzle.words.length) setStatus("completed");
 
-        setJustAcceptedKeys(new Set(path.map(cellKey)));
-        if (flashTimer.current !== null) clearTimeout(flashTimer.current);
-        flashTimer.current = setTimeout(() => {
-          flashTimer.current = null;
-          setJustAcceptedKeys(new Set());
-        }, STRANDS_ACCEPT_FLASH_MS);
-        vibrateOnAccept();
+        flash(path);
+        vibrateOnSuccess();
       }
       return verdict;
     },
-    [puzzle, status],
+    [puzzle, status, flash],
   );
 
   const trail = useStrandsTrail({

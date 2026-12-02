@@ -118,4 +118,37 @@ test.describe("name guess keyboard input", () => {
       await expect(board.locator(".game-actions-message")).toBeEmpty();
     });
   }
+
+  test("pt: typed letters do not animate; the too-many warning shakes in 180 ms, under 20 ms with reduced motion", async ({ page, baseURL }) => {
+    const { guess } = pickGuess();
+    await serveFixedNameGuess(page);
+    await page.goto(joinBaseUrl(baseURL!, "/pt-br/adivinhe/"));
+    await expectBoardDirectReady(page);
+
+    const board = page.getByTestId("game-board");
+    const cells = board.getByRole("group", { name: "Palpite 1", exact: true }).getByRole("img");
+    const key = (letter: string) => board.locator(`.keyboard-key[data-key="${letter}"]`);
+    for (let i = 0; i < guess.length; i += 1) {
+      await key(guess[i]!).click();
+      await expect(cells.nth(i)).toHaveAttribute("data-status", "active");
+      const motion = await cells.nth(i).evaluate((cell) => {
+        const style = getComputedStyle(cell);
+        return { animation: style.animationName, transform: style.transform, transition: style.transitionDuration };
+      });
+      expect(motion).toEqual({ animation: "none", transform: "none", transition: "0s" });
+    }
+
+    await key("S").click();
+    const warning = board.locator(".name-guess-toast");
+    await expect(warning).toBeVisible();
+    const warningMotion = await warning.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { name: style.animationName, duration: style.animationDuration };
+    });
+    expect(warningMotion).toEqual({ name: "feedback-incorrect", duration: "0.18s" });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await warning.evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration) * 1000);
+    expect(reduced).toBeLessThan(20);
+  });
 });

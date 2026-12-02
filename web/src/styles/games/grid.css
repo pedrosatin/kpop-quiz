@@ -133,10 +133,14 @@
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
-@media (hover: hover) {
+.grid-cell-btn:active:not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
   .grid-cell-btn:hover:not([aria-disabled="true"]) {
     border-color: var(--color-action);
     background: var(--color-surface-muted);
@@ -279,10 +283,14 @@
   background: var(--color-surface-muted);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .picker-candidate-item:hover {
     background: var(--color-surface-muted);
   }
+}
+
+.picker-candidate-item:active:not(.used) {
+  background: color-mix(in srgb, var(--color-theme) 14%, var(--color-surface-muted));
 }
 
 @media (pointer: coarse) {
@@ -620,7 +628,7 @@
   }
 }
 
-@media (forced-colors: active) and (hover: hover) {
+@media (forced-colors: active) and (hover: hover) and (pointer: fine) {
   .picker-candidate-item:hover {
     forced-color-adjust: none;
     background: Highlight;

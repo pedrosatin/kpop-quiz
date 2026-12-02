@@ -1,3 +1,5 @@
+import { useFinishVibration } from "../../lib/use-finish-vibration";
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import type { JSX } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { entryCellKey, type CrosswordPuzzle } from "../../data/crossword";
@@ -57,6 +59,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
   const playedHere = useRef(false);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   useFocusOnChange(resultTitle, finished && playedHere.current);
+  useFinishVibration(finished && playedHere.current);
 
   const [shareNote, setShareNote] = useState<ShareNote>(null);
   const shares = useRef(0);
@@ -140,7 +143,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
             onSelect={select}
           />
 
-          <div class={`game-actions crossword-actions${barState}`}>
+          <div class={`game-actions crossword-actions${barState}`} data-feedback={actionBarFeedback(barState, finished)}>
             <div
               class={`game-actions-message crossword-message${finished ? " visually-hidden" : ""}`}
               role="status"

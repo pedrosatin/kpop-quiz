@@ -3,7 +3,7 @@ import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
 import { isDailyBoardRound } from "../../lib/player-stats";
-import type { ConnectionsGameStatus, ConnectionsStoredState, GuessResult } from "./types";
+import type { ConnectionsGameStatus, ConnectionsStoredState, EnteringBanners, GuessResult } from "./types";
 
 const MAX_MISTAKES = 4;
 
@@ -20,6 +20,10 @@ function shuffleArray<T>(array: T[]): T[] {
     result[j] = temp;
   }
   return result;
+}
+
+function unsolvedCategoryIds(puzzle: ConnectionsPuzzle, solved: string[]): string[] {
+  return puzzle.categories.filter((cat) => !solved.includes(cat.id)).map((cat) => cat.id);
 }
 
 export function loadSavedState(key: string | null): ConnectionsStoredState | null {
@@ -62,6 +66,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
   const [gameStatus, setGameStatus] = useState<ConnectionsGameStatus>(
     () => initialSaved.current?.gameStatus || "in_progress"
   );
+  const [entering, setEntering] = useState<EnteringBanners | null>(null);
   const [boardItemIds, setBoardItemIds] = useState<string[]>(() => {
     if (initialSaved.current?.boardItemIds) return initialSaved.current.boardItemIds;
     return puzzle ? shuffleArray(puzzle.items.map((i) => i.id)) : [];
@@ -128,6 +133,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     if (matched) {
       const newSolved = [...solvedCategoryIds, matched.id];
       setSolvedCategoryIds(newSolved);
+      setEntering({ kind: "solved", categoryIds: [matched.id] });
       setBoardItemIds((prev) => prev.filter((id) => !matched.item_ids.includes(id)));
       setSelectedItemIds([]);
       if (newSolved.length === 4) setGameStatus("won");
@@ -143,8 +149,10 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     setMistakesRemaining(nextMistakes);
 
     if (nextMistakes <= 0) {
+      const revealed = unsolvedCategoryIds(puzzle, solvedCategoryIds);
       setGameStatus("lost");
-      setSolvedCategoryIds(puzzle.categories.map((c) => c.id));
+      setSolvedCategoryIds([...solvedCategoryIds, ...revealed]);
+      setEntering({ kind: "revealed", categoryIds: revealed });
       setBoardItemIds([]);
       setSelectedItemIds([]);
     }
@@ -155,11 +163,13 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
   const giveUp = useCallback(() => {
     if (!puzzle || gameStatus !== "in_progress") return;
     analytics.start();
+    const revealed = unsolvedCategoryIds(puzzle, solvedCategoryIds);
     setGameStatus("lost");
-    setSolvedCategoryIds(puzzle.categories.map((c) => c.id));
+    setSolvedCategoryIds([...solvedCategoryIds, ...revealed]);
+    setEntering({ kind: "revealed", categoryIds: revealed });
     setBoardItemIds([]);
     setSelectedItemIds([]);
-  }, [puzzle, gameStatus]);
+  }, [puzzle, gameStatus, solvedCategoryIds]);
 
   const restartGame = useCallback(() => {
     analytics.reset();
@@ -169,6 +179,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     }
     setBoardItemIds(shuffleArray(puzzle.items.map((i) => i.id)));
     setSolvedCategoryIds([]);
+    setEntering(null);
     setMistakesRemaining(MAX_MISTAKES);
     setGuessHistory([]);
     setGameStatus("in_progress");
@@ -176,7 +187,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
   }, [puzzle, storageKey]);
 
   return {
-    selectedItemIds, solvedCategoryIds, mistakesRemaining, guessHistory,
+    selectedItemIds, solvedCategoryIds, entering, mistakesRemaining, guessHistory,
     gameStatus, boardItemIds,
     toggleSelectItem, clearSelection, shuffleItems, submitGuess, giveUp, restartGame,
   };

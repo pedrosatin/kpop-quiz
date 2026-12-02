@@ -231,6 +231,68 @@ describe("installStickyBarSpace", () => {
     stop();
   });
 
+  it("measures a focused element carried by a moving ancestor where it comes to rest", async () => {
+    const { cell } = mountGame();
+    const board = cell.parentElement!;
+    boxes.set(cell, { top: 620, height: 44 });
+    const scrollIntoView = vi.fn();
+    cell.scrollIntoView = scrollIntoView;
+    let land = () => {};
+    const slide = {
+      playState: "running",
+      effect: { getKeyframes: () => [{ transform: "translateY(-80px)" }, { transform: "none" }] },
+      finished: new Promise<void>((resolve) => {
+        land = resolve;
+      }),
+    };
+    board.getAnimations = () => [slide as unknown as Animation];
+    const stop = installStickyBarSpace(document);
+    cell.focus();
+    await nextFrame();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    board.getAnimations = () => [];
+    land();
+    await flushMutations();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    stop();
+  });
+
+  it("ignores motion that does not move the focused element's box", async () => {
+    const { cell } = mountGame();
+    boxes.set(cell, { top: 620, height: 44 });
+    const scrollIntoView = vi.fn();
+    cell.scrollIntoView = scrollIntoView;
+    const fade = { playState: "running", effect: { getKeyframes: () => [{ borderColor: "red" }] }, finished: new Promise<void>(() => {}) };
+    cell.parentElement!.getAnimations = () => [fade as unknown as Animation];
+    const stop = installStickyBarSpace(document);
+    cell.focus();
+    await nextFrame();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    stop();
+  });
+
+  it("does not wait for an endless animation on an ancestor, like a spinner", async () => {
+    const { cell } = mountGame();
+    boxes.set(cell, { top: 620, height: 44 });
+    const scrollIntoView = vi.fn();
+    cell.scrollIntoView = scrollIntoView;
+    const spin = {
+      playState: "running",
+      effect: {
+        getKeyframes: () => [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+        getTiming: () => ({ iterations: Infinity }),
+      },
+      finished: new Promise<void>(() => {}),
+    };
+    cell.parentElement!.getAnimations = () => [spin as unknown as Animation];
+    const stop = installStickyBarSpace(document);
+    cell.focus();
+    await nextFrame();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    stop();
+  });
+
   it("leaves focus above the bar where it is", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 500, height: 44 });

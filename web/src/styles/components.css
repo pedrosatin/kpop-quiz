@@ -18,7 +18,11 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
+}
+
+.btn:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.97);
 }
 
 .btn:disabled,
@@ -33,7 +37,7 @@
   color: var(--color-action-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) {
     background: var(--color-action-hover);
     border-color: var(--color-action-hover);
@@ -46,7 +50,7 @@
   color: var(--color-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-secondary:hover:not(:disabled) {
     background: var(--color-surface-muted);
     border-color: var(--color-text);
@@ -57,18 +61,25 @@
   color: var(--color-text-muted);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-ghost:hover:not(:disabled) {
     background: var(--color-surface-muted);
     color: var(--color-text);
   }
 }
 
-.btn[aria-pressed="true"],
-.btn[aria-pressed="true"]:hover:not(:disabled) {
+.btn[aria-pressed="true"] {
   background: var(--color-text);
   border-color: var(--color-text);
   color: var(--color-canvas);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-canvas);
+  }
 }
 
 .btn-sm {
@@ -104,8 +115,7 @@
   }
 
   .btn-primary,
-  .btn[aria-pressed="true"],
-  .btn[aria-pressed="true"]:hover:not(:disabled) {
+  .btn[aria-pressed="true"] {
     forced-color-adjust: none;
     background: Highlight;
     border-color: Highlight;
@@ -118,6 +128,15 @@
     background: Canvas;
     border-color: GrayText;
     color: GrayText;
+  }
+}
+
+@media (forced-colors: active) and (hover: hover) and (pointer: fine) {
+  .btn[aria-pressed="true"]:hover:not(:disabled) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
   }
 }
 
@@ -223,8 +242,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   animation: feedback-incorrect var(--duration-feedback) var(--ease-out) both;
 }
 
-.result-title[data-feedback="result"],
-.game-actions-title[data-feedback="result"] {
+[data-feedback="result"] {
   animation: feedback-result var(--duration-feedback-result) var(--ease-out) both;
 }
 
@@ -394,13 +412,17 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .choice:hover {
     border-color: var(--color-text);
   }
+}
+
+.choice:active:not(:has(input:disabled)) {
+  transform: scale(0.97);
 }
 
 .choice input {
@@ -557,6 +579,31 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-overlay);
+}
+
+.modal-enter {
+  transition: opacity var(--duration-ui) var(--ease-out);
+}
+
+.modal-card.modal-enter {
+  transform-origin: center;
+  transition: opacity var(--duration-ui) var(--ease-out), transform var(--duration-ui) var(--ease-out);
+}
+
+@starting-style {
+  .modal-enter {
+    opacity: 0;
+  }
+
+  .modal-card.modal-enter {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-card.modal-enter {
+    transition-property: opacity;
+  }
 }
 
 .modal-header {
@@ -717,6 +764,12 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   resize: none;
 }
 
+@media (pointer: coarse) {
+  .share-preview {
+    font-size: 1rem;
+  }
+}
+
 .share-toggle {
   display: inline-flex;
   align-items: center;
@@ -724,6 +777,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   color: var(--color-text-muted);
   font-size: 0.875rem;
   cursor: pointer;
+}
+
+.share-toggle:active:not(:has(input:disabled)) {
+  color: var(--color-text);
 }
 
 .share-toggle input {
@@ -741,6 +798,12 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.9375rem;
+}
+
+@media (pointer: coarse) {
+  .text-input {
+    font-size: 1rem;
+  }
 }
 
 .review-section {
@@ -817,6 +880,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   cursor: pointer;
 }
 
+.evidence-details summary:active {
+  color: var(--color-text);
+}
+
 .evidence-details ul {
   margin: var(--space-1) 0;
   padding-left: var(--space-5);
@@ -867,8 +934,41 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .daily-set-body {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.daily-set-count {
   color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .daily-set-title[data-feedback="result"] {
+    animation-delay: 80ms;
+  }
+
+  .daily-set-complete--enter > :is(.daily-set-body, .daily-set-share) {
+    animation: daily-set-enter var(--duration-feedback) var(--ease-out) both;
+    animation-delay: 140ms;
+  }
+
+  .daily-set-complete--enter > .daily-set-share {
+    animation-delay: 180ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-set-title[data-feedback="result"] {
+    animation-name: none;
+  }
+}
+
+@keyframes daily-set-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .daily-set-share {
@@ -920,8 +1020,14 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   cursor: pointer;
 }
 
-.end-actions-link:hover {
-  text-decoration-thickness: 0.14em;
+@media (hover: hover) and (pointer: fine) {
+  .end-actions-link:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+.end-actions-link:active {
+  color: var(--color-text);
 }
 
 .end-actions-report {

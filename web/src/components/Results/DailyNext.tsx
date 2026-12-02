@@ -1,3 +1,4 @@
+import { vibrateOnSuccess } from "../../lib/motion";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type {  SeoRouteKey  } from "../../i18n/catalog-types";
 import { getMessages } from "../../i18n/registry";
@@ -76,6 +77,7 @@ export function DailyNext({
         if (recordDailySetComplete(today, true, omitted)) {
           celebratedDate.current = today;
           trackDailySetComplete(locale);
+          vibrateOnSuccess();
         }
         setJustRecorded = celebratedDate.current === today;
       }
@@ -159,12 +161,14 @@ export function DailyNext({
           <span aria-hidden="true"> →</span>
         </a>
       ) : plan.setJustRecorded ? (
-        <div class="daily-set-complete" data-testid="daily-set-complete">
+        <div class="daily-set-complete daily-set-complete--enter" data-testid="daily-set-complete">
           <h3 class="result-title daily-set-title" data-feedback="result">
             {messages.dailySetCompleteTitle}
           </h3>
-          <p class="daily-next-done">{messages.dailyAllDone}</p>
-          <p class="daily-set-body">{messages.dailySetCompleteBody(plan.setsCompleted)}</p>
+          <div class="daily-set-body">
+            <p class="daily-next-done">{messages.dailyAllDone}</p>
+            <p class="daily-set-count">{messages.dailySetCompleteBody(plan.setsCompleted)}</p>
+          </div>
           {shareBlock}
         </div>
       ) : (

@@ -109,7 +109,54 @@ describe("useNameGuessGame hook", () => {
       "correct",
       "correct",
     ]);
+    expect(result.current.revealing).toBe(true);
+    expect(result.current.keyStatuses.T).toBeUndefined();
+
+    act(() => result.current.finishReveal(0));
+
+    expect(result.current.revealing).toBe(false);
     expect(result.current.keyStatuses.T).toBe("correct");
+  });
+
+  it("restores saved rows as already revealed, so only rows sent afterwards wait for their reveal", () => {
+    localStorage.setItem(`kpop_guess_state_${puzzle.puzzle_id}`, JSON.stringify({
+      guesses: ["ALICE"], feedbacks: [["absent", "absent", "correct", "correct", "correct"]], status: "playing", highContrast: false,
+    }));
+    const { result } = renderHook(() => useNameGuessGame(puzzle));
+
+    expect(result.current.revealed).toBe(1);
+    expect(result.current.revealing).toBe(false);
+    expect(result.current.keyStatuses.I).toBe("correct");
+
+    act(() => {
+      ["L", "I", "G", "H", "T"].forEach((l) => result.current.addLetter(l));
+    });
+    act(() => result.current.submitGuess());
+
+    expect(result.current.revealed).toBe(1);
+    expect(result.current.revealing).toBe(true);
+    expect(result.current.keyStatuses.T).toBeUndefined();
+
+    act(() => result.current.finishReveal(1));
+
+    expect(result.current.keyStatuses.T).toBe("present");
+  });
+
+  it("colors the keyboard at once with reduced motion", () => {
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" })));
+    try {
+      const { result } = renderHook(() => useNameGuessGame(puzzle));
+      act(() => {
+        ["T", "W", "I", "C", "E"].forEach((l) => result.current.addLetter(l));
+      });
+      act(() => result.current.submitGuess());
+
+      expect(result.current.revealed).toBe(0);
+      expect(result.current.revealing).toBe(false);
+      expect(result.current.keyStatuses.T).toBe("correct");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("submits the row typed in the same batch, even through callbacks from the previous render", () => {

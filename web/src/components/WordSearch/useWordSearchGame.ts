@@ -1,3 +1,5 @@
+import { useAcceptFlash } from "./use-accept-flash";
+import { vibrateOnSuccess } from "../../lib/motion";
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { isDailyBoardRound } from "../../lib/player-stats";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -34,6 +36,7 @@ export function useWordSearchGame(
   const [status, setStatus] = useState<GameStatus>(initial.status);
   const [easyMode, setEasyMode] = useState<boolean>(initial.easyMode);
 
+  const { flash, justAcceptedKeys } = useAcceptFlash();
   const foundWordIdsRef = useRef<string[]>(foundWordIds);
   foundWordIdsRef.current = foundWordIds;
 
@@ -63,18 +66,21 @@ export function useWordSearchGame(
 
   const judge = useCallback(
     (start: CellCoord, end: CellCoord) => {
-      if (status !== "in_progress" || getLinearPath(start, end).length < 2) return null;
+      const path = getLinearPath(start, end);
+      if (status !== "in_progress" || path.length < 2) return null;
       analytics.start();
       const verdict = judgeSelection(puzzle, foundWordIdsRef.current, start, end, locale);
       if (verdict.kind === "found") {
         const nextFound = [...foundWordIdsRef.current, verdict.wordId];
         foundWordIdsRef.current = nextFound;
         setFoundWordIds(nextFound);
+        flash(path);
+        vibrateOnSuccess();
         if (nextFound.length === puzzle.words.length) setStatus("completed");
       }
       return verdict;
     },
-    [puzzle, locale, status]
+    [puzzle, locale, status, flash]
   );
 
   const selection = useSelection({
@@ -120,6 +126,7 @@ export function useWordSearchGame(
     anchorCell,
     activePath,
     foundCellsMap,
+    justAcceptedKeys,
     lastCheck: selection.lastCheck,
     handleCellPointerDown: whilePlaying(status, selection.handleCellPointerDown),
     handleCellPointerEnter: whilePlaying(status, selection.handleCellPointerEnter),

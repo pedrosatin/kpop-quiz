@@ -296,6 +296,7 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(status()).toHaveTextContent("Certa: TWICE.");
     expect(status()).toHaveTextContent("8 palpites restantes. 1 de 9 casas certas.");
     expect(document.querySelector(".game-actions")).toHaveClass("is-correct");
+    expect(document.querySelector(".game-actions")).toHaveAttribute("data-feedback", "correct");
     await waitFor(() => expect(cellButton(0, 1)).toHaveFocus());
   });
 
@@ -345,6 +346,7 @@ describe("IntersectionGrid orchestrator component", () => {
       "Não aceita: SHINee. Não cumpre “Formado nos anos 2010” nem “JYP Entertainment”. Sem fonte registrada aqui. Veja a FAQ. 8 palpites restantes. 0 de 9 casas certas.",
     );
     expect(document.querySelector(".game-actions")).toHaveClass("is-incorrect");
+    expect(document.querySelector(".game-actions")).toHaveAttribute("data-feedback", "incorrect");
     await waitFor(() => expect(cellButton(0, 0)).toHaveFocus());
     expect(cellButton(0, 0)).toHaveAttribute("aria-disabled", "false");
   });

@@ -1,3 +1,4 @@
+import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { useMemo, useRef, useState } from "preact/hooks";
 import {
@@ -65,6 +66,7 @@ export function MapPilotGameContent({
 
   useFocusOnChange(nextButton, turn.answerState !== null && actions.playedHere.current, questionIndex);
   useFocusOnChange(resultTitle, isComplete && actions.playedHere.current);
+  useFinishVibration(isComplete && actions.playedHere.current);
 
   const sortedCountries = useMemo(
     () => [...mapPilotCountries].sort((a, b) =>

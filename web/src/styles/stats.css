@@ -54,8 +54,15 @@
   transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.stats-tab-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+  .stats-tab-btn:hover {
+    color: var(--color-text);
+  }
+}
+
+.stats-tab-btn:active:not(.is-active) {
   color: var(--color-text);
+  background: var(--color-surface-muted);
 }
 
 .stats-tab-btn.is-active {
@@ -71,6 +78,11 @@
 
 .stats-summary-grid {
   grid-template-columns: repeat(4, 1fr);
+}
+
+.stats-summary-grid .result-stat {
+  justify-content: flex-start;
+  text-align: center;
 }
 
 .stats-win-rule {
@@ -141,7 +153,6 @@
   border-radius: var(--radius-control);
   background: var(--color-border);
   color: var(--color-canvas);
-  transition: width 0.3s ease;
 }
 
 .stats-bar-fill.has-count {

@@ -266,7 +266,7 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
 <html lang={locale}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={meta.description} />
     {canonical && (
       <>
@@ -297,8 +297,8 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
     {enableAnalytics && (
       <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cfBeaconToken })}></script>
     )}
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF8F0" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17121C" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#251C2C" />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="alternate icon" href={`${base}/favicon.ico`} />
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
@@ -349,7 +349,7 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
           var savedTheme = localStorage.getItem("kpop-quiz-theme");
           if (savedTheme === "dark" || savedTheme === "light") {
             document.documentElement.setAttribute("data-theme", savedTheme);
-            var color = savedTheme === "dark" ? "#17121C" : "#FFF8F0";
+            var color = savedTheme === "dark" ? "#251C2C" : "#FFFFFF";
             var metas = document.querySelectorAll('meta[name="theme-color"]');
             for (var i = 0; i < metas.length; i++) {
               metas[i].setAttribute("content", color);
@@ -357,6 +357,9 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
           }
         } catch (e) {}
       })();
+    </script>
+    <script is:inline>
+      document.addEventListener("touchstart", function () {}, { passive: true });
     </script>
   </head>
   <body>
@@ -489,13 +492,13 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
         function applyTheme(theme) {
           if (theme === "dark" || theme === "light") {
             document.documentElement.setAttribute("data-theme", theme);
-            var color = theme === "dark" ? "#17121C" : "#FFF8F0";
+            var color = theme === "dark" ? "#251C2C" : "#FFFFFF";
             if (metaLight) metaLight.setAttribute("content", color);
             if (metaDark) metaDark.setAttribute("content", color);
           } else {
             document.documentElement.removeAttribute("data-theme");
-            if (metaLight) metaLight.setAttribute("content", "#FFF8F0");
-            if (metaDark) metaDark.setAttribute("content", "#17121C");
+            if (metaLight) metaLight.setAttribute("content", "#FFFFFF");
+            if (metaDark) metaDark.setAttribute("content", "#251C2C");
           }
           if (button && labels[normalize(theme)]) {
             button.setAttribute("aria-label", labels[normalize(theme)]);

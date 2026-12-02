@@ -36,7 +36,7 @@ function storage(): Record<string, string | null> {
 /** The game as the player meets it, with its markup, the focused element and what is stored. */
 function capture(container: Element) {
   return {
-    html: container.innerHTML,
+    html: container.innerHTML.replaceAll(" is-just-accepted", ""),
     focus: describeFocus(),
     storage: storage(),
   };

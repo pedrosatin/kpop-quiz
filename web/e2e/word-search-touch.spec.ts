@@ -243,7 +243,14 @@ for (const row of touchMatrix) {
         for (let i = 1; i <= 8; i++) {
           points.push({ x: start.x + (end.x - start.x) * i / 8 + across.x, y: start.y + (end.y - start.y) * i / 8 + across.y });
         }
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         await touchDrag(page, points);
+        const flashed = page.locator(".word-search-cell.is-just-accepted");
+        await expect(flashed).toHaveCount(cellsOf(word).length);
+        await expect(flashed.first()).toHaveCSS("animation-name", "strands-accepted");
+        await page.clock.runFor(180);
+        await expect(flashed).toHaveCount(0);
+        await expect(page.locator(cellSelector(word.start_row, word.start_col))).toHaveCSS("animation-name", "none");
         await expect(page.getByTestId("found-counter")).toContainText(t.progress(1, puzzle.words.length));
         await expect(page.locator(".word-search-actions")).toHaveClass(/is-correct/);
       });
@@ -288,12 +295,19 @@ for (const row of touchMatrix) {
         await expect(status(page)).toHaveAttribute("aria-live", "polite");
       });
 
-      test("a second tap on the start and Esc both cancel a marked start", async ({ page, consentURL }) => {
+      test("a marked start holds a still ring; a second tap and Esc both cancel it", async ({ page, consentURL }) => {
         await open(page, consentURL + path, "rejected");
         const start = page.locator(cellSelector(3, 3));
 
         await tapCell(page, 3, 3);
         await expect(start).toHaveClass(/is-anchor/);
+        const ring = await start.evaluate((cell) => {
+          const style = getComputedStyle(cell);
+          return { animation: style.animationName, transition: style.transitionDuration, shadow: style.boxShadow };
+        });
+        expect(ring.animation).toBe("none");
+        expect(ring.transition).toBe("0s");
+        expect(ring.shadow).toMatch(/ 0px 0px 0px 3px inset$/);
         await expect(status(page)).toHaveText(t.anchorHint(await start.innerText()));
         await tapCell(page, 3, 3);
         await expect(page.locator(".word-search-cell.is-anchor")).toHaveCount(0);

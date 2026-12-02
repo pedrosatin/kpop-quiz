@@ -42,6 +42,7 @@ export function fitTileText(tile: HTMLElement, rootPx: number): void {
 export function ConnectionsBoard({
   categories,
   solvedCategoryIds,
+  entering = null,
   boardItems,
   allItems,
   selectedItemIds,
@@ -51,9 +52,9 @@ export function ConnectionsBoard({
   locale,
   messages,
 }: ConnectionsBoardProps) {
-  const solvedCategories = categories
-    .filter((cat) => solvedCategoryIds.includes(cat.id))
-    .sort((a, b) => a.difficulty_level - b.difficulty_level);
+  const solvedCategories = solvedCategoryIds
+    .map((id) => categories.find((cat) => cat.id === id))
+    .filter((cat): cat is NonNullable<typeof cat> => Boolean(cat));
 
   const itemsList = allItems ?? boardItems;
   const displayNames = useMemo(
@@ -105,16 +106,20 @@ export function ConnectionsBoard({
           class="connections-solved-categories"
           aria-label={messages.connectionsSolvedAria}
         >
-          {solvedCategories.map((cat) => (
-            <CategoryBanner
-              key={cat.id}
-              category={cat}
-              allItems={itemsList}
-              locale={locale}
-              messages={messages}
-              displayNames={displayNames}
-            />
-          ))}
+          {solvedCategories.map((cat) => {
+            const step = entering ? entering.categoryIds.indexOf(cat.id) : -1;
+            return (
+              <CategoryBanner
+                key={cat.id}
+                category={cat}
+                allItems={itemsList}
+                locale={locale}
+                messages={messages}
+                displayNames={displayNames}
+                {...(entering && step >= 0 ? { enter: entering.kind, enterStep: step } : {})}
+              />
+            );
+          })}
         </div>
       )}
 

@@ -1,3 +1,6 @@
+import { vibrateOnSuccess } from "../../lib/motion";
+import { useFinishVibration } from "../../lib/use-finish-vibration";
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
 import type {  Messages  } from "../../i18n/catalog-types";
@@ -40,6 +43,7 @@ export function ConnectionsGameContent({
   const {
     selectedItemIds,
     solvedCategoryIds,
+    entering,
     mistakesRemaining,
     guessHistory,
     gameStatus,
@@ -89,7 +93,10 @@ export function ConnectionsGameContent({
     playedHere.current = true;
     const next = feedbackFromGuess(submitGuess());
     setFeedback(next);
-    if (next.kind === "solved") setSolvedHere((n) => n + 1);
+    if (next.kind === "solved") {
+      vibrateOnSuccess();
+      setSolvedHere((n) => n + 1);
+    }
   }, [submitGuess]);
 
   const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();
@@ -105,6 +112,7 @@ export function ConnectionsGameContent({
     grid.current?.querySelector<HTMLButtonElement>(".connections-tile")?.focus({ preventScroll: true });
   }, [refocusBoard, solvedHere]);
   useFocusOnChange(resultTitle, isGameOver && playedHere.current);
+  useFinishVibration(isGameOver && playedHere.current);
 
   const [archiveRound] = useState(() =>
     archive ? connectionsArchiveRound(puzzle.reference_date, connectionsMatchId(puzzle)) : null,
@@ -132,6 +140,7 @@ export function ConnectionsGameContent({
         <ConnectionsBoard
           categories={puzzle.categories}
           solvedCategoryIds={solvedCategoryIds}
+          entering={entering}
           boardItems={boardItems}
           allItems={puzzle.items}
           selectedItemIds={selectedItemIds}
@@ -142,7 +151,7 @@ export function ConnectionsGameContent({
           messages={messages}
         />
 
-        <div class={`game-actions connections-actions${barState}`}>
+        <div class={`game-actions connections-actions${barState}`} data-feedback={actionBarFeedback(barState, isGameOver)}>
           <MistakesRemaining
             mistakesRemaining={mistakesRemaining}
             messages={messages}
@@ -154,6 +163,7 @@ export function ConnectionsGameContent({
             aria-live="polite"
           >
             <ConnectionsFeedbackMessage
+              key={feedback?.kind === "copied" || feedback?.kind === "shareFailed" ? feedback.n : guessHistory.length}
               isGameOver={isGameOver}
               feedback={feedback}
               puzzle={puzzle}
