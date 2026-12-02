@@ -121,6 +121,11 @@ const answer = (p: any, name: string) => {
   p.valid_guesses = [name];
 };
 
+const hint = (p: any) => ({
+  text: { "pt-BR": "Pista.", en: "Clue." },
+  evidence: [structuredClone(p.target.evidence[0])],
+});
+
 const NAME_GUESS_CASES: GuardCase[] = [
   ["the fixture", () => {}, true],
   ["an extra key", (p) => { p.extra = 1; }, false],
@@ -171,6 +176,15 @@ const NAME_GUESS_CASES: GuardCase[] = [
   ["one member", (p) => { p.target.clues.members_count = 1; }, true],
   ["fifty members", (p) => { p.target.clues.members_count = 50; }, true],
   ["51 members", (p) => { p.target.clues.members_count = 51; }, false],
+  ["an optional sourced clue", (p) => { p.target.clues.hints = [hint(p)]; }, true],
+  ["an empty clue list", (p) => { p.target.clues.hints = []; }, false],
+  ["three optional clues", (p) => { p.target.clues.hints = [hint(p), hint(p), hint(p)]; }, false],
+  ["an optional clue with no evidence", (p) => { p.target.clues.hints = [{ ...hint(p), evidence: [] }]; }, false],
+  ["an optional clue with no locator", (p) => {
+    const clue = hint(p);
+    delete clue.evidence[0].locator;
+    p.target.clues.hints = [clue];
+  }, false],
   ["a description as text", (p) => { p.target.clues.description = "x"; }, false],
   ["no valid guess", (p) => { p.valid_guesses = []; }, false],
   ["a repeated guess", (p) => { p.valid_guesses.push(p.valid_guesses[0]); }, false],

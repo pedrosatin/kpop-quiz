@@ -595,7 +595,13 @@ export function isConnectionsPuzzle(value: unknown): value is ConnectionsPuzzle 
   return categoriesPartitionItems(categories, itemIds);
 }
 
+export interface NameGuessHint {
+  text: BilingualText;
+  evidence: GridEvidence[];
+}
+
 export interface NameGuessClues {
+  hints?: NameGuessHint[];
   debut_year?: number;
   agency?: string | BilingualText;
   members_count?: number;
@@ -643,11 +649,24 @@ const TARGET_REQUIRED_FIELDS = [
   "evidence",
 ];
 
-const CLUES_ALLOWED_FIELDS = ["debut_year", "agency", "members_count", "description"];
+const CLUES_ALLOWED_FIELDS = ["debut_year", "agency", "members_count", "description", "hints"];
 const NORMALIZED_NAME_REGEX = /^[A-Z]+$/;
 
 function isAgency(value: unknown): boolean {
   return isNonEmptyString(value) || isBilingualText(value);
+}
+
+function isNameGuessHint(value: unknown): value is NameGuessHint {
+  return isRecord(value)
+    && hasExactKeys(value, ["text", "evidence"])
+    && isBilingualText(value.text)
+    && Array.isArray(value.evidence)
+    && value.evidence.length >= 1
+    && value.evidence.every(isGridEvidence);
+}
+
+function isNameGuessHints(value: unknown): value is NameGuessHint[] {
+  return Array.isArray(value) && value.length >= 1 && value.length <= 2 && value.every(isNameGuessHint);
 }
 
 function isNameGuessClues(value: unknown): value is NameGuessClues {
@@ -655,6 +674,7 @@ function isNameGuessClues(value: unknown): value is NameGuessClues {
   if ("debut_year" in value && !isIntegerInRange(value.debut_year, 1900, 2100)) return false;
   if ("agency" in value && !isAgency(value.agency)) return false;
   if ("members_count" in value && !isIntegerInRange(value.members_count, 1, 50)) return false;
+  if ("hints" in value && !isNameGuessHints(value.hints)) return false;
   return !("description" in value) || isBilingualText(value.description);
 }
 

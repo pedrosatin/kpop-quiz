@@ -95,6 +95,7 @@ describe("Automated accessibility audits with axe-core for NameGuess", () => {
         status="won"
         locale="pt-BR"
         highContrast={false}
+        hintsUsed={2}
         t={tPt}
       />
     );

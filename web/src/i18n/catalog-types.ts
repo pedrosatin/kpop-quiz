@@ -44,8 +44,13 @@ export interface NameGuessMessages {
   highContrast: string;
   showSource: string;
   hideSource: string;
-  debutYear: string;
-  agency: string;
+  formationYear: string;
+  recordLabel: string;
+  artistDescription: string;
+  requestHint: string;
+  revealHint: string;
+  hintWarning: string;
+  hintsUsed: (count: number) => string;
   members: string;
   loading: string;
   loadError: string;

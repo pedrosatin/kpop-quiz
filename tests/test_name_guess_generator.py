@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kpop_scraping.name_guess_generator import generate_name_guess_puzzle
-from kpop_scraping.name_guess_schema import validate_name_guess_puzzle
+from kpop_scraping.name_guess_schema import name_guess_puzzle_id, validate_name_guess_puzzle
 from kpop_scraping.quiz_utils import hash_payload
 
 
@@ -311,6 +311,57 @@ class TestNameGuessGenerator(unittest.TestCase):
             self.assertTrue(ev["source_url"].startswith("https://"))
             self.assertGreaterEqual(ev["revision_id"], 1)
 
+    def test_optional_hints_use_the_matching_claims_in_order(self):
+        target = generate_name_guess_puzzle(
+            self.conn, seed="hints", reference_date=self.ref_date, word_length=8,
+        )["target"]
+        formation, label = target["clues"]["hints"]
+        self.assertEqual(formation["text"]["pt-BR"], "Grupo formado na década de 2020.")
+        self.assertEqual(label["text"]["en"], "Record label: JYP Entertainment.")
+        self.assertEqual(
+            [hint["evidence"][0]["locator"] for hint in (formation, label)],
+            ["claims/P571/Q10000006", "claims/P264/Q10000006"],
+        )
+        self.assertTrue(all(hint["evidence"][0]["revision_id"] == 1001 for hint in (formation, label)))
+
+    def test_missing_formation_evidence_leaves_only_the_label_hint(self):
+        self.conn.execute("DELETE FROM fact_evidence WHERE locator = 'claims/P571/Q10000006'")
+        target = generate_name_guess_puzzle(
+            self.conn, seed="hints", reference_date=self.ref_date, word_length=8,
+        )["target"]
+        [hint] = target["clues"]["hints"]
+        self.assertEqual(hint["text"]["en"], "Record label: JYP Entertainment.")
+
+    def test_person_gets_only_an_unambiguous_documented_membership_hint(self):
+        self.conn.execute("INSERT INTO entities VALUES (999, 'Q20000001', 'person', 'Longnameok')")
+        groups = ("Q21480414", "Q10000006")
+        for qid in groups:
+            fact = self.conn.execute(
+                """
+                INSERT INTO facts(statement_id, subject_entity_id, predicate, property_id,
+                                  value_entity_id, status, quality_flags_json)
+                SELECT ?, 999, 'member_of', 'P463', id, 'accepted', '[]'
+                FROM entities WHERE wikidata_id = ?
+                """,
+                (f"membership-{qid}", qid),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO fact_evidence(fact_id, evidence_type, source_key, locator, wikidata_snapshot_id)
+                VALUES (?, 'claim', 'wikidata', ?, 1)
+                """,
+                (fact.lastrowid, f"claims/P463/{qid}"),
+            )
+            clues = generate_name_guess_puzzle(
+                self.conn, seed="hints", reference_date=self.ref_date, word_length=10,
+            )["target"]["clues"]
+            if qid == groups[0]:
+                [hint] = clues["hints"]
+                self.assertEqual(hint["text"]["pt-BR"], "Vínculo com o grupo TWICE.")
+                self.assertEqual(hint["evidence"][0]["locator"], "claims/P463/Q21480414")
+            else:
+                self.assertNotIn("hints", clues)
+
     def test_insufficient_entities_raises_error(self):
         empty_conn = sqlite3.connect(":memory:")
         empty_conn.row_factory = sqlite3.Row
@@ -402,13 +453,12 @@ class TestNameGuessGenerator(unittest.TestCase):
         self.assertEqual(target["entity_type"], "person")
         self.assertEqual(target["canonical_name"], "JISOO")
         self.assertEqual(target["normalized_name"], "JISOO")
-        self.assertEqual(target["clues"]["debut_year"], 1995)
+        self.assertNotIn("debut_year", target["clues"])
+        self.assertNotIn("hints", target["clues"])
         self.assertNotIn("agency", target["clues"])
         self.assertNotIn("members_count", target["clues"])
         self.assertIn("Artista e personalidade musical", target["clues"]["description"]["pt-BR"])
-        self.assertIn("em atividade desde 1995.", target["clues"]["description"]["pt-BR"])
         self.assertIn("K-pop artist and music performer", target["clues"]["description"]["en"])
-        self.assertIn("active since 1995.", target["clues"]["description"]["en"])
         conn.close()
 
     def test_word_length_rotation_across_seeds_without_length_param(self):
@@ -526,10 +576,18 @@ class TestNameGuessGenerator(unittest.TestCase):
                     validate_name_guess_puzzle(tampered)
                 self.assertIn("puzzle_id does not match", str(ctx.exception))
 
+    @staticmethod
+    def _id_without_hints(puzzle):
+        legacy = json.loads(json.dumps(puzzle))
+        del legacy["target"]["clues"]["hints"]
+        return name_guess_puzzle_id(legacy)
+
     @patch("kpop_scraping.quiz_repository.GENERATOR_VERSION", RECORDED_GENERATOR_VERSION)
-    def test_puzzle_id_matches_the_one_published_before_the_cleanup_work(self):
+    def test_optional_hints_change_the_id_without_changing_the_legacy_payload(self):
         self._add_entity("Q30000001", "Cravity", "Cravity (grupo)", "Cravity (group)", with_evidence=True)
-        self.assertEqual(self._generate()["puzzle_id"], self.MASTER_ID_SUFFIXED)
+        puzzle = self._generate()
+        self.assertEqual(self._id_without_hints(puzzle), self.MASTER_ID_SUFFIXED)
+        self.assertNotEqual(puzzle["puzzle_id"], self.MASTER_ID_SUFFIXED)
 
     @patch("kpop_scraping.quiz_repository.GENERATOR_VERSION", RECORDED_GENERATOR_VERSION)
     def test_catalog_homonym_does_not_move_the_id_or_the_labels(self):
@@ -541,7 +599,7 @@ class TestNameGuessGenerator(unittest.TestCase):
         # The labels are the source's, whatever else the catalog holds. A homonym
         # changes dataset_version (the catalog differs), never the label policy.
         self.assertEqual(alone["target"]["labels"], with_homonym["target"]["labels"])
-        self.assertEqual(with_homonym["puzzle_id"], self.MASTER_ID_SUFFIXED_WITH_HOMONYM)
+        self.assertEqual(self._id_without_hints(with_homonym), self.MASTER_ID_SUFFIXED_WITH_HOMONYM)
         self.assertNotEqual(alone["puzzle_id"], with_homonym["puzzle_id"])
 
     @patch("kpop_scraping.quiz_repository.GENERATOR_VERSION", RECORDED_GENERATOR_VERSION)
@@ -549,7 +607,7 @@ class TestNameGuessGenerator(unittest.TestCase):
         self._add_entity("Q30000001", "CRAVITY", "Cravity", "CRAVITY", with_evidence=True)
         puzzle = self._generate()
         self.assertEqual(puzzle["target"]["labels"], {"pt-BR": "Cravity", "en": "CRAVITY"})
-        self.assertEqual(puzzle["puzzle_id"], self.MASTER_ID_CASE_DIFFERS)
+        self.assertEqual(self._id_without_hints(puzzle), self.MASTER_ID_CASE_DIFFERS)
 
     def test_answer_key_and_aliases_come_from_names_not_from_labels(self):
         self._add_entity("Q30000001", "Cravity", "Cravity (grupo)", "Cravity (group)", with_evidence=True)

@@ -143,6 +143,24 @@
         },
         "description": {
           "$ref": "#/$defs/bilingual_text"
+        },
+        "hints": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "evidence"],
+            "properties": {
+              "text": { "$ref": "#/$defs/bilingual_text" },
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "#/$defs/evidence" }
+              }
+            }
+          }
         }
       }
     },

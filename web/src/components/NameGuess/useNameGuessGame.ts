@@ -42,6 +42,7 @@ interface SavedGameState {
   feedbacks: LetterStatus[][];
   status: GameStatus;
   highContrast: boolean;
+  hintsUsed?: number;
 }
 
 export type ErrorCode = "notEnoughLetters" | "tooManyLetters" | "notInWordList" | "alreadyGuessed";
@@ -53,6 +54,7 @@ interface GameState {
   status: GameStatus;
   errorMessage: ErrorCode | null;
   highContrast: boolean;
+  hintsUsed: number;
   /** A letter past the end of the row was refused and announced; set until the row gets shorter. */
   overflowWarned: boolean;
   revealed: number;
@@ -62,12 +64,13 @@ type GameAction =
   | { type: "addLetter"; char: string; puzzle: NameGuessPuzzle }
   | { type: "removeLetter" }
   | { type: "submitGuess"; puzzle: NameGuessPuzzle }
+  | { type: "revealHint"; index: number; total: number }
   | { type: "giveUp" }
   | { type: "toggleHighContrast" }
   | { type: "clearError" }
   | { type: "finishReveal"; row: number }
   | { type: "reset" }
-  | { type: "restore"; saved: SavedGameState };
+  | { type: "restore"; saved: SavedGameState; hintsUsed: number };
 
 const INITIAL_STATE: GameState = {
   guesses: [],
@@ -76,6 +79,7 @@ const INITIAL_STATE: GameState = {
   status: "playing",
   errorMessage: null,
   highContrast: false,
+  hintsUsed: 0,
   overflowWarned: false,
   revealed: 0,
 };
@@ -118,6 +122,9 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
       }
       return { ...state, guesses, feedbacks, currentInput: "", status, errorMessage: null, overflowWarned: false };
     }
+    case "revealHint":
+      if (state.status !== "playing" || state.hintsUsed !== action.index || action.index >= action.total) return state;
+      return { ...state, hintsUsed: state.hintsUsed + 1 };
     case "giveUp":
       if (state.status !== "playing") return state;
       return { ...state, status: "lost", currentInput: "", errorMessage: null };
@@ -130,6 +137,7 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
     case "reset":
       return {
         ...state,
+        hintsUsed: 0,
         guesses: [],
         feedbacks: [],
         currentInput: "",
@@ -145,9 +153,35 @@ function nameGuessReducer(state: GameState, action: GameAction): GameState {
         feedbacks: action.saved.feedbacks,
         status: action.saved.status || "playing",
         highContrast: Boolean(action.saved.highContrast),
+        hintsUsed: action.hintsUsed,
         revealed: action.saved.guesses.length,
       };
   }
+}
+
+function restoreHintCount(value: unknown, total: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= total ? value : 0;
+}
+
+function revealedKeyStatuses(guesses: string[], feedbacks: LetterStatus[][], settled: number) {
+  const map: Record<string, LetterStatus> = {};
+  for (let g = 0; g < settled; g++) {
+    const word = guesses[g]!;
+    const fb = feedbacks[g]!;
+    for (let i = 0; i < word.length; i++) {
+      const letter = word[i]!;
+      const current = map[letter];
+      const status = fb[i]!;
+      if (status === "correct") {
+        map[letter] = "correct";
+      } else if (status === "present" && current !== "correct") {
+        map[letter] = "present";
+      } else if (!current) {
+        map[letter] = status;
+      }
+    }
+  }
+  return map;
 }
 
 export function nameGuessMatchId(puzzle: NameGuessPuzzle): string {
@@ -155,10 +189,11 @@ export function nameGuessMatchId(puzzle: NameGuessPuzzle): string {
 }
 
 export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-BR", archive = false) {
+  const totalHints = puzzle.target.clues?.hints?.length ?? 0;
   const storageKey = `kpop_guess_state_${puzzle.puzzle_id}`;
 
   const [state, dispatch] = useReducer(nameGuessReducer, INITIAL_STATE);
-  const { guesses, feedbacks, currentInput, status, errorMessage, highContrast, revealed } = state;
+  const { guesses, feedbacks, currentInput, status, errorMessage, highContrast, hintsUsed, revealed } = state;
 
   const analytics = useGameAnalytics(
     {
@@ -168,7 +203,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
       outcome: status === "won" ? "win" : status === "lost" ? (guesses.length < puzzle.max_attempts ? "give_up" : "loss") : null,
     },
     status !== "playing",
-    guesses.length > 0,
+    guesses.length > 0 || hintsUsed > 0,
   );
 
   useEffect(() => {
@@ -178,17 +213,17 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
       const parsed = JSON.parse(raw) as SavedGameState;
       if (Array.isArray(parsed.guesses) && Array.isArray(parsed.feedbacks)
         && ["playing", "won", "lost"].includes(parsed.status)) {
-        dispatch({ type: "restore", saved: parsed });
+        dispatch({ type: "restore", saved: parsed, hintsUsed: restoreHintCount(parsed.hintsUsed, totalHints) });
       }
     } catch {
     }
-  }, [storageKey]);
+  }, [storageKey, totalHints]);
 
   useEffect(() => {
-    if (guesses.length === 0 && !highContrast && status === "playing") return;
-    const payload: SavedGameState = { guesses, feedbacks, status, highContrast };
+    if (guesses.length === 0 && hintsUsed === 0 && !highContrast && status === "playing") return;
+    const payload: SavedGameState = { guesses, feedbacks, status, highContrast, hintsUsed };
     setLocalStorageItem(storageKey, JSON.stringify(payload));
-  }, [guesses, feedbacks, status, highContrast, storageKey]);
+  }, [guesses, feedbacks, status, highContrast, hintsUsed, storageKey]);
 
   useEffect(() => {
     if (!errorMessage) return;
@@ -208,6 +243,12 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
 
   const submitGuess = useCallback(() => dispatch({ type: "submitGuess", puzzle }), [puzzle]);
 
+  const revealHint = useCallback(() => {
+    if (status !== "playing" || hintsUsed >= totalHints) return;
+    analytics.start();
+    dispatch({ type: "revealHint", index: hintsUsed, total: totalHints });
+  }, [hintsUsed, status, totalHints]);
+
   const giveUp = useCallback(() => {
     if (status === "playing") analytics.start();
     dispatch({ type: "giveUp" });
@@ -225,26 +266,10 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
 
   const settled = prefersReducedMotion() ? guesses.length : revealed;
 
-  const keyStatuses = useMemo(() => {
-    const map: Record<string, LetterStatus> = {};
-    for (let g = 0; g < settled; g++) {
-      const word = guesses[g]!;
-      const fb = feedbacks[g]!;
-      for (let i = 0; i < word.length; i++) {
-        const letter = word[i]!;
-        const current = map[letter];
-        const status = fb[i]!;
-        if (status === "correct") {
-          map[letter] = "correct";
-        } else if (status === "present" && current !== "correct") {
-          map[letter] = "present";
-        } else if (!current) {
-          map[letter] = status;
-        }
-      }
-    }
-    return map;
-  }, [guesses, feedbacks, settled]);
+  const keyStatuses = useMemo(
+    () => revealedKeyStatuses(guesses, feedbacks, settled),
+    [guesses, feedbacks, settled],
+  );
 
   return {
     guesses,
@@ -253,6 +278,8 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
     status,
     errorMessage,
     highContrast,
+    hintsUsed,
+    revealHint,
     revealed,
     revealing: settled < guesses.length,
     keyStatuses,
