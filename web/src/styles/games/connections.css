@@ -193,7 +193,11 @@
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
+}
+
+.connections-tile:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .connections-tile-text {

@@ -159,6 +159,10 @@ export function EntityPicker({
             }}
             placeholder={messages.gridPickerSearchPlaceholder}
             autocomplete="off"
+            enterkeyhint="search"
+            autocapitalize="none"
+            autoCorrect="off"
+            spellcheck={false}
             role="combobox"
             aria-expanded="true"
             aria-autocomplete="list"

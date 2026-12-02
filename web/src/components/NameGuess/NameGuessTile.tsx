@@ -4,6 +4,7 @@ interface NameGuessTileProps {
   letter: string;
   status: TileStatus;
   position: number;
+  revealDelay?: number | undefined;
   t: NameGuessTranslations;
 }
 
@@ -11,6 +12,7 @@ export function NameGuessTile({
   letter,
   status,
   position,
+  revealDelay,
   t,
 }: NameGuessTileProps) {
   let tileLabel = t.emptyTile(position + 1);
@@ -25,6 +27,9 @@ export function NameGuessTile({
     tileLabel = t.absentTile(position + 1, letter);
   }
 
+  const reveal = revealDelay === undefined
+    ? {}
+    : { "data-reveal": "", "data-reduced-motion": "fade", style: `--ng-reveal-delay: ${revealDelay}ms` };
 
   return (
     <div
@@ -32,6 +37,7 @@ export function NameGuessTile({
       aria-label={tileLabel}
       class={`name-guess-cell is-${status}`}
       data-status={status}
+      {...reveal}
     >
       {letter}
     </div>

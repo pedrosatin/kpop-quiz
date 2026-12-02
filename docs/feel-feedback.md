@@ -1,6 +1,6 @@
 # Micro-feedback de acerto, erro e fim de partida
 
-Padrão reutilizável para feedback sensorial leve por jogada e no fim da partida. O piloto é o **Quiz** diário: só ele coloca `data-feedback` nesta entrega. Os demais jogos mantêm `is-correct` / `is-incorrect` (e `is-won` / `is-lost` onde já existiam) para cor, sem animar.
+Padrão reutilizável para feedback sensorial leve por jogada e no fim da partida. O piloto é o **Quiz** diário, que coloca `data-feedback` por jogada e no fim. O **Adivinhe** usa `data-feedback="result"` no título do fim de partida (veja "Reveal do Adivinhe"). Os demais jogos mantêm `is-correct` / `is-incorrect` (e `is-won` / `is-lost` onde já existiam) para cor, sem animar.
 
 A celebração do set do dia (`DailyNext` ao fechar o nono jogo) reusa `data-feedback="result"` no título.
 
@@ -74,11 +74,24 @@ O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback
 4. Garanta texto ou ícone legível além da cor de fundo; leitores de tela já cobertos por `role="status"` / `aria-live` na barra compartilhada.
 5. Não anime o `.btn` da barra. Não introduza dependência de motion (Rive etc.) sem aprovação.
 
-Keyframes e regras ficam em `web/src/styles/components.css`. Jogos que já têm motion próprio (Name Guess `popIn` / `flipReveal` / `shake`, âncora do caça-palavras) podem convergir para estes tokens quando forem tocados de novo.
+Keyframes e regras ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura.
+
+## Reveal do Adivinhe
+
+O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acontece uma vez por palpite, e a ordem é a leitura do resultado.
+
+- **Só a linha recém-enviada gira.** No envio, as células da linha ganham `data-reveal` e `data-reduced-motion="fade"`, e perdem os dois quando o giro termina. O render inicial e a retomada do `localStorage` nunca recebem o marcador, então recarregar mostra as linhas salvas paradas. As classes `is-correct`, `is-present` e `is-absent` dão só a cor final, sem transição.
+- **Tempos.** Cada letra gira 250 ms (`--ng-flip`) com `--ease-in-out`, porque a peça se transforma no lugar. O atraso de cada letra vem em `--ng-reveal-delay`, gravado na célula: 0, 70, 130, 180 e 220 ms para 5 letras, ou seja, intervalos que encolhem. Em outros comprimentos o intervalo segue encolhendo 10 ms por letra até o piso de 30 ms (370 ms na décima letra). Com 5 letras, a linha termina em 470 ms.
+- **Cor no meio do giro.** A keyframe `name-guess-flip-color` mantém a cor de digitação até 50% e troca com `step-start` quando a peça está de lado. Não há transição de cor partindo do início do giro.
+- **Teclado e resultado depois da linha.** O teclado virtual muda de cor quando todas as animações da linha terminam (`getAnimations()` e `finished`). Na jogada final, o resultado e a cor da barra também esperam a linha. Digitar o próximo palpite durante o giro continua possível, e um envio no meio do giro não reinicia a linha anterior.
+- **Fim de partida.** Quando a partida termina nesta visita, o título ganha `data-feedback="result"`, o foco vai para ele e `vibrateOnSuccess()` vibra uma vez. Reabrir uma partida concluída não vibra nem anima o título. A barra não ganha `data-feedback`, para o título não animar duas vezes.
+- **Movimento reduzido.** Sem giro e sem atraso: as letras da linha trocam de cor juntas num fade de `--duration-fade` (keyframe `name-guess-fade`), pelo opt-in `data-reduced-motion="fade"`. O teclado e o resultado mudam na hora.
+- **Acessibilidade.** Os rótulos das células e a contagem de tentativas (`aria-live`) mudam no envio, como antes. Só o foco no título do resultado chega depois da linha, porque o título só aparece quando ela termina.
 
 ## Testes
 
 - Presença de `data-feedback` / classes e de tokens/keyframes no CSS (Vitest).
 - Sem reduced motion, o título do Quiz tem `animationName` do keyframe e duração de 180 ms; com `prefers-reduced-motion: reduce`, a duração efetiva cai abaixo de 20 ms (E2E). Botões ficam com `animationName === "none"`.
 - Outro jogo (Connections) com erro prova que o título dele não anima enquanto não emitir `data-feedback`.
+- `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.
 - `playthrough` e `smoke` seguem com movimento normal.
