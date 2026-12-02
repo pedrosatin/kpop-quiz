@@ -10,6 +10,7 @@ Construir um conjunto de dados citável e uma aplicação de quizzes de K-pop. A
 - **Backend / Coleta**: `kpop_scraping/` — Pipeline determinístico em Python padrão.
 - **Decisões arquiteturais (ADRs)**: `docs/decisions/` (uma ADR por decisão cara de reverter, numeradas em sequência; consulte o diretório para a última).
 - **Grafo de conhecimento**: `graphify-out/GRAPH_REPORT.md`.
+- **Interface**: antes de criar ou mudar UI (CSS, motion, toque), leia `DESIGN.md` e `docs/feel-feedback.md`.
 
 ## Comandos canônicos
 
