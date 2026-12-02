@@ -148,7 +148,6 @@
   border-radius: var(--radius-control);
   background: var(--color-border);
   color: var(--color-canvas);
-  transition: width 0.3s ease;
 }
 
 .stats-bar-fill.has-count {

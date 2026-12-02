@@ -66,7 +66,7 @@ O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback
 4. Garanta texto ou ícone legível além da cor de fundo; leitores de tela já cobertos por `role="status"` / `aria-live` na barra compartilhada.
 5. Não anime o `.btn` da barra. Não introduza dependência de motion (Rive etc.) sem aprovação.
 
-Keyframes e regras ficam em `web/src/styles/components.css`. Jogos que já têm motion próprio (Name Guess `popIn` / `flipReveal` / `shake`, âncora do caça-palavras) podem convergir para estes tokens quando forem tocados de novo.
+Keyframes e regras ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura. O giro do reveal do Adivinhe (`flipReveal`) ainda usa valores próprios.
 
 ## Testes
 

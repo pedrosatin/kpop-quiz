@@ -61,11 +61,13 @@ export function useSelection({ dimensions, grid, playing, judge }: SelectionOpti
   }, [setLastCheck]);
 
   const focusCell = useCallback((cell: CellCoord) => {
+    if (sameCell(focusedRef.current, cell)) return;
     focusedRef.current = cell;
     setFocusedCell(cell);
   }, []);
 
   const setHover = useCallback((cell: CellCoord | null) => {
+    if (cell === hoverRef.current || sameCell(hoverRef.current, cell)) return;
     hoverRef.current = cell;
     setHoverState(cell);
   }, []);

@@ -1,9 +1,14 @@
 import { useEffect, useRef } from "preact/hooks";
 import type { CellCoord } from "./types";
 import { sameCell } from "./geometry";
-import { pointerPosition, releasePointer } from "./pointer";
+import { measureCells, pointerPosition, releasePointer, type CellBoxes } from "./pointer";
 import { WordSearchCell } from "./word-search-cell";
 import { cellKey } from "./word-search-state";
+
+interface Gesture {
+  pointerId: number;
+  boxes: CellBoxes | null;
+}
 
 /** Minimum board shape shared by Word Search and Strands. */
 export interface LetterGridBoard {
@@ -58,6 +63,7 @@ export function WordSearchGrid({
 }: WordSearchGridProps) {
   const { rows, cols } = board.dimensions;
   const gridRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<Gesture | null>(null);
 
   const activeCoordSet = new Set(activePath.map(cellKey));
 
@@ -70,9 +76,36 @@ export function WordSearchGrid({
     }
   }, [focusedCell]);
 
-  const positionOf = (e: PointerEvent) => pointerPosition(gridRef.current, board.dimensions, e);
+  useEffect(() => {
+    const stale = () => {
+      if (gesture.current) gesture.current.boxes = null;
+    };
+    const end = (e: PointerEvent) => {
+      if (gesture.current?.pointerId === e.pointerId) gesture.current = null;
+    };
+    window.addEventListener("scroll", stale, { capture: true, passive: true });
+    window.addEventListener("resize", stale);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => {
+      window.removeEventListener("scroll", stale, { capture: true });
+      window.removeEventListener("resize", stale);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+  }, []);
+
+  const cellBoxes = () => {
+    const current = gesture.current;
+    if (!current) return measureCells(gridRef.current);
+    current.boxes ??= measureCells(gridRef.current);
+    return current.boxes;
+  };
+
+  const positionOf = (e: PointerEvent) => pointerPosition(cellBoxes(), board.dimensions, e);
 
   const handleGridPointerDown = (e: PointerEvent) => {
+    gesture.current ??= { pointerId: e.pointerId, boxes: null };
     const position = positionOf(e);
     if (!position) return;
     e.preventDefault();

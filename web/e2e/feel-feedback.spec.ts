@@ -86,6 +86,43 @@ test.describe("feel feedback (Quiz pilot)", () => {
     await expect(page.getByTestId("game-board").or(page.getByTestId("game-result"))).toBeVisible();
   });
 
+  test("Quiz progress moves by transform, keeps its width, and collapses with reduced motion", async ({ page, baseURL }) => {
+    expect(baseURL).toBeTruthy();
+    const quiz = new QuizPage(page, baseURL!);
+    await quiz.open();
+    await quiz.start();
+
+    const fill = page.getByRole("progressbar").locator("span");
+    const read = () => fill.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        inlineWidth: (el as HTMLElement).style.width,
+        width: (el as HTMLElement).offsetWidth,
+        track: (el.parentElement as HTMLElement).clientWidth,
+        origin: style.transformOrigin,
+        property: style.transitionProperty,
+        duration: style.transitionDuration,
+      };
+    });
+
+    await expect(fill).toHaveCSS("transform", "matrix(0.1, 0, 0, 1, 0, 0)");
+    const first = await read();
+    expect(first.inlineWidth).toBe("");
+    expect(first.width).toBe(first.track);
+    expect(first.origin.startsWith("0px")).toBe(true);
+    expect(first.property).toBe("transform");
+    expect(first.duration).toBe("0.18s");
+
+    await quiz.answerAnyAndAdvance();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    await expect(fill).toHaveCSS("transform", "matrix(0.2, 0, 0, 1, 0, 0)");
+    expect((await read()).width).toBe(first.width);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await fill.evaluate((el) => Number.parseFloat(getComputedStyle(el).transitionDuration) * 1000);
+    expect(reduced).toBeLessThan(20);
+  });
+
   test("Connections wrong guess title does not animate", async ({ page, baseURL }) => {
     expect(baseURL).toBeTruthy();
 

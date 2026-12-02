@@ -116,7 +116,7 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-75%) rotate(45deg);
-  transition: transform var(--transition-fast);
+  transition: transform var(--duration-ui) var(--ease-out);
 }
 
 .setup-customize[open] > .setup-customize-toggle::after {
@@ -253,7 +253,8 @@
   display: block;
   height: 100%;
   background: var(--color-theme);
-  transition: width 180ms ease;
+  transform-origin: left center;
+  transition: transform var(--duration-feedback) var(--ease-out);
 }
 
 .quiz-clue {
