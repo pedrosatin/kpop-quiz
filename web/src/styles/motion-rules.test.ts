@@ -45,13 +45,7 @@ const KEYWORDS = new Set([
   "allow-discrete",
 ]);
 
-const KNOWN_VIOLATIONS = new Set([
-  "layout-property|games/quiz.css|transition: width 180ms ease",
-  "layout-property|stats.css|transition: width 0.3s ease",
-  "infinite-loop|games/word-search.css|animation: word-search-anchor 1.6s ease-in-out infinite alternate",
-  "duration-over-300|games/word-search.css|animation: word-search-anchor 1.6s ease-in-out infinite alternate",
-  "duration-over-300|games/name-guess.css|animation: flipReveal 0.4s ease forwards",
-]);
+const KNOWN_VIOLATIONS = new Set<string>();
 
 function splitOutsideParens(value: string, separator: "," | " "): string[] {
   const parts: string[] = [];
