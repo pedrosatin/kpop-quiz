@@ -332,6 +332,33 @@ class TestNameGuessGenerator(unittest.TestCase):
         [hint] = target["clues"]["hints"]
         self.assertEqual(hint["text"]["en"], "Record label: JYP Entertainment.")
 
+    def _rename_label_organization(self, name):
+        self.conn.execute(
+            "UPDATE entities SET canonical_name = ? WHERE wikidata_id = 'Q483238'", (name,)
+        )
+        self.conn.execute(
+            "UPDATE entity_aliases SET name = ? WHERE entity_id = "
+            "(SELECT id FROM entities WHERE wikidata_id = 'Q483238')",
+            (name,),
+        )
+
+    def test_label_hint_that_contains_the_target_name_is_dropped(self):
+        self._rename_label_organization("NewJeans Company")
+        target = generate_name_guess_puzzle(
+            self.conn, seed="hints", reference_date=self.ref_date, word_length=8,
+        )["target"]
+        [hint] = target["clues"]["hints"]
+        self.assertEqual(hint["text"]["en"], "Group formed in the 2020s.")
+        self.assertEqual(target["clues"]["agency"]["en"], "NewJeans Company")
+
+    def test_target_with_only_a_leaking_hint_has_no_hints(self):
+        self._rename_label_organization("NewJeans Company")
+        self.conn.execute("DELETE FROM fact_evidence WHERE locator = 'claims/P571/Q10000006'")
+        target = generate_name_guess_puzzle(
+            self.conn, seed="hints", reference_date=self.ref_date, word_length=8,
+        )["target"]
+        self.assertNotIn("hints", target["clues"])
+
     def test_person_gets_only_an_unambiguous_documented_membership_hint(self):
         self.conn.execute("INSERT INTO entities VALUES (999, 'Q20000001', 'person', 'Longnameok')")
         groups = ("Q21480414", "Q10000006")

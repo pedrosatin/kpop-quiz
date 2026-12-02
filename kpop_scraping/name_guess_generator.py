@@ -26,6 +26,7 @@ from .name_guess_schema import (
 from .puzzle_schema import serialize_evidence
 from .quiz_models import Entity, Evidence, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .release_quiz_drafts import _contains_identity, _group_identities
 from .stage_names import with_stage_names
 from .quiz_utils import hash_payload
 
@@ -123,6 +124,16 @@ def _unambiguous_relation(facts: list[Fact], predicate: str) -> Fact | None:
 def _sourced_hint(pt: str, en: str, fact: Fact) -> dict[str, Any]:
     return {"text": {"pt-BR": pt, "en": en}, "evidence": serialize_evidence(fact.evidence)}
 
+def _reveals_target(entity: Entity, *names: str) -> bool:
+    identities = _group_identities(entity)
+    if entity.display_name:
+        identities = (*identities, (entity.display_name, True))
+    return any(
+        _contains_identity(name, identity, allow_short=allow_short)
+        for name in names
+        for identity, allow_short in identities
+    )
+
 def _extract_clues_and_evidence(
     entity: Entity,
     entity_facts: list[Fact],
@@ -160,11 +171,12 @@ def _extract_clues_and_evidence(
                 locale: strip_zero_width(organization.name(locale))
                 for locale in ("pt-BR", "en")
             }
-            hints.append(_sourced_hint(
-                f"Gravadora: {agency_dict['pt-BR']}.",
-                f"Record label: {agency_dict['en']}.",
-                label,
-            ))
+            if not _reveals_target(entity, *agency_dict.values()):
+                hints.append(_sourced_hint(
+                    f"Gravadora: {agency_dict['pt-BR']}.",
+                    f"Record label: {agency_dict['en']}.",
+                    label,
+                ))
 
         member_facts = [f for f in entity_facts if f.predicate == "has_member"]
         if member_facts:
@@ -176,11 +188,12 @@ def _extract_clues_and_evidence(
         membership = _unambiguous_relation(entity_facts, "member_of")
         if membership and (group := membership.value_entity):
             names = group_display_labels(group)
-            hints.append(_sourced_hint(
-                f"Vínculo com o grupo {names['pt-BR']}.",
-                f"Associated group: {names['en']}.",
-                membership,
-            ))
+            if not _reveals_target(entity, *names.values()):
+                hints.append(_sourced_hint(
+                    f"Vínculo com o grupo {names['pt-BR']}.",
+                    f"Associated group: {names['en']}.",
+                    membership,
+                ))
 
     desc_pt_parts: list[str] = []
     desc_en_parts: list[str] = []
