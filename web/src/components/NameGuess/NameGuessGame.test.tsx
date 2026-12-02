@@ -324,6 +324,7 @@ describe("NameGuessGame component", () => {
     expect(within(first).getByRole("link")).toHaveAttribute("href", citation.source_url);
     expect(first.querySelector(".source-citation")).toHaveAttribute("data-locator", citation.locator);
     expect(screen.queryByText(clues.hints[1]!.text["pt-BR"])).not.toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(first));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).hintsUsed).toBe(1));
 
     view.unmount();
@@ -332,6 +333,9 @@ describe("NameGuessGame component", () => {
     request();
     reveal();
     expect(screen.getByText(clues.hints[1]!.text["pt-BR"])).toBeVisible();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText(clues.hints[1]!.text["pt-BR"]).closest("li")),
+    );
     expect(screen.queryByRole("button", { name: tPt.requestHint })).not.toBeInTheDocument();
 
     typeGuess("TWICE");
