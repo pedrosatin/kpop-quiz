@@ -9,11 +9,9 @@ import { serveFixedTimeline } from "./helpers/fixed-daily";
 // order on screen and the draft the board saves.
 //
 // The cards are pressed and released through `page.mouse` on visible points.
-// `locator.dragTo()` hovers the target before the first move, which scrolls it
-// into view. Chromium starts the HTML5 drag on that first move and hit-tests the
-// press point in the scrolled page, so it drags whichever card sits there now,
-// or none. Firefox keeps the pressed card. With the whole board in view,
-// `dragTo` works in both, so the helper fails here and the game works.
+// `locator.dragTo()` hovers the target before pressing, which scrolls it into
+// view, so the press would land on whichever card sits at that point after the
+// scroll, or on none.
 
 const base = process.env.ASTRO_BASE?.replace(/\/$/, "") ?? "";
 

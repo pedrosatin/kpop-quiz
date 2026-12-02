@@ -9,6 +9,7 @@ const base = process.env.ASTRO_BASE?.replace(/\/$/, "") ?? "";
 const PATHS = { pt: "/pt-br/linha-do-tempo/", en: "/en/timeline/" } as const;
 const SLIDE_MS = 200;
 const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const EPSILON_PX = 1;
 
 const WORST_RELEASES = [
@@ -82,6 +83,7 @@ function recordMoves(page: Page): Promise<void> {
     const isSlide = (animation: Animation) =>
       (animation.effect as KeyframeEffect).getKeyframes().some((frame) => frame.transform !== undefined);
     const record = (event: MouseEvent) => {
+      if (event.type === "pointerup" && !document.querySelector(".timeline-board-wrapper.is-dragging")) return;
       const movedAt = Number(document.timeline.currentTime);
       const move: MoveRecord = {
         detail: event.detail,
@@ -116,7 +118,7 @@ function recordMoves(page: Page): Promise<void> {
       });
     };
     addEventListener("click", record, { capture: true });
-    addEventListener("drop", record, { capture: true });
+    addEventListener("pointerup", record, { capture: true });
   });
 }
 
@@ -247,7 +249,7 @@ test.describe("move buttons", () => {
 });
 
 test.describe("mouse drag", () => {
-  test("timeline slides the cards a mouse drop pushes aside and puts the dropped card straight in its slot", async ({ page }) => {
+  test("timeline shifts neighbors during a mouse drag and settles the released card into its slot", async ({ page }) => {
     const [first, second, third, ...rest] = await openBoard(page);
     await page.locator(".timeline-card").first().evaluate((card) => card.scrollIntoView({ block: "start" }));
     const titleCenter = async (id: string) => {
@@ -262,12 +264,34 @@ test.describe("mouse drag", () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 8, start.y + 8, { steps: 4 });
     await page.mouse.move(end.x, end.y, { steps: 20 });
+
+    const duringDrag = await page.evaluate(
+      ([dragId, secondId, thirdId]) => {
+        const dragEl = document.querySelector(`[data-testid="${dragId}"]`)!;
+        const sEl = document.querySelector(`[data-testid="${secondId}"]`)!;
+        const tEl = document.querySelector(`[data-testid="${thirdId}"]`)!;
+        return {
+          dragTransform: getComputedStyle(dragEl).transform,
+          secondTransform: getComputedStyle(sEl).transform,
+          thirdTransform: getComputedStyle(tEl).transform,
+        };
+      },
+      [cardKey(first!), cardKey(second!), cardKey(third!)] as const,
+    );
+    expect(duringDrag.dragTransform).not.toBe("none");
+    expect(duringDrag.secondTransform).not.toBe("none");
+    expect(duringDrag.thirdTransform).not.toBe("none");
+
+    await page.mouse.move(end.x, end.y + 18);
     await page.mouse.up();
 
     await expect.poll(() => cardIds(page)).toEqual([second, third, first, ...rest]);
-    const [drop] = await recordedMoves(page, 1);
-    expect(drop!.slides.map((slide) => slide.id).sort(), "only the cards pushed aside slide").toEqual([cardKey(second!), cardKey(third!)].sort());
-    expectStartsWhereItWas(drop!, [second!, third!]);
+    const [release] = await recordedMoves(page, 1);
+    const settled = release!.slides.find((slide) => slide.id === cardKey(first!));
+    expect(settled, "released card settles with animation").toBeDefined();
+    expect(settled!.duration).toBe(SLIDE_MS);
+    expect(settled!.easing).toBe(EASE_OUT);
+    expectStartsWhereItWas(release!, [first!]);
     await expect.poll(() => slidingCards(page)).toBe(0);
   });
 });

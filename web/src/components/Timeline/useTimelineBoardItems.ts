@@ -11,7 +11,13 @@ import {
   timelineEventTitle,
   type MoveDirection,
 } from "./timeline-board-state";
-import { cardOffsets, slideCards, stopSlides, type CardOffsets } from "./timeline-slide";
+import { cardOffsets, settleCard, slideCards, stopSlides, type CardOffsets } from "./timeline-slide";
+
+export interface DragReleaseMotion {
+  dragCard: HTMLElement;
+  dragTopBefore: number;
+  neighborBefore: CardOffsets;
+}
 
 interface UseTimelineBoardItemsProps {
   events: TimelineEvent[];
@@ -40,12 +46,14 @@ export function useTimelineBoardItems({
   const [items, setItems] = useState<TimelineEvent[]>(events);
   const [announcement, setAnnouncement] = useState<string>("");
   const [lastMoved, setLastMoved] = useState<{ id: string; direction: MoveDirection } | null>(null);
-  const [lastRevealed, setLastRevealed] = useState<string | null>(null);
+  const lastRevealed = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const slideFrom = useRef<CardOffsets | null>(null);
+  const pendingSettle = useRef<{ card: HTMLElement; topBefore: number } | null>(null);
 
   const prepareSlide = useCallback((animate: boolean, dragged?: Element) => {
     slideFrom.current = animate && !prefersReducedMotion() ? cardOffsets(listRef.current, dragged) : null;
+    pendingSettle.current = null;
     stopSlides(listRef.current);
   }, []);
 
@@ -66,7 +74,7 @@ export function useTimelineBoardItems({
       const title = timelineEventTitle(currentItem, locale);
       setAnnouncement(messages.itemMoved(title, targetIndex + 1, nextItems.length));
       setLastMoved({ id: currentItem.id, direction });
-      setLastRevealed(currentItem.id);
+      lastRevealed.current = currentItem.id;
 
       const onMove = direction === "up" ? onMoveUp : onMoveDown;
       onMove?.(index);
@@ -76,12 +84,19 @@ export function useTimelineBoardItems({
   );
 
   const moveByDrag = useCallback(
-    (from: number, targetIndex: number) => {
+    (from: number, targetIndex: number, release?: DragReleaseMotion) => {
       if (!isBoardIndex(targetIndex, items.length) || !isBoardIndex(from, items.length)) return;
       const currentItem = items[from]!;
-      prepareSlide(true, listRef.current?.children[from]);
+      if (release) {
+        slideFrom.current = prefersReducedMotion() ? null : release.neighborBefore;
+        pendingSettle.current = prefersReducedMotion()
+          ? null
+          : { card: release.dragCard, topBefore: release.dragTopBefore };
+      } else {
+        prepareSlide(true, listRef.current?.children[from]);
+      }
       setItems((prev) => moveItem(prev, from, targetIndex));
-      setLastRevealed(currentItem.id);
+      lastRevealed.current = currentItem.id;
       const title = timelineEventTitle(currentItem, locale);
       setAnnouncement(messages.itemMoved(title, targetIndex + 1, items.length));
     },
@@ -99,13 +114,18 @@ export function useTimelineBoardItems({
   }, [items, lastMoved]);
 
   useLayoutEffect(() => {
-    if (lastRevealed === null) return;
-    const newIndex = items.findIndex((e) => e.id === lastRevealed);
+    if (lastRevealed.current === null) return;
+    const newIndex = items.findIndex((e) => e.id === lastRevealed.current);
     if (newIndex !== -1) listRef.current?.children[newIndex]?.scrollIntoView?.({ block: "nearest" });
-    setLastRevealed(null);
+    lastRevealed.current = null;
     if (slideFrom.current) slideCards(listRef.current, slideFrom.current);
+    if (pendingSettle.current) {
+      const { card, topBefore } = pendingSettle.current;
+      settleCard(card, topBefore - card.getBoundingClientRect().top);
+    }
     slideFrom.current = null;
-  }, [items, lastRevealed]);
+    pendingSettle.current = null;
+  }, [items]);
 
   return { items, announcement, listRef, moveByButton, moveByDrag };
 }

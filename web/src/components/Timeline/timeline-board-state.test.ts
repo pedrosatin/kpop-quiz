@@ -4,7 +4,6 @@ import fixture from "../../tests/fixtures/timeline.daily.json";
 import {
   buttonMoveTarget,
   cardMoveLimits,
-  dropSourceIndex,
   focusAfterMoveId,
   isBoardIndex,
   moveItem,
@@ -78,15 +77,6 @@ describe("swapItems and moveItem", () => {
     expect(moveItem(items, 3, 1)).toEqual(["a", "d", "b", "c"]);
     expect(moveItem(items, 0, 3)).toEqual(["b", "c", "d", "a"]);
     expect(moveItem(items, 9, 0)).toBe(items);
-  });
-});
-
-describe("dropSourceIndex", () => {
-  it("reads the payload, and falls back to the card where the drag started", () => {
-    expect(dropSourceIndex("3", 1)).toBe(3);
-    expect(dropSourceIndex("", 1)).toBe(1);
-    expect(dropSourceIndex(undefined, null)).toBeNull();
-    expect(dropSourceIndex("x", 1)).toBeNaN();
   });
 });
 
