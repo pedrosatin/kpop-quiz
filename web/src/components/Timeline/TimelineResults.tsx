@@ -50,6 +50,7 @@ export function TimelineResults({
           {...(titleRef ? { ref: titleRef } : {})}
           tabIndex={-1}
           class="timeline-results-score"
+          data-feedback="result"
         >
           {gaveUp ? msgs.gaveUp : msgs.scoreBanner(score, total)}
         </h2>

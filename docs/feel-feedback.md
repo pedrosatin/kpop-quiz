@@ -1,8 +1,6 @@
 # Micro-feedback de acerto, erro e fim de partida
 
-Padrão reutilizável para feedback sensorial leve por jogada e no fim da partida. O piloto é o **Quiz** diário, que coloca `data-feedback` por jogada e no fim. O **Adivinhe** usa `data-feedback="result"` no título do fim de partida (veja "Reveal do Adivinhe"). Os demais jogos mantêm `is-correct` / `is-incorrect` (e `is-won` / `is-lost` onde já existiam) para cor, sem animar.
-
-A celebração do set do dia (`DailyNext` ao fechar o nono jogo) reusa `data-feedback="result"` no título.
+O Quiz, a Grade, Conexões, o Caça-palavras, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
 
 ## Tokens (`web/src/styles/tokens.css`)
 
@@ -76,13 +74,19 @@ O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback
 
 ## Como outro jogo adota
 
-1. Na barra de ações, continue usando `is-correct` / `is-incorrect` para a cor de fundo.
-2. Quando quiser o motion compartilhado, acrescente `data-feedback="correct"` ou `data-feedback="incorrect"` no mesmo `.game-actions`.
-3. No título do resultado, acrescente `data-feedback="result"` quando quiser o enter de fim de partida. Cores de vitória/derrota (`is-won` / `is-lost`) ficam opcionais e independentes do motion.
-4. Garanta texto ou ícone legível além da cor de fundo; leitores de tela já cobertos por `role="status"` / `aria-live` na barra compartilhada.
-5. Não anime o `.btn` da barra. Não introduza dependência de motion (Rive etc.) sem aprovação.
+Na barra, derive o atributo e a cor do mesmo veredito. Nas barras que já retornam a classe de cor, `actionBarFeedback` traduz `is-correct` e `is-incorrect` para o atributo durante a partida. Cada aviso novo remonta seu texto, o que permite repetir a animação em jogadas consecutivas. No resultado, a barra pode manter a cor e o título usa `data-feedback="result"` por conta própria.
 
-Keyframes e regras ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura.
+Mantenha o texto do veredito no aviso de status e os botões da barra disponíveis durante a animação. As regras e keyframes das barras e títulos ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura.
+
+## Letras e vibração
+
+O Caça-palavras e Palavras conectadas marcam as células da palavra recém-aceita com `is-just-accepted` por 180 ms. A folha `word-search.css`, carregada pelos dois jogos, aplica o flash com `--ease-out`.
+
+Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15 ms no acerto, quando o navegador oferece a API e a preferência de movimento reduzido está desativada. O fim da partida também vibra em vitória ou derrota se a transição ocorreu nesta visita. Restaurar o resultado salvo mantém o dispositivo em silêncio.
+
+## Set do dia
+
+Quando o último jogo publicado conclui o set, `DailyNext` grava o progresso e dispara uma vibração. O título do jogo entra de imediato. O título do set começa após 80 ms, o texto após 140 ms e o compartilhamento após 180 ms. Texto e compartilhamento entram com opacidade e deslocamento de 4 px durante 180 ms, com `--ease-out`. A sequência termina em 360 ms. Ao reabrir o dia, o resumo aparece estático. Com movimento reduzido, a sequência também aparece estática.
 
 ## Reveal do Adivinhe
 
@@ -98,8 +102,6 @@ O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acont
 
 ## Testes
 
-- Presença de `data-feedback` / classes e de tokens/keyframes no CSS (Vitest).
-- Sem reduced motion, o título do Quiz tem `animationName` do keyframe e duração de 180 ms; com `prefers-reduced-motion: reduce`, a duração efetiva cai abaixo de 20 ms (E2E). Botões ficam com `animationName === "none"`.
-- Outro jogo (Connections) com erro prova que o título dele não anima enquanto não emitir `data-feedback`.
+- Vitest verifica os atributos nos componentes, a vibração por acerto e por fim, a ausência de vibração ao restaurar e as proteções do helper.
+- O Playwright verifica nomes e durações das animações no navegador, botões estáticos, a retirada do flash e os atrasos do set. Com movimento reduzido, a duração efetiva das barras e dos títulos fica abaixo de 20 ms.
 - `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.
-- `playthrough` e `smoke` seguem com movimento normal.

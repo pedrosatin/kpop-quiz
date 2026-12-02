@@ -97,6 +97,7 @@ export function StrandsResult({
           tabIndex={-1}
           aria-describedby={summaryId}
           class="game-actions-title strands-result-title word-search-result-title"
+          data-feedback="result"
         >
           {gaveUp ? messages.resultTitle : t.congratulations}
         </h2>

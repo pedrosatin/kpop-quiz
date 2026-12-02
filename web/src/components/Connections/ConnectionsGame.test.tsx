@@ -340,6 +340,7 @@ describe("ConnectionsGame component integration", () => {
     expect([...board.querySelectorAll(".connections-tile")]).toEqual(tilesBefore);
     expect(board.nextElementSibling).toHaveClass("game-actions");
     expect(container.querySelector(".game-actions")).toHaveClass("is-incorrect");
+    expect(container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "incorrect");
 
     // A guess that is not one away says so in text too.
     fireEvent.click(screen.getByRole("button", { name: "Limpar seleção" }));
@@ -400,16 +401,41 @@ describe("ConnectionsGame component integration", () => {
 
   it("puts the result in the bar and focuses its title when the game ends in this visit", () => {
     const { container } = renderGame();
-    for (const category of puzzle.categories) guess(category.item_ids);
+    guess(puzzle.categories[0]!.item_ids);
+    expect(container.querySelector(".game-actions.is-correct")).toHaveAttribute("data-feedback", "correct");
+    for (const category of puzzle.categories.slice(1)) guess(category.item_ids);
 
     const bar = container.querySelector(".game-actions")!;
     expect(bar).toHaveClass("is-correct");
     const title = within(bar as HTMLElement).getByRole("heading", { level: 2, name: pt.connectionsGameOverWon });
+    expect(title).toHaveAttribute("data-feedback", "result");
+    expect(bar).not.toHaveAttribute("data-feedback");
     expect(document.activeElement).toBe(title);
     expect(within(bar as HTMLElement).getByRole("button", { name: pt.copyResult })).toBeInTheDocument();
     expect(container.querySelector(".connections-controls")).toBeNull();
     // No dialog: the result is part of the page.
     expect(container.querySelector("[role='dialog']")).toBeNull();
+  });
+
+  it("vibrates per solved category and at the finish, then stays quiet on restore", () => {
+    const vibrate = vi.fn(() => true);
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { vibrate }));
+    try {
+      const { unmount } = renderGame();
+      for (const [index, category] of puzzle.categories.entries()) {
+        guess(category.item_ids);
+        const finished = index === puzzle.categories.length - 1;
+        expect(vibrate).toHaveBeenCalledTimes(index + 1 + Number(finished));
+      }
+      expect(vibrate.mock.calls).toEqual(Array(5).fill([15]));
+
+      unmount();
+      renderGame();
+      expect(screen.getByTestId("game-result")).toBeInTheDocument();
+      expect(vibrate).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("focuses the result title after a loss too", () => {

@@ -113,7 +113,7 @@ describe("CodeGroupsGame", () => {
     await screen.findAllByRole("combobox");
     guess(puzzle.secret as string[]);
 
-    expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toHaveAttribute("data-feedback", "result");
     expect(document.activeElement).toBe(screen.getByTestId("game-result"));
     // The result replaces the attempts counter.
     expect(screen.queryByTestId("code-remaining")).toBeNull();

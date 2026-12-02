@@ -90,6 +90,7 @@ export function CrosswordResult({
           tabIndex={-1}
           aria-describedby={summaryId}
           class={`game-actions-title crossword-result-title ${won ? "is-won" : "is-lost"}`}
+          data-feedback="result"
         >
           {won ? messages.crosswordResultWon : messages.crosswordResultRevealed}
         </h2>

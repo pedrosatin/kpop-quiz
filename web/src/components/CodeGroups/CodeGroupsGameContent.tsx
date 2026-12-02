@@ -1,3 +1,4 @@
+import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { useRef, useState } from "preact/hooks";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type { Locale } from "../../lib/quiz-types";
@@ -42,6 +43,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const resultRef = useRef<HTMLElement>(null);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
   useFocusOnChange(resultRef, finished && playedHere.current);
+  useFinishVibration(finished && playedHere.current);
   useCodeGroupsFeedbackScroll(feedback, finished, playedHere, resultRef, feedbackRef);
 
   const { ignoreRepeat } = useResultActionGuard();

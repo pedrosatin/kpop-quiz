@@ -63,6 +63,7 @@ describe("DailyNext", () => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "vibrate");
     localStorage.clear();
   });
 
@@ -119,6 +120,8 @@ describe("DailyNext", () => {
     for (const id of ALL_GAME_IDS) recordGameFinish(id, true, TODAY);
     localStorage.setItem(mapPilotStorageKey(TODAY), JSON.stringify({ events: ["a"], answers: ["x"], index: 1 }));
     rememberLinesExcept("crossword", TODAY);
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
 
     const first = render(
       <DailyNext game="crossword" locale="pt-BR" shareText={SHARE} referenceDate={TODAY} />,
@@ -128,6 +131,8 @@ describe("DailyNext", () => {
       "result",
     );
     expect(screen.getByRole("button", { name: "Compartilhar o dia" })).toBeInTheDocument();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith(15);
     first.unmount();
 
     render(<DailyNext game="crossword" locale="pt-BR" shareText={SHARE} referenceDate={TODAY} />);
@@ -135,6 +140,7 @@ describe("DailyNext", () => {
     expect(screen.queryByRole("heading", { name: "Set do dia completo" })).toBeNull();
     expect(document.querySelector('[data-feedback="result"]')).toBeNull();
     expect(screen.getByRole("button", { name: "Compartilhar o dia" })).toBeInTheDocument();
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the celebration when the share text changes during the same visit", async () => {

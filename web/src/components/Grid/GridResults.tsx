@@ -102,6 +102,7 @@ export function GridResults({
           tabIndex={-1}
           aria-describedby={summaryId}
           class="game-actions-title grid-result-title"
+          data-feedback="result"
         >
           {messages.gridGameOverTitle}
         </h2>

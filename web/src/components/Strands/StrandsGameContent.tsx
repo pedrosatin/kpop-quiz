@@ -1,3 +1,4 @@
+import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { useRef } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import type { Locale } from "../../lib/quiz-types";
@@ -64,6 +65,7 @@ export function StrandsGameContent({
   const finishedOnLoad = useRef(completed);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   useFocusOnChange(resultTitle, completed && !finishedOnLoad.current);
+  useFinishVibration(completed && !finishedOnLoad.current);
 
   const { shareNote, onCopied, onShareFailed } = useShareNote();
   const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();

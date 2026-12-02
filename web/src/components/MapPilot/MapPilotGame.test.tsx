@@ -107,6 +107,7 @@ describe("map pilot game", () => {
 
     for (const [index, event] of round.entries()) {
       answer(view, event.country_iso_3166_1);
+      expect(view.container.querySelector(".game-actions.is-correct")).toHaveAttribute("data-feedback", "correct");
       expect(getByRole("status").textContent).toContain("Resposta correta.");
       const links = Array.from(document.querySelectorAll(".map-pilot-evidence a")) as HTMLAnchorElement[];
       expect(links.map((link) => link.href)).toContain(event.source_url);
@@ -115,6 +116,7 @@ describe("map pilot game", () => {
     }
 
     const title = getByRole("heading", { name: "Rodada concluída" });
+    expect(title).toHaveAttribute("data-feedback", "result");
     expect(title).toHaveAccessibleDescription("10 de 10 certas.");
     expect(queryByRole("button", { name: "Próxima data" })).toBeNull();
   });
@@ -130,6 +132,7 @@ describe("map pilot game", () => {
     expect(status.textContent).toContain(label(event!.country_iso_3166_1));
     expect(status.textContent).toContain(`Sua resposta: ${label(wrong.country_iso_3166_1)}`);
     expect(view.container.querySelector(".game-actions")).toHaveClass("is-incorrect");
+    expect(view.container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "incorrect");
   });
 
   it("keeps the next action in the action bar and focuses it after an answer", () => {

@@ -108,7 +108,7 @@ describe("CrosswordGame", () => {
     await renderGame();
     fireEvent.click(screen.getByRole("button", { name: pt.crosswordCheck }));
     expect(screen.getByRole("status")).toHaveTextContent(pt.crosswordWrong(puzzle.cells.length));
-    expect(document.querySelector(".game-actions.is-incorrect")).not.toBeNull();
+    expect(document.querySelector(".game-actions.is-incorrect")).toHaveAttribute("data-feedback", "incorrect");
     expect(screen.queryByTestId("game-result")).toBeNull();
     expect(loadPlayerStats().games.crossword.played).toBe(0);
   });
@@ -213,7 +213,7 @@ describe("CrosswordGame", () => {
     // A reload of the finished round restores it without counting it again.
     cleanup();
     await renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).toHaveAttribute("data-feedback", "result");
     expect(document.activeElement).toBe(document.body);
     expect(loadPlayerStats().games.crossword.played).toBe(1);
   });

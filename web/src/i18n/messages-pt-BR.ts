@@ -626,7 +626,7 @@ export const messages: Messages = {
     dailyAllDone: "Você concluiu todos os jogos de hoje.",
     dailySetCompleteTitle: "Set do dia completo",
     dailySetCompleteBody: (sets) =>
-      sets === 1 ? "1 set completo nas estatísticas." : `${sets} sets completos nas estatísticas.`,
+      sets === 1 ? "1 set completo nas estatísticas." : `${sets.toLocaleString("pt-BR")} sets completos nas estatísticas.`,
     dailySetShare: "Compartilhar o dia",
     dailySetShareHeader: (date) => `K-pop Quiz · ${formatCalendarDate(date, "pt-BR")}`,
     statsDailySets: "Sets do dia",

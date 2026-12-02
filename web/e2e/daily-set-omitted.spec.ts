@@ -33,6 +33,7 @@ test("celebrates the daily set when Strands is omitted and the last published ga
 
   await page.addInitScript(
     ({ statsKey, mapKey, date, games }) => {
+      if (window.localStorage.getItem(statsKey)) return;
       const finished = (id: string) => {
         const base: Record<string, unknown> = {
           played: 1,
@@ -116,6 +117,22 @@ test("celebrates the daily set when Strands is omitted and the last published ga
   );
   await expect(page.getByText("Você concluiu todos os jogos de hoje.")).toBeVisible();
   await expect(celebration.getByRole("link")).toHaveCount(0);
+  const title = celebration.getByRole("heading");
+  const body = celebration.locator(".daily-set-body");
+  const share = celebration.locator(".daily-set-share");
+  await expect(page.getByTestId("game-result").locator('[data-feedback="result"]').first()).toHaveCSS("animation-delay", "0s");
+  await expect(title).toHaveCSS("animation-name", "feedback-result");
+  await expect(title).toHaveCSS("animation-delay", "0.08s");
+  await expect(body).toHaveCSS("animation-delay", "0.14s");
+  await expect(share).toHaveCSS("animation-delay", "0.18s");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const element of [title, body, share]) {
+    await expect(element).toHaveCSS("transform", "none");
+    const duration = await element.evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration) * 1000);
+    expect(duration).toBeLessThan(20);
+    await expect(element).toHaveCSS("animation-delay", "0s");
+  }
 
   const stored = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
@@ -123,4 +140,10 @@ test("celebrates the daily set when Strands is omitted and the last published ga
   }, PLAYER_STATS_KEY);
   expect(stored.dailySetsCompleted).toBe(1);
   expect(stored.lastDailySetDate).toBe(FIXED_REFERENCE_DATE);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await expect(celebration).toBeVisible();
+  await expect(celebration.getByRole("heading")).toHaveCount(0);
+  await expect(share).toHaveCSS("animation-name", "none");
 });

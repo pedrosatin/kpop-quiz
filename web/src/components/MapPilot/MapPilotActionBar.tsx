@@ -1,3 +1,4 @@
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import type { ComponentChildren, Ref } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { MapPilotCountry, MapPilotEvent } from "../../data/map-pilot";
@@ -47,6 +48,7 @@ export function MapPilotActionBar({
   const notices = useRef(0);
   const { isComplete, answerState, questionIndex } = turn;
 
+  const barState = mapPilotBarState(answerState);
   let controls: ComponentChildren;
   if (isComplete) {
     controls = (
@@ -91,13 +93,14 @@ export function MapPilotActionBar({
   }
 
   return (
-    <div class={`game-actions map-pilot-actions${mapPilotBarState(answerState)}`}>
+    <div class={`game-actions map-pilot-actions${barState}`} data-feedback={actionBarFeedback(barState, isComplete)}>
       <div
         class={classes("game-actions-message", isComplete && "visually-hidden")}
         role="status"
         aria-live="polite"
       >
         <MapPilotFeedbackMessage
+          key={questionIndex}
           isComplete={isComplete}
           answerState={answerState}
           current={turn.current}

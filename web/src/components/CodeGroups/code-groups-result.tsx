@@ -58,6 +58,7 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
       <h2
         id="code-result-title"
         class={`result-title ${won ? "is-won" : "is-lost"}`}
+        data-feedback="result"
       >
         {won ? messages.codeResultWon : messages.codeResultLost}
       </h2>
