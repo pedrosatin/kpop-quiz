@@ -60,6 +60,11 @@
   }
 }
 
+.stats-tab-btn:active:not(.is-active) {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
 .stats-tab-btn.is-active {
   color: var(--color-action);
   border-bottom-color: var(--color-action);

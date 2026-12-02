@@ -50,6 +50,10 @@
   margin-bottom: var(--space-5);
 }
 
+.timer-choice:active:not(:has(input:disabled)) {
+  color: var(--color-text-muted);
+}
+
 .timer-choice input {
   width: 1.25rem;
   height: 1.25rem;
@@ -123,6 +127,10 @@
   .setup-customize-toggle:hover {
     background: var(--color-surface-muted);
   }
+}
+
+.setup-customize-toggle:active {
+  background: var(--color-surface-muted);
 }
 
 .setup-customize-title {
@@ -293,13 +301,17 @@
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .option:hover {
     border-color: var(--color-text);
   }
+}
+
+.option:active:not(:has(input:disabled)) {
+  transform: scale(0.97);
 }
 
 .option input {
