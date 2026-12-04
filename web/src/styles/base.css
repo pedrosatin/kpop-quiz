@@ -588,6 +588,7 @@ summary,
   color: var(--color-text-muted);
   font-size: 0.9375rem;
   line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .game-about section + section {

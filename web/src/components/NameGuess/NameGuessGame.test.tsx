@@ -75,6 +75,19 @@ describe("NameGuessGame component", () => {
     expect(screen.getByLabelText("Posição 1: letra Q")).toBeInTheDocument();
   });
 
+  it.each([
+    ["pt-BR", "Enviar", "Apagar"],
+    ["en", "Enter", "Delete"],
+  ] as const)("draws ENTER and DEL as icons named %s", (locale, enter, backspace) => {
+    render(<NameGuessGame locale={locale} puzzle={puzzle} />);
+
+    for (const name of [enter, backspace]) {
+      const key = screen.getByRole("button", { name });
+      expect(key).toHaveTextContent(/^$/);
+      expect(key.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
   it("puts the high-contrast toggle in the side panel, after the bar and out of the HUD", () => {
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 

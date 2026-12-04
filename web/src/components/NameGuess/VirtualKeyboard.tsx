@@ -8,6 +8,21 @@ interface VirtualKeyboardProps {
   t: NameGuessTranslations;
 }
 
+function ActionIcon({ enter }: { enter: boolean }) {
+  return (
+    <svg class="keyboard-key-icon" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      {enter ? (
+        <path d="M20 5v7a3 3 0 0 1-3 3H5m4-4-4 4 4 4" />
+      ) : (
+        <>
+          <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" />
+          <path d="m11 9 6 6m0-6-6 6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 const KEYBOARD_ROWS = [
   ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
   ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
@@ -65,7 +80,7 @@ export function VirtualKeyboard({
                 data-key={key}
                 data-status={status || undefined}
               >
-                {label}
+                {isSpecial ? <ActionIcon enter={key === "ENTER"} /> : label}
               </button>
             );
           })}
