@@ -29,19 +29,24 @@
   align-items: center;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
+  background: var(--color-piece);
+  box-shadow: var(--shadow-piece);
   text-decoration: none;
   color: inherit;
-}
-
-.game-archive-list a:focus-visible {
-  border-color: var(--color-link);
+  transition: background-color var(--transition-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .game-archive-list a:hover {
-    border-color: var(--color-link);
+    background: color-mix(in srgb, var(--color-action) 12%, var(--color-piece));
+  }
+}
+
+@media (forced-colors: active) {
+  .game-archive-list a {
+    border-color: LinkText;
   }
 }
 

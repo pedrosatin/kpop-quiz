@@ -32,7 +32,6 @@
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;
-  border-bottom: 1px solid var(--color-border-subtle);
   scrollbar-width: none;
 }
 
@@ -43,15 +42,15 @@
 .stats-tab-btn {
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: none;
-  border-bottom: 2px solid transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-muted);
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -66,8 +65,9 @@
 }
 
 .stats-tab-btn.is-active {
-  color: var(--color-action);
-  border-bottom-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-action-text);
+  font-weight: 700;
 }
 
 .stats-tab-panel {
@@ -171,6 +171,12 @@
 }
 
 @media (forced-colors: active) {
+  .stats-tab-btn.is-active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
   .stats-bar-fill {
     forced-color-adjust: none;
     background: CanvasText;

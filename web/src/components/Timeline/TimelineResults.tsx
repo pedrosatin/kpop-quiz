@@ -133,8 +133,7 @@ function TimelineResultItem({ event, index, locale, isCorrect, correctLabel, inc
     <li class={`timeline-results-item ${accuracyClass}`}>
       <div class="timeline-results-item-header">
         <span role="img" class={`timeline-accuracy-badge ${accuracyClass}`} aria-label={indicatorLabel}>
-          <span class="timeline-accuracy-emoji">{isCorrect ? "🟩" : "🟥"}</span>
-          <span class="timeline-accuracy-symbol">{isCorrect ? " ✓" : " ✗"}</span>
+          <span class="timeline-accuracy-symbol">{isCorrect ? "✓" : "✗"}</span>
         </span>
         <span class="timeline-revealed-date">{displayDate}</span>
       </div>

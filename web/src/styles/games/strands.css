@@ -10,9 +10,8 @@
 
 .strands-theme-label {
   margin: 0 0 var(--space-1);
-  font-size: 0.8125rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--color-text-muted);
 }
 
@@ -120,20 +119,20 @@
 
 .state.strands-loading,
 .state.daily-done--strands {
-  min-height: 44.25rem;
+  min-height: 43.75rem;
 }
 
 @media (min-width: 30rem) {
   .state.strands-loading,
   .state.daily-done--strands {
-    min-height: 47.25rem;
+    min-height: 45.75rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.strands-loading,
   .state.daily-done--strands {
-    min-height: 46rem;
+    min-height: 45.625rem;
   }
 }
 

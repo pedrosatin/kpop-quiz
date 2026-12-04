@@ -41,12 +41,12 @@
 
 .crossword-grid-frame::before {
   left: 0;
-  background: linear-gradient(to right, var(--color-surface), transparent);
+  background: linear-gradient(to right, var(--color-panel), transparent);
 }
 
 .crossword-grid-frame::after {
   right: 0;
-  background: linear-gradient(to left, var(--color-surface), transparent);
+  background: linear-gradient(to left, var(--color-panel), transparent);
 }
 
 .crossword-grid-frame[data-more-start]::before,
@@ -94,19 +94,21 @@
   position: relative;
   width: var(--crossword-square);
   height: var(--crossword-square);
-  border: 2px solid var(--color-border);
-  background: var(--color-surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  background: var(--color-piece);
+  background-clip: padding-box;
+  box-shadow: var(--shadow-piece);
 }
 
 .crossword-cell.selected {
-  border-color: var(--color-text);
+  background-color: color-mix(in srgb, var(--color-action) 14%, var(--color-piece));
   outline: 2px dashed var(--color-text);
   outline-offset: 1px;
 }
 
 .crossword-cell.is-wrong {
-  border-color: var(--color-error-text);
-  background: var(--color-error-bg);
+  background-color: var(--color-error-bg);
 }
 
 .crossword-cell.is-wrong::after {
@@ -282,6 +284,12 @@
   color: var(--color-text-muted);
 }
 
+@media (max-width: 47.999rem) {
+  .crossword {
+    --game-actions-inset: var(--space-4);
+  }
+}
+
 @media (max-width: 30rem) {
   .crossword-controls {
     flex: 1 1 100%;
@@ -342,7 +350,7 @@
 
 @media (min-width: 48rem) {
   .state.crossword-loading {
-    min-height: 58rem;
+    min-height: 57.5625rem;
   }
 }
 
