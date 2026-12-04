@@ -1,6 +1,43 @@
 # DESIGN
 
-Regras de motion, toque e viewport do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`. As regras marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`.
+Regras visuais, de motion, toque e viewport do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`. As regras marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`.
+
+## Visual
+
+Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em `web/src/styles/visual-rules.test.ts`; paleta e contraste, em `web/src/styles/tokens.test.ts`.
+
+- **Paleta rosa em `tokens.css`, com contraste de 4,5:1 para texto e 3:1 para contorno de UI.** Acerto, erro, níveis de Conexões, achados do Caça-palavras e foco (`#0067CC` / `#7CC4FF`) mantêm as cores de antes.
+  Why: o público é jovem e de K-pop; as cores de jogo já tinham contraste conferido.
+  <!-- 2026-12-04: spec do redesign Photocard, "Contrato visual > Cores"; decisão do operador por Q&A: direção B -->
+- **Cada jogo tem uma cor (`--color-game-*`, tinta `--color-game-ink`), usada só no ícone do jogo, no destaque do Quiz, na carta de resultado e nos cartões OG.**
+  Why: cor de jogo espalhada pela interface vira enfeite e disputa com as cores de estado.
+  <!-- 2026-12-04: spec, "Cor por jogo" -->
+- **Títulos e placares em Bricolage Grotesque; texto e controles em DM Sans.** As duas são autohospedadas, e cada uma tem fonte de reserva com métricas calculadas.
+  Why: a troca de fonte sem métricas fazia o texto mudar de linha ao carregar (PR #578).
+  <!-- 2026-12-04: spec, "Tipografia" -->
+- **Botão é pílula, em três níveis: primário sólido, secundário tonal (`--color-surface-muted`) e terciário em texto.**
+  Why: o contorno cinza de 2 px em todo botão pesava igual para a ação principal e para "Desistir".
+  <!-- 2026-12-04: spec, "Forma e elevação"; diagnóstico: "contorno cinza de 2px em quase todo botão e peça" -->
+- **Peça e opção em repouso são superfície preenchida (`--color-piece`) com raio de 1rem, sem contorno; selecionada, preenchida com `--color-action`. Painéis e cartões têm raio de 1,25rem.**
+  Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar.
+  <!-- 2026-12-04: spec, "Forma e elevação" -->
+- **Elevação é sombra desfocada no tema claro (`--shadow-card`, `--shadow-piece`) e diferença de tom no escuro. Sombra sólida deslocada nunca.** Check: `solid offset shadow`.
+  Why: a sombra `0 0.5rem 0` embaixo do cartão aparecia nos prints do operador.
+  <!-- 2026-12-04: spec, Problem Statement: "a sombra sólida deslocada embaixo (`--shadow-card: 0 0.5rem 0 ...`)" -->
+- **Nenhuma faixa colorida no topo ou na lateral de cartão, aviso ou item. Acerto e erro de uma lista usam fundo tonal e marca ✓/✗.** Check: `thick side border`.
+  Why: a faixa rosa grossa no topo do `.game-card` foi a primeira coisa que o operador apontou.
+  <!-- 2026-12-04: pedido do operador: "remova essas bordas ridiculas"; spec, "Proibido" -->
+- **Maiúsculas só nas letras de peças, teclado e resposta (`.name-guess-cell`, `.name-guess-target-name`, `.crossword-cell input`). Kicker e rótulo ficam em texto normal.** Check: `uppercase labels`.
+  Why: kicker em maiúsculas espaçadas é outro sinal de template.
+  <!-- 2026-12-04: spec, "Proibido": "kicker em maiúsculas com espaçamento" -->
+- **No celular (abaixo de 48rem) o jogo fica direto no fundo da página e a barra de ações ocupa a largura da tela. A partir de 48rem o jogo fica num painel `surface` sem borda.**
+  Why: moldura, padding e borda do cartão comiam cerca de 34 px de largura no celular.
+  <!-- 2026-12-04: spec, "Forma e elevação"; parecer de UX: "Excesso de caixas e bordas comendo espaço útil no 390×844" -->
+- **Em `forced-colors`, o que dependia de fundo ou sombra ganha contorno do sistema (`ButtonBorder`, `CanvasText`, `Highlight`).**
+  Why: no modo de alto contraste o navegador apaga fundos e sombras, e a peça sumiria.
+  <!-- 2026-12-04: spec, "Forma e elevação" -->
+- **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
+  <!-- 2026-12-04: spec, "Proibido" -->
 
 ## Motion
 
