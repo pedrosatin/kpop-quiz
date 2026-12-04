@@ -38,7 +38,7 @@
 }
 
 .name-guess-hud {
-  flex-wrap: nowrap;
+  row-gap: var(--space-1);
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
 }
@@ -50,12 +50,11 @@
 }
 
 .name-guess-hud .hud-value {
-  flex: none;
   font-size: 0.875rem;
 }
 
 .name-guess-date {
-  white-space: nowrap;
+  display: inline-block;
 }
 
 .name-guess-play {
@@ -176,6 +175,7 @@
 
 .virtual-keyboard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 32rem;
   margin: 0 auto;
   user-select: none;
@@ -209,19 +209,13 @@
 }
 
 .keyboard-key.key-action {
-  flex: 0 1 auto;
-  min-width: 3rem;
-  padding: 0 var(--space-2);
-  font-size: clamp(0.625rem, 2.8vw, 0.8125rem);
-  letter-spacing: 0.02em;
+  flex: 1.5 1 0;
+  min-width: min(44px, 16%);
 }
 
-@media (max-width: 22.5rem) {
-  .keyboard-key.key-action {
-    min-width: 0;
-    padding: 0 var(--space-1);
-    letter-spacing: 0;
-  }
+.keyboard-key-icon {
+  width: 1.375em;
+  height: 1.375em;
 }
 
 @media (hover: hover) and (pointer: fine) {
