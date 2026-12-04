@@ -10,6 +10,14 @@ export interface NameGuessGameProps {
   locale: Locale;
   baseUrl?: string;
   archiveDate?: string;
+  reserve?: NameGuessReserve | undefined;
+}
+
+export interface NameGuessReserve {
+  wordLength: number;
+  maxAttempts: number;
+  referenceDate: string;
+  hasHints?: boolean;
 }
 
 export type NameGuessTranslations = NameGuessMessages;

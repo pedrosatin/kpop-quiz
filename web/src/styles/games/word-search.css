@@ -511,19 +511,19 @@
 }
 
 .state.word-search-loading {
-  min-height: 43.5rem;
+  min-height: calc(43.5rem + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.word-search-loading {
-    min-height: 41.25rem;
+    min-height: calc(41.25rem + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 48rem) {
   .state.word-search-loading {
     min-height: calc(
-      13.3rem + clamp(22.625rem, 100dvh - var(--consent-banner-height, 0px) - 29rem, 34.625rem)
+      13.3rem + var(--daily-done-extra, 0rem) + clamp(22.625rem, 100dvh - var(--consent-banner-height, 0px) - 29rem, 34.625rem)
     );
   }
 }
@@ -531,12 +531,34 @@
 @media (min-width: 52rem) {
   .state.word-search-loading {
     min-height: calc(
-      8.25rem + clamp(
+      8.25rem + var(--daily-done-extra, 0rem) + clamp(
         22.625rem,
         100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra),
         min(34.625rem, 100vw - 26.125rem)
       )
     );
+  }
+}
+
+[data-daily-done="word-search"] {
+  --daily-done-extra: 6.25rem;
+}
+
+@media (min-width: 30rem) {
+  [data-daily-done="word-search"] {
+    --daily-done-extra: 9rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  [data-daily-done="word-search"] {
+    --daily-done-extra: 10.6875rem;
+  }
+}
+
+@media (min-width: 52rem) {
+  [data-daily-done="word-search"] {
+    --daily-done-extra: 11.25rem;
   }
 }
 

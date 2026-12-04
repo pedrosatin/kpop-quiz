@@ -270,11 +270,21 @@
 .timeline-results-item.is-incorrect .timeline-results-positions { color: var(--color-text); }
 
 .state.timeline-loading {
-  min-height: 36.5rem;
+  min-height: calc(36.5rem + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.timeline-loading {
-    min-height: 34.25rem;
+    min-height: calc(34.25rem + var(--daily-done-extra, 0rem));
+  }
+}
+
+[data-daily-done="timeline"] {
+  --daily-done-extra: 19.125rem;
+}
+
+@media (min-width: 30rem) {
+  [data-daily-done="timeline"] {
+    --daily-done-extra: 18.0625rem;
   }
 }

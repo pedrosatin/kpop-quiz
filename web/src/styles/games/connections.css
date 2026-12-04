@@ -481,23 +481,39 @@
 }
 
 .state.connections-loading {
-  min-height: 34.75rem;
+  min-height: calc(34.75rem + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.connections-loading {
-    min-height: 33rem;
+    min-height: calc(33rem + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 48rem) {
   .state.connections-loading {
-    min-height: 33.25rem;
+    min-height: calc(33.25rem + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 60rem) {
   .state.connections-loading {
     min-height: 30rem;
+  }
+}
+
+[data-daily-done="connections"] {
+  --daily-done-extra: 8.75rem;
+}
+
+@media (min-width: 30rem) {
+  [data-daily-done="connections"] {
+    --daily-done-extra: 8.25rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  [data-daily-done="connections"] {
+    --daily-done-extra: 9rem;
   }
 }

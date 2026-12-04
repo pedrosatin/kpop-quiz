@@ -14,8 +14,9 @@ import { isArchivedDay } from "../../lib/daily-archive";
 import type { NameGuessGameProps } from "./types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { NameGuessLoading } from "./NameGuessLoading";
 
-export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveDate }: NameGuessGameProps) {
+export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveDate, reserve }: NameGuessGameProps) {
   const messages = getMessages(locale);
   const t = messages.nameGuess;
   const [loadedPuzzle, setLoadedPuzzle] = useState<NameGuessPuzzle | null>(initialPuzzle ?? null);
@@ -53,12 +54,7 @@ export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveD
   }, [loadData]);
 
   if (status === "loading") {
-    return (
-      <section id="name-guess" aria-live="polite" aria-busy="true" class="game-card game-card--wide state name-guess-loading">
-        <span class="loader" aria-hidden="true" />
-        <p class="text-muted">{t.loading}</p>
-      </section>
-    );
+    return <NameGuessLoading reserve={reserve} locale={locale} t={t} giveUpLabel={messages.giveUp} />;
   }
 
   if (status === "today") {

@@ -3,6 +3,7 @@ import { TimelineGame } from "../../components/Timeline/TimelineGame.pt-BR";
 import GameAbout from "../../components/GameAbout.astro";
 import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import DailyDoneProbe from "../../components/Results/DailyDoneProbe.astro";
 import { getMessages } from "../../i18n/catalog";
 import { ARCHIVE_PATHS } from "../../lib/daily-archive";
 import "../../styles/archive.css";
@@ -20,6 +21,7 @@ const messages = getMessages("pt-BR");
       howToPlaySteps={messages.timelineHowToPlay}
       intro={messages.timelineIntro}
     />
+    <DailyDoneProbe game="timeline" />
     <TimelineGame locale="pt-BR" client:load />
     <p class="game-archive-link">
       <a href={`${base}${ARCHIVE_PATHS.timeline["pt-BR"]}`}>{messages.gameArchive.link}</a>
