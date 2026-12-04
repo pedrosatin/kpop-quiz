@@ -63,7 +63,7 @@
 .code-slot.is-filled:active:not(:disabled) {
   transform: scale(0.97);
 }
-.code-slot.is-next {
+.code-slot.is-next:not(:focus-visible) {
   outline: 2px dashed var(--color-action);
   outline-offset: -4px;
 }
@@ -95,7 +95,7 @@
   align-items: center;
   justify-content: center;
   min-height: 3rem;
-  padding: var(--space-1) 1.25rem;
+  padding: var(--space-1) 1.75rem;
   text-align: center;
   line-height: 1.2;
   border: 2px solid transparent;
@@ -161,7 +161,7 @@
   .code-slot.is-filled {
     border-color: CanvasText;
   }
-  .code-slot.is-next {
+  .code-slot.is-next:not(:focus-visible) {
     outline-color: Highlight;
   }
   .code-chip {

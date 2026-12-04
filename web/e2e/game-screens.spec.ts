@@ -275,6 +275,18 @@ test.describe("Stray Kids page", () => {
 });
 
 test.describe("code groups by touch", () => {
+  test("the next empty position still shows the keyboard focus ring", async ({ page, baseURL }) => {
+    await open(page, baseURL, "/pt-br/codigo/", serveFixedCode);
+    const next = page.locator(".code-slot.is-next");
+    await expect(next).toHaveCSS("outline-style", "dashed");
+    await page.locator(".how-to-play summary").focus();
+    for (let step = 0; step < 12 && !(await next.evaluate((element) => element === document.activeElement)); step += 1) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(next).toBeFocused();
+    await expect(next).toHaveCSS("outline-style", "solid");
+  });
+
   for (const viewport of [{ width: 320, height: 640 }, SMALL_PHONE, PHONE, { width: 800, height: 900 }]) {
     test(`at ${viewport.width}px the chips stay put after a tap and the loading state reserves the board`, async ({ page, baseURL }) => {
       await page.setViewportSize(viewport);
