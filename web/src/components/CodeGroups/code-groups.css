@@ -63,6 +63,10 @@
 .code-slot.is-filled:active:not(:disabled) {
   transform: scale(0.97);
 }
+.code-slot.is-next {
+  outline: 2px dashed var(--color-action);
+  outline-offset: -4px;
+}
 .code-slot-number {
   color: var(--color-text-muted);
   font-size: 0.6875rem;
@@ -75,17 +79,25 @@
   line-height: 1.35;
 }
 .code-chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
+@media (min-width: 30rem) {
+  .code-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .code-chip {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-4);
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--space-1) 1.25rem;
+  text-align: center;
+  line-height: 1.2;
   border: 2px solid transparent;
   border-radius: var(--radius-control);
   background: var(--color-piece);
@@ -104,7 +116,18 @@
   background: var(--color-action);
   color: var(--color-action-text);
 }
+.code-chip-name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 .code-chip-position {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -137,6 +160,9 @@
   .code-slot,
   .code-slot.is-filled {
     border-color: CanvasText;
+  }
+  .code-slot.is-next {
+    outline-color: Highlight;
   }
   .code-chip {
     border-color: ButtonBorder;
@@ -210,17 +236,23 @@
 }
 
 .state.code-groups-loading {
-  min-height: 27.75rem;
+  min-height: 33.0625rem;
+}
+
+@media (min-width: 24rem) {
+  .state.code-groups-loading {
+    min-height: 31.8125rem;
+  }
 }
 
 @media (min-width: 30rem) {
   .state.code-groups-loading {
-    min-height: 26.625rem;
+    min-height: 27.125rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.code-groups-loading {
-    min-height: 29.125rem;
+    min-height: 32.875rem;
   }
 }

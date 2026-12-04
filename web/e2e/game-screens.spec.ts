@@ -273,3 +273,34 @@ test.describe("Stray Kids page", () => {
     expect(new Set(positions)).toEqual(new Set(["static"]));
   });
 });
+
+test.describe("code groups by touch", () => {
+  for (const viewport of [{ width: 320, height: 640 }, SMALL_PHONE, PHONE, { width: 800, height: 900 }]) {
+    test(`at ${viewport.width}px the chips stay put after a tap and the loading state reserves the board`, async ({ page, baseURL }) => {
+      await page.setViewportSize(viewport);
+      await page.route("**/data/**", () => {});
+      await page.goto(joinBaseUrl(baseURL!, "/pt-br/codigo/"), { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => document.fonts.ready);
+      const game = page.locator("#code-groups");
+      await expect(game).toHaveAttribute("aria-busy", "true");
+      const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
+
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await open(page, baseURL, "/pt-br/codigo/", serveFixedCode);
+      const chips = page.locator(".code-chip");
+      await expect(chips.first()).toBeVisible();
+      const loaded = await game.evaluate((element) => element.getBoundingClientRect().height);
+      expect(Math.abs(loaded - reserved)).toBeLessThanOrEqual(4);
+
+      const boxes = () => chips.evaluateAll((elements) => elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(",");
+      }));
+      const before = await boxes();
+      await chips.nth(2).click();
+      await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "true");
+      expect(await boxes()).toEqual(before);
+      await expect(page.locator(".code-slot.is-next")).toHaveAttribute("data-slot", "1");
+    });
+  }
+});

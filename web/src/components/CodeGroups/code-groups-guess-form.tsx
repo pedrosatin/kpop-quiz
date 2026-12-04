@@ -27,6 +27,8 @@ export function CodeGroupsGuessForm({
   onRepeatKey,
 }: CodeGroupsGuessFormProps) {
   const name = (qid: string) => nameByQid.get(qid) ?? qid;
+  const next = finished ? -1 : selection.indexOf("");
+  const complete = selection.every(Boolean);
   return (
     <form
       onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}
@@ -42,7 +44,7 @@ export function CodeGroupsGuessForm({
             <li key={index}>
               <button
                 type="button"
-                class={`code-slot${qid ? " is-filled" : ""}`}
+                class={`code-slot${qid ? " is-filled" : ""}${index === next ? " is-next" : ""}`}
                 aria-label={messages.codeSlotLabel(index + 1, qid ? name(qid) : null)}
                 aria-disabled={qid ? undefined : "true"}
                 disabled={finished}
@@ -78,7 +80,7 @@ export function CodeGroupsGuessForm({
         <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="code-pick-status">
           {pickStatus}
         </p>
-        <button class="btn btn-primary" type="submit" disabled={finished}>
+        <button class={`btn ${complete ? "btn-primary" : "btn-secondary"}`} type="submit" disabled={finished}>
           {messages.codeSubmit}
         </button>
       </fieldset>

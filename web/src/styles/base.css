@@ -390,6 +390,16 @@ summary,
   padding-inline-end: calc(var(--intro-help-width) + var(--space-2));
 }
 
+@media (max-width: 22.4375rem) {
+  .intro .kicker {
+    display: flex;
+    align-items: center;
+    min-height: var(--intro-help-height);
+    line-height: 1.3;
+    white-space: normal;
+  }
+}
+
 .intro-text {
   margin: 0;
   color: var(--color-text-muted);
