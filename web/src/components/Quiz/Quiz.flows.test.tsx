@@ -1477,16 +1477,30 @@ describe("Quiz flows", () => {
 
     it("switches the feature to the general quiz and back without leaving it", async () => {
       await renderFeature();
-      fireEvent.click(screen.getByRole("button", { name: "Quiz geral" }));
+      fireEvent.click(screen.getByRole("button", { name: "Usar Quiz geral" }));
       await screen.findByRole("heading", { level: 2, name: "Quiz geral" });
       await vi.waitFor(() => expect(screen.getByRole("button", { name: "Jogar" })).toBeEnabled());
       expect(new URLSearchParams(window.location.search).get("theme")).toBe("history");
       expect(screen.getByTestId("quiz-feature-sub")).toHaveTextContent("Modo Padrão · sem limite de tempo");
       expect(screen.queryByRole("heading", { name: "Monte sua partida" })).toBeNull();
 
-      fireEvent.click(screen.getByRole("button", { name: "Quiz do dia" }));
+      fireEvent.click(screen.getByRole("button", { name: "Usar Quiz do dia" }));
       await screen.findByRole("heading", { level: 2, name: "Quiz do dia" });
       expect(new URLSearchParams(window.location.search).get("theme")).toBe("daily");
+    });
+
+    it("says on the feature where a saved general round stopped", async () => {
+      const round = await drawCatalogRound();
+      saveQuizProgress(roundSave(round.session, "catalog", {
+        machineState: "question.ready",
+        questionIndex: 3,
+        history: round.session.questions.slice(0, 3).map((question) => ({
+          question, selectedOptionId: question.options[0]!.id, isCorrect: false, cluesUsedCount: 0,
+        })),
+        replayNotice: "ok",
+      }));
+      await renderFeature();
+      expect(screen.getByTestId("quiz-feature-resume")).toHaveTextContent(messages.hubGeneralResume(4, 10));
     });
   });
 });

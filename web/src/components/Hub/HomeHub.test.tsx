@@ -37,7 +37,7 @@ describe("HomeHub", () => {
     const games = gameNavItems("pt-BR", ptMessages, "", "quiz");
     const html = renderToString(<HomeHub locale="pt-BR" games={games} />);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain("Jogos de K-pop de hoje");
+    expect(html).toContain("Quiz e jogos de K-pop");
     expect(html).toContain('data-stage="hub"');
     for (const game of games.filter((item) => item.key !== "quiz")) expect(html).toContain(`href="${game.href}"`);
     expect(html).not.toContain('href="/pt-br/"');
@@ -51,7 +51,7 @@ describe("HomeHub", () => {
 
     act(() => stageListeners.at(-1)!("play"));
     expect(hub).toHaveAttribute("data-stage", "play");
-    expect(screen.getByRole("heading", { level: 1, name: "Today's K-pop games" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "K-pop quiz and games" })).toBeInTheDocument();
 
     act(() => stageListeners.at(-1)!("after"));
     expect(hub).toHaveAttribute("data-stage", "after");

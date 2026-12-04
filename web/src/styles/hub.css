@@ -399,6 +399,33 @@
   .quiz-feature-sub {
     min-height: 2.7em;
   }
+
+  .quiz-feature-text:has(.quiz-feature-resume) .quiz-feature-sub {
+    min-height: 0;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+
+.quiz-feature-resume {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 48rem) {
+  .quiz-feature-text:has(.quiz-feature-resume) .quiz-feature-sub,
+  .quiz-feature-resume {
+    display: inline;
+  }
+
+  .quiz-feature-resume::before {
+    content: " · ";
+  }
 }
 
 .quiz-feature-play {

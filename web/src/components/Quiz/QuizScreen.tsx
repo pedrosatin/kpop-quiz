@@ -93,7 +93,7 @@ function isSetupReady({ state, session, loadedRequestKey }: QuizMatch, settings:
   return state === "setup" && loadedRequestKey === settings.requestKey && session?.config.play_mode === settings.playMode;
 }
 
-function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, otherLocaleRound }: QuizScreenProps) {
+function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, otherLocaleRound, generalResume }: QuizScreenProps) {
   const { state } = match;
   const notice = setupNoticeText(match, messages);
   const daily = !hydrated || settings.theme === "daily";
@@ -109,6 +109,11 @@ function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, 
             {daily ? messages.dailyGameTitle : messages.generalGameTitle}
           </h2>
           <p class="quiz-feature-sub" data-testid="quiz-feature-sub">{sub}</p>
+          {generalResume ? (
+            <p class="quiz-feature-resume" data-testid="quiz-feature-resume">
+              {messages.hubGeneralResume(generalResume.question, generalResume.total)}
+            </p>
+          ) : null}
         </div>
         <button
           class="btn quiz-feature-play"
@@ -127,7 +132,7 @@ function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, 
           data-testid="quiz-feature-switch"
           onClick={() => actions.selectTheme(daily ? "history" : "daily")}
         >
-          {daily ? messages.generalGameTitle : messages.dailyGameTitle}
+          {daily ? messages.hubUseGeneral : messages.hubUseDaily}
         </button>
         <button class="btn quiz-feature-link" type="button" data-testid="quiz-feature-customize" onClick={actions.customize}>
           {messages.customize}

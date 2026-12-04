@@ -479,6 +479,9 @@ export interface Messages {
   gameStateOff: string;
   gameBlurb: Record<SeoRouteKey, string>;
   hubTitle: string;
+  hubUseGeneral: string;
+  hubUseDaily: string;
+  hubGeneralResume: (question: number, total: number) => string;
   hubPlay: string;
   dailyNextIn: (time: string) => string;
   dailyNextReady: string;

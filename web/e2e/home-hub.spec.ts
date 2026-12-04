@@ -3,8 +3,8 @@ import { joinBaseUrl } from "../src/lib/join-base-url";
 import { test, expect } from "./fixtures/consent";
 
 const LOCALES = [
-  { path: "/pt-br/", title: "Jogos de K-pop de hoje", play: "Jogar", panel: "Jogos de hoje", nav: "Jogos de K-pop", grid: "/pt-br/grid/" },
-  { path: "/en/", title: "Today's K-pop games", play: "Play", panel: "Today's games", nav: "K-pop games", grid: "/en/grid/" },
+  { path: "/pt-br/", title: "Quiz e jogos de K-pop", play: "Jogar", panel: "Jogos de hoje", nav: "Jogos de K-pop", grid: "/pt-br/grid/" },
+  { path: "/en/", title: "K-pop quiz and games", play: "Play", panel: "Today's games", nav: "K-pop games", grid: "/en/grid/" },
 ] as const;
 
 for (const locale of LOCALES) {
