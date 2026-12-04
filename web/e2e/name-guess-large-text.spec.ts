@@ -27,9 +27,20 @@ test.describe("name guess with system text at 200%", () => {
           const label = game.querySelector(".name-guess-hud .hud-label")!.getBoundingClientRect();
           const value = game.querySelector(".name-guess-hud .hud-value")!.getBoundingClientRect();
           const date = game.querySelector(".name-guess-hud .name-guess-date")!.getBoundingClientRect();
+          const textPastViewport = [...document.querySelectorAll<HTMLElement>(".game-about")].flatMap((about) => {
+            const walker = document.createTreeWalker(about, NodeFilter.SHOW_TEXT);
+            const overflowing: string[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              if ([...range.getClientRects()].some((rect) => rect.right > root.clientWidth + 0.5)) overflowing.push(node.textContent ?? "");
+            }
+            return overflowing;
+          });
           return {
             pastViewport: [game, ...document.querySelectorAll<HTMLElement>(".game-about *")]
               .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 0.5).length,
+            textPastViewport,
             keysOutside: keys.filter((key) => key.left < card.left - 0.5 || key.right > card.right + 0.5).length,
             firstRowLetter: Math.min(...rows[0]!),
             lastRowLetter: Math.min(...rows[2]!),
@@ -39,6 +50,7 @@ test.describe("name guess with system text at 200%", () => {
         });
 
         expect(layout.pastViewport).toBe(0);
+        expect(layout.textPastViewport).toEqual([]);
         expect(layout.keysOutside).toBe(0);
         expect(layout.lastRowLetter).toBeGreaterThanOrEqual(layout.firstRowLetter - 1);
         expect(layout.hudOverlap).toBe(false);
