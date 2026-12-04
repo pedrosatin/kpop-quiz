@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
 import { listArchiveDates } from "../src/data/archive-dates";
 import { nameGuessArchiveReserve } from "../src/data/name-guess-reserve";
 
@@ -6,25 +7,28 @@ const archiveDay = listArchiveDates("nameGuess")[0]!;
 const dayAfterArchive = new Date(`${archiveDay}T18:00:00.000Z`);
 dayAfterArchive.setUTCDate(dayAfterArchive.getUTCDate() + 1);
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
-  test(`Adivinhe reserva no carregamento a altura do tabuleiro do dia (${viewport.width}px)`, async ({ page, baseURL }) => {
-    expect(nameGuessArchiveReserve(archiveDay)).toBeDefined();
-    await page.setViewportSize(viewport);
-    await page.clock.setFixedTime(dayAfterArchive);
-    const url = `${baseURL}/pt-br/adivinhe/arquivo/${archiveDay}/`;
-    const game = page.locator("#name-guess");
+for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
+  for (const returning of [false, true]) {
+    test(`Adivinhe reserva no carregamento a altura do tabuleiro do dia (${viewport.width}px${returning ? ", com escolha de cookies salva" : ""})`, async ({ page, baseURL }) => {
+      expect(nameGuessArchiveReserve(archiveDay)).toBeDefined();
+      if (returning) await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
+      await page.setViewportSize(viewport);
+      await page.clock.setFixedTime(dayAfterArchive);
+      const url = `${baseURL}/pt-br/adivinhe/arquivo/${archiveDay}/`;
+      const game = page.locator("#name-guess");
 
-    await page.route("**/data/**", () => {});
-    await page.goto(url, { waitUntil: "domcontentloaded" });
-    await expect(game).toHaveAttribute("aria-busy", "true");
-    const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
+      await page.route("**/data/**", () => {});
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await expect(game).toHaveAttribute("aria-busy", "true");
+      const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await page.goto(url);
-    await expect(page.getByTestId("game-board")).toBeVisible();
-    const board = await game.evaluate((element) => element.getBoundingClientRect().height);
-    expect(Math.abs(board - reserved)).toBeLessThanOrEqual(1);
-  });
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await page.goto(url);
+      await expect(page.getByTestId("game-board")).toBeVisible();
+      const board = await game.evaluate((element) => element.getBoundingClientRect().height);
+      expect(Math.abs(board - reserved)).toBeLessThanOrEqual(1);
+    });
+  }
 }
 
 test("Conexões reserva o resultado de quem já terminou a partida de hoje", async ({ page, baseURL }) => {

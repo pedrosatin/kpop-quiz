@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { getMessages } from "../../i18n/registry";
 import { setGameAnalyticsConsent } from "../../lib/game-analytics";
 import { getLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
@@ -10,6 +10,7 @@ export const OPEN_CONSENT_PREFERENCES_EVENT = "kpop-quiz-open-consent-preference
 export type ConsentChoice = "accepted" | "rejected";
 /** Height of the open banner, so sticky controls at the bottom can sit above it. */
 export const CONSENT_BANNER_HEIGHT_VAR = "--consent-banner-height";
+export const CONSENT_PENDING_ATTRIBUTE = "data-consent-pending";
 
 export interface ConsentBannerProps {
   locale: Locale;
@@ -123,10 +124,14 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
     };
   }, [ga4Id]);
 
+  useLayoutEffect(() => {
+    if (ready) document.documentElement.toggleAttribute(CONSENT_PENDING_ATTRIBUTE, choice === null);
+  }, [ready, choice]);
+
   useEffect(() => {
     const banner = bannerRef.current;
     const root = document.documentElement.style;
-    if (!banner) return;
+    if (!ready || !banner) return;
     const publishHeight = () => root.setProperty(CONSENT_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`);
     publishHeight();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publishHeight) : null;
@@ -136,10 +141,6 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
       root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
     };
   }, [ready, choice]);
-
-  if (!ready) {
-    return null;
-  }
 
   const decide = (next: ConsentChoice) => {
     setLocalStorageItem(CONSENT_STORAGE_KEY, next);

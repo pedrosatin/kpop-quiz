@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CONSENT_BANNER_HEIGHT_VAR,
+  CONSENT_PENDING_ATTRIBUTE,
   CONSENT_STORAGE_KEY,
   ConsentBanner,
   OPEN_CONSENT_PREFERENCES_EVENT,
@@ -39,6 +40,7 @@ afterEach(() => {
   delete (window as unknown as Record<string, unknown>).dataLayer;
   delete (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`];
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute(CONSENT_PENDING_ATTRIBUTE);
 });
 
 describe("ConsentBanner", () => {
@@ -243,5 +245,31 @@ describe("ConsentBanner", () => {
 
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
     expect(root.getPropertyValue(CONSENT_BANNER_HEIGHT_VAR)).toBe("");
+  });
+
+  it("marks the root while the banner is open, so the stylesheet shows it", async () => {
+    const root = document.documentElement;
+    render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
+    await waitFor(() => expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: REJECT }));
+    expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(false);
+
+    openPreferences();
+    expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(true);
+    expect(screen.getByRole("button", { name: ACCEPT })).toBeInTheDocument();
+
+    act(() => {
+      localStorage.setItem(CONSENT_STORAGE_KEY, "accepted");
+      window.dispatchEvent(new StorageEvent("storage", { key: CONSENT_STORAGE_KEY, newValue: "accepted" }));
+    });
+    expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(false);
+  });
+
+  it("leaves the root unmarked for a stored choice", async () => {
+    localStorage.setItem(CONSENT_STORAGE_KEY, "rejected");
+    render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
+    await waitFor(() => expect(screen.queryByText(messages.consentText)).not.toBeInTheDocument());
+    expect(document.documentElement.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(false);
   });
 });

@@ -708,7 +708,7 @@ footer a {
   inset-inline: 0;
   bottom: 0;
   z-index: 60;
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
@@ -716,6 +716,10 @@ footer a {
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
   box-shadow: var(--shadow-overlay);
+}
+
+html[data-consent-pending] .consent-banner {
+  display: flex;
 }
 
 .consent-banner-text {
