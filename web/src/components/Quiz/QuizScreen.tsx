@@ -22,6 +22,7 @@ import type { GeneralResume } from "./useGeneralResume";
 import type { OtherLocaleRound } from "./useOtherLocaleRound";
 import type { QuizTheme } from "./url-params";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { GameIcon } from "../GameNav/GameIcon";
 
 export interface QuizScreenActions {
   load: () => void;
@@ -41,6 +42,7 @@ export interface QuizScreenActions {
    * player can change mode from the finished daily screen.
    */
   openSetup: () => void;
+  customize?: () => void;
 }
 
 export interface QuizScreenProps {
@@ -64,6 +66,8 @@ export interface QuizScreenProps {
   shareUrl?: string | undefined;
   /** Inside a group-page section (already an h2), demote the prompt to h3. */
   headingLevel?: 2 | 3;
+  feature?: boolean;
+  customizeOpen?: boolean;
 }
 
 function replayNoticeText(status: ReplayNotice, messages: Messages): string | undefined {
@@ -85,10 +89,70 @@ function resultNoticeText({ resumeNotice, replayStatus, restoredVisit }: QuizMat
   return replayNoticeText(replayStatus, messages);
 }
 
-function QuizSetupScreen({ messages, settings, match, hydrated, actions, generalResume, focus, otherLocaleRound }: QuizScreenProps) {
-  const { state, session, loadedRequestKey } = match;
+function isSetupReady({ state, session, loadedRequestKey }: QuizMatch, settings: QuizSettings): boolean {
+  return state === "setup" && loadedRequestKey === settings.requestKey && session?.config.play_mode === settings.playMode;
+}
+
+function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, otherLocaleRound, generalResume }: QuizScreenProps) {
+  const { state } = match;
+  const notice = setupNoticeText(match, messages);
+  const daily = !hydrated || settings.theme === "daily";
+  const sub = daily
+    ? messages.gameBlurb.quiz
+    : messages.customizeSummary(messages.difficultyName(settings.playMode), settings.timerEnabled, settings.decades);
   return (
-    <GameSetup choicesKey={hydrated ? "client" : "ssr"} busy={state === "loading"} busyLabel={messages.loading}
+    <section id="quiz" class="quiz-feature" data-testid="game-setup" data-theme-choice={daily ? "daily" : "history"} aria-labelledby="quiz-feature-title" aria-busy={state === "loading"}>
+      <div class="quiz-feature-main">
+        <GameIcon game="quiz" size={28} />
+        <div class="quiz-feature-text">
+          <h2 id="quiz-feature-title" class="quiz-feature-title" tabIndex={-1} ref={focus.setupHeadingRef}>
+            {daily ? messages.dailyGameTitle : messages.generalGameTitle}
+          </h2>
+          <p class="quiz-feature-sub" data-testid="quiz-feature-sub">{sub}</p>
+          {generalResume ? (
+            <p class="quiz-feature-resume" data-testid="quiz-feature-resume">
+              {messages.hubGeneralResume(generalResume.question, generalResume.total)}
+            </p>
+          ) : null}
+        </div>
+        <button
+          class="btn quiz-feature-play"
+          type="button"
+          data-testid="game-start"
+          disabled={!isSetupReady(match, settings)}
+          onClick={actions.start}
+        >
+          {messages.hubPlay}
+        </button>
+      </div>
+      <div class="quiz-feature-more">
+        <button
+          class="btn quiz-feature-link"
+          type="button"
+          data-testid="quiz-feature-switch"
+          onClick={() => actions.selectTheme(daily ? "history" : "daily")}
+        >
+          {daily ? messages.hubUseGeneral : messages.hubUseDaily}
+        </button>
+        <button class="btn quiz-feature-link" type="button" data-testid="quiz-feature-customize" onClick={actions.customize}>
+          {messages.customize}
+        </button>
+      </div>
+      {state === "setup" && otherLocaleRound ? (
+        <div class="quiz-feature-note">
+          <OtherLocaleHint round={otherLocaleRound} messages={messages} />
+        </div>
+      ) : null}
+      {state === "loading" && <p class="visually-hidden" role="status">{messages.loading}</p>}
+      {notice && <p class="quiz-feature-note" role="status" data-testid="quiz-replay-notice">{notice}</p>}
+    </section>
+  );
+}
+
+function QuizSetupScreen({ messages, settings, match, hydrated, actions, generalResume, focus, otherLocaleRound, customizeOpen }: QuizScreenProps) {
+  const { state } = match;
+  return (
+    <GameSetup choicesKey={hydrated ? "client" : "ssr"} busy={state === "loading"} busyLabel={messages.loading} customizeOpen={customizeOpen}
       playMode={settings.playMode} theme={settings.theme} decades={settings.decades} availableDecades={settings.availableDecades} timerEnabled={settings.timerEnabled} messages={messages}
       notice={setupNoticeText(match, messages)}
       generalNote={generalResume ? messages.quizGeneralInProgress(generalResume.question, generalResume.total) : undefined}
@@ -96,7 +160,7 @@ function QuizSetupScreen({ messages, settings, match, hydrated, actions, general
       onSelectDecades={settings.selectDecades}
       onSelectMode={settings.selectMode}
       onTimerChange={settings.changeTimer}
-      onStart={actions.start} isReady={state === "setup" && loadedRequestKey === settings.requestKey && session?.config.play_mode === settings.playMode}
+      onStart={actions.start} isReady={isSetupReady(match, settings)}
       headingRef={focus.setupHeadingRef}
       hint={state === "setup" && otherLocaleRound
         ? <OtherLocaleHint round={otherLocaleRound} messages={messages} />
@@ -132,7 +196,7 @@ function QuizResultScreen({
   );
 }
 
-function countedDailyDate({ state, session, loadedRequestKey }: QuizMatch, settings: QuizSettings): string | undefined {
+export function countedDailyDate({ state, session, loadedRequestKey }: QuizMatch, settings: QuizSettings): string | undefined {
   if (state !== "setup" || !session || loadedRequestKey !== settings.requestKey) return undefined;
   const date = quizDailyDate(session, settings.theme);
   return date !== undefined && isDailyMatchRecorded("quiz", date) ? date : undefined;
@@ -328,6 +392,7 @@ function QuizStateScreen(props: QuizScreenProps) {
     return <QuizState label={messages.quizReplayUnavailable} action={messages.retry} onAction={actions.retryUnavailable} wide />;
   }
   if (state === "loading" || state === "setup") {
+    if (props.feature) return <QuizFeatureCard {...props} />;
     return (
       <>
         <QuizSetupScreen {...props} />

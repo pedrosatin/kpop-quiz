@@ -13,8 +13,6 @@ const read = (path: string) => readFileSync(join(SRC, path), "utf-8");
 // Pages whose game card is 64rem (.game-card--wide, or the map card, which
 // takes the whole .page-shell) pass `wide` so the intro shares its left edge.
 const GAME_PAGES: Record<string, boolean> = {
-  "pages/pt-br/index.astro": true,
-  "pages/en/index.astro": true,
   "pages/pt-br/grid.astro": true,
   "pages/en/grid.astro": true,
   "pages/pt-br/conexoes.astro": true,
@@ -49,6 +47,12 @@ describe("GameIntro page shell", () => {
     expect(page).not.toMatch(/<h1\b/);
     const intro = page.slice(page.indexOf("<GameIntro"), page.indexOf("/>", page.indexOf("<GameIntro")));
     expect(/\bwide(\s|=\{true\}|\/?>)/.test(intro)).toBe(wide);
+  });
+
+  it.each(["pages/pt-br/index.astro", "pages/en/index.astro"])("%s opens on the hub, whose island holds the only h1", (path) => {
+    const page = read(path);
+    expect(page.match(/<HomeHub\b/g)).toHaveLength(1);
+    expect(page).not.toMatch(/<GameIntro\b|<h1\b/);
   });
 
   it.each([false, true])("renders wide=%s with its only h1 naming the section and How to play before it", async (wide) => {

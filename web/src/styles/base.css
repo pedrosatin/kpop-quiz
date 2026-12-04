@@ -164,7 +164,7 @@ a {
   }
 }
 
-a:active:not(.btn, .game-nav-item, .wordmark, .language-link, .skip-link) {
+a:active:not(.btn, .game-link, .wordmark, .language-link, .skip-link) {
   color: var(--color-text);
 }
 
@@ -240,7 +240,7 @@ summary,
   min-height: 3.5rem;
   max-width: 100%;
   box-sizing: border-box;
-  padding: var(--space-2) max(var(--space-4), calc((100% - var(--content-max)) / 2));
+  padding: var(--space-1) max(var(--space-4), calc((100% - var(--content-max)) / 2));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -331,83 +331,6 @@ summary,
   }
 }
 
-.game-nav-bar {
-  position: relative;
-  z-index: 5;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.game-nav-container {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.game-nav-container::-webkit-scrollbar {
-  display: none;
-}
-
-.game-nav-bar[data-overflow~="end"] .game-nav-container {
-  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-}
-
-.game-nav-bar[data-overflow~="start"] .game-nav-container {
-  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
-}
-
-.game-nav-bar[data-overflow~="start"][data-overflow~="end"] .game-nav-container {
-  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
-}
-
-.game-nav-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 2.5rem;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .game-nav-item:hover {
-    color: var(--color-text);
-    background: var(--color-surface-muted);
-  }
-}
-
-.game-nav-item:active:not(.is-active) {
-  color: var(--color-text);
-  background: var(--color-surface-muted);
-}
-
-.game-nav-done {
-  position: relative;
-  font-weight: 700;
-}
-
-.game-nav-item.is-active {
-  color: var(--color-action-text);
-  background: var(--color-action);
-  font-weight: 700;
-}
-
 @media (forced-colors: active) {
   .how-to-play-steps,
   .platform-mode-item {
@@ -418,7 +341,6 @@ summary,
     border-top: 2px solid CanvasText;
   }
 
-  .game-nav-item.is-active,
   .skip-link {
     forced-color-adjust: none;
     background: Highlight;

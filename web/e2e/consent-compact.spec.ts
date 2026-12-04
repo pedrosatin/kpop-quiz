@@ -182,7 +182,7 @@ for (const locale of locales) {
       // The start button and the rest of the setup bar stay above the banner.
       await expect(page.getByTestId("game-start")).toBeEnabled({ timeout: 30_000 });
       await expectReachableAboveBanner(page, "[data-testid=game-start]");
-      await expectReachableAboveBanner(page, ".setup-actions button");
+      await expectReachableAboveBanner(page, ".quiz-feature-more button");
     });
   }
 

@@ -1,25 +1,29 @@
 ---
-import { Quiz } from "../../components/Quiz/Quiz.pt-BR";
-import GameIntro from "../../components/GameIntro.astro";
+import { HomeHub } from "../../components/Hub/HomeHub.pt-BR";
 import PlatformOverview from "../../components/PlatformOverview.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { initialQuizDecades } from "../../data/build-manifest";
 import { getMessages } from "../../i18n/catalog";
+import { gameNavItems } from "../../lib/game-nav-items";
 
 const messages = getMessages("pt-BR");
 const initialAvailableDecades = initialQuizDecades();
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const games = gameNavItems("pt-BR", messages, base, "quiz");
 ---
 <BaseLayout locale="pt-BR" route="quiz" canonicalPath="/pt-br/" alternatePath="/en/">
-  <div class="page-shell" data-testid="game-shell">
-    <GameIntro
-      wide
-      kicker={messages.eyebrow}
-      title={messages.title}
-      howToPlayTitle={messages.howToPlayTitle}
-      howToPlaySteps={messages.quizHowToPlay}
-      intro={messages.intro}
-    />
-    <Quiz locale="pt-BR" initialAvailableDecades={initialAvailableDecades} client:load />
+  <div class="page-shell home-shell" data-testid="game-shell">
+    <HomeHub locale="pt-BR" games={games} initialAvailableDecades={initialAvailableDecades} client:load />
+    <section class="home-about" aria-labelledby="home-about-title">
+      <h2 id="home-about-title">{messages.title}</h2>
+      <p class="intro-text">{messages.intro}</p>
+      <details class="how-to-play home-how-to-play">
+        <summary class="btn btn-secondary btn-sm">{messages.howToPlayTitle}</summary>
+        <ol class="how-to-play-steps">
+          {messages.quizHowToPlay.map((step) => <li>{step}</li>)}
+        </ol>
+      </details>
+    </section>
     <PlatformOverview locale="pt-BR" />
   </div>
 </BaseLayout>

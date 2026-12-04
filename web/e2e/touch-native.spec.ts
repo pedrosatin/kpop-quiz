@@ -217,7 +217,7 @@ test.describe("press on a phone", () => {
       [page.locator(".how-to-play summary"), "scale"],
       [page.locator(".wordmark"), "color"],
       [page.locator(".language-link"), "color"],
-      [page.locator(".game-nav-item:not(.is-active)").first(), "color"],
+      [page.getByTestId("games-menu-button"), "scale"],
       [page.locator("main a:not([class])").first(), "color"],
       [page.locator(".game-about-details summary").first(), "color"],
       [page.locator("footer a").first(), "color"],
@@ -230,6 +230,11 @@ test.describe("press on a phone", () => {
     await expect(dialog).toBeVisible();
     await expectPressFeedback(page, dialog.locator(".stats-tab-btn:not(.is-active)").first(), "color");
     await expectPressFeedback(page, dialog.locator(".modal-close"), "scale");
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("games-menu-button").click();
+    const games = page.getByRole("dialog", { name: "Jogos de hoje" });
+    await expectPressFeedback(page, games.locator(".game-link:not([aria-current])").first(), "color");
     await page.keyboard.press("Escape");
 
     await page.addInitScript(() => {
@@ -256,8 +261,9 @@ test.describe("press on a phone", () => {
 
     const quiz = new QuizPage(page, baseURL!);
     await quiz.open();
-    await expectPressFeedback(page, page.locator(".setup-customize-toggle"), "color");
+    await expectPressFeedback(page, page.getByTestId("quiz-feature-customize"), "scale");
     await openQuizCustomize(page);
+    await expectPressFeedback(page, page.locator(".setup-customize-toggle"), "color");
     await expectPressFeedback(page, page.locator(".choice").first(), "scale");
     await expectPressFeedback(page, page.locator(".timer-choice"), "color");
 

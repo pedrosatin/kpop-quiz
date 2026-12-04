@@ -43,7 +43,7 @@ for (const locale of ["pt-br", "en"] as const) {
     await page.setViewportSize({ width: 375, height: 812 });
     await open(page, baseURL, t.path);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(page.locator(".game-nav-bar")).toBeVisible();
+    await expect(page.getByTestId("games-menu-button")).toBeVisible();
     const board = page.locator("#crossword");
     await board.getByRole("button", { name: t.check, exact: true }).click();
     await expect(board.getByRole("status")).toContainText(t.wrong);

@@ -1,38 +1,84 @@
-import { act, cleanup, render, screen } from "@testing-library/preact";
-import { afterEach, describe, expect, it } from "vitest";
-import { GameNav, type GameNavItem } from "./GameNav";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "preact-render-to-string";
+import { GamesMenu, type GameNavItem } from "./GameNav";
 import { dailyReferenceDate } from "../../data/daily-artifact";
 import { DAILY_DONE_EVENT } from "../../lib/daily-progress";
+import { markDailyGameStarted } from "../../lib/daily-started";
 import { recordGameFinish } from "../../lib/player-stats";
+import { messages as ptMessages } from "../../i18n/messages-pt-BR";
+import { provideMessages } from "../../i18n/registry";
+import { gameNavItems } from "../../lib/game-nav-items";
 
-const games: GameNavItem[] = [
-  { key: "quiz", label: "Quiz", href: "/pt-br/", isActive: false },
-  { key: "grid", label: "Grade", href: "/pt-br/grid/", isActive: true },
-  { key: "connections", label: "Conexões", href: "/pt-br/conexoes/", isActive: false },
-];
+provideMessages("pt-BR", ptMessages);
 
-describe("GameNav", () => {
+const games: GameNavItem[] = gameNavItems("pt-BR", ptMessages, "", "grid");
+
+describe("GamesMenu", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+  });
+
   afterEach(() => {
     cleanup();
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
-  it("marks the games finished today with a check and hidden text", () => {
-    recordGameFinish("connections", false, dailyReferenceDate());
-    recordGameFinish("quiz", true, "2020-01-01");
-    render(<GameNav games={games} locale="pt-BR" />);
+  it("serves a link to the home hub and every game as a link in the static HTML", () => {
+    const html = renderToString(<GamesMenu games={games} locale="pt-BR" />);
+    expect(html).toContain('href="/pt-br/#games"');
+    for (const game of games) expect(html).toContain(`href="${game.href}"`);
+    expect(html).toMatch(/<div[^>]*class="games-backdrop[^"]*"[^>]*hidden/);
+  });
 
-    expect(screen.getByRole("link", { name: "Conexões concluído hoje" })).toHaveAttribute("href", "/pt-br/conexoes/");
-    expect(screen.getByRole("link", { name: "Quiz" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Grade" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("game-nav-done-connections").querySelector('[aria-hidden="true"]')).toHaveTextContent("✓");
+  it("opens the list as a dialog, traps focus, closes on Escape and gives focus back", () => {
+    render(<GamesMenu games={games} locale="pt-BR" />);
+    const button = screen.getByTestId("games-menu-button");
+    expect(button.tagName).toBe("BUTTON");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog", { name: "Jogos de hoje" });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const close = screen.getByRole("button", { name: "Fechar a lista de jogos" });
+    expect(close).toHaveFocus();
+    expect(screen.getByRole("link", { name: /^Grade/ })).toHaveAttribute("aria-current", "page");
+
+    const links = dialog.querySelectorAll("a");
+    (links[links.length - 1] as HTMLElement).focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(close).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  it("shows done, in progress and the count of today's published games", () => {
+    const today = dailyReferenceDate();
+    recordGameFinish("connections", false, today);
+    recordGameFinish("quiz", true, "2020-01-01");
+    markDailyGameStarted("grid", today);
+    render(<GamesMenu games={games} locale="pt-BR" />);
+
+    const button = screen.getByTestId("games-menu-button");
+    expect(button).toHaveAccessibleName("Jogos de hoje, 1 de 10 feitos");
+    expect(button).toHaveTextContent("1/10");
+    fireEvent.click(button);
+    expect(screen.getByRole("link", { name: /^Conexões,\s?Feito hoje$/ })).toHaveAttribute("href", "/pt-br/conexoes/");
+    expect(screen.getByRole("link", { name: /^Grade,\s?Em andamento$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Quiz,\s?10 perguntas com fonte$/ })).toBeInTheDocument();
   });
 
   it("marks the game whose result just showed", () => {
-    render(<GameNav games={games} locale="en" />);
+    render(<GamesMenu games={games} locale="pt-BR" />);
     act(() => {
       window.dispatchEvent(new CustomEvent(DAILY_DONE_EVENT, { detail: "grid" }));
     });
-    expect(screen.getByRole("link", { name: "Grade done today" })).toBeInTheDocument();
+    expect(screen.getByTestId("games-menu-button")).toHaveTextContent("1/10");
+    expect(screen.getByTestId("games-panel-grid")).toHaveAttribute("data-state", "done");
   });
 });

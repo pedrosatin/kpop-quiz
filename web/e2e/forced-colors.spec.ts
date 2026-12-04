@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/consent";
-import { QuizPage } from "./pages/quiz.page";
+import { openQuizCustomize, QuizPage } from "./pages/quiz.page";
 import { TimelinePage } from "./pages/timeline.page";
 
 async function textHiddenByBackplate(page: Page): Promise<string[]> {
@@ -11,7 +11,7 @@ async function textHiddenByBackplate(page: Page): Promise<string[]> {
     document.body.append(probe);
     const canvas = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    return [...document.querySelectorAll("main *")]
+    return [...document.querySelectorAll("main *, [role=dialog] *")]
       .filter((element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim()))
       .filter((element) => element.getBoundingClientRect().width > 0)
       .filter((element) => {
@@ -30,6 +30,14 @@ test.describe("forced colors", () => {
   test("keeps the text of selected quiz choices readable", async ({ page, baseURL }) => {
     const quiz = new QuizPage(page, baseURL!);
     await quiz.open();
+    await expect(page.getByTestId("hub-game-grid")).toBeVisible();
+    expect(await textHiddenByBackplate(page)).toEqual([]);
+    await page.getByTestId("games-menu-button").click();
+    await expect(page.getByRole("dialog", { name: "Jogos de hoje" })).toBeVisible();
+    expect(await textHiddenByBackplate(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    await openQuizCustomize(page);
     await expect(page.locator(".choice:has(input:checked)").first()).toBeVisible();
     expect(await textHiddenByBackplate(page)).toEqual([]);
 

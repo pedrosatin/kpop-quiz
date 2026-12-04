@@ -66,7 +66,7 @@ async function traceLayout(page: Page) {
     }).observe({ type: "layout-shift", buffered: true });
     const sample = () => {
       const start = document.querySelector('[data-testid="game-start"]');
-      const bar = start?.closest(".setup-actions");
+      const bar = start?.closest(".quiz-feature-main");
       if (start && bar) {
         const startTop = start.getBoundingClientRect().top;
         const barRect = bar.getBoundingClientRect();
@@ -104,7 +104,7 @@ for (const viewport of viewports) {
   test.describe(viewport.name, { tag: LOCAL_BUILD_TAG }, () => {
     if ("dpr" in viewport) test.use({ deviceScaleFactor: viewport.dpr });
     for (const round of rounds) {
-      test(`the action bar offers the ${round.id} round back on the ${round.to.id} setup without scrolling (${viewport.name})`, async ({ page, consentURL }) => {
+      test(`the quiz feature offers the ${round.id} round back on the ${round.to.id} home without scrolling (${viewport.name})`, async ({ page, consentURL }) => {
         test.setTimeout(90_000);
         await serveFixedQuiz(page, { hideCatalog: false });
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -132,41 +132,22 @@ for (const viewport of viewports) {
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height, "the link ends above the fold").toBeLessThanOrEqual(fold);
         expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(startBox.y - (box.y + box.height), "8px between the link and Start").toBeGreaterThanOrEqual(8);
+        expect(box.y - (startBox.y + startBox.height), "8px between Start and the link").toBeGreaterThanOrEqual(8);
         const covered = await hint.evaluate((element) => {
           const rect = element.getBoundingClientRect();
           const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
           return !(hit && (hit === element || element.contains(hit)));
         });
         expect(covered, "nothing covers the link").toBe(false);
-        // The rules under it keep the bar's height: two lines of link at most.
-        const rules = (await page.locator(".setup-hint .setup-rules").boundingBox())!;
-        expect(box.height).toBeLessThanOrEqual(Math.max(rules.height, 44) + 1);
 
         const trace = await page.evaluate(() => (window as unknown as { __trace: Trace }).__trace);
-        // Two things may move Start, and only one is allowed. The banner and
-        // the quiz are separate islands that hydrate in either order; once the
-        // banner publishes its height, the bar rises above it as a whole. The
-        // link must never move Start: from the first paint the bar keeps its
-        // height and Start its offset inside it, and Start's top changes only
-        // on the frame where the banner height changes, by exactly that change
-        // the other way. A link that arrives on the same frame and moves the
-        // whole bar shows up as a difference from that amount.
         const frames = trace.frames;
         expect(frames.some((frame) => !frame.hint), "a frame before the link arrives").toBe(true);
         const shapes = [...new Set(frames.map((frame) => `${frame.barHeight}/${frame.offset}`))];
-        expect(shapes, `the bar changed shape (height/offset of Start): ${shapes.join(", ")}`).toHaveLength(1);
+        expect(shapes, `the play row changed shape (height/offset of Start): ${shapes.join(", ")}`).toHaveLength(1);
         const steps = frames.slice(1).map((after, i) => ({ before: frames[i]!, after }));
         const moves = steps.filter(({ before, after }) => after.top !== before.top);
-        const linkMoves = moves.filter(({ before, after }) => before.bannerHeight === after.bannerHeight);
-        expect(linkMoves, `Start moved without a banner height change: ${JSON.stringify(linkMoves)}`).toEqual([]);
-        // An unset variable is a banner of 0px. Fractional DPR can round
-        // the sampled positions 1px apart from the published height change.
-        const px = (height: string) => parseFloat(height) || 0;
-        const offBanner = steps.filter(({ before, after }) => before.bannerHeight !== after.bannerHeight
-          && Math.abs(after.top - before.top - (px(before.bannerHeight) - px(after.bannerHeight))) > 1);
-        expect(offBanner, `Start moved by other than the banner height change: ${JSON.stringify(offBanner)}`).toEqual([]);
-        if (!viewport.banner) expect(moves, "Start moved").toEqual([]);
+        expect(moves, "Start moved").toEqual([]);
         expect(trace.cls).toBeLessThanOrEqual(0.1);
         test.info().annotations.push({
           type: "layout",

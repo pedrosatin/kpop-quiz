@@ -10,6 +10,7 @@ import { StatsTabs } from "./StatsTabs";
 import { StatsSummary } from "./StatsSummary";
 import { StatsDistribution } from "./StatsDistribution";
 import { StatsPortability } from "./StatsPortability";
+import { trapTabFocus } from "../../lib/focus-trap";
 
 export type StatsTabId = "overall" | GameId;
 
@@ -25,24 +26,6 @@ export interface StatsModalProps {
    * when the window opened.
    */
   returnFocusRef?: { readonly current: HTMLElement | null };
-}
-
-function trapTabFocus(e: KeyboardEvent, modal: HTMLDivElement | null) {
-  if (e.key !== "Tab" || !modal) return;
-  const focusableElements = modal.querySelectorAll<HTMLElement>(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-  );
-  if (focusableElements.length === 0) return;
-
-  const firstElement = focusableElements[0];
-  const lastElement = focusableElements[focusableElements.length - 1];
-  if (e.shiftKey && document.activeElement === firstElement) {
-    e.preventDefault();
-    lastElement?.focus();
-  } else if (!e.shiftKey && document.activeElement === lastElement) {
-    e.preventDefault();
-    firstElement?.focus();
-  }
 }
 
 export function StatsModal({

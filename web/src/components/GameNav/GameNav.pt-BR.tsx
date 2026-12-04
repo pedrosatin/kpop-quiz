@@ -3,4 +3,4 @@ import { provideMessages } from "../../i18n/registry";
 
 provideMessages("pt-BR", messages);
 
-export { GameNav } from "./GameNav";
+export { GamesMenu } from "./GameNav";

@@ -125,8 +125,8 @@ for (const viewport of shiftViewports) {
 }
 
 const locales = [
-  { id: "pt", path: "/pt-br/", daily: /^Quiz do dia/, general: /^Quiz geral/, customize: /^Personalizar/, expert: /^Especialista/, reject: /^Não$/ },
-  { id: "en", path: "/en/", daily: /^Daily quiz/, general: /^General quiz/, customize: /^Customize/, expert: /^Expert/, reject: /^No$/ },
+  { id: "pt", path: "/pt-br/", daily: /^Quiz do dia/, switchToGeneral: /^Usar Quiz geral/, customize: /^Personalizar/, expert: /^Especialista/, reject: /^Não$/ },
+  { id: "en", path: "/en/", daily: /^Daily quiz/, switchToGeneral: /^Use general quiz/, customize: /^Customize/, expert: /^Expert/, reject: /^No$/ },
 ] as const;
 
 /** Start is on screen, not under the banner or anything else, without scrolling. */
@@ -167,22 +167,20 @@ for (const locale of locales) {
 
       const start = page.getByTestId("game-start");
       await expect(start).toBeEnabled({ timeout: 30_000 });
-      await expect(page.getByRole("radio", { name: locale.daily })).toBeChecked();
-      await expect(page.getByRole("radio", { name: locale.general })).not.toBeChecked();
+      await expect(page.getByRole("heading", { level: 2, name: locale.daily })).toBeVisible();
+      await expect(page.getByRole("button", { name: locale.switchToGeneral })).toBeVisible();
       await expectAboveTheFold(page, start, consent === "open" ? banner : null);
       expect(sessions.some((name) => name.startsWith("session.daily.")), "today's session is the one loaded").toBe(true);
       expect(sessions.some((name) => name.startsWith("catalog")), "the general catalog is not read").toBe(false);
 
       // The mode, the timer and the decades wait under Customize, reachable by keyboard.
-      const customize = page.locator("details.setup-customize");
-      await expect(customize).not.toHaveAttribute("open", "");
-      await customize.locator("summary").focus();
+      await page.getByRole("button", { name: locale.customize }).focus();
       await page.keyboard.press("Enter");
+      const customize = page.locator("details.setup-customize");
       await expect(customize).toHaveAttribute("open", "");
       await expect(page.getByRole("radio", { name: locale.expert })).toBeVisible();
       await expect(page.getByRole("radio", { name: locale.daily })).toBeChecked();
-      await page.keyboard.press("Enter");
-      await expect(customize).not.toHaveAttribute("open", "");
+      await expect(page.locator(".quiz-setup .game-card-title")).toBeFocused();
 
       await start.click();
       await expect(page.getByTestId("game-board")).toBeVisible();

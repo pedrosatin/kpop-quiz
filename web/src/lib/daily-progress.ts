@@ -1,5 +1,6 @@
 import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { isMapPilotRoundFinished } from "../components/MapPilot/map-pilot-save";
+import { startedDailyGames } from "./daily-started";
 import { loadPlayerStats, type GameId } from "./player-stats";
 import type { Locale } from "./quiz-types";
 import { SEO_ROUTES, seoRoute } from "./seo-routes";
@@ -49,6 +50,23 @@ export function completedDailyGames(
         : games[STATS_ID[key]]?.lastPlayedDate === today;
     }),
   );
+}
+
+export type DailyGameState = "todo" | "playing" | "done" | "off";
+
+export function dailyGameStates(
+  today: string,
+  omitted: ReadonlySet<SeoRouteKey> = new Set(),
+): Record<SeoRouteKey, DailyGameState> {
+  const done = completedDailyGames(today, omitted);
+  const started = startedDailyGames(today);
+  return Object.fromEntries(
+    DAILY_GAMES.map((key) => {
+      if (omitted.has(key)) return [key, "off"];
+      if (done.has(key)) return [key, "done"];
+      return [key, started.has(STATS_ID[key]) ? "playing" : "todo"];
+    }),
+  ) as Record<SeoRouteKey, DailyGameState>;
 }
 
 /** First game in tab order, other than `current`, not finished today; null when none is left. */

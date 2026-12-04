@@ -21,9 +21,9 @@ import {
 import { StatsNavTrigger as StatsNavTriggerEn } from "../components/Stats/StatsNavTrigger.en";
 import { StatsNavTrigger as StatsNavTriggerPt } from "../components/Stats/StatsNavTrigger.pt-BR";
 import { statsGameId } from "../lib/daily-progress";
-import { GameNav as GameNavEn } from "../components/GameNav/GameNav.en";
-import { GameNav as GameNavPt } from "../components/GameNav/GameNav.pt-BR";
-import type { GameNavItem } from "../components/GameNav/GameNav";
+import { GamesMenu as GamesMenuEn } from "../components/GameNav/GameNav.en";
+import { GamesMenu as GamesMenuPt } from "../components/GameNav/GameNav.pt-BR";
+import { gameNavItems } from "../lib/game-nav-items";
 import {
   CONSENT_BANNER_HEIGHT_VAR,
   CONSENT_PENDING_ATTRIBUTE,
@@ -204,68 +204,18 @@ const webAppName = applicationName
   ?? (isGroupPage
     ? seoRouteDisplayName(route, locale, messages, groupName)
     : messages.overview.games[gameRoute].title);
-const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
-  {
-    key: "quiz",
-    label: messages.gameQuiz,
-    path: locale === "pt-BR" ? "/pt-br/" : "/en/",
-    isActive: isQuiz,
-  },
-  {
-    key: "grid",
-    label: messages.gameGrid,
-    path: locale === "pt-BR" ? "/pt-br/grid/" : "/en/grid/",
-    isActive: isGrid,
-  },
-  {
-    key: "connections",
-    label: messages.gameConnections,
-    path: locale === "pt-BR" ? "/pt-br/conexoes/" : "/en/connections/",
-    isActive: isConnections,
-  },
-  {
-    key: "nameGuess",
-    label: messages.gameNameGuess,
-    path: locale === "pt-BR" ? "/pt-br/adivinhe/" : "/en/guess/",
-    isActive: isNameGuess,
-  },
-  {
-    key: "wordSearch",
-    label: messages.gameWordSearch,
-    path: locale === "pt-BR" ? "/pt-br/caca-palavras/" : "/en/word-search/",
-    isActive: isWordSearch,
-  },
-  {
-    key: "mapPilot",
-    label: messages.gameMap,
-    path: locale === "pt-BR" ? "/pt-br/mapa/" : "/en/map/",
-    isActive: isMapPilot,
-  },
-  {
-    key: "timeline",
-    label: messages.gameTimeline,
-    path: locale === "pt-BR" ? "/pt-br/linha-do-tempo/" : "/en/timeline/",
-    isActive: isTimeline,
-  },
-  {
-    key: "code",
-    label: messages.gameCode,
-    path: locale === "pt-BR" ? "/pt-br/codigo/" : "/en/code/",
-    isActive: isCode,
-  },
-  {
-    key: "crossword",
-    label: messages.gameCrossword,
-    path: locale === "pt-BR" ? "/pt-br/cruzadinha/" : "/en/crossword/",
-    isActive: isCrossword,
-  },
-  {
-    key: "strands",
-    label: messages.gameStrands,
-    path: locale === "pt-BR" ? "/pt-br/palavras-conectadas/" : "/en/strands/",
-    isActive: isStrands,
-  },
-];
+const activeGame: SeoRouteKey | null = isQuiz ? "quiz"
+  : isGrid ? "grid"
+  : isConnections ? "connections"
+  : isNameGuess ? "nameGuess"
+  : isWordSearch ? "wordSearch"
+  : isMapPilot ? "mapPilot"
+  : isTimeline ? "timeline"
+  : isCode ? "code"
+  : isCrossword ? "crossword"
+  : isStrands ? "strands"
+  : null;
+const games = gameNavItems(locale, messages, base, activeGame);
 ---
 <!doctype html>
 <html lang={locale}>
@@ -386,6 +336,9 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
       </a>
       <div class="header-actions">
         {showGameNavigation && (locale === "pt-BR"
+          ? <GamesMenuPt locale={locale} games={games} client:load />
+          : <GamesMenuEn locale={locale} games={games} client:load />)}
+        {showGameNavigation && (locale === "pt-BR"
           ? <StatsNavTriggerPt locale={locale} game={statsGameId(gameRoute)} client:load />
           : <StatsNavTriggerEn locale={locale} game={statsGameId(gameRoute)} client:load />)}
         <button
@@ -416,45 +369,6 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
         </nav>
       </div>
     </header>
-    {showGameNavigation && (
-      <nav class="game-nav-bar" aria-label={messages.gameNavLabel}>
-        {locale === "pt-BR" ? (
-          <GameNavPt
-            client:load
-            locale={locale}
-            games={games.map(({ path, ...game }) => ({ ...game, href: `${base}${path}` }))}
-          />
-        ) : (
-          <GameNavEn
-            client:load
-            locale={locale}
-            games={games.map(({ path, ...game }) => ({ ...game, href: `${base}${path}` }))}
-          />
-        )}
-      </nav>
-    )}
-    {showGameNavigation && (
-      <script is:inline>
-        (function () {
-          var bar = document.querySelector(".game-nav-bar");
-          var list = bar && bar.querySelector(".game-nav-container");
-          if (!list) return;
-          var active = list.querySelector(".is-active");
-          if (active && active.scrollIntoView) {
-            active.scrollIntoView({ block: "nearest", inline: "center" });
-          }
-          function update() {
-            var parts = [];
-            if (list.scrollLeft > 4) parts.push("start");
-            if (list.scrollLeft + list.clientWidth < list.scrollWidth - 4) parts.push("end");
-            bar.setAttribute("data-overflow", parts.join(" "));
-          }
-          update();
-          list.addEventListener("scroll", update, { passive: true });
-          window.addEventListener("resize", update);
-        })();
-      </script>
-    )}
     <main>
       <slot />
     </main>
