@@ -473,24 +473,24 @@
   }
 }
 
-.state.name-guess-loading {
-  min-height: 40.5rem;
+.name-guess-loading {
+  position: relative;
 }
 
-@media (min-width: 30rem) {
-  .state.name-guess-loading {
-    min-height: 42.5rem;
-  }
+.name-guess-loading > .game-layout {
+  visibility: hidden;
 }
 
-@media (min-width: 48rem) {
-  .state.name-guess-loading {
-    min-height: 44.5rem;
-  }
+.name-guess-loading-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  text-align: center;
 }
 
-@media (min-width: 60rem) {
-  .state.name-guess-loading {
-    min-height: 40rem;
-  }
+.name-guess-loading-status p {
+  margin: 0;
 }

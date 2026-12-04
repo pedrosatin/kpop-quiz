@@ -3,6 +3,7 @@ import { NameGuessGame } from "../../components/NameGuess/NameGuessGame.en";
 import GameAbout from "../../components/GameAbout.astro";
 import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { nameGuessDailyReserve } from "../../data/name-guess-reserve";
 import { getMessages } from "../../i18n/catalog";
 import { ARCHIVE_PATHS } from "../../lib/daily-archive";
 import "../../styles/archive.css";
@@ -20,7 +21,7 @@ const messages = getMessages("en");
       howToPlaySteps={messages.nameGuessHowToPlay}
       intro={messages.nameGuessIntro}
     />
-    <NameGuessGame locale="en" client:load />
+    <NameGuessGame locale="en" reserve={nameGuessDailyReserve()} client:load />
     <p class="game-archive-link">
       <a href={`${base}${ARCHIVE_PATHS.nameGuess.en}`}>{messages.gameArchive.link}</a>
     </p>

@@ -2,6 +2,7 @@
 import ArchiveDayPage from "../../../../components/Archive/ArchiveDayPage.astro";
 import { NameGuessGame } from "../../../../components/NameGuess/NameGuessGame.en";
 import { listArchiveDates } from "../../../../data/archive-dates";
+import { nameGuessArchiveReserve } from "../../../../data/name-guess-reserve";
 
 export function getStaticPaths() {
   return listArchiveDates("nameGuess").map((date) => ({ params: { date } }));
@@ -10,5 +11,5 @@ export function getStaticPaths() {
 const { date } = Astro.params as { date: string };
 ---
 <ArchiveDayPage game="nameGuess" locale="en" date={date}>
-  <NameGuessGame locale="en" archiveDate={date} client:load />
+  <NameGuessGame locale="en" archiveDate={date} reserve={nameGuessArchiveReserve(date)} client:load />
 </ArchiveDayPage>

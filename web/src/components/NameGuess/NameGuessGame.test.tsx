@@ -918,6 +918,32 @@ describe("NameGuessGame component", () => {
     }
   });
 
+  it("reserva no carregamento o layout do tabuleiro com o tamanho do nome do dia, fora da árvore de acessibilidade", () => {
+    const html = renderToString(
+      <NameGuessGame locale="pt-BR" reserve={{ wordLength: 10, maxAttempts: 6, referenceDate: "2026-12-03" }} />,
+    );
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const loading = host.querySelector<HTMLElement>("[aria-busy='true']");
+    expect(loading).toHaveClass("name-guess", "name-guess-loading");
+    const layout = loading!.querySelector<HTMLElement>(".game-layout");
+    expect(layout).toHaveAttribute("aria-hidden", "true");
+    expect(layout).toHaveAttribute("inert");
+    const board = layout!.querySelector<HTMLElement>(".name-guess-board");
+    expect(board?.getAttribute("style")).toContain("--word-length: 10");
+    expect(board?.querySelectorAll(".name-guess-row")).toHaveLength(6);
+    expect(layout!.textContent).toContain(formatCalendarDate("2026-12-03", "pt-BR"));
+    expect(loading!.querySelector(".name-guess-loading-status")?.textContent).toContain(tPt.loading);
+  });
+
+  it("reserva o botão de pista só quando o tabuleiro do dia tem pistas", () => {
+    const reserve = { wordLength: 5, maxAttempts: 6, referenceDate: "2026-12-03" };
+    const without = renderToString(<NameGuessGame locale="pt-BR" reserve={reserve} />);
+    const withHints = renderToString(<NameGuessGame locale="pt-BR" reserve={{ ...reserve, hasHints: true }} />);
+    expect(without).not.toContain(tPt.requestHint);
+    expect(withHints).toContain(tPt.requestHint);
+  });
+
   it("loads puzzle asynchronously via fetch when initial puzzle is omitted", async () => {
     vi.stubGlobal(
       "fetch",
