@@ -186,7 +186,7 @@
   margin: var(--space-4) calc(-1 * var(--game-actions-inset, 0px)) 0;
   padding: var(--space-3) max(var(--space-4), var(--game-actions-inset, 0px));
   background: var(--color-panel);
-  box-shadow: 0 -0.5rem 1rem -0.75rem color-mix(in srgb, var(--color-text) 30%, transparent);
+  box-shadow: 0 -0.5rem 1rem -0.75rem var(--color-actions-shadow);
 }
 
 @media (min-width: 48rem) {
@@ -463,9 +463,22 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
     border: 2px solid ButtonBorder;
   }
 
+  .choice.selected,
+  .choice:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .choice.selected .choice-description,
+  .choice:has(input:checked) .choice-description {
+    color: HighlightText;
+  }
+
   .choice.selected:not(:has(input:focus-visible)),
   .choice:has(input:checked):not(:has(input:focus-visible)) {
-    outline: 2px solid Highlight;
+    outline: 2px solid HighlightText;
     outline-offset: -5px;
   }
 }
@@ -718,6 +731,12 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--space-2);
+}
+
+@media (max-width: 47.999rem) {
+  .result-stats:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .result-stat {

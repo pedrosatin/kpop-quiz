@@ -398,6 +398,13 @@
   .option {
     border: 2px solid ButtonBorder;
   }
+
+  .option:has(input:checked):not(.correct, .incorrect) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
 }
 
 .quiz-actions .game-actions-message {

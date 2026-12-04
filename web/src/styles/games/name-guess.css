@@ -79,7 +79,7 @@
   justify-content: center;
   inline-size: var(--ng-tile);
   aspect-ratio: 1;
-  border: 2px solid transparent;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-small);
   background: var(--color-piece);
   box-shadow: var(--shadow-piece);
@@ -92,6 +92,7 @@
 }
 
 .name-guess-cell.is-active {
+  border-width: 2px;
   border-color: var(--color-text);
 }
 
@@ -419,7 +420,7 @@
 
 @keyframes name-guess-flip-color {
   0%, 50% {
-    border-color: transparent;
+    border-color: var(--color-border);
     background-color: var(--color-piece);
     color: var(--color-text);
   }
@@ -427,7 +428,7 @@
 
 @keyframes name-guess-fade {
   from {
-    border-color: transparent;
+    border-color: var(--color-border);
     background-color: var(--color-piece);
     color: var(--color-text);
   }

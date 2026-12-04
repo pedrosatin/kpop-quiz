@@ -15,6 +15,16 @@
   background: var(--color-piece);
   box-shadow: var(--shadow-piece);
 }
+.code-groups fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-weight: 700;
+}
+.code-groups fieldset > legend + * {
+  clear: both;
+}
 .code-slots {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

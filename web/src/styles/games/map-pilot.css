@@ -146,6 +146,7 @@
   .map-pilot-zoom-hint { background: Canvas; color: CanvasText; }
   .map-pilot-country,
   .map-pilot-select { border: 2px solid ButtonText; }
+  .map-pilot-country.is-selected { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
 }
 
 .map-pilot-loading {

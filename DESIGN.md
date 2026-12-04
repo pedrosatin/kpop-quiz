@@ -36,6 +36,12 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Em `forced-colors`, o que dependia de fundo ou sombra ganha contorno do sistema (`ButtonBorder`, `CanvasText`, `Highlight`).**
   Why: no modo de alto contraste o navegador apaga fundos e sombras, e a peça sumiria.
   <!-- 2026-12-04: spec, "Forma e elevação" -->
+- **Em `forced-colors`, seleção preenchida com `Highlight` leva `forced-color-adjust: none` e texto `HighlightText`.** Check: `e2e/forced-colors.spec.ts`.
+  Why: sem isso o navegador desenha um fundo `Canvas` atrás do texto, e a opção marcada vira um bloco ilegível.
+  <!-- 2026-12-04: revisão da PR #581 (Gemini 4 Neon): "Texto ilegível (preto sobre preto) em forced-colors: active" -->
+- **Casa de entrada vazia (Adivinhe, Cruzadinha) leva contorno de 1px `--color-border`. É a exceção à peça sem contorno.**
+  Why: só com preenchimento e sombra, a casa vazia fica a cerca de 1,1:1 do fundo, abaixo dos 3:1 da WCAG 1.4.11.
+  <!-- 2026-12-04: revisões da PR #581: "As casas da Cruzadinha perderam o contorno: 1.4.11 falha num campo de texto" -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
   <!-- 2026-12-04: spec, "Proibido" -->
 

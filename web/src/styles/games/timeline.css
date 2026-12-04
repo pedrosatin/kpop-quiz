@@ -292,6 +292,13 @@
 }
 
 @media (forced-colors: active) {
+  .timeline-card-badge,
+  .timeline-revealed-date {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
   .timeline-card,
   .timeline-results-item,
   .timeline-results-banner,

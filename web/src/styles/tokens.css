@@ -93,6 +93,7 @@
   --shadow-piece: 0 2px 12px light-dark(rgb(43 22 34 / 0.07), transparent);
   --shadow-overlay: 0 1rem 2.5rem rgb(0 0 0 / 0.3);
   --shadow-focus: 0 0 0 0.2rem var(--color-focus);
+  --color-actions-shadow: light-dark(rgb(43 22 34 / 0.22), rgb(0 0 0 / 0.55));
 
   --font-title: "Bricolage Grotesque", "Bricolage Grotesque Fallback Arial", "Bricolage Grotesque Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-body: "DM Sans", "DM Sans Fallback Arial", "DM Sans Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
@@ -158,6 +159,7 @@
     --color-focus: Highlight;
     --color-piece: Canvas;
     --color-panel: Canvas;
+    --color-actions-shadow: transparent;
     --color-game-ink: CanvasText;
     --color-game-quiz: Canvas;
     --color-game-grid: Canvas;
