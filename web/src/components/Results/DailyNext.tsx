@@ -1,5 +1,5 @@
 import { vibrateOnSuccess } from "../../lib/motion";
-import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type {  SeoRouteKey  } from "../../i18n/catalog-types";
 import { getMessages } from "../../i18n/registry";
 import { dailyReferenceDate, secondsUntilNextDaily } from "../../data/daily-artifact";
@@ -60,7 +60,7 @@ export function DailyNext({
     },
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const start = new Date();
     const today = referenceDate ?? dailyReferenceDate(start);
     if (shareText) {

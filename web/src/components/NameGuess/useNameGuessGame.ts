@@ -184,6 +184,20 @@ function revealedKeyStatuses(guesses: string[], feedbacks: LetterStatus[][], set
   return map;
 }
 
+function restoredState(storageKey: string, totalHints: number): GameState {
+  const raw = getLocalStorageItem(storageKey);
+  if (!raw) return INITIAL_STATE;
+  try {
+    const parsed = JSON.parse(raw) as SavedGameState;
+    if (Array.isArray(parsed.guesses) && Array.isArray(parsed.feedbacks)
+      && ["playing", "won", "lost"].includes(parsed.status)) {
+      return nameGuessReducer(INITIAL_STATE, { type: "restore", saved: parsed, hintsUsed: restoreHintCount(parsed.hintsUsed, totalHints) });
+    }
+  } catch {
+  }
+  return INITIAL_STATE;
+}
+
 export function nameGuessMatchId(puzzle: NameGuessPuzzle): string {
   return `name-guess-${puzzle.puzzle_id}`;
 }
@@ -192,7 +206,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
   const totalHints = puzzle.target.clues?.hints?.length ?? 0;
   const storageKey = `kpop_guess_state_${puzzle.puzzle_id}`;
 
-  const [state, dispatch] = useReducer(nameGuessReducer, INITIAL_STATE);
+  const [state, dispatch] = useReducer(nameGuessReducer, undefined, () => restoredState(storageKey, totalHints));
   const { guesses, feedbacks, currentInput, status, errorMessage, highContrast, hintsUsed, revealed } = state;
 
   const analytics = useGameAnalytics(
@@ -205,19 +219,6 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
     status !== "playing",
     guesses.length > 0 || hintsUsed > 0,
   );
-
-  useEffect(() => {
-    const raw = getLocalStorageItem(storageKey);
-    if (!raw) return;
-    try {
-      const parsed = JSON.parse(raw) as SavedGameState;
-      if (Array.isArray(parsed.guesses) && Array.isArray(parsed.feedbacks)
-        && ["playing", "won", "lost"].includes(parsed.status)) {
-        dispatch({ type: "restore", saved: parsed, hintsUsed: restoreHintCount(parsed.hintsUsed, totalHints) });
-      }
-    } catch {
-    }
-  }, [storageKey, totalHints]);
 
   useEffect(() => {
     if (guesses.length === 0 && hintsUsed === 0 && !highContrast && status === "playing") return;

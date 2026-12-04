@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import { renderToString } from "preact-render-to-string";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import validPuzzleJson from "../../tests/fixtures/name-guess.daily.json";
 import publishedTahiti from "../../tests/fixtures/name-guess.published-tahiti-banda.json";
@@ -352,6 +353,14 @@ describe("NameGuessGame component", () => {
       if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
       else Reflect.deleteProperty(navigator, "clipboard");
     }
+  });
+
+  it("paints a saved finished round on its first render, before any effect runs", () => {
+    const key = `kpop_guess_state_${puzzle.puzzle_id}`;
+    localStorage.setItem(key, JSON.stringify({ guesses: ["AESPA"], feedbacks: [["absent", "absent", "absent", "absent", "absent"]], status: "lost" }));
+    const html = renderToString(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+    expect(html).toContain(tPt.lostTitle);
+    expect(html).not.toContain("virtual-keyboard");
   });
 
   it("does not offer unavailable clues or count them from a stale save", async () => {

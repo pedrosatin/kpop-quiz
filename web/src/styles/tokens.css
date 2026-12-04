@@ -78,8 +78,8 @@
   --shadow-overlay: 0 1rem 2.5rem rgb(0 0 0 / 0.3);
   --shadow-focus: 0 0 0 0.2rem var(--color-focus);
 
-  --font-title: "Space Grotesk", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Space Grotesk", "Space Grotesk Fallback Arial", "Space Grotesk Fallback Roboto", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Noto Sans", "Noto Sans Fallback Arial", "Noto Sans Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --control-height: 2.75rem;

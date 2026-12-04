@@ -118,24 +118,28 @@
   margin: 0;
 }
 
-.state.strands-loading {
+.state.strands-loading,
+.state.daily-done--strands {
   min-height: 44.25rem;
 }
 
 @media (min-width: 30rem) {
-  .state.strands-loading {
+  .state.strands-loading,
+  .state.daily-done--strands {
     min-height: 47.25rem;
   }
 }
 
 @media (min-width: 48rem) {
-  .state.strands-loading {
+  .state.strands-loading,
+  .state.daily-done--strands {
     min-height: 46rem;
   }
 }
 
 @media (min-width: 52rem) {
-  .state.strands-loading {
+  .state.strands-loading,
+  .state.daily-done--strands {
     min-height: 36rem;
   }
 }

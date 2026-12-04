@@ -31,7 +31,7 @@ export function DailyDone({ game, locale, body, wide = false, referenceDate, chi
 }) {
   const messages = getMessages(locale);
   return (
-    <section class={`game-card${wide ? " game-card--wide" : ""} state daily-done`} data-testid="daily-done" aria-labelledby="daily-done-title">
+    <section class={`game-card${wide ? " game-card--wide" : ""} state daily-done daily-done--${game}`} data-testid="daily-done" aria-labelledby="daily-done-title">
       <h2 id="daily-done-title">{messages.dailyDoneTitle}</h2>
       <p>{body ?? messages.dailyDoneBody}</p>
       {children}

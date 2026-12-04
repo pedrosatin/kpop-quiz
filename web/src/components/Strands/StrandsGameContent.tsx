@@ -89,7 +89,7 @@ export function StrandsGameContent({
   const anchorCell = path.length > 0 ? path[0]! : null;
 
   if (daily && !archive && dayDone) {
-    return <DailyDone game="strands" locale={locale} referenceDate={puzzle.reference_date} />;
+    return <DailyDone game="strands" locale={locale} referenceDate={puzzle.reference_date} wide />;
   }
 
   return (

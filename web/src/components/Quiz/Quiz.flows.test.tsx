@@ -918,7 +918,7 @@ describe("Quiz flows", () => {
       expect(screen.queryByTestId("game-start")).toBeNull();
       expect(screen.queryByText(messages.quizDailyDoneBody)).toBeNull();
       expect(window.localStorage.getItem(quizProgressStorageKey({ ...historyConfig, playMode: "assisted", theme: "daily", decades: [] }))).toBeNull();
-      expect(loadPlayerStats()).toEqual(stats);
+      expect(loadPlayerStats()).toEqual({ ...stats, dailySetLines: { [dailyDate()]: { quiz: expect.stringMatching(/\S/) } } });
     });
 
     it("shows the day's placar from an earlier board of the same date without its question review", async () => {

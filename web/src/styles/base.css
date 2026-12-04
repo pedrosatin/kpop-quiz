@@ -15,6 +15,86 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Noto Sans Fallback Arial";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  font-weight: 100 549;
+  ascent-override: 100.5403%;
+  descent-override: 27.5569%;
+  line-gap-override: 0%;
+  size-adjust: 106.3255%;
+}
+
+@font-face {
+  font-family: "Noto Sans Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  font-weight: 550 900;
+  ascent-override: 102.0078%;
+  descent-override: 27.9591%;
+  line-gap-override: 0%;
+  size-adjust: 104.7959%;
+}
+
+@font-face {
+  font-family: "Noto Sans Fallback Roboto";
+  src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+  font-weight: 100 549;
+  ascent-override: 100.3201%;
+  descent-override: 27.4965%;
+  line-gap-override: 0%;
+  size-adjust: 106.5589%;
+}
+
+@font-face {
+  font-family: "Noto Sans Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 550 900;
+  ascent-override: 96.0928%;
+  descent-override: 26.3379%;
+  line-gap-override: 0%;
+  size-adjust: 111.2467%;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback Arial";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  font-weight: 100 549;
+  ascent-override: 89.7072%;
+  descent-override: 26.6204%;
+  line-gap-override: 0%;
+  size-adjust: 109.6903%;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  font-weight: 550 900;
+  ascent-override: 96.3879%;
+  descent-override: 28.6029%;
+  line-gap-override: 0%;
+  size-adjust: 102.0875%;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback Roboto";
+  src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+  font-weight: 100 549;
+  ascent-override: 89.5106%;
+  descent-override: 26.5621%;
+  line-gap-override: 0%;
+  size-adjust: 109.9311%;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 550 900;
+  ascent-override: 90.7988%;
+  descent-override: 26.9444%;
+  line-gap-override: 0%;
+  size-adjust: 108.3715%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

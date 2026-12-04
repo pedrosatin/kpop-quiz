@@ -368,6 +368,7 @@
   }
 
   .name-guess .game-layout {
+    position: relative;
     grid-template-areas:
       "board hud"
       "board result"
@@ -397,14 +398,13 @@
 
   .name-guess-toast {
     grid-area: hud;
-    position: relative;
-    top: auto;
-    left: auto;
+    inset: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
     width: auto;
-    margin: 0 0 var(--space-4);
+    min-height: calc(100% - var(--space-4));
+    margin: 0;
     translate: none;
   }
 
