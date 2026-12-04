@@ -131,7 +131,11 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
   useEffect(() => {
     const banner = bannerRef.current;
     const root = document.documentElement.style;
-    if (!ready || !banner) return;
+    if (!ready) return;
+    if (!banner) {
+      root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
+      return;
+    }
     const publishHeight = () => root.setProperty(CONSENT_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`);
     publishHeight();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publishHeight) : null;
