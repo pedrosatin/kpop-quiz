@@ -1,98 +1,97 @@
-
 @font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/space-grotesk/SpaceGrotesk-latin-wght.woff2") format("woff2");
-  font-weight: 300 700;
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque/BricolageGrotesque-latin-wght.woff2") format("woff2");
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Noto Sans";
-  src: url("/fonts/noto-sans/NotoSans-latin-wght.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans/DMSans-latin-wght.woff2") format("woff2");
+  font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Noto Sans Fallback Arial";
+  font-family: "DM Sans Fallback Arial";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   font-weight: 100 549;
-  ascent-override: 100.5403%;
-  descent-override: 27.5569%;
+  ascent-override: 94.9001%;
+  descent-override: 29.6563%;
   line-gap-override: 0%;
-  size-adjust: 106.3255%;
+  size-adjust: 104.5310%;
 }
 
 @font-face {
-  font-family: "Noto Sans Fallback Arial";
+  font-family: "DM Sans Fallback Arial";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 550 900;
-  ascent-override: 102.0078%;
-  descent-override: 27.9591%;
+  ascent-override: 96.5802%;
+  descent-override: 30.1813%;
   line-gap-override: 0%;
-  size-adjust: 104.7959%;
+  size-adjust: 102.7125%;
 }
 
 @font-face {
-  font-family: "Noto Sans Fallback Roboto";
+  font-family: "DM Sans Fallback Roboto";
   src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
   font-weight: 100 549;
-  ascent-override: 100.3201%;
-  descent-override: 27.4965%;
+  ascent-override: 94.6922%;
+  descent-override: 29.5913%;
   line-gap-override: 0%;
-  size-adjust: 106.5589%;
+  size-adjust: 104.7605%;
 }
 
 @font-face {
-  font-family: "Noto Sans Fallback Roboto";
+  font-family: "DM Sans Fallback Roboto";
   src: local("Roboto Bold"), local("Roboto-Bold");
   font-weight: 550 900;
-  ascent-override: 96.0928%;
-  descent-override: 26.3379%;
+  ascent-override: 90.9799%;
+  descent-override: 28.4312%;
   line-gap-override: 0%;
-  size-adjust: 111.2467%;
+  size-adjust: 109.0351%;
 }
 
 @font-face {
-  font-family: "Space Grotesk Fallback Arial";
+  font-family: "Bricolage Grotesque Fallback Arial";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   font-weight: 100 549;
-  ascent-override: 89.7072%;
-  descent-override: 26.6204%;
+  ascent-override: 88.2116%;
+  descent-override: 25.6098%;
   line-gap-override: 0%;
-  size-adjust: 109.6903%;
+  size-adjust: 105.4283%;
 }
 
 @font-face {
-  font-family: "Space Grotesk Fallback Arial";
+  font-family: "Bricolage Grotesque Fallback Arial";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 550 900;
-  ascent-override: 96.3879%;
-  descent-override: 28.6029%;
+  ascent-override: 91.2846%;
+  descent-override: 26.5020%;
   line-gap-override: 0%;
-  size-adjust: 102.0875%;
+  size-adjust: 101.8791%;
 }
 
 @font-face {
-  font-family: "Space Grotesk Fallback Roboto";
+  font-family: "Bricolage Grotesque Fallback Roboto";
   src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
   font-weight: 100 549;
-  ascent-override: 89.5106%;
-  descent-override: 26.5621%;
+  ascent-override: 88.0184%;
+  descent-override: 25.5537%;
   line-gap-override: 0%;
-  size-adjust: 109.9311%;
+  size-adjust: 105.6597%;
 }
 
 @font-face {
-  font-family: "Space Grotesk Fallback Roboto";
+  font-family: "Bricolage Grotesque Fallback Roboto";
   src: local("Roboto Bold"), local("Roboto-Bold");
   font-weight: 550 900;
-  ascent-override: 90.7988%;
-  descent-override: 26.9444%;
+  ascent-override: 85.9913%;
+  descent-override: 24.9652%;
   line-gap-override: 0%;
-  size-adjust: 108.3715%;
+  size-adjust: 108.1504%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -410,6 +409,15 @@ summary,
 }
 
 @media (forced-colors: active) {
+  .how-to-play-steps,
+  .platform-mode-item {
+    border-color: CanvasText;
+  }
+
+  .consent-banner {
+    border-top: 2px solid CanvasText;
+  }
+
   .game-nav-item.is-active,
   .skip-link {
     forced-color-adjust: none;
@@ -506,9 +514,10 @@ summary,
 .how-to-play-steps {
   margin: var(--space-3) 0 0;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-7);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--color-surface);
+  box-shadow: var(--shadow-piece);
   text-align: left;
 }
 
@@ -518,12 +527,10 @@ summary,
 
 .kicker {
   margin: 0;
-  color: var(--color-action);
-  font-family: var(--font-title);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .platform-overview {
@@ -563,8 +570,9 @@ summary,
 .platform-mode-item {
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-piece);
 }
 
 .platform-mode-item h3 {
@@ -707,7 +715,6 @@ footer a {
   gap: var(--space-2) var(--space-4);
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
-  border-top: 2px solid var(--color-border);
   box-shadow: var(--shadow-overlay);
 }
 

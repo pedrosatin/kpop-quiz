@@ -2,19 +2,33 @@
 :root {
   color-scheme: light dark;
 
-  --color-canvas: light-dark(#FFF8F0, #17121C);
-  --color-surface: light-dark(#FFFFFF, #251C2C);
-  --color-surface-muted: light-dark(#F7EFF8, #30263A);
-  --color-text: light-dark(#24182B, #FFF7FB);
-  --color-text-muted: light-dark(#66566D, #CFC3D5);
-  --color-border: light-dark(#94879D, #776A82);
+  --color-canvas: light-dark(#FDF4F6, #18111A);
+  --color-surface: light-dark(#FFFFFF, #241A27);
+  --color-surface-muted: light-dark(#F6E6EC, #33263A);
+  --color-text: light-dark(#2B1622, #FFF4F8);
+  --color-text-muted: light-dark(#6A525E, #CDBAC6);
+  --color-border: light-dark(#8F7480, #8F7A90);
   --color-border-subtle: color-mix(in srgb, var(--color-border) 40%, transparent);
+  --color-piece: var(--color-surface);
+  --color-panel: var(--color-canvas);
 
-  --color-action: light-dark(#B31555, #FF74AC);
-  --color-action-hover: light-dark(#8F1044, #FFA7CC);
-  --color-action-text: light-dark(#FFFFFF, #25182A);
-  --color-link: light-dark(#006E73, #67DAD7);
+  --color-action: light-dark(#C0185C, #FF7FAE);
+  --color-action-hover: light-dark(#9A1049, #FFA6C7);
+  --color-action-text: light-dark(#FFFFFF, #2B0B1A);
+  --color-link: light-dark(#7A2390, #E3B5F5);
   --color-focus: light-dark(#0067CC, #7CC4FF);
+
+  --color-game-ink: #2B1622;
+  --color-game-quiz: #FFD3E2;
+  --color-game-grid: #E3D8FF;
+  --color-game-connections: #FFE9A6;
+  --color-game-name-guess: #C8F0DA;
+  --color-game-word-search: #CFE5FF;
+  --color-game-map: #FFDCC5;
+  --color-game-timeline: #CDEFF1;
+  --color-game-strands: #DDF1B5;
+  --color-game-crossword: #F3D6F1;
+  --color-game-code: #E9E2D3;
 
   --color-theme: var(--color-action);
   --color-theme-text: var(--color-action-text);
@@ -70,16 +84,19 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  --radius-control: 0.375rem;
-  --radius-card: 0.75rem;
+  --radius-small: 0.5rem;
+  --radius-control: 1rem;
+  --radius-card: 1.25rem;
   --radius-pill: 999px;
 
-  --shadow-card: 0 0.5rem 0 color-mix(in srgb, var(--color-text) 12%, transparent);
+  --shadow-card: 0 2px 12px light-dark(rgb(43 22 34 / 0.07), transparent);
+  --shadow-piece: 0 2px 12px light-dark(rgb(43 22 34 / 0.07), transparent);
   --shadow-overlay: 0 1rem 2.5rem rgb(0 0 0 / 0.3);
   --shadow-focus: 0 0 0 0.2rem var(--color-focus);
+  --color-actions-shadow: light-dark(rgb(43 22 34 / 0.22), rgb(0 0 0 / 0.55));
 
-  --font-title: "Space Grotesk", "Space Grotesk Fallback Arial", "Space Grotesk Fallback Roboto", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Noto Sans", "Noto Sans Fallback Arial", "Noto Sans Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Bricolage Grotesque", "Bricolage Grotesque Fallback Arial", "Bricolage Grotesque Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", "DM Sans Fallback Arial", "DM Sans Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --control-height: 2.75rem;
@@ -125,6 +142,7 @@
 @media (forced-colors: active) {
   :root {
     --shadow-card: none;
+    --shadow-piece: none;
     --shadow-overlay: none;
     --shadow-focus: 0 0 0 2px Highlight;
     --color-canvas: Canvas;
@@ -139,5 +157,19 @@
     --color-action-text: HighlightText;
     --color-link: LinkText;
     --color-focus: Highlight;
+    --color-piece: Canvas;
+    --color-panel: Canvas;
+    --color-actions-shadow: transparent;
+    --color-game-ink: CanvasText;
+    --color-game-quiz: Canvas;
+    --color-game-grid: Canvas;
+    --color-game-connections: Canvas;
+    --color-game-name-guess: Canvas;
+    --color-game-word-search: Canvas;
+    --color-game-map: Canvas;
+    --color-game-timeline: Canvas;
+    --color-game-strands: Canvas;
+    --color-game-crossword: Canvas;
+    --color-game-code: Canvas;
   }
 }

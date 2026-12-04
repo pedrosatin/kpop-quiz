@@ -159,8 +159,6 @@
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .connections-banner-items {
@@ -184,9 +182,10 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: var(--space-1) 0.125rem;
-  border: 2px solid var(--color-border-subtle);
+  border: 2px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
+  background: var(--color-piece);
+  box-shadow: var(--shadow-piece);
   color: var(--color-text);
   font-family: inherit;
   font-weight: 700;
@@ -222,15 +221,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   .connections-tile:hover:not(:disabled):not(.selected) {
-    border-color: var(--color-text);
-    background: color-mix(in srgb, var(--color-theme) 14%, var(--color-surface-muted));
+    background: color-mix(in srgb, var(--color-action) 12%, var(--color-piece));
   }
 }
 
 .connections-tile.selected {
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: var(--color-canvas);
+  background: var(--color-action);
+  box-shadow: none;
+  color: var(--color-action-text);
 }
 
 .connections-tile:focus-visible {
@@ -279,11 +277,6 @@
 }
 
 @media (max-width: 30rem) {
-  .connections-game {
-    --game-actions-inset: var(--space-3);
-    padding-inline: var(--space-3);
-  }
-
   .connections-controls .btn {
     flex: 1 1 auto;
     padding-inline: var(--space-2);
@@ -481,24 +474,24 @@
 }
 
 .state.connections-loading {
-  min-height: calc(34.75rem + var(--daily-done-extra, 0rem));
+  min-height: calc(33.1875rem + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.connections-loading {
-    min-height: calc(33rem + var(--daily-done-extra, 0rem));
+    min-height: calc(30.9375rem + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 48rem) {
   .state.connections-loading {
-    min-height: calc(33.25rem + var(--daily-done-extra, 0rem));
+    min-height: calc(32.875rem + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 60rem) {
   .state.connections-loading {
-    min-height: 30rem;
+    min-height: 29.5rem;
   }
 }
 
@@ -508,7 +501,7 @@
 
 @media (min-width: 30rem) {
   [data-daily-done="connections"] {
-    --daily-done-extra: 8.25rem;
+    --daily-done-extra: 8.875rem;
   }
 }
 

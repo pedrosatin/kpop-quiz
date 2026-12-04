@@ -35,11 +35,6 @@
   .word-search:has(.word-search-result) {
     --ws-actions: 5.875rem;
   }
-
-  .word-search.game-card {
-    --game-actions-inset: var(--space-3);
-    padding-inline: var(--space-3);
-  }
 }
 
 .word-search-layout {
@@ -99,12 +94,6 @@
   min-width: 0;
 }
 
-@media (max-width: 29.99rem) {
-  .word-search-board {
-    margin-inline: calc(var(--space-1) / 2 - var(--space-3));
-  }
-}
-
 .word-search-grid {
   --cell-gap: 2px;
   --cell-max: 2.75rem;
@@ -123,8 +112,8 @@
       + (var(--grid-cols, 12) + 1) * var(--cell-gap)
   );
   padding: var(--cell-gap);
-  border-radius: var(--radius-control);
-  background: var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-muted);
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -158,7 +147,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .word-search-cell:hover:not(.is-selected, .is-anchor, .is-found) {
-    background: var(--color-surface-muted);
+    background: color-mix(in srgb, var(--color-action) 12%, var(--color-surface));
   }
 }
 
@@ -268,8 +257,8 @@
   gap: var(--space-1);
   min-width: 0;
   padding: 0.2rem var(--space-3);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -531,7 +520,7 @@
 @media (min-width: 52rem) {
   .state.word-search-loading {
     min-height: calc(
-      8.25rem + var(--daily-done-extra, 0rem) + clamp(
+      7.875rem + var(--daily-done-extra, 0rem) + clamp(
         22.625rem,
         100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra),
         min(34.625rem, 100vw - 26.125rem)
@@ -546,13 +535,13 @@
 
 @media (min-width: 30rem) {
   [data-daily-done="word-search"] {
-    --daily-done-extra: 9rem;
+    --daily-done-extra: 7.5625rem;
   }
 }
 
 @media (min-width: 48rem) {
   [data-daily-done="word-search"] {
-    --daily-done-extra: 10.6875rem;
+    --daily-done-extra: 10.25rem;
   }
 }
 

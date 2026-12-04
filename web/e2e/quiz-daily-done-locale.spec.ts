@@ -167,8 +167,9 @@ for (const locale of ["pt-BR", "en"] as const) {
     await expect(page.getByTestId("game-setup")).toBeVisible({ timeout: 30_000 });
     const kicker = page.locator(".quiz-setup .kicker");
     await expect(kicker).toHaveText(t.setupKicker);
+    await expect(page.locator(".quiz-setup .game-card-title")).toBeFocused();
+    await expect.poll(async () => (await kicker.boundingBox())!.y).toBeGreaterThanOrEqual(0);
     const kickerBox = (await kicker.boundingBox())!;
-    expect(kickerBox.y).toBeGreaterThanOrEqual(0);
     expect(kickerBox.y + kickerBox.height).toBeLessThanOrEqual(844);
 
     // Drop the seeded general save so "Jogar o Quiz geral" opens a fresh setup.

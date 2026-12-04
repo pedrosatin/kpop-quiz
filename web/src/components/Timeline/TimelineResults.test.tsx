@@ -75,8 +75,9 @@ describe("TimelineResults", () => {
 
   it("renders accuracy indicators per position", () => {
     render(<TimelineResults score={3} totalEvents={5} canonicalEvents={canonicalEvents} results={[true, false, true, false, true]} shareText={sampleShareText} locale="pt-BR" />);
-    expect(screen.getAllByText("🟩")).toHaveLength(3);
-    expect(screen.getAllByText("🟥")).toHaveLength(2);
+    expect(screen.getAllByText("✓")).toHaveLength(3);
+    expect(screen.getAllByText("✗")).toHaveLength(2);
+    expect(document.querySelector(".timeline-results-list")?.textContent).not.toMatch(/🟩|🟥/u);
     expect(screen.getAllByLabelText(/Posição correta/)).toHaveLength(3);
     expect(screen.getAllByLabelText(/Posição incorreta/)).toHaveLength(2);
   });

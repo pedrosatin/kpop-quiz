@@ -9,9 +9,21 @@
 .code-groups fieldset {
   min-width: 0;
   max-width: 100%;
-  border: 1px solid currentColor;
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   padding: 1rem;
+  background: var(--color-piece);
+  box-shadow: var(--shadow-piece);
+}
+.code-groups fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-weight: 700;
+}
+.code-groups fieldset > legend + * {
+  clear: both;
 }
 .code-slots {
   display: grid;
@@ -32,8 +44,8 @@
   min-width: 0;
   max-width: 100%;
   padding: 0.6rem;
-  border: 1px solid currentColor;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: inherit;
   width: 100%;
@@ -62,16 +74,25 @@
 }
 .code-history li {
   padding: 0.6rem;
-  border-bottom: 1px solid currentColor;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .code-history strong {
   display: block;
 }
 .code-result {
-  border: 2px solid currentColor;
+  border: 2px solid transparent;
   padding: 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   margin-block: 0.5rem 1rem;
+  background: var(--color-piece);
+  box-shadow: var(--shadow-piece);
+}
+
+@media (forced-colors: active) {
+  .code-groups fieldset,
+  .code-result {
+    border-color: CanvasText;
+  }
 }
 .code-result a {
   overflow-wrap: anywhere;
@@ -98,17 +119,17 @@
 }
 
 .state.code-groups-loading {
-  min-height: 44rem;
+  min-height: 38.875rem;
 }
 
 @media (min-width: 30rem) {
   .state.code-groups-loading {
-    min-height: 31rem;
+    min-height: 27.5rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.code-groups-loading {
-    min-height: 33rem;
+    min-height: 32.5rem;
   }
 }

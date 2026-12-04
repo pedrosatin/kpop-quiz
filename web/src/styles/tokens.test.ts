@@ -41,6 +41,19 @@ function token(name: string, theme: "light" | "dark"): string {
   throw new Error(`Token --${name} is not a literal color: ${value}`);
 }
 
+const GAME_COLORS = [
+  "quiz",
+  "grid",
+  "connections",
+  "name-guess",
+  "word-search",
+  "map",
+  "timeline",
+  "strands",
+  "crossword",
+  "code",
+];
+
 const TEXT_PAIRS: Array<[string, string]> = [
   ["color-text", "color-canvas"],
   ["color-text", "color-surface"],
@@ -58,6 +71,13 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["color-success-text", "color-success-bg"],
   ["color-error-text", "color-error-bg"],
   ["color-warning-text", "color-warning-bg"],
+  ["color-text", "color-success-bg"],
+  ["color-text", "color-error-bg"],
+  ["color-text-muted", "color-success-bg"],
+  ["color-text-muted", "color-error-bg"],
+  ["color-success-text", "color-surface"],
+  ["color-error-text", "color-surface"],
+  ["color-link", "color-surface-muted"],
   ["color-hit-text", "color-hit"],
   ["color-near-text", "color-near"],
   ["color-miss-text", "color-miss"],
@@ -68,6 +88,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["color-level-3-text", "color-level-3"],
   ["color-level-4-text", "color-level-4"],
   ...[0, 1, 2, 3, 4, 5].map((i): [string, string] => [`color-found-${i}-text`, `color-found-${i}`]),
+  ...GAME_COLORS.map((game): [string, string] => ["color-game-ink", `color-game-${game}`]),
 ];
 
 const UI_PAIRS: Array<[string, string]> = [
@@ -90,10 +111,32 @@ describe("Design Tokens - WCAG 2.2 AA Contrast Ratios", () => {
     });
   }
 
-  it("keeps the documented light palette", () => {
-    expect(token("color-canvas", "light")).toBe("#FFF8F0");
-    expect(token("color-canvas", "dark")).toBe("#17121C");
-    expect(token("color-action", "light")).toBe("#B31555");
+  it("keeps the Photocard palette documented in DESIGN.md", () => {
+    const palette: Record<string, [string, string]> = {
+      "color-canvas": ["#FDF4F6", "#18111A"],
+      "color-surface": ["#FFFFFF", "#241A27"],
+      "color-surface-muted": ["#F6E6EC", "#33263A"],
+      "color-text": ["#2B1622", "#FFF4F8"],
+      "color-text-muted": ["#6A525E", "#CDBAC6"],
+      "color-border": ["#8F7480", "#8F7A90"],
+      "color-action": ["#C0185C", "#FF7FAE"],
+      "color-action-hover": ["#9A1049", "#FFA6C7"],
+      "color-action-text": ["#FFFFFF", "#2B0B1A"],
+      "color-link": ["#7A2390", "#E3B5F5"],
+      "color-focus": ["#0067CC", "#7CC4FF"],
+    };
+    for (const [name, [light, dark]] of Object.entries(palette)) {
+      expect([name, token(name, "light"), token(name, "dark")]).toEqual([name, light, dark]);
+    }
+  });
+
+  it("gives every game its own color, covered in forced-colors mode", () => {
+    const forced = tokensCss.slice(tokensCss.indexOf("@media (forced-colors: active)"));
+    for (const game of GAME_COLORS) {
+      expect(token(`color-game-${game}`, "light")).toMatch(/^#[0-9A-F]{6}$/);
+      expect(forced).toContain(`--color-game-${game}: Canvas;`);
+    }
+    expect(forced).toContain("--color-game-ink: CanvasText;");
   });
 });
 
@@ -106,8 +149,9 @@ describe("Local Font Assets and CSS Declarations", () => {
     expect(css).not.toContain("fonts.googleapis.com");
     expect(css).not.toContain("fonts.gstatic.com");
     expect(css).toContain('@font-face');
-    expect(css).toContain('"Space Grotesk"');
-    expect(css).toContain('"Noto Sans"');
+    expect(css).toContain('"Bricolage Grotesque"');
+    expect(css).toContain('"DM Sans"');
+    expect(css).not.toMatch(/Space Grotesk|Noto Sans/);
     expect(css).toContain("font-display: swap");
   });
 
@@ -180,20 +224,17 @@ describe("Local Font Assets and CSS Declarations", () => {
     }
   });
 
-  it("verifies presence of Space Grotesk WOFF2 and license files", () => {
-    const spaceGroteskDir = path.join(fontsDir, "space-grotesk");
-    expect(fs.existsSync(path.join(spaceGroteskDir, "SpaceGrotesk-latin-wght.woff2"))).toBe(true);
-    expect(fs.statSync(path.join(spaceGroteskDir, "SpaceGrotesk-latin-wght.woff2")).size).toBeGreaterThan(1000);
-    expect(fs.existsSync(path.join(spaceGroteskDir, "OFL.txt"))).toBe(true);
-    expect(fs.existsSync(path.join(spaceGroteskDir, "AUTHORS.txt"))).toBe(true);
+  it.each([
+    ["bricolage-grotesque", "BricolageGrotesque-latin-wght.woff2"],
+    ["dm-sans", "DMSans-latin-wght.woff2"],
+  ])("ships %s as WOFF2 with its license files", (dir, file) => {
+    expect(fs.statSync(path.join(fontsDir, dir, file)).size).toBeGreaterThan(1000);
+    expect(fs.readFileSync(path.join(fontsDir, dir, "OFL.txt"), "utf-8")).toContain("SIL Open Font License, Version 1.1");
+    expect(fs.existsSync(path.join(fontsDir, dir, "AUTHORS.txt"))).toBe(true);
   });
 
-  it("verifies presence of Noto Sans WOFF2 and license files", () => {
-    const notoSansDir = path.join(fontsDir, "noto-sans");
-    expect(fs.existsSync(path.join(notoSansDir, "NotoSans-latin-wght.woff2"))).toBe(true);
-    expect(fs.statSync(path.join(notoSansDir, "NotoSans-latin-wght.woff2")).size).toBeGreaterThan(1000);
-    expect(fs.existsSync(path.join(notoSansDir, "OFL.txt"))).toBe(true);
-    expect(fs.existsSync(path.join(notoSansDir, "AUTHORS.txt"))).toBe(true);
+  it("keeps only the fonts the stylesheets use", () => {
+    expect(fs.readdirSync(fontsDir).sort()).toEqual(["bricolage-grotesque", "dm-sans"]);
   });
 });
 
@@ -237,16 +278,16 @@ describe("Theme Switching and Layout Integration", () => {
   });
 
   it("keeps each self-hosted font under 100 KB", () => {
-    for (const file of ["noto-sans/NotoSans-latin-wght.woff2", "space-grotesk/SpaceGrotesk-latin-wght.woff2"]) {
+    for (const file of ["dm-sans/DMSans-latin-wght.woff2", "bricolage-grotesque/BricolageGrotesque-latin-wght.woff2"]) {
       expect(fs.statSync(path.join(fontsDir, file)).size).toBeLessThan(100 * 1024);
     }
   });
 
   it("formats font README files as markdown tables without unslop patterns", () => {
-    const spaceGroteskReadme = fs.readFileSync(path.join(fontsDir, "space-grotesk/README.md"), "utf-8");
-    const notoSansReadme = fs.readFileSync(path.join(fontsDir, "noto-sans/README.md"), "utf-8");
+    const bricolageReadme = fs.readFileSync(path.join(fontsDir, "bricolage-grotesque/README.md"), "utf-8");
+    const dmSansReadme = fs.readFileSync(path.join(fontsDir, "dm-sans/README.md"), "utf-8");
 
-    for (const readme of [spaceGroteskReadme, notoSansReadme]) {
+    for (const readme of [bricolageReadme, dmSansReadme]) {
       expect(readme).toContain("| Propriedade | Valor |");
       expect(readme).not.toMatch(/^- \*\*/m);
       expect(readme).not.toContain("—");

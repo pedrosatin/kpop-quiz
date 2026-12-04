@@ -23,13 +23,13 @@ test.describe("touch hover", () => {
 test.describe("mouse hover", () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } });
 
-  test("hovering a connections tile changes its border", async ({ page, baseURL }) => {
+  test("hovering a connections tile changes its background", async ({ page, baseURL }) => {
     await new ConnectionsPage(page, baseURL!).open();
     const tile = page.getByTestId("game-board").locator(".connections-tile").first();
-    const restingBorder = await tile.evaluate((button) => getComputedStyle(button).borderTopColor);
+    const restingBackground = await tile.evaluate((button) => getComputedStyle(button).backgroundColor);
 
     await tile.hover();
 
-    await expect(tile).not.toHaveCSS("border-top-color", restingBorder);
+    await expect(tile).not.toHaveCSS("background-color", restingBackground);
   });
 });

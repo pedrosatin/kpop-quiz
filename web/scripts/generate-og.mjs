@@ -17,16 +17,40 @@ function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+const gameColors = Object.fromEntries(
+  [...readFileSync(join(web, "src", "styles", "tokens.css"), "utf8").matchAll(/--color-game-([a-z-]+):\s*(#[0-9A-Fa-f]{6});/g)]
+    .map(([, name, color]) => [name, color]),
+);
+
+const GAME_COLOR_TOKEN = {
+  quiz: "quiz",
+  grid: "grid",
+  connections: "connections",
+  nameGuess: "name-guess",
+  wordSearch: "word-search",
+  mapPilot: "map",
+  timeline: "timeline",
+  code: "code",
+  crossword: "crossword",
+  strands: "strands",
+};
+
+function cardColor(key) {
+  const color = gameColors[GAME_COLOR_TOKEN[key] ?? "quiz"];
+  if (!color) throw new Error(`generate-og: no --color-game token for ${key}`);
+  return color;
+}
+
 const style = (width, height) => `
 @font-face {
-  font-family: "Space Grotesk";
-  src: url(${fontDataUrl("fonts/space-grotesk/SpaceGrotesk-latin-wght.woff2")}) format("woff2");
-  font-weight: 300 700;
+  font-family: "Bricolage Grotesque";
+  src: url(${fontDataUrl("fonts/bricolage-grotesque/BricolageGrotesque-latin-wght.woff2")}) format("woff2");
+  font-weight: 200 800;
 }
 @font-face {
-  font-family: "Noto Sans";
-  src: url(${fontDataUrl("fonts/noto-sans/NotoSans-latin-wght.woff2")}) format("woff2");
-  font-weight: 100 900;
+  font-family: "DM Sans";
+  src: url(${fontDataUrl("fonts/dm-sans/DMSans-latin-wght.woff2")}) format("woff2");
+  font-weight: 100 1000;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: ${width}px; height: ${height}px; overflow: hidden; }
@@ -35,40 +59,40 @@ body {
   display: flex;
   flex-direction: column;
   padding: 80px 88px 96px;
-  background: #FFF8F0;
-  color: #24182B;
-  font-family: "Noto Sans", sans-serif;
+  background: #FDF4F6;
+  color: #2B1622;
+  font-family: "DM Sans", sans-serif;
+}
+.face {
+  position: absolute;
+  inset: 32px;
+  z-index: -1;
+  border-radius: 48px;
 }
 .brand { display: flex; align-items: baseline; gap: 28px; }
-.wordmark { font-family: "Space Grotesk"; font-weight: 700; font-size: 64px; letter-spacing: -0.05em; }
-.wordmark span { color: #B31555; }
-.kicker { font-size: 36px; font-weight: 600; color: #66566D; }
+.wordmark { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 64px; letter-spacing: -0.02em; }
+.wordmark span { color: #C0185C; }
+.kicker { font-size: 36px; font-weight: 600; color: #2B1622; }
 .title {
   margin-top: auto;
-  font-family: "Space Grotesk";
-  font-weight: 700;
+  font-family: "Bricolage Grotesque";
+  font-weight: 800;
   font-size: 136px;
   line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.tagline { margin-top: 28px; font-size: 40px; color: #66566D; }
-.host { margin-top: auto; font-family: "Space Grotesk"; font-weight: 700; font-size: 36px; color: #B31555; }
-.stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; }
-.stripe i { flex: 1; }
+.tagline { margin-top: 28px; font-size: 40px; color: #2B1622; }
+.host { margin-top: auto; font-family: "Bricolage Grotesque"; font-weight: 750; font-size: 36px; color: #2B1622; }
 `;
 
-const STRIPE = ["#FDE047", "#86EFAC", "#93C5FD", "#D8B4FE"]
-  .map((color) => `<i style="background:${color}"></i>`)
-  .join("");
-
-function cardHtml({ width, height, lang, title, kicker, tagline, host }) {
+function cardHtml({ width, height, lang, title, kicker, tagline, host, color }) {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${style(width, height)}</style></head><body>
 <div class="brand"><div class="wordmark"><span>K</span>Q</div>${kicker ? `<div class="kicker">${escapeHtml(kicker)}</div>` : ""}</div>
 <h1 class="title">${escapeHtml(title)}</h1>
 <p class="tagline">${escapeHtml(tagline)}</p>
 <p class="host">${escapeHtml(host)}</p>
-<div class="stripe">${STRIPE}</div>
+<div class="face" style="background:${color}"></div>
 </body></html>`;
 }
 
@@ -142,6 +166,7 @@ async function main() {
           kicker: isSite ? null : "K-pop Quiz",
           tagline: SEO_OG_TAGLINE[route.locale],
           host,
+          color: cardColor(route.key),
         }),
       );
       await page.evaluate(async () => {

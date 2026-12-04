@@ -5,3 +5,5 @@
 # Names should be added to this file as:
 # Name or Organization <email address>
 
+Colophon Foundry <abc@colophon-foundry.org>
+Jonny Pinhorn <jonpinhorn.typedesign@gmail.com>
