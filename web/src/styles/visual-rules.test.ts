@@ -4,18 +4,30 @@ import { parse, type AtRule, type Declaration, type Node, type Root } from "post
 import { describe, expect, it } from "vitest";
 
 const srcDir = join(__dirname, "..");
-const sheets = globSync("**/*.css", { cwd: srcDir }).sort().map((file) => {
+
+function astroStyles(source: string): string[] {
+  return [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]!);
+}
+
+const cssSheets = globSync("**/*.css", { cwd: srcDir }).map((file) => {
   const from = join(srcDir, file);
   return parse(readFileSync(from, "utf8"), { from });
 });
+const astroSheets = globSync("**/*.astro", { cwd: srcDir }).flatMap((file) => {
+  const from = join(srcDir, file);
+  return astroStyles(readFileSync(from, "utf8")).map((css) => parse(css, { from }));
+});
+const sheets = [...cssSheets, ...astroSheets];
 
 const UPPERCASE_LETTER_SELECTORS = new Set([
   ".name-guess-cell",
   ".name-guess-target-name",
   ".crossword-cell input",
+  ".selection-letters",
 ]);
 
-const SIDE_BORDER = /^border-(?:top|left|right|inline|inline-start|inline-end|block-start)(?:-width)?$/;
+const SIDE_BORDER = /^border-(?:top|left|right|inline-start|inline-end|block-start)(?:-width)?$/;
+const BORDER_WIDTH_SHORTHAND = /^border(?:-block|-inline)?-width$|^border-(?:block|inline)$/;
 
 function where(decl: Declaration): string {
   const file = decl.source?.input.file;
@@ -67,12 +79,23 @@ function isSolidOffsetShadow(value: string): boolean {
   });
 }
 
+function lengths(value: string): number[] {
+  return value.split(/\s+/).map(toPx).filter((px) => !Number.isNaN(px));
+}
+
 function thickSideBorders(sheet: Root): string[] {
   const violations: string[] = [];
-  sheet.walkDecls(SIDE_BORDER, (decl) => {
+  sheet.walkDecls((decl) => {
     if (insideForcedColors(decl)) return;
-    const width = decl.value.split(/\s+/).map(toPx).find((px) => !Number.isNaN(px));
-    if (width !== undefined && width > 2) violations.push(where(decl));
+    if (SIDE_BORDER.test(decl.prop)) {
+      const width = lengths(decl.value)[0];
+      if (width !== undefined && width > 2) violations.push(where(decl));
+      return;
+    }
+    if (!BORDER_WIDTH_SHORTHAND.test(decl.prop)) return;
+    const sides = lengths(decl.value);
+    if (sides.length === 0) return;
+    if (Math.max(...sides) > 2 && new Set(sides).size > 1) violations.push(where(decl));
   });
   return violations;
 }
@@ -86,20 +109,41 @@ function solidShadows(sheet: Root): string[] {
   return violations;
 }
 
+function isCapsOrTracking(decl: Declaration): boolean {
+  if (decl.prop === "text-transform") return /\buppercase\b/.test(decl.value);
+  if (decl.prop === "font-variant-caps" || decl.prop === "font-variant") return /\b(?:all-)?(?:small|petite)-caps\b|\bunicase\b|\btitling-caps\b/.test(decl.value);
+  if (decl.prop === "letter-spacing") {
+    const match = decl.value.match(/^([\d.]+)(em|rem|px)$/);
+    if (!match) return false;
+    const value = Number.parseFloat(match[1]!);
+    return match[2] === "px" ? value >= 1 : value >= 0.05;
+  }
+  return false;
+}
+
 function spacedUppercase(sheet: Root): string[] {
-  const violations: string[] = [];
-  sheet.walkDecls("text-transform", (decl) => {
-    if (!/\buppercase\b/.test(decl.value)) return;
+  const violations = new Map<Node | undefined, string>();
+  sheet.walkDecls((decl) => {
+    if (!isCapsOrTracking(decl)) return;
     const rule = decl.parent;
     const selector = rule?.type === "rule" ? (rule as unknown as { selector: string }).selector : "";
-    if (!UPPERCASE_LETTER_SELECTORS.has(selector)) violations.push(`${where(decl)} (${selector})`);
+    if (!UPPERCASE_LETTER_SELECTORS.has(selector) && !violations.has(rule)) violations.set(rule, `${where(decl)} (${selector})`);
   });
-  return violations;
+  return [...violations.values()];
 }
 
 describe("Photocard visual rules (DESIGN.md, Visual)", () => {
-  it("reads the app stylesheets", () => {
-    expect(sheets.length).toBeGreaterThan(10);
+  it("reads the app stylesheets and the <style> blocks of .astro files", () => {
+    expect(cssSheets.length).toBeGreaterThan(10);
+    expect(astroSheets.length).toBeGreaterThan(0);
+  });
+
+  it("extracts every <style> block of an .astro file", () => {
+    const source = `---\nconst a = 1;\n---\n<div class="x"></div>\n<style>\n.x { border-top: 4px solid red; }\n</style>\n<style is:global>.y { text-transform: uppercase; }</style>`;
+    const blocks = astroStyles(source).map((css) => parse(css));
+    expect(blocks).toHaveLength(2);
+    expect(thickSideBorders(blocks[0]!)).toHaveLength(1);
+    expect(spacedUppercase(blocks[1]!)).toHaveLength(1);
   });
 
   it("has no thick colored border on the top or the side of a card, notice or item", () => {
@@ -119,6 +163,10 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
     ".callout { border-left: 0.25rem solid var(--color-theme); }",
     ".item { border-inline-start: 4px solid red; }",
     ".item { border-left-width: 3px; }",
+    ".game-card { border-width: .35rem 0 0; }",
+    ".game-card { border-width: 0 0 0 4px; }",
+    ".game-card { border-block-width: 0.35rem 0; }",
+    ".game-card { border-inline: 4px 0; }",
   ])("catches a thick side border in %s", (css) => {
     expect(thickSideBorders(parse(css))).toHaveLength(1);
   });
@@ -127,6 +175,9 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
     ".site-header { border-bottom: 1px solid var(--color-border-subtle); }",
     ".chevron { border-right: 2px solid currentColor; }",
     "@media (forced-colors: active) { .frame::before { border-left: 3px solid CanvasText; } }",
+    ".tile { border-width: 2px; }",
+    ".tile { border-width: 3px 3px; }",
+    ".rule { border-width: 1px 0 0; }",
   ])("allows hairlines, chevrons and forced-colors outlines in %s", (css) => {
     expect(thickSideBorders(parse(css))).toEqual([]);
   });
@@ -151,7 +202,20 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
   it.each([
     ".kicker { letter-spacing: 0.09em; text-transform: uppercase; }",
     ".result-stat-label { text-transform: uppercase; }",
+    ".kicker { letter-spacing: 0.08em; }",
+    ".kicker { letter-spacing: .1rem; }",
+    ".kicker { letter-spacing: 2px; }",
+    ".kicker { font-variant-caps: all-small-caps; }",
+    ".kicker { font-variant: small-caps; }",
   ])("catches uppercase labels in %s", (css) => {
     expect(spacedUppercase(parse(css))).toHaveLength(1);
+  });
+
+  it.each([
+    ".intro h1 { letter-spacing: -0.03em; }",
+    ".score { font-variant-numeric: tabular-nums; }",
+    ".selection-letters { letter-spacing: 0.12em; }",
+  ])("allows tight titles, tabular digits and tile letters in %s", (css) => {
+    expect(spacedUppercase(parse(css))).toEqual([]);
   });
 });
