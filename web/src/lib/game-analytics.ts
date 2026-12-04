@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { dailyReferenceDate } from "../data/daily-artifact";
+import { markDailyGameStarted } from "./daily-started";
 import { getLocalStorageItem } from "./local-storage";
 import { getDaysDifference, loadPlayerStats } from "./player-stats";
 import type { Locale, PlayMode } from "./quiz-types";
@@ -151,6 +152,7 @@ export function useGameAnalytics(context: GameRoundContext, finished: boolean, r
   const playedHere = useRef(false);
   const completed = useRef(false);
   const restartedHere = useRef(false);
+  const markedDaily = useRef(false);
   if (resumed && !playedHere.current && !restartedHere.current) started.current = true;
   const contextRef = useRef(context);
   contextRef.current = context;
@@ -178,6 +180,11 @@ export function useGameAnalytics(context: GameRoundContext, finished: boolean, r
   const start = () => {
     playedHere.current = true;
     round.current ??= readRoundSnapshot(contextRef.current);
+    const { game } = contextRef.current;
+    if (!markedDaily.current && round.current.daily === "yes" && game !== "daily_set") {
+      markedDaily.current = true;
+      markDailyGameStarted(game, dailyReferenceDate());
+    }
     if (started.current) return;
     started.current = true;
     sendGameEvent("game_start", contextRef.current, { daily: round.current.daily });
