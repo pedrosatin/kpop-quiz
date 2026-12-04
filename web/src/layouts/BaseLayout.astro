@@ -24,7 +24,12 @@ import { statsGameId } from "../lib/daily-progress";
 import { GameNav as GameNavEn } from "../components/GameNav/GameNav.en";
 import { GameNav as GameNavPt } from "../components/GameNav/GameNav.pt-BR";
 import type { GameNavItem } from "../components/GameNav/GameNav";
-import { OPEN_CONSENT_PREFERENCES_EVENT } from "../components/Consent/ConsentBanner";
+import {
+  CONSENT_BANNER_HEIGHT_VAR,
+  CONSENT_PENDING_ATTRIBUTE,
+  CONSENT_STORAGE_KEY,
+  OPEN_CONSENT_PREFERENCES_EVENT,
+} from "../components/Consent/ConsentBanner";
 import { ConsentBanner as ConsentBannerEn } from "../components/Consent/ConsentBanner.en";
 import { ConsentBanner as ConsentBannerPt } from "../components/Consent/ConsentBanner.pt-BR";
 import { StickyBarSpace } from "../components/StickyBarSpace/StickyBarSpace";
@@ -361,6 +366,17 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
     <script is:inline>
       document.addEventListener("touchstart", function () {}, { passive: true });
     </script>
+    {enableGa4 && (
+      <script is:inline define:vars={{ consentStorageKey: CONSENT_STORAGE_KEY, consentPendingAttribute: CONSENT_PENDING_ATTRIBUTE }}>
+        var storedConsent = null;
+        try {
+          storedConsent = localStorage.getItem(consentStorageKey);
+        } catch (e) {}
+        if (storedConsent !== "accepted" && storedConsent !== "rejected") {
+          document.documentElement.setAttribute(consentPendingAttribute, "");
+        }
+      </script>
+    )}
   </head>
   <body>
     <a class="skip-link" href={skipTarget}>{skipLinkText}</a>
@@ -537,5 +553,13 @@ const games: (Omit<GameNavItem, "href"> & { path: string })[] = [
     {enableGa4 && (locale === "pt-BR"
       ? <ConsentBannerPt locale={locale} ga4Id={ga4Id} privacyUrl={`${base}${privacyPath}`} client:load />
       : <ConsentBannerEn locale={locale} ga4Id={ga4Id} privacyUrl={`${base}${privacyPath}`} client:load />)}
+    {enableGa4 && (
+      <script is:inline define:vars={{ consentBannerHeightVar: CONSENT_BANNER_HEIGHT_VAR }}>
+        var consentBanner = document.querySelector(".consent-banner");
+        if (consentBanner && consentBanner.offsetHeight) {
+          document.documentElement.style.setProperty(consentBannerHeightVar, consentBanner.offsetHeight + "px");
+        }
+      </script>
+    )}
   </body>
 </html>
