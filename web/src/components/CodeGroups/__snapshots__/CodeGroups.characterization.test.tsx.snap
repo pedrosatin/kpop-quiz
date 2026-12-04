@@ -484,7 +484,7 @@ exports[`code characterization > restores saved rounds the same way in en > 04 r
 exports[`code characterization > restores saved rounds the same way in en > 05 day already recorded for a dropped save 1`] = `
 {
   "focus": "body",
-  "html": "<section class="game-card state daily-done" data-testid="daily-done" aria-labelledby="daily-done-title"><h2 id="daily-done-title">Today's challenge is done</h2><p>Today's board was updated after you played it. Your game stays in your stats, and the new version does not count as another game.</p><div class="daily-next" data-testid="daily-next"><p class="daily-next-countdown" aria-live="off">New puzzle in 12:00:00</p><a class="btn btn-secondary daily-next-link" href="/en/?theme=daily">Next: Quiz<span aria-hidden="true"> →</span></a></div></section>",
+  "html": "<section class="game-card state daily-done daily-done--code" data-testid="daily-done" aria-labelledby="daily-done-title"><h2 id="daily-done-title">Today's challenge is done</h2><p>Today's board was updated after you played it. Your game stays in your stats, and the new version does not count as another game.</p><div class="daily-next" data-testid="daily-next"><p class="daily-next-countdown" aria-live="off">New puzzle in 12:00:00</p><a class="btn btn-secondary daily-next-link" href="/en/?theme=daily">Next: Quiz<span aria-hidden="true"> →</span></a></div></section>",
   "saved": null,
   "scrolls": [],
 }
@@ -529,7 +529,7 @@ exports[`code characterization > restores saved rounds the same way in pt-BR > 0
 exports[`code characterization > restores saved rounds the same way in pt-BR > 05 day already recorded for a dropped save 1`] = `
 {
   "focus": "body",
-  "html": "<section class="game-card state daily-done" data-testid="daily-done" aria-labelledby="daily-done-title"><h2 id="daily-done-title">Desafio de hoje concluído</h2><p>O tabuleiro de hoje foi atualizado depois da sua partida. Ela continua nas suas estatísticas, e a nova versão não conta como outra partida.</p><div class="daily-next" data-testid="daily-next"><p class="daily-next-countdown" aria-live="off">Novo desafio em 12:00:00</p><a class="btn btn-secondary daily-next-link" href="/pt-br/?theme=daily">Próximo: Quiz<span aria-hidden="true"> →</span></a></div></section>",
+  "html": "<section class="game-card state daily-done daily-done--code" data-testid="daily-done" aria-labelledby="daily-done-title"><h2 id="daily-done-title">Desafio de hoje concluído</h2><p>O tabuleiro de hoje foi atualizado depois da sua partida. Ela continua nas suas estatísticas, e a nova versão não conta como outra partida.</p><div class="daily-next" data-testid="daily-next"><p class="daily-next-countdown" aria-live="off">Novo desafio em 12:00:00</p><a class="btn btn-secondary daily-next-link" href="/pt-br/?theme=daily">Próximo: Quiz<span aria-hidden="true"> →</span></a></div></section>",
   "saved": null,
   "scrolls": [],
 }
