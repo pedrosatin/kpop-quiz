@@ -345,11 +345,11 @@ test.describe("browser chrome", () => {
     await openConnections(page, baseURL!);
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", "width=device-width, initial-scale=1");
     await expect(page.locator('meta[name="theme-color"][media*="light"]')).toHaveAttribute("content", "#FFFFFF");
-    await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute("content", "#251C2C");
+    await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute("content", "#241A27");
 
     const header = page.locator(".site-header");
     const toggle = page.locator("#theme-toggle");
-    for (const [theme, color, rgb] of [["light", "#FFFFFF", "rgb(255, 255, 255)"], ["dark", "#251C2C", "rgb(37, 28, 44)"]] as const) {
+    for (const [theme, color, rgb] of [["light", "#FFFFFF", "rgb(255, 255, 255)"], ["dark", "#241A27", "rgb(36, 26, 39)"]] as const) {
       await toggle.click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(header).toHaveCSS("background-color", rgb);
