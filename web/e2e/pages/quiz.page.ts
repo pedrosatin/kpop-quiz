@@ -16,6 +16,8 @@ const QUIZ_PATH = "/pt-br/";
  * and the decades sit closed by default. Does nothing when it is already open.
  */
 export async function openQuizCustomize(page: Page): Promise<void> {
+  const feature = page.getByTestId("quiz-feature-customize");
+  if (await feature.count()) await feature.click();
   const customize = page.locator("details.setup-customize");
   if (await customize.evaluate((element) => (element as HTMLDetailsElement).open)) return;
   await customize.locator("summary").click();

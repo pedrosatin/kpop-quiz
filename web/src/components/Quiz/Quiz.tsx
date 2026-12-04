@@ -14,7 +14,7 @@ import {
   startRound,
   submitAnswer,
 } from "./quiz-round-actions";
-import { QuizScreen } from "./QuizScreen";
+import { countedDailyDate, QuizScreen } from "./QuizScreen";
 import type { QuizLoadContext, QuizPlayContext } from "./types";
 import { useQuizAnalytics } from "./useQuizAnalytics";
 import { useQuizFocus } from "./useQuizFocus";
@@ -28,9 +28,13 @@ import type { QuizDecadeValue, QuizTheme } from "./url-params";
 
 export { groupEvidence };
 
-export function Quiz({ locale, initialAvailableDecades = [] }: {
+export type QuizStage = "hub" | "play" | "after";
+
+export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChange }: {
   locale: Locale;
   initialAvailableDecades?: QuizDecadeValue[];
+  layout?: "feature";
+  onStageChange?: (stage: QuizStage) => void;
 }) {
   const messages = getMessages(locale);
   const settings = useQuizSettings(locale, initialAvailableDecades);
@@ -39,6 +43,8 @@ export function Quiz({ locale, initialAvailableDecades = [] }: {
   const dailyDoneGeneralResume = useDailyDoneGeneralResume(locale, settings);
   const otherLocaleRound = useOtherLocaleRound(locale);
   const [hydrated, setHydrated] = useState(false);
+  const [setupView, setSetupView] = useState<"feature" | "full" | "custom">("feature");
+  const leaveFeature = () => setSetupView((view) => (view === "feature" ? "full" : view));
   const analytics = useQuizAnalytics(locale, settings, match);
   const persistProgress = useQuizProgressWriter(locale, settings, match);
   const question = match.session?.questions[match.questionIndex];
@@ -73,6 +79,18 @@ export function Quiz({ locale, initialAvailableDecades = [] }: {
   );
   useQuizProgressAutosave(match, persistProgress);
 
+  const stage: QuizStage = match.state === "question.ready" || match.state === "question.answered"
+    ? "play"
+    : match.state === "results" || countedDailyDate(match, settings) !== undefined ? "after" : "hub";
+  useEffect(() => onStageChange?.(stage), [stage, onStageChange]);
+
+  useEffect(() => {
+    if (setupView !== "custom") return;
+    const heading = focus.setupHeadingRef.current;
+    heading?.focus({ preventScroll: true });
+    heading?.closest(".quiz-setup")?.scrollIntoView?.({ block: "start" });
+  }, [setupView]);
+
   return (
     <QuizScreen
       locale={locale}
@@ -87,6 +105,8 @@ export function Quiz({ locale, initialAvailableDecades = [] }: {
       generalResume={generalResume}
       dailyDoneGeneralResume={dailyDoneGeneralResume}
       otherLocaleRound={otherLocaleRound}
+      feature={layout === "feature" && setupView === "feature"}
+      customizeOpen={setupView === "custom"}
       actions={{
         load,
         retryUnavailable: () => { if (!settings.clearDecadeFilter()) load(); },
@@ -99,12 +119,15 @@ export function Quiz({ locale, initialAvailableDecades = [] }: {
         revealClue: () => revealClue(play),
         selectTheme,
         playGeneral: () => {
+          leaveFeature();
           match.setState("loading");
           match.focusSetupRef.current = true;
           match.focusRestoredRef.current = true;
           selectTheme("history");
         },
+        customize: () => setSetupView("custom"),
         openSetup: () => {
+          leaveFeature();
           match.setState("loading");
           match.focusSetupRef.current = true;
           match.skipResumeRef.current = true;

@@ -24,12 +24,16 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 800 
     const next = result.getByRole("link", { name: "Próximo: Quiz" });
     await expect(next).toBeVisible();
     await expect(next).toHaveAttribute("href", /\/pt-br\/\?theme=daily$/);
-    const tabs = page.getByRole("navigation", { name: "Jogos de K-pop" });
-    await expect(tabs.getByRole("link", { name: "Conexões concluído hoje" })).toBeVisible();
+    await expect(page.getByTestId("games-menu-button")).toHaveAccessibleName("Jogos de hoje, 1 de 10 feitos");
+    await page.getByTestId("games-menu-button").click();
+    const panel = page.getByRole("dialog", { name: "Jogos de hoje" });
+    await expect(panel.getByRole("navigation", { name: "Jogos de K-pop" }).getByRole("link", { name: /^Conexões,\s?Feito hoje$/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
     await next.click();
     await expect(page).toHaveURL(/\/pt-br\/\?theme=daily$/);
-    await expect(page.getByRole("navigation", { name: "Jogos de K-pop" }).getByRole("link", { name: "Conexões concluído hoje" })).toBeVisible();
+    await expect(page.getByTestId("hub-game-connections")).toHaveAccessibleName(/^Conexões,\s?Feito hoje$/);
   });
 }

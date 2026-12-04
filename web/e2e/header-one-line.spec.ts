@@ -18,7 +18,7 @@ async function headerControls(page: Page) {
     };
     return {
       header: box(header),
-      controls: Array.from(header.querySelectorAll<HTMLElement>("a, button")).map((el) => ({
+      controls: Array.from(header.querySelectorAll<HTMLElement>("a, button")).filter((el) => el.checkVisibility()).map((el) => ({
         name: el.getAttribute("aria-label") ?? el.textContent?.trim() ?? el.tagName,
         ...box(el),
       })),
@@ -30,12 +30,12 @@ const centerY = (box: { top: number; bottom: number }) => (box.top + box.bottom)
 
 for (const locale of LOCALES) {
   for (const width of WIDTHS) {
-    test(`header ${locale.path} at ${width}px: brand, stats, theme and language share one row`, async ({ page, baseURL }) => {
+    test(`header ${locale.path} at ${width}px: brand, games, stats, theme and language share one row`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 740 });
       await page.goto(joinBaseUrl(baseURL!, locale.path));
 
       const { header, controls } = await headerControls(page);
-      expect(controls).toHaveLength(4);
+      expect(controls).toHaveLength(5);
       // One row: every control is centered on the same line, inside the header.
       for (const control of controls) {
         expect(Math.abs(centerY(control) - centerY(controls[0]!)), `${control.name} sits on the first row`).toBeLessThanOrEqual(1);
@@ -44,7 +44,7 @@ for (const locale of LOCALES) {
         expect(control.left).toBeGreaterThanOrEqual(0);
         expect(control.right).toBeLessThanOrEqual(width);
       }
-      expect(header.height).toBeLessThanOrEqual(64);
+      expect(header.height).toBeLessThanOrEqual(56);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
       // The language link shows only the code; its name stays the full language, in that language.

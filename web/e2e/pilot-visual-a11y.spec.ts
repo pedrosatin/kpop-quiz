@@ -83,6 +83,7 @@ for (const game of games) {
         await page.goto(prefix + game[locale]);
         await expect(page.locator(game.controls)).toHaveCount(game.id === "code" ? 4 : crossword.cells.length);
         await page.evaluate(() => document.fonts.ready);
+        if (game.id === "crossword") await page.locator(".crossword-board").evaluate(e => e.scrollIntoView({ block: "start" }));
         await audit(page);
         // Shared .how-to-play summary is 36px on fine pointers by design; the
         // game controls stay at the 44px touch target.

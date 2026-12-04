@@ -469,8 +469,17 @@ export interface Messages {
   gameCode: string;
   gameCrossword: string;
   gameStrands: string;
-  /** Hidden text of the ✓ on the tab of a game finished today. */
-  gameNavDoneToday: string;
+  gamesMenuButton: string;
+  gamesMenuLabel: (done: number, total: number) => string;
+  gamesMenuTitle: string;
+  gamesMenuProgress: (done: number, total: number) => string;
+  gamesMenuClose: string;
+  gameStatePlaying: string;
+  gameStateDone: string;
+  gameStateOff: string;
+  gameBlurb: Record<SeoRouteKey, string>;
+  hubTitle: string;
+  hubPlay: string;
   dailyNextIn: (time: string) => string;
   dailyNextReady: string;
   dailyNextReload: string;

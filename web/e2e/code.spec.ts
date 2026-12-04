@@ -43,7 +43,7 @@ async function choose(page: Page, guess: string[], keyboard = false) {
 test("rejects input errors, returns aggregate displacement, then wins", async ({ page, baseURL }) => {
   await open(page,baseURL);
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-  await expect(page.locator(".game-nav-bar")).toBeVisible();
+  await expect(page.getByTestId("games-menu-button")).toBeVisible();
   const submit = page.getByRole("button",{name:"Enviar palpite"});
   await submit.click();
   await expect(page.getByRole("status")).toContainText("Escolha os quatro grupos");

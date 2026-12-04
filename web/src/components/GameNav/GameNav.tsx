@@ -1,9 +1,11 @@
-import { useEffect, useState } from "preact/hooks";
-import type {  SeoRouteKey  } from "../../i18n/catalog-types";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { Messages, SeoRouteKey } from "../../i18n/catalog-types";
 import { getMessages } from "../../i18n/registry";
-import { dailyReferenceDate } from "../../data/daily-artifact";
-import { completedDailyGames, DAILY_DONE_EVENT } from "../../lib/daily-progress";
+import type { DailyGameState } from "../../lib/daily-progress";
+import { trapTabFocus } from "../../lib/focus-trap";
 import type { Locale } from "../../lib/quiz-types";
+import { GameIcon } from "./GameIcon";
+import { useDailyGameStates } from "./use-daily-game-states";
 
 export interface GameNavItem {
   key: SeoRouteKey;
@@ -12,45 +14,167 @@ export interface GameNavItem {
   isActive: boolean;
 }
 
-/**
- * The game tabs, with a ✓ on each game finished today. Progress lives in
- * localStorage, so the marks appear after hydration; the server HTML has none.
- */
-export function GameNav({ games, locale }: { games: GameNavItem[]; locale: Locale }) {
-  const messages = getMessages(locale);
-  const [done, setDone] = useState<ReadonlySet<SeoRouteKey>>(new Set());
+export const GAMES_HUB_ID = "games";
 
-  useEffect(() => {
-    setDone(completedDailyGames(dailyReferenceDate()));
-    const markDone = (event: Event) => {
-      const key = (event as CustomEvent<SeoRouteKey>).detail;
-      setDone((current) => new Set(current).add(key));
+function gameStateText(game: SeoRouteKey, state: DailyGameState, messages: Messages): string {
+  if (state === "done") return messages.gameStateDone;
+  if (state === "playing") return messages.gameStatePlaying;
+  if (state === "off") return messages.gameStateOff;
+  return messages.gameBlurb[game];
+}
+
+export function GameLink({
+  game,
+  state = "todo",
+  messages,
+  testId,
+}: {
+  game: GameNavItem;
+  state?: DailyGameState | undefined;
+  messages: Messages;
+  testId?: string;
+}) {
+  const stateText = gameStateText(game.key, state, messages);
+  return (
+    <a
+      href={game.href}
+      class="game-link"
+      data-state={state}
+      data-testid={testId}
+      aria-label={`${game.label}, ${stateText}`}
+      aria-current={game.isActive ? "page" : undefined}
+    >
+      <GameIcon game={game.key} />
+      <span class="game-link-text">
+        <span class="game-link-name">{game.label}</span>
+        <span class="game-link-sub">
+          {state === "done" && <span aria-hidden="true">✓ </span>}
+          {stateText}
+        </span>
+      </span>
+    </a>
+  );
+}
+
+function GamesButtonIcon() {
+  return (
+    <svg class="games-button-icon" aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="currentColor" focusable="false">
+      <rect x="2" y="2" width="7" height="7" rx="2" />
+      <rect x="11" y="2" width="7" height="7" rx="2" />
+      <rect x="2" y="11" width="7" height="7" rx="2" />
+      <rect x="11" y="11" width="7" height="7" rx="2" />
+    </svg>
+  );
+}
+
+export function GamesMenu({ games, locale }: { games: GameNavItem[]; locale: Locale }) {
+  const messages = getMessages(locale);
+  const daily = useDailyGameStates();
+  const [hydrated, setHydrated] = useState(false);
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => setHydrated(true), []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus({ preventScroll: true });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      trapTabFocus(event, panelRef.current);
     };
-    window.addEventListener(DAILY_DONE_EVENT, markDone);
-    return () => window.removeEventListener(DAILY_DONE_EVENT, markDone);
-  }, []);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      triggerRef.current?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  const hubHref = `${games.find((game) => game.key === "quiz")?.href ?? "/"}#${GAMES_HUB_ID}`;
+  const content = (
+    <>
+      <GamesButtonIcon />
+      <span class="games-button-text">{messages.gamesMenuButton}</span>
+      <span class="games-button-count" aria-hidden="true">
+        {daily ? `${daily.done}/${daily.total}` : ""}
+      </span>
+    </>
+  );
 
   return (
-    <div class="game-nav-container">
-      {games.map((game) => (
-        <a
-          key={game.key}
-          href={game.href}
-          class={`game-nav-item ${game.isActive ? "is-active" : ""}`}
-          aria-current={game.isActive ? "page" : undefined}
+    <div class="games-menu">
+      {hydrated ? (
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm games-button"
+          data-testid="games-menu-button"
+          ref={triggerRef}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls="games-panel"
+          aria-label={daily ? messages.gamesMenuLabel(daily.done, daily.total) : messages.gamesMenuButton}
+          onClick={() => setOpen(true)}
         >
-          {game.label}
-          {done.has(game.key) && (
-            <>
-              {" "}
-              <span class="game-nav-done" data-testid={`game-nav-done-${game.key}`}>
-                <span aria-hidden="true">✓</span>
-                <span class="visually-hidden">{messages.gameNavDoneToday}</span>
-              </span>
-            </>
-          )}
+          {content}
+        </button>
+      ) : (
+        <a class="btn btn-secondary btn-sm games-button" data-testid="games-menu-button" href={hubHref}>
+          {content}
         </a>
-      ))}
+      )}
+      <div
+        class="games-backdrop modal-enter"
+        data-reduced-motion="fade"
+        hidden={!open}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+      >
+        <div
+          id="games-panel"
+          class="games-panel modal-enter"
+          data-reduced-motion="fade"
+          role={open ? "dialog" : undefined}
+          aria-modal={open ? "true" : undefined}
+          aria-labelledby="games-panel-title"
+          data-testid="games-panel"
+          ref={panelRef}
+        >
+          <div class="modal-header">
+            <div class="games-panel-heading">
+              <h2 id="games-panel-title" class="modal-title">{messages.gamesMenuTitle}</h2>
+              <p class="games-panel-progress">
+                {daily ? messages.gamesMenuProgress(daily.done, daily.total) : " "}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon modal-close"
+              aria-label={messages.gamesMenuClose}
+              onClick={close}
+              ref={closeRef}
+            >
+              ✕
+            </button>
+          </div>
+          <nav aria-label={messages.gameNavLabel}>
+            <ul class="games-list">
+              {games.map((game) => (
+                <li key={game.key}>
+                  <GameLink game={game} state={daily?.states[game.key]} messages={messages} testId={`games-panel-${game.key}`} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
     </div>
   );
 }

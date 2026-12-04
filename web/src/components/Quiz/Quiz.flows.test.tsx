@@ -1442,4 +1442,51 @@ describe("Quiz flows", () => {
       expect(await screen.findByText(messages.artifactInvalid)).toBeInTheDocument();
     });
   });
+
+  describe("home feature", () => {
+    async function renderFeature(onStageChange = vi.fn()) {
+      onDailyDate();
+      window.history.replaceState(null, "", "/");
+      render(<Quiz locale="pt-BR" layout="feature" onStageChange={onStageChange} />);
+      await screen.findByRole("heading", { level: 2, name: "Quiz do dia" });
+      await vi.waitFor(() => expect(screen.getByRole("button", { name: "Jogar" })).toBeEnabled());
+      return onStageChange;
+    }
+
+    it("starts today's quiz in one tap and tells the hub to step aside", async () => {
+      const onStageChange = await renderFeature();
+      expect(onStageChange).toHaveBeenLastCalledWith("hub");
+      expect(screen.queryByRole("heading", { name: "Monte sua partida" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Jogar" }));
+      await screen.findByRole("heading", { name: dailyPtSession.questions[0]!.prompt });
+      expect(onStageChange).toHaveBeenLastCalledWith("play");
+      fireEvent.click(screen.getAllByRole("radio")[0]!);
+      fireEvent.click(screen.getByRole("button", { name: "Responder" }));
+      expect(JSON.parse(window.localStorage.getItem("kpop-daily-started-v1")!).games).toEqual(["quiz"]);
+    });
+
+    it("opens the full setup with the options shown from Personalizar", async () => {
+      await renderFeature();
+      fireEvent.click(screen.getByRole("button", { name: "Personalizar" }));
+      const heading = await screen.findByRole("heading", { name: "Monte sua partida" });
+      await vi.waitFor(() => expect(heading).toHaveFocus());
+      expect(screen.getByTestId("setup-customize-summary").closest("details")).toHaveAttribute("open");
+      expect(screen.queryByRole("heading", { name: "Quiz do dia", level: 2 })).toBeNull();
+    });
+
+    it("switches the feature to the general quiz and back without leaving it", async () => {
+      await renderFeature();
+      fireEvent.click(screen.getByRole("button", { name: "Quiz geral" }));
+      await screen.findByRole("heading", { level: 2, name: "Quiz geral" });
+      await vi.waitFor(() => expect(screen.getByRole("button", { name: "Jogar" })).toBeEnabled());
+      expect(new URLSearchParams(window.location.search).get("theme")).toBe("history");
+      expect(screen.getByTestId("quiz-feature-sub")).toHaveTextContent("Modo Padrão · sem limite de tempo");
+      expect(screen.queryByRole("heading", { name: "Monte sua partida" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Quiz do dia" }));
+      await screen.findByRole("heading", { level: 2, name: "Quiz do dia" });
+      expect(new URLSearchParams(window.location.search).get("theme")).toBe("daily");
+    });
+  });
 });

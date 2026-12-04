@@ -44,6 +44,7 @@ export interface GameSetupProps {
   hint?: ComponentChildren;
   /** Title of the setup, focused when the player arrives from a screen whose control unmounted. */
   headingRef?: RefObject<HTMLHeadingElement>;
+  customizeOpen?: boolean | undefined;
 }
 
 export function GameSetup({
@@ -65,6 +66,7 @@ export function GameSetup({
   choicesKey,
   headingRef,
   hint,
+  customizeOpen,
 }: GameSetupProps) {
   const hasDecades = Boolean(onSelectDecades && availableDecades.length);
   return (
@@ -84,7 +86,7 @@ export function GameSetup({
             {...(generalNote ? { generalNote } : {})}
           />
         )}
-        <details class="setup-customize">
+        <details class="setup-customize" open={customizeOpen}>
           <summary class="setup-customize-toggle">
             <span class="setup-customize-title">{messages.customize}</span>
             <span class="setup-customize-summary" data-testid="setup-customize-summary" key={choicesKey}>
