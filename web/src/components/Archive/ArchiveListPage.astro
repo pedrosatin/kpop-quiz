@@ -6,6 +6,7 @@ import GameIntro from "../GameIntro.astro";
 import { ArchiveList as ArchiveListEn } from "./ArchiveList.en";
 import { ArchiveList as ArchiveListPt } from "./ArchiveList.pt-BR";
 import { listArchiveDates } from "../../data/archive-dates";
+import { dailyReferenceDate } from "../../data/daily-artifact";
 import { getMessages } from "../../i18n/catalog";
 import { ARCHIVE_PATHS, type ArchiveGame } from "../../lib/daily-archive";
 import type { Locale } from "../../lib/quiz-types";
@@ -21,6 +22,7 @@ const messages = getMessages(locale);
 const copy = messages.gameArchive;
 const other: Locale = locale === "pt-BR" ? "en" : "pt-BR";
 const dates = listArchiveDates(game);
+const builtOn = dailyReferenceDate();
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const paths = ARCHIVE_PATHS[game];
 ---
@@ -39,8 +41,8 @@ const paths = ARCHIVE_PATHS[game];
     <GameIntro kicker={copy.kicker} title={copy.title(game)} intro={copy.intro} />
     <section id="game-archive" class="game-card game-archive" aria-labelledby="page-title" tabindex="-1">
       {locale === "pt-BR"
-        ? <ArchiveListPt game={game} dates={dates} locale={locale} client:load />
-        : <ArchiveListEn game={game} dates={dates} locale={locale} client:load />}
+        ? <ArchiveListPt game={game} dates={dates} locale={locale} builtOn={builtOn} client:load />
+        : <ArchiveListEn game={game} dates={dates} locale={locale} builtOn={builtOn} client:load />}
       <p class="game-archive-actions">
         <a class="btn btn-primary" href={`${base}${seoRoute(game, locale).path}`}>{copy.playToday}</a>
       </p>

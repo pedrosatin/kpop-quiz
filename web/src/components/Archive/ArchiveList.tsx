@@ -11,21 +11,24 @@ import { formatCalendarDate } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 
 /**
- * The days of a game's archive, newest first. The build renders every dated
- * board it found; once mounted, the list drops the day that is still today in
- * Sao Paulo (and any later one), which stays on the game page.
+ * The days of a game's archive, newest first. The build renders the days
+ * before `builtOn`, its own day in Sao Paulo; once mounted, the list recounts
+ * from the visitor's today, so the day that is still today (and any later one)
+ * stays on the game page.
  */
 export function ArchiveList({
   game,
   dates,
   locale,
+  builtOn = null,
 }: {
   game: ArchiveGame;
   dates: readonly string[];
   locale: Locale;
+  builtOn?: string | null;
 }) {
   const messages = getMessages(locale);
-  const [today, setToday] = useState<string | null>(null);
+  const [today, setToday] = useState<string | null>(builtOn);
   useEffect(() => setToday(dailyReferenceDate()), []);
   const shown = today === null ? dates : dates.filter((date) => isArchivedDay(date, today));
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");

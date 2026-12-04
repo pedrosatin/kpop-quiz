@@ -15,6 +15,7 @@ import {
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
 import { ConnectionsGame, SUBMIT_GUARD_MS } from "./ConnectionsGame";
 import { generateShareText } from "./ConnectionsResults";
+import { renderToString } from "preact-render-to-string";
 import { ArchiveList } from "../Archive/ArchiveList";
 import { onDay, resetStaleDaily, serveDailyBoard, trackDailyParam } from "../../test/stale-daily";
 
@@ -173,6 +174,15 @@ describe("Connections archive list", () => {
       "/pt-br/conexoes/arquivo/2026-11-20/",
     ]);
     expect(links[0]).toHaveTextContent(`#${dailyChallengeNumber("connections", "2026-11-28")} · 28 de nov. de 2026`);
+  });
+
+  it("renders on the server without the build's own day, so hydration keeps the list in place", () => {
+    const html = renderToString(
+      <ArchiveList game="connections" dates={["2026-11-29", "2026-11-28", "2026-11-20"]} locale="pt-BR" builtOn="2026-11-29" />,
+    );
+    expect(html).not.toContain("/pt-br/conexoes/arquivo/2026-11-29/");
+    expect(html).toContain("/pt-br/conexoes/arquivo/2026-11-28/");
+    expect(html).toContain("/pt-br/conexoes/arquivo/2026-11-20/");
   });
 
   it("says so when no past day is published yet", async () => {
