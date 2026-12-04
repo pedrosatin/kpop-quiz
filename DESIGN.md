@@ -76,6 +76,9 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.** Check: `viewport-height`.
   Why: a barra de endereço do iOS muda a altura de `100vh`.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K7 da #572: regra e check; DECISOES.md: 100dvh no lugar de 100vh -->
+- **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
+  Why: a barra mostrava três ou quatro jogos no celular e já cortava "Palavras conectadas" a 1440 px.
+  <!-- 2026-12-04: ticket 02 do redesign Photocard, itens 1 e 7; decisão do operador por Q&A: os 10 jogos na mesma URL da página inicial (ADR 059) -->
 - **O viewport nunca leva `maximum-scale` nem `user-scalable=no`.**
   Why: não travar o zoom de quem precisa.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K12 da #572: "não travar o zoom de quem precisa" -->
