@@ -103,9 +103,7 @@
 }
 
 .crossword-cell.selected {
-  background-color: color-mix(in srgb, var(--color-action) 14%, var(--color-piece));
-  outline: 2px solid var(--color-action);
-  outline-offset: 1px;
+  background-color: color-mix(in srgb, var(--color-action) 22%, var(--color-piece));
 }
 
 .crossword-cell.is-wrong {
@@ -289,6 +287,20 @@
   .crossword {
     --game-actions-inset: var(--space-4);
   }
+
+  .crossword-board {
+    margin-inline: -0.75rem;
+  }
+
+  .crossword-active-clue {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .crossword-grid {
+    --crossword-gap: 0.125rem;
+  }
 }
 
 @media (max-width: 30rem) {
@@ -318,7 +330,8 @@
   }
 
   .crossword-cell.selected {
-    outline-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
   }
 
   .crossword-cell.is-wrong::after {

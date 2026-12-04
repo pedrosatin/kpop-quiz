@@ -180,6 +180,17 @@ describe("NameGuessGame component", () => {
     expect(game.querySelectorAll("[data-contrast], .high-contrast")).toHaveLength(0);
   });
 
+  it("shows high contrast as a quiet switch and give up as a text action, not as tonal buttons", () => {
+    render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
+    const toggle = screen.getByRole("button", { name: tPt.highContrast });
+    expect(toggle).toHaveClass("btn-tertiary", "name-guess-contrast");
+    expect(toggle).not.toHaveClass("btn-secondary");
+    const giveUp = screen.getByRole("button", { name: getMessages("pt-BR").giveUp });
+    expect(giveUp).toHaveClass("btn-tertiary");
+    expect(giveUp).not.toHaveClass("btn-secondary");
+    expect(giveUp).not.toHaveClass("btn-sm");
+  });
+
   it("handles virtual keyboard clicks and backspace", () => {
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 

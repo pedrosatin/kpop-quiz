@@ -68,8 +68,8 @@
   border-radius: var(--radius-control);
   background: var(--color-surface-muted);
   text-align: center;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .grid-col-header {
@@ -78,6 +78,13 @@
 
 .grid-row-header {
   vertical-align: middle;
+}
+
+@media (max-width: 22.49rem) {
+  .grid-col-header,
+  .grid-row-header {
+    padding-inline: 1px;
+  }
 }
 
 .criterion-category {

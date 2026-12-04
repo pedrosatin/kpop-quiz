@@ -332,7 +332,7 @@ summary,
 }
 
 @media (forced-colors: active) {
-  .how-to-play-steps,
+  .how-to-play-panel,
   .platform-mode-item {
     border-color: CanvasText;
   }
@@ -355,9 +355,8 @@ summary,
 }
 
 .intro {
-  --intro-help-width: calc(2 * var(--space-3) + var(--space-2) + 4px + 6.75 * 0.8125rem);
+  --intro-help-width: calc(2 * var(--space-1) + 4px + var(--space-1) + 0.45em + 5.25rem);
   --intro-help-height: 2.25rem;
-  position: relative;
   display: flex;
   flex-direction: column;
   max-width: var(--game-max);
@@ -368,23 +367,27 @@ summary,
   max-width: var(--game-max-wide);
 }
 
-.intro > .how-to-play {
-  order: 1;
+.intro h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.intro-meta {
+  position: relative;
+}
+
+.intro .kicker {
+  overflow: hidden;
+  line-height: var(--intro-help-height);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .intro--with-help .kicker {
-  display: flex;
-  align-items: center;
-  min-height: var(--intro-help-height);
   padding-inline-end: calc(var(--intro-help-width) + var(--space-2));
-}
-
-.intro h1 {
-  margin: 0 0 var(--space-1);
-  font-size: clamp(1.375rem, 3vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
 }
 
 .intro-text {
@@ -411,6 +414,9 @@ summary,
   position: absolute;
   top: 0;
   inset-inline-end: 0;
+  gap: var(--space-1);
+  min-height: var(--intro-help-height);
+  padding-inline: var(--space-1);
   white-space: nowrap;
   list-style: none;
 }
@@ -433,14 +439,23 @@ summary,
   transform: translateY(0.1em) rotate(-135deg);
 }
 
-.how-to-play-steps {
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-7);
+.how-to-play-panel {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--color-surface);
   box-shadow: var(--shadow-piece);
   text-align: left;
+}
+
+.how-to-play-lead {
+  margin: 0 0 var(--space-2);
+}
+
+.how-to-play-steps {
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
 }
 
 .how-to-play-steps li + li {
@@ -508,6 +523,18 @@ summary,
   font-size: 0.875rem;
   color: var(--color-text-muted);
   line-height: 1.45;
+}
+
+.platform-quiz-steps {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.platform-quiz-steps li + li {
+  margin-top: var(--space-1);
 }
 
 .game-about {

@@ -4,8 +4,8 @@ import type { GameOutcome } from "../../lib/game-analytics";
 
 export const EMPTY_SELECTION = ["", "", "", ""] as const;
 
-/** Why a guess was refused without spending an attempt. */
-export type CodeGroupsRejection = "chooseAll" | "chooseDistinct" | "alreadyGuessed";
+/** Why a guess or a pick was refused without spending an attempt. */
+export type CodeGroupsRejection = "chooseAll" | "chooseDistinct" | "alreadyGuessed" | "slotsFull";
 
 /** The last rejection or guess, shown in the live region. */
 export type CodeGroupsFeedback = { kind: CodeGroupsRejection | "attempt"; attempt?: CodeGroupsGuess } | null;
@@ -44,6 +44,19 @@ export function withSlot(selection: readonly string[], index: number, qid: strin
   const next = [...selection];
   next[index] = qid;
   return next;
+}
+
+export type CodeGroupsPick =
+  | { kind: "placed"; selection: string[]; index: number }
+  | { kind: "removed"; selection: string[]; index: number }
+  | { kind: "full" };
+
+export function pickSymbol(selection: readonly string[], qid: string): CodeGroupsPick {
+  const at = selection.indexOf(qid);
+  if (at !== -1) return { kind: "removed", selection: withSlot(selection, at, ""), index: at };
+  const empty = selection.indexOf("");
+  if (empty === -1) return { kind: "full" };
+  return { kind: "placed", selection: withSlot(selection, empty, qid), index: empty };
 }
 
 /** Whether `selection` repeats, in the same order, a guess already sent. */

@@ -13,6 +13,9 @@ export interface GroupPageCopy {
   kicker: string;
   title: string;
   intro: string;
+  onThisPage: string;
+  onThisPageSteps: string[];
+  aboutHeading: string;
   /** Static body paragraphs; together with other sections they exceed 300 words. */
   about: string[];
   factsHeading: string;
@@ -44,17 +47,24 @@ const strayKidsPt: GroupPageCopy = {
     description:
       "Quiz de K-pop do Stray Kids com 10 perguntas citáveis, caça-palavras dos integrantes e links para os jogos diários.",
   },
-  kicker: "Página de grupo",
+  kicker: "10 perguntas e caça-palavras",
   title: "Quiz de K-pop: Stray Kids",
   intro:
-    "Esta página reúne fatos aceitos do Stray Kids, cada um com link para a revisão usada, um quiz de 10 perguntas e um caça-palavras dos integrantes atuais. Os jogos diários do site continuam no menu.",
-  about: [
-    "O Stray Kids é um grupo de K-pop formado em 2017 na Coreia do Sul. A formação, o país de origem e as gravadoras abaixo vêm de fatos com status aceito no banco do projeto, cada um com link para a revisão da Wikipédia em inglês usada na extração.",
-    "O elenco atual tem oito integrantes: Bang Chan, Lee Know, Changbin, Hyunjin, Han, Felix, Seungmin e I.N. Kim Woo-jin aparece à parte, porque o fato de vínculo com o grupo registra o fim da participação em 28 de outubro de 2019. A página lista só fatos que o projeto já publicou e validou, sem biografias nem datas de outra fonte.",
-    "As datas de nascimento dos oito integrantes atuais também estão aceitas. Elas alimentam perguntas de idade e de ordem cronológica no quiz desta página. Lançamentos com vínculo ao grupo aceito entram nas perguntas de discografia; a única data de lançamento aceita no banco para o grupo, Noeasy em 2021, basta para uma pergunta de ordem, mas não basta para uma Linha do Tempo, que fica fora desta página.",
-    "O caça-palavras desta página segue a regra de nomes do caça-palavras diário, que aceita nomes com pelo menos três letras depois de remover pontos e espaços. I.N normaliza para IN e fica de fora da grade. Han entra pelo alias publicado Han-Jisung, porque a forma de três letras do canônico gera ocorrências acidentais no preenchimento da grade. Os outros seis integrantes atuais entram pelo nome canônico. Kim Woo-jin, já listado como ex-integrante, também fica de fora do mini-jogo.",
+    "Teste o que você sabe sobre o Stray Kids em 10 perguntas e ache os integrantes no caça-palavras. Cada resposta mostra a fonte.",
+  onThisPage: "Nesta página",
+  onThisPageSteps: [
+    "Responda o quiz de 10 perguntas.",
+    "Ache os integrantes no caça-palavras.",
+    "Confira os fatos do grupo, cada um com o link da revisão.",
   ],
-  factsHeading: "Fatos aceitos do grupo",
+  aboutHeading: "Sobre o Stray Kids",
+  about: [
+    "O Stray Kids é um grupo de K-pop formado em 2017 na Coreia do Sul. Ano de formação, país de origem e gravadoras aparecem logo abaixo, cada um com o link da revisão da Wikipédia em inglês de onde o fato saiu.",
+    "Hoje são oito integrantes: Bang Chan, Lee Know, Changbin, Hyunjin, Han, Felix, Seungmin e I.N. Kim Woo-jin aparece separado, porque o vínculo com o grupo termina em 28 de outubro de 2019. Aqui você só encontra fatos que o projeto conferiu e publicou, sem biografias e sem datas de outras fontes.",
+    "As datas de nascimento dos oito integrantes atuais também foram conferidas, e é delas que saem as perguntas de idade e de quem nasceu primeiro. Os lançamentos ligados ao grupo entram nas perguntas de discografia. Por enquanto só Noeasy, de 2021, tem data conferida: dá para uma pergunta de ordem, mas ainda não para uma Linha do Tempo do grupo.",
+    "O caça-palavras segue a regra do caça-palavras diário: valem nomes com pelo menos três letras, sem contar pontos e espaços. Por isso I.N, que vira IN, fica de fora. Han entra como Han-Jisung, outro nome do integrante já publicado, porque um nome de três letras acaba aparecendo sem querer no meio da grade. Os outros seis integrantes atuais entram pelo nome artístico, e Kim Woo-jin, que já saiu do grupo, também fica de fora.",
+  ],
+  factsHeading: "Fatos do grupo",
   facts: [
     { label: "Formado em 2017", sourceUrl: SKZ_SOURCE, revisionId: SKZ_REVID },
     { label: "País de origem: Coreia do Sul", sourceUrl: SKZ_SOURCE, revisionId: SKZ_REVID },
@@ -83,16 +93,16 @@ const strayKidsPt: GroupPageCopy = {
   ],
   quizHeading: "Quiz de 10 perguntas",
   quizIntro:
-    "Dez perguntas sobre discografia, integrantes, idades e lançamentos, todas com fatos aceitos. Cada resposta mostra a fonte.",
+    "Dez perguntas sobre discografia, integrantes, idades e lançamentos. Cada resposta mostra a fonte.",
   wordSearchHeading: "Caça-palavras dos integrantes",
   wordSearchIntro:
-    "Encontre na grade sete integrantes atuais. I.N fica de fora porque o caça-palavras exige nomes com pelo menos três letras, e Han aparece como Han-Jisung, nome alternativo já publicado.",
+    "Ache sete integrantes atuais na grade. I.N fica de fora porque o caça-palavras só aceita nomes com três letras ou mais, e Han aparece como Han-Jisung.",
   dailyGamesHeading: "Jogos diários de K-pop",
   dailyGamesIntro:
-    "O desafio do dia cobre vários formatos. Estas páginas não trocam o tabuleiro diário; só apontam para ele.",
+    "Cada jogo tem um desafio novo por dia, igual para todo mundo. Os links abaixo levam ao desafio de hoje.",
   sourcesHeading: "De onde vêm os dados",
   sourcesNote:
-    "Fatos e evidências saem do repositório do projeto (Wikidata CC0 e Wikipédia CC BY-SA 4.0). Cada item acima e cada resposta do quiz citam a revisão usada.",
+    "Os fatos vêm do Wikidata (CC0) e da Wikipédia (CC BY-SA 4.0). Cada fato acima e cada resposta do quiz citam a revisão usada.",
   skipLink: "Ir para o quiz de Stray Kids",
 };
 
@@ -102,17 +112,24 @@ const strayKidsEn: GroupPageCopy = {
     description:
       "A Stray Kids K-pop quiz with 10 citable questions, a member word search, and links to the daily games.",
   },
-  kicker: "Group page",
+  kicker: "10 questions and a word search",
   title: "K-pop quiz: Stray Kids",
   intro:
-    "This page gathers accepted Stray Kids facts, each with a link to the revision used, a 10-question quiz, and a word search of current members. The site's daily games stay in the menu.",
-  about: [
-    "Stray Kids is a K-pop group formed in 2017 in South Korea. The formation year, country of origin, and record labels below come from facts with accepted status in the project database, each linking to the English Wikipedia revision used in extraction.",
-    "The current lineup has eight members: Bang Chan, Lee Know, Changbin, Hyunjin, Han, Felix, Seungmin, and I.N. Kim Woo-jin is listed separately because the membership fact records an end date of 28 October 2019. This page lists only facts the project already published and validated, without biographies or dates from another source.",
-    "Birth dates for all eight current members are also accepted. They feed age and chronological questions in this page's quiz. Releases with an accepted link to the group appear in discography questions; the only accepted release date for the group in the database, Noeasy in 2021, is enough for one ordering question but not enough for a Timeline, which stays off this page.",
-    "The word search on this page follows the daily word-search name rule, which accepts names with at least three letters after removing dots and spaces. I.N normalizes to IN and is left out of the grid. Han enters via the published alias Han-Jisung, because the three-letter canonical form creates accidental matches when the grid is filled. The other six current members enter under their canonical names. Kim Woo-jin, already listed as a former member, is also left out of the mini-game.",
+    "Test what you know about Stray Kids in 10 questions and find the members in the word search. Every answer shows its source.",
+  onThisPage: "On this page",
+  onThisPageSteps: [
+    "Play the 10-question quiz.",
+    "Find the members in the word search.",
+    "Check the group facts, each with its revision link.",
   ],
-  factsHeading: "Accepted group facts",
+  aboutHeading: "About Stray Kids",
+  about: [
+    "Stray Kids is a K-pop group formed in 2017 in South Korea. The formation year, country of origin and record labels are listed just below, each with a link to the English Wikipedia revision the fact came from.",
+    "There are eight members today: Bang Chan, Lee Know, Changbin, Hyunjin, Han, Felix, Seungmin and I.N. Kim Woo-jin is listed separately because the membership ends on 28 October 2019. You only find facts here that the project checked and published, with no biographies and no dates from other sources.",
+    "The birth dates of all eight current members were checked too, and they drive the questions about ages and who was born first. Releases linked to the group show up in the discography questions. For now only Noeasy, from 2021, has a checked date: enough for one ordering question, but not yet for a Stray Kids Timeline.",
+    "The word search follows the daily word-search rule: names need at least three letters, not counting dots and spaces. That is why I.N, which becomes IN, is left out. Han appears as Han-Jisung, another published name for the member, because a three-letter name keeps turning up by accident across the grid. The other six current members use their stage names, and Kim Woo-jin, who has left the group, is left out too.",
+  ],
+  factsHeading: "Group facts",
   facts: [
     { label: "Formed in 2017", sourceUrl: SKZ_SOURCE, revisionId: SKZ_REVID },
     { label: "Country of origin: South Korea", sourceUrl: SKZ_SOURCE, revisionId: SKZ_REVID },
@@ -141,16 +158,16 @@ const strayKidsEn: GroupPageCopy = {
   ],
   quizHeading: "10-question quiz",
   quizIntro:
-    "Ten questions about discography, members, ages, and releases, all with accepted facts. Every answer shows its source.",
+    "Ten questions about discography, members, ages and releases. Every answer shows its source.",
   wordSearchHeading: "Member word search",
   wordSearchIntro:
-    "Find seven current members in the grid. I.N is left out because the word search needs names with at least three letters, and Han appears as Han-Jisung, a published alternate name.",
+    "Find seven current members in the grid. I.N is left out because the word search only takes names of three letters or more, and Han appears as Han-Jisung.",
   dailyGamesHeading: "Daily K-pop games",
   dailyGamesIntro:
-    "The daily challenge covers several formats. These pages do not replace today's boards; they only link to them.",
+    "Every game has a new challenge each day, the same for everyone. The links below take you to today's.",
   sourcesHeading: "Where the data comes from",
   sourcesNote:
-    "Facts and evidence come from the project repository (Wikidata CC0 and Wikipedia CC BY-SA 4.0). Each item above and each quiz answer cites the revision used.",
+    "The facts come from Wikidata (CC0) and Wikipedia (CC BY-SA 4.0). Each fact above and each quiz answer cites the revision used.",
   skipLink: "Skip to the Stray Kids quiz",
 };
 

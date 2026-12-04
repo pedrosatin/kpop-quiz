@@ -7,13 +7,26 @@ export interface CodeGroupsGuessFormProps {
   selection: readonly string[];
   finished: boolean;
   messages: Messages;
-  onSelect: (index: number, qid: string) => void;
+  pickStatus: string;
+  onPick: (qid: string) => void;
+  onClearSlot: (index: number) => void;
   onSubmit: () => void;
   onRepeatKey: (event: KeyboardEvent) => void;
 }
 
-/** The four position slots and the Submit button, locked once the round ends. */
-export function CodeGroupsGuessForm({ symbols, nameByQid, selection, finished, messages, onSelect, onSubmit, onRepeatKey }: CodeGroupsGuessFormProps) {
+export function CodeGroupsGuessForm({
+  symbols,
+  nameByQid,
+  selection,
+  finished,
+  messages,
+  pickStatus,
+  onPick,
+  onClearSlot,
+  onSubmit,
+  onRepeatKey,
+}: CodeGroupsGuessFormProps) {
+  const name = (qid: string) => nameByQid.get(qid) ?? qid;
   return (
     <form
       onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}
@@ -22,28 +35,49 @@ export function CodeGroupsGuessForm({ symbols, nameByQid, selection, finished, m
         onSubmit();
       }}
     >
-      <fieldset disabled={finished}>
+      <fieldset disabled={finished} aria-describedby="code-pick-hint">
         <legend>{messages.codeYourGuess}</legend>
-        <div class="code-slots">
-          {selection.map((value, index) => (
-            <label key={index}>
-              {`${messages.codePosition} ${index + 1}`}
-              <select
-                value={value}
+        <ol class="code-slots">
+          {selection.map((qid, index) => (
+            <li key={index}>
+              <button
+                type="button"
+                class={`code-slot${qid ? " is-filled" : ""}`}
+                aria-label={messages.codeSlotLabel(index + 1, qid ? name(qid) : null)}
+                aria-disabled={qid ? undefined : "true"}
                 disabled={finished}
-                onChange={(event) => onSelect(index, event.currentTarget.value)}
-                aria-label={`${messages.codePosition} ${index + 1}`}
+                data-slot={index}
+                onClick={() => onClearSlot(index)}
               >
-                <option value="">{messages.codeChooseGroup}</option>
-                {symbols.map((s) => (
-                  <option value={s.qid} key={s.qid}>
-                    {nameByQid.get(s.qid) ?? s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <span class="code-slot-number" aria-hidden="true">{index + 1}</span>
+                <span class="code-slot-name" aria-hidden="true">{qid ? name(qid) : ""}</span>
+              </button>
+            </li>
           ))}
+        </ol>
+        <p id="code-pick-hint" class="code-pick-hint">{messages.codePickHint}</p>
+        <div class="code-chips" role="group" aria-label={messages.codeGroupsLabel}>
+          {symbols.map((symbol) => {
+            const at = selection.indexOf(symbol.qid);
+            return (
+              <button
+                key={symbol.qid}
+                type="button"
+                class="code-chip"
+                aria-pressed={at !== -1}
+                disabled={finished}
+                data-qid={symbol.qid}
+                onClick={() => onPick(symbol.qid)}
+              >
+                <span class="code-chip-name">{name(symbol.qid)}</span>
+                <span class="code-chip-position" aria-hidden="true">{at === -1 ? "" : at + 1}</span>
+              </button>
+            );
+          })}
         </div>
+        <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="code-pick-status">
+          {pickStatus}
+        </p>
         <button class="btn btn-primary" type="submit" disabled={finished}>
           {messages.codeSubmit}
         </button>

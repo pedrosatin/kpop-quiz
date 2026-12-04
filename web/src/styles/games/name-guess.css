@@ -319,6 +319,87 @@
   margin-top: var(--space-4);
 }
 
+.name-guess-contrast {
+  position: relative;
+  padding-inline: var(--space-2);
+  text-decoration: none;
+}
+
+.name-guess-contrast::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.name-guess-contrast::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--space-2) + 3px);
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-top: -0.375rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform var(--duration-ui) var(--ease-out), background-color var(--transition-fast);
+}
+
+.name-guess-contrast[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.name-guess-contrast[aria-pressed="true"]::before {
+  border-color: var(--color-action);
+  background: var(--color-action);
+}
+
+.name-guess-contrast[aria-pressed="true"]::after {
+  background: var(--color-action-text);
+  transform: translateX(0.875rem);
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .name-guess-contrast[aria-pressed="true"]:hover:not(:disabled) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text);
+  }
+}
+
+@media (forced-colors: active) {
+  .name-guess-contrast::before {
+    border-color: ButtonText;
+    background: Canvas;
+  }
+
+  .name-guess-contrast::after {
+    background: ButtonText;
+  }
+
+  .name-guess-contrast[aria-pressed="true"] {
+    background: Canvas;
+    border-color: ButtonBorder;
+    color: CanvasText;
+  }
+
+  .name-guess-contrast[aria-pressed="true"]::before {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .name-guess-contrast[aria-pressed="true"]::after {
+    background: HighlightText;
+  }
+}
+
 .name-guess-hint-list {
   flex: 0 0 100%;
   margin: 0;

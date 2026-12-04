@@ -24,7 +24,7 @@ export interface CodeGroupsGameContentProps {
 }
 
 export function CodeGroupsGameContent({ puzzle, locale, messages, archive = false }: CodeGroupsGameContentProps) {
-  const { selection, history, won, finished, selectValue, submit, feedback } =
+  const { selection, history, won, finished, pickGroup, clearSlot, lastPick, submit, feedback } =
     useCodeGroupsGame(puzzle, locale, archive);
   const [archiveMatch] = useState(() =>
     archive ? archiveRound("code", puzzle.reference_date, codeGroupsMatchId(puzzle)) : null,
@@ -55,6 +55,9 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const attemptsLeft = puzzle.max_attempts - history.length;
 
   const feedbackText = feedbackMessage(feedback, history, attemptsLeft, messages);
+  const pickStatus = lastPick
+    ? (lastPick.kind === "placed" ? messages.codePlaced : messages.codeRemoved)(label(lastPick.qid), lastPick.index + 1)
+    : "";
 
   if (dayDone) return <DailyDone game="code" locale={locale} referenceDate={puzzle.reference_date} />;
 
@@ -84,7 +87,9 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
         selection={selection}
         finished={finished}
         messages={messages}
-        onSelect={selectValue}
+        pickStatus={pickStatus}
+        onPick={pickGroup}
+        onClearSlot={clearSlot}
         onSubmit={submitHere}
         onRepeatKey={ignoreRepeat}
       />

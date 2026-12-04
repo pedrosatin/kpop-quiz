@@ -3,6 +3,7 @@ import { fixedCodeGroups } from "./helpers/fixed-daily";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { matrixCases } from "./helpers/pairwise";
 import { reloadPersisted } from "./helpers/passive-effects";
+import { chooseCode } from "./helpers/code-picks";
 
 // Each test opens its own page and writes nowhere shared, so the file can
 // spread its tests across workers (see playwright.config.ts).
@@ -57,7 +58,7 @@ async function openFixture(page: Page, baseURL: string, path: string, locale: st
   const response = await page.goto(url);
   expect(response?.status()).toBe(200);
   expect(new URL(page.url()).pathname).toBe(new URL(url).pathname);
-  await expect(page.locator(".code-slots select")).toHaveCount(4);
+  await expect(page.locator(".code-slot")).toHaveCount(4);
   const html = await response!.text();
   const island = page.locator('astro-island[component-url*="ConsentBanner"]');
   if (environment === "banner") {
@@ -95,9 +96,7 @@ function wrongGuesses(count: number): string[][] {
 }
 
 async function choose(page: Page, ids: string[]) {
-  for (let index = 0; index < 4; index++) {
-    await page.locator(".code-slots select").nth(index).selectOption(ids[index]!);
-  }
+  await chooseCode(page, ids);
 }
 
 async function visibleAboveBanner(page: Page, selector: string) {
@@ -148,9 +147,9 @@ for (const row of feedbackMatrix) {
         await submit.click();
         await expect(page.locator(".code-history li")).toHaveCount(0);
         await visibleAboveBanner(page, ".code-feedback");
-        await choose(page, [secret[0]!, secret[0]!, secret[1]!, secret[2]!]);
-        await submit.click();
-        await expect(page.locator(".code-feedback")).toContainText(locale === "pt" ? "quatro grupos diferentes" : "four different groups");
+        await choose(page, [secret[0]!, secret[1]!, secret[2]!, unused[0]!]);
+        await page.locator(`.code-chip[data-qid="${unused[1]}"]`).click();
+        await expect(page.locator(".code-feedback")).toContainText(locale === "pt" ? "As quatro posições estão ocupadas" : "All four positions are taken");
         await expect(page.locator(".code-hud")).toContainText("10/10");
         await visibleAboveBanner(page, ".code-feedback");
 
@@ -163,9 +162,11 @@ for (const row of feedbackMatrix) {
         await expect(submit).toBeFocused();
 
         const scrolls = await codeScrolls(page);
-        await page.locator(".code-slots select").first().focus();
-        await page.locator(".code-slots select").first().selectOption(secret[1]!);
-        await expect(page.locator(".code-slots select").first()).toBeFocused();
+        await page.locator(".code-slot").first().click();
+        await expect(page.locator(".code-slot").first()).toBeFocused();
+        await page.locator(`.code-chip[data-qid="${secret[1]}"]`).click();
+        await expect(page.locator(`.code-chip[data-qid="${secret[1]}"]`)).toBeFocused();
+        await expect(page.locator(".code-slot").first()).toHaveAccessibleName(new RegExp(`^${locale === "pt" ? "Posição" : "Position"} 1: `));
         expect(await codeScrolls(page)).toEqual(scrolls);
         await reloadPersisted(page);
         await expect(page.locator(".code-history li")).toHaveCount(1);
@@ -218,14 +219,7 @@ for (const locale of ["pt", "en"] as const) {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openFixture(page, baseURL!, path, locale, environment === "banner" ? "rejected" : "absent");
     const submit = page.getByRole("button", { name: submitLabel });
-    for (let index = 0; index < 4; index++) {
-      const select = page.locator(".code-slots select").nth(index);
-      await select.focus();
-      await select.press("Home");
-      const option = puzzle.symbols.findIndex((symbol: { qid: string }) => symbol.qid === secret[index]) + 1;
-      for (let step = 0; step < option; step++) await select.press("ArrowDown");
-      await select.press("Enter");
-    }
+    await chooseCode(page, secret, true);
     await submit.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".code-result")).toBeFocused();

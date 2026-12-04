@@ -482,26 +482,6 @@
   color: var(--color-game-ink);
 }
 
-.home-about {
-  max-width: var(--game-max-wide);
-  margin: var(--space-7) auto 0;
-}
-
-.home-about h2 {
-  margin: 0 0 var(--space-2);
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-}
-
-.home-how-to-play summary {
-  position: static;
-  margin-top: var(--space-3);
-}
-
-.home-about + .platform-overview {
-  margin-top: var(--space-6);
-}
-
 @media (forced-colors: active) {
   .games-panel {
     border: 2px solid CanvasText;

@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import PlatformOverview from "../components/PlatformOverview.astro";
 import { SEO_ROUTES } from "../lib/seo-routes";
+import { getMessages } from "../i18n/catalog";
 
 describe("homepage game discovery", () => {
   it.each(["pt-BR", "en"] as const)("renders ten crawlable game links in %s", async (locale) => {
@@ -25,5 +26,21 @@ describe("homepage game discovery", () => {
   it.each(["pt-br", "en"])("keeps %s discovery below the quiz", (locale) => {
     const page = readFileSync(new URL(`../pages/${locale}/index.astro`, import.meta.url), "utf-8");
     expect(page.indexOf("<PlatformOverview ")).toBeGreaterThan(page.indexOf("client:load"));
+  });
+
+  it.each(["pt-BR", "en"] as const)("tells how the quiz works inside the editorial section in %s", async (locale) => {
+    const messages = getMessages(locale);
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(PlatformOverview, { props: { locale } });
+    const doc = new JSDOM(html).window.document;
+    const steps = [...doc.querySelectorAll(".platform-quiz-steps li")].map((li) => li.textContent);
+    expect(steps).toEqual([...messages.quizHowToPlay]);
+    expect(doc.body.textContent).toContain(messages.intro);
+    expect(doc.querySelectorAll("h3 a")).toHaveLength(10);
+  });
+
+  it.each(["pt-br", "en"])("leaves no quiz-only block between the %s hub and the editorial section", (locale) => {
+    const page = readFileSync(new URL(`../pages/${locale}/index.astro`, import.meta.url), "utf-8");
+    expect(page).not.toMatch(/home-about|how-to-play|<h2\b/);
   });
 });

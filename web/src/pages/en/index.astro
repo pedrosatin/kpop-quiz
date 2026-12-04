@@ -14,16 +14,6 @@ const games = gameNavItems("en", messages, base, "quiz");
 <BaseLayout locale="en" route="quiz" canonicalPath="/en/" alternatePath="/pt-br/">
   <div class="page-shell home-shell" data-testid="game-shell">
     <HomeHub locale="en" games={games} initialAvailableDecades={initialAvailableDecades} client:load />
-    <section class="home-about" aria-labelledby="home-about-title">
-      <h2 id="home-about-title">{messages.title}</h2>
-      <p class="intro-text">{messages.intro}</p>
-      <details class="how-to-play home-how-to-play">
-        <summary class="btn btn-secondary btn-sm">{messages.howToPlayTitle}</summary>
-        <ol class="how-to-play-steps">
-          {messages.quizHowToPlay.map((step) => <li>{step}</li>)}
-        </ol>
-      </details>
-    </section>
     <PlatformOverview locale="en" />
   </div>
 </BaseLayout>

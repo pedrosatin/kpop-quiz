@@ -43,8 +43,8 @@ export function NameGuessLoading({ reserve, locale, t, giveUpLabel }: {
           </div>
           <div class="name-guess-options">
             {reserve?.hasHints && <button type="button" class="btn btn-secondary btn-sm" tabIndex={-1}>{t.requestHint}</button>}
-            <button type="button" class="btn btn-secondary btn-sm" tabIndex={-1}>{giveUpLabel}</button>
-            <button type="button" class="btn btn-secondary btn-sm" tabIndex={-1}>{t.highContrast}</button>
+            <button type="button" class="btn btn-tertiary" tabIndex={-1}>{giveUpLabel}</button>
+            <button type="button" class="btn btn-tertiary btn-sm name-guess-contrast" tabIndex={-1} aria-pressed="false">{t.highContrast}</button>
           </div>
         </div>
       </div>

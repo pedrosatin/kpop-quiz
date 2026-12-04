@@ -41,7 +41,7 @@ export function ConnectionsControls({
       >
         {messages.connectionsSubmit}
       </button>
-      <button type="button" class="btn btn-secondary" onClick={onGiveUp}>
+      <button type="button" class="btn btn-tertiary" onClick={onGiveUp}>
         {messages.giveUp}
       </button>
     </div>

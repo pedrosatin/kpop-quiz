@@ -59,7 +59,7 @@ export function TimelineControls({
       {onGiveUp && (
         <button
           type="button"
-          class="btn btn-secondary"
+          class="btn btn-tertiary"
           disabled={isDisabled}
           onClick={onGiveUp}
           onKeyDown={handleKeyDown}

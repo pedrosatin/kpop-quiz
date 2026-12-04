@@ -66,6 +66,21 @@
   }
 }
 
+.btn-tertiary {
+  padding-inline: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-tertiary:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+}
+
 .btn[aria-pressed="true"] {
   background: var(--color-text);
   border-color: var(--color-text);

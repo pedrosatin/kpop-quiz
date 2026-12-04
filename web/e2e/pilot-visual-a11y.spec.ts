@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { pilotBoard as crossword, routeCrosswordDaily } from "./helpers/crossword-daily";
 import { matrixCases } from "./helpers/pairwise";
 import { fixedCodeGroups } from "./helpers/fixed-daily";
+import { chooseCode } from "./helpers/code-picks";
 
 test.use({ bypassCSP: true });
 
@@ -13,7 +14,7 @@ const axeScript = readFileSync(new URL("../node_modules/axe-core/axe.min.js", im
 const code = fixedCodeGroups;
 const games = [
   { id: "crossword", pt: "/pt-br/cruzadinha/", en: "/en/crossword/", controls: "#crossword input" },
-  { id: "code", pt: "/pt-br/codigo/", en: "/en/code/", controls: "#code-groups select" },
+  { id: "code", pt: "/pt-br/codigo/", en: "/en/code/", controls: "#code-groups .code-slot" },
 ] as const;
 
 // The code game is a daily game now: its artifact is code-groups.daily.json,
@@ -159,12 +160,12 @@ test("code: feedback, keyboard victory and cited result", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await serveCodeArtifact(page);
   await page.goto(prefix + games[1].pt);
-  await expect(page.locator("#code-groups select")).toHaveCount(4);
+  await expect(page.locator("#code-groups .code-slot")).toHaveCount(4);
   await page.getByRole("button", { name: "Enviar palpite" }).click();
   await expect(page.getByRole("status")).toContainText("Nenhuma tentativa usada");
   await audit(page);
   await capture(page, "code-incomplete-feedback");
-  for (let index = 0; index < 4; index++) await page.locator("#code-groups select").nth(index).selectOption(code.secret[index]!);
+  await chooseCode(page, code.secret, true);
   await page.getByRole("button", { name: "Enviar palpite" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("game-result")).toBeFocused();
