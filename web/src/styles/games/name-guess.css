@@ -479,6 +479,23 @@
 
 .name-guess-loading > .game-layout {
   visibility: hidden;
+  margin-block-end: var(--daily-done-extra, 0rem);
+}
+
+[data-daily-done="name-guess"] {
+  --daily-done-extra: 7.8125rem;
+}
+
+@media (min-width: 30rem) {
+  [data-daily-done="name-guess"] {
+    --daily-done-extra: 7.75rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  [data-daily-done="name-guess"] {
+    --daily-done-extra: 0rem;
+  }
 }
 
 .name-guess-loading-status {

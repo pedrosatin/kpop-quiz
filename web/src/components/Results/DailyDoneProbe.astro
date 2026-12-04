@@ -1,0 +1,26 @@
+---
+import { dailyMatchId, getMatchRecordKey, type GameId } from "../../lib/player-stats";
+
+interface Props {
+  game: GameId;
+}
+
+const { game } = Astro.props;
+const keyPrefix = getMatchRecordKey(game, dailyMatchId(""));
+---
+<script is:inline data-game={game} data-key-prefix={keyPrefix}>
+  (function () {
+    try {
+      var probe = document.currentScript;
+      var day = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      if (localStorage.getItem(probe.getAttribute("data-key-prefix") + day) === "1") {
+        document.documentElement.setAttribute("data-daily-done", probe.getAttribute("data-game"));
+      }
+    } catch (e) {}
+  })();
+</script>

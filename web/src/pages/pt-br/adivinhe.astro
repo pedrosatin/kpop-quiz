@@ -4,6 +4,7 @@ import GameAbout from "../../components/GameAbout.astro";
 import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { nameGuessDailyReserve } from "../../data/name-guess-reserve";
+import DailyDoneProbe from "../../components/Results/DailyDoneProbe.astro";
 import { getMessages } from "../../i18n/catalog";
 import { ARCHIVE_PATHS } from "../../lib/daily-archive";
 import "../../styles/archive.css";
@@ -21,6 +22,7 @@ const messages = getMessages("pt-BR");
       howToPlaySteps={messages.nameGuessHowToPlay}
       intro={messages.nameGuessIntro}
     />
+    <DailyDoneProbe game="name-guess" />
     <NameGuessGame locale="pt-BR" reserve={nameGuessDailyReserve()} client:load />
     <p class="game-archive-link">
       <a href={`${base}${ARCHIVE_PATHS.nameGuess["pt-BR"]}`}>{messages.gameArchive.link}</a>
