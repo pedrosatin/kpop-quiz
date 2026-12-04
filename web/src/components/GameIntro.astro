@@ -2,29 +2,36 @@
 interface Props {
   kicker: string;
   title: string;
-  intro: string;
+  intro?: string;
+  notice?: string;
   howToPlayTitle?: string;
   howToPlaySteps?: readonly string[];
   /** Match the 64rem card of games with large boards or a side panel. */
   wide?: boolean;
 }
 
-const { kicker, title, intro, howToPlayTitle, howToPlaySteps, wide = false } = Astro.props;
+const { kicker, title, intro, notice, howToPlayTitle, howToPlaySteps, wide = false } = Astro.props;
 const hasHowToPlay = Boolean(howToPlayTitle && howToPlaySteps?.length);
 ---
 <section
   class:list={["intro", { "intro--wide": wide, "intro--with-help": hasHowToPlay }]}
   aria-labelledby="page-title"
 >
-  <p class="kicker">{kicker}</p>
-  {hasHowToPlay && (
-    <details class="how-to-play">
-      <summary class="btn btn-secondary btn-sm">{howToPlayTitle}</summary>
-      <ol class="how-to-play-steps">
-        {howToPlaySteps!.map((step) => <li>{step}</li>)}
-      </ol>
-    </details>
-  )}
   <h1 id="page-title">{title}</h1>
-  <p class="intro-text">{intro}</p>
+  <div class="intro-meta">
+    <p class="kicker">{kicker}</p>
+    {hasHowToPlay && (
+      <details class="how-to-play">
+        <summary class="btn btn-tertiary btn-sm">{howToPlayTitle}</summary>
+        <div class="how-to-play-panel">
+          {intro && <p class="how-to-play-lead">{intro}</p>}
+          <ol class="how-to-play-steps">
+            {howToPlaySteps!.map((step) => <li>{step}</li>)}
+          </ol>
+        </div>
+      </details>
+    )}
+  </div>
+  {notice && <p class="intro-text intro-notice">{notice}</p>}
+  {!hasHowToPlay && intro && <p class="intro-text">{intro}</p>}
 </section>

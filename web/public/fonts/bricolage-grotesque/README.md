@@ -8,8 +8,8 @@ Arquivo de fonte variável autohospedado para os títulos, a marca e os placares
 | Arquivo | `BricolageGrotesque-latin-wght.woff2` |
 | Formato | WOFF2 |
 | Eixo variável | `wght` de 200 a 800 |
-| Recorte | Latin (Latin-1, pontuação geral, setas ↑ e ↓, euro e sinais de menos e divisão) |
-| Origem do arquivo | `files/bricolage-grotesque-latin-wght-normal.woff2` do pacote npm `@fontsource-variable/bricolage-grotesque` 5.3.0, copiado sem alteração |
+| Recorte | Latin, Latin estendido A e B, setas ← ↑ → ↓, ∞, ≤, ≥, euro e sinais de menos e divisão. A família não tem ✓, ✕, ✗, ① a ④, ■ e □; esses caracteres saem na fonte do sistema |
+| Origem do arquivo | `BricolageGrotesque[opsz,wdth,wght].ttf` versão 1.001, de `ofl/bricolagegrotesque/` no repositório [google/fonts](https://github.com/google/fonts) (commit `b9f6c712`), recortado por `web/scripts/subset-fonts.sh` com `opsz` 14 e `wdth` 100 fixos, as mesmas instâncias do pacote `@fontsource-variable/bricolage-grotesque` 5.3.0 |
 | Repositório de origem | [ateliertriay/bricolage](https://github.com/ateliertriay/bricolage) |
 | Autoria | Mathieu Triay |
 | Licença | SIL Open Font License 1.1, descrita nos arquivos `OFL.txt` e `AUTHORS.txt` |

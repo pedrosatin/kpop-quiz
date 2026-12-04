@@ -13,6 +13,7 @@ import {
   isRoundFinished,
   isRoundWon,
   isSelectionComplete,
+  pickSymbol,
   roundOutcome,
   startingHistory,
   startingSelection,
@@ -32,6 +33,9 @@ export interface UseCodeGroupsGame {
   won: boolean;
   finished: boolean;
   selectValue: (index: number, qid: string) => void;
+  pickGroup: (qid: string) => void;
+  clearSlot: (index: number) => void;
+  lastPick: { kind: "placed" | "removed"; qid: string; index: number; n: number } | null;
   submit: () => void;
   restart: () => void;
   /** String keys or composed messages for the live region; set on rejections and guesses. */
@@ -46,6 +50,8 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
     () => startingHistory(puzzle, initialSave.current?.history),
   );
   const [feedback, setFeedback] = useState<CodeGroupsFeedback>(null);
+  const [lastPick, setLastPick] = useState<UseCodeGroupsGame["lastPick"]>(null);
+  const picks = useRef(0);
 
   const submitLocked = useRef(false);
   useEffect(() => { submitLocked.current = false; }, [history, selection]);
@@ -76,6 +82,33 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
       setSelection((prev) => withSlot(prev, index, qid));
     },
     [finished],
+  );
+
+  const pickGroup = useCallback(
+    (qid: string) => {
+      if (finished) return;
+      const pick = pickSymbol(selection, qid);
+      if (pick.kind === "full") {
+        setFeedback({ kind: "slotsFull" });
+        return;
+      }
+      analytics.start();
+      setFeedback(null);
+      setSelection(pick.selection);
+      setLastPick({ kind: pick.kind, qid, index: pick.index, n: ++picks.current });
+    },
+    [finished, selection],
+  );
+
+  const clearSlot = useCallback(
+    (index: number) => {
+      const qid = selection[index];
+      if (finished || !qid) return;
+      setFeedback(null);
+      setSelection((prev) => withSlot(prev, index, ""));
+      setLastPick({ kind: "removed", qid, index, n: ++picks.current });
+    },
+    [finished, selection],
   );
 
   const submit = useCallback(() => {
@@ -109,6 +142,9 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
     won,
     finished,
     selectValue,
+    pickGroup,
+    clearSlot,
+    lastPick,
     submit,
     restart,
     feedback,

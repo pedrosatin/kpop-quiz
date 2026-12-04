@@ -170,7 +170,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
                 <button type="button" class="btn btn-primary" onClick={check}>
                   {messages.crosswordCheck}
                 </button>
-                <button type="button" class="btn btn-secondary" onClick={requestReveal}>
+                <button type="button" class="btn btn-tertiary" onClick={requestReveal}>
                   {messages.crosswordReveal}
                 </button>
               </div>

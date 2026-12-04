@@ -30,7 +30,7 @@ export function AnswerFeedbackActions({
           {messages.check}
         </button>
         {onGiveUp && (
-          <button key="give-up" class="btn btn-secondary" type="button" onClick={onGiveUp}>
+          <button key="give-up" class="btn btn-tertiary" type="button" onClick={onGiveUp}>
             {messages.giveUp}
           </button>
         )}
@@ -53,7 +53,7 @@ export function AnswerFeedbackActions({
         {isLastQuestion ? messages.finish : messages.next}
       </button>
       {onGiveUp && (
-        <button key="give-up" class="btn btn-secondary" type="button" onClick={onGiveUp}>
+        <button key="give-up" class="btn btn-tertiary" type="button" onClick={onGiveUp}>
           {messages.giveUp}
         </button>
       )}

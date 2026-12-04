@@ -136,7 +136,7 @@ function GridSideColumn({
         ) : (
           <>
             <GridProgress guessesLeft={guessesLeft} solvedCount={solvedCount} messages={messages} />
-            <button type="button" class="btn btn-secondary" onClick={onGiveUp}>
+            <button type="button" class="btn btn-tertiary" onClick={onGiveUp}>
               {messages.giveUp}
             </button>
           </>

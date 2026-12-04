@@ -167,8 +167,6 @@ export interface Messages {
     modesBody: string;
     games: Record<SeoRouteKey, { title: string; description: string }>;
     quizTitle: string;
-    quizBody: string;
-    settingsBody: string;
     recordsTitle: string;
     recordsBody: string;
   };
@@ -531,7 +529,12 @@ export interface Messages {
   codeAttemptsLeft: (remaining: number) => string;
   codeYourGuess: string;
   codePosition: string;
-  codeChooseGroup: string;
+  codeGroupsLabel: string;
+  codePickHint: string;
+  codeSlotLabel: (position: number, name: string | null) => string;
+  codeSlotsFull: string;
+  codePlaced: (name: string, position: number) => string;
+  codeRemoved: (name: string, position: number) => string;
   codeSubmit: string;
   codeChooseAll: string;
   codeChooseDistinct: string;

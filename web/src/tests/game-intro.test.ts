@@ -55,11 +55,11 @@ describe("GameIntro page shell", () => {
     expect(page).not.toMatch(/<GameIntro\b|<h1\b/);
   });
 
-  it.each([false, true])("renders wide=%s with its only h1 naming the section and How to play before it", async (wide) => {
+  it.each([false, true])("renders wide=%s as the title, one support line and How to play holding the intro", async (wide) => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(GameIntro, {
       props: {
-        kicker: "Daily game",
+        kicker: "9 squares · 9 guesses",
         title: "Title",
         intro: "One sentence.",
         howToPlayTitle: "How to play",
@@ -75,26 +75,40 @@ describe("GameIntro page shell", () => {
     const headings = doc.querySelectorAll("h1");
     expect(headings).toHaveLength(1);
     expect(headings[0]!.id).toBe("page-title");
-    // DOM order: kicker, the disclosure, then the title and the sentence.
-    expect([...section.children].map((node) => node.className || node.tagName)).toEqual([
-      "kicker",
-      "how-to-play",
-      "H1",
-      "intro-text",
-    ]);
+    expect([...section.children].map((node) => node.className || node.tagName)).toEqual(["H1", "intro-meta"]);
+    const meta = section.querySelector(".intro-meta")!;
+    expect([...meta.children].map((node) => node.className)).toEqual(["kicker", "how-to-play"]);
+    expect(meta.querySelector(".kicker")!.textContent).toBe("9 squares · 9 guesses");
     const details = section.querySelector("details.how-to-play")!;
-    expect(details.firstElementChild?.tagName).toBe("SUMMARY");
+    expect(details.hasAttribute("open")).toBe(false);
+    const summary = details.firstElementChild!;
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.className).toBe("btn btn-tertiary btn-sm");
+    expect(details.querySelector(".how-to-play-lead")!.textContent).toBe("One sentence.");
     expect(details.querySelectorAll("li")).toHaveLength(2);
+    expect(section.querySelectorAll(".intro-text")).toHaveLength(0);
   });
 
-  it("leaves How to play out when there are no steps", async () => {
+  it("leaves How to play out when there are no steps and shows the intro under the title", async () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(GameIntro, {
-      props: { kicker: "Daily game", title: "Title", intro: "One sentence." },
+      props: { kicker: "Archive", title: "Title", intro: "One sentence." },
     });
     const doc = new JSDOM(html).window.document;
     expect(doc.querySelector("details")).toBeNull();
     expect(doc.querySelector("section.intro")!.classList.contains("intro--with-help")).toBe(false);
+    expect(doc.querySelector(".intro-text")!.textContent).toBe("One sentence.");
+  });
+
+  it("keeps a notice visible next to How to play", async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(GameIntro, {
+      props: { kicker: "Archive", title: "Title", notice: "Free play.", howToPlayTitle: "How to play", howToPlaySteps: ["First"] },
+    });
+    const doc = new JSDOM(html).window.document;
+    const notice = doc.querySelector(".intro-notice")!;
+    expect(notice.textContent).toBe("Free play.");
+    expect(notice.closest("details")).toBeNull();
   });
 
   it("gives the intro the width of the card under it, left-aligned", () => {

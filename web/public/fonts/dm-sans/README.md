@@ -8,8 +8,8 @@ Arquivo de fonte variável autohospedado para o texto corrido e os controles da 
 | Arquivo | `DMSans-latin-wght.woff2` |
 | Formato | WOFF2 |
 | Eixo variável | `wght` de 100 a 1000 (o arquivo não traz o eixo `opsz`) |
-| Recorte | Latin (Latin-1, pontuação geral, setas ↑ e ↓, euro e sinais de menos e divisão) |
-| Origem do arquivo | `files/dm-sans-latin-wght-normal.woff2` do pacote npm `@fontsource-variable/dm-sans` 5.3.0, copiado sem alteração |
+| Recorte | Latin, Latin estendido A e B, setas ← ↑ → ↓, ∞, ≤, ≥, euro e sinais de menos e divisão. A família não tem ✓, ✕, ✗, ① a ④, ■ e □; esses caracteres saem na fonte do sistema |
+| Origem do arquivo | `DMSans[opsz,wght].ttf` versão 4.004, de `ofl/dmsans/` no repositório [google/fonts](https://github.com/google/fonts) (commit `db50662a`), recortado por `web/scripts/subset-fonts.sh` com `opsz` 14 fixo, a mesma instância do pacote `@fontsource-variable/dm-sans` 5.3.0 |
 | Repositório de origem | [googlefonts/dm-fonts](https://github.com/googlefonts/dm-fonts) |
 | Autoria | Colophon Foundry, Jonny Pinhorn |
 | Licença | SIL Open Font License 1.1, descrita nos arquivos `OFL.txt` e `AUTHORS.txt` |

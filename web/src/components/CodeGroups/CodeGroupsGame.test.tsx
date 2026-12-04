@@ -10,6 +10,7 @@ import { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import { formatCalendarDate } from "../../lib/format-date";
 import { dayAfter, onDay, resetStaleDaily, serveDailyBoard, trackDailyParam } from "../../test/stale-daily";
+import { chooseCode, codeChip, codeSlots, findCodeSlots } from "../../test/code-picks";
 
 // The committed pilot artifact is the fixed example and carries a valid
 // identity hash, so it doubles as the frozen fixture of these tests.
@@ -25,14 +26,8 @@ function renderGame(locale: "pt-BR" | "en" = "pt-BR") {
   return render(<CodeGroupsGame locale={locale} />);
 }
 
-function selectSlot(index: number, qid: string) {
-  fireEvent.change(screen.getAllByRole("combobox")[index]!, {
-    target: { value: qid },
-  });
-}
-
 function guess(ids: string[]) {
-  ids.forEach((id, index) => selectSlot(index, id));
+  chooseCode(ids);
   fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
 }
 
@@ -47,7 +42,7 @@ function wrongGuesses(count: number): string[][] {
 /** What a finished board shows: which controls are locked and what comes first. */
 function finishedLayout() {
   const board = screen.getByTestId("game-board");
-  const controls = [...board.querySelectorAll<HTMLSelectElement | HTMLButtonElement>("form select, form button")];
+  const controls = [...board.querySelectorAll<HTMLButtonElement>("form button")];
   const parts = { result: ".code-result", form: "form", history: ".code-history" } as const;
   const order = (Object.keys(parts) as Array<keyof typeof parts>)
     .map((name) => ({ name, node: board.querySelector(parts[name])! }))
@@ -89,28 +84,82 @@ describe("CodeGroupsGame", () => {
   it("prevents repeated Enter from submitting extra attempts", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     const button = screen.getByRole("button", { name: pt.codeSubmit });
     expect(fireEvent.keyDown(button, { key: "Enter", repeat: true, cancelable: true })).toBe(false);
-    expect(fireEvent.keyDown(screen.getAllByRole("combobox")[0]!, { key: "ArrowDown", repeat: true, cancelable: true })).toBe(true);
+    expect(fireEvent.keyDown(codeChip(puzzle.symbols[0]!.qid), { key: "ArrowDown", repeat: true, cancelable: true })).toBe(true);
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
   });
 
-  it("loads the daily artifact and renders six symbols in the slots", async () => {
+  it("loads the daily artifact and renders four empty slots and the six groups as chips", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    expect(await screen.findAllByRole("combobox")).toHaveLength(4);
-    const options = screen.getAllByRole("option");
-    // The six symbols offered in every one of the four slots.
-    expect(options.filter((option) => (option as HTMLOptionElement).value !== "")).toHaveLength(24);
+    expect(await findCodeSlots()).toHaveLength(4);
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    codeSlots().forEach((slot, index) => {
+      expect(slot).toHaveAccessibleName(pt.codeSlotLabel(index + 1, null));
+      expect(slot).toHaveAttribute("aria-disabled", "true");
+    });
+    const chips = screen.getByRole("group", { name: pt.codeGroupsLabel }).querySelectorAll("button");
+    expect(chips).toHaveLength(6);
+    for (const chip of chips) expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("group", { name: pt.codeYourGuess })).toHaveAccessibleDescription(pt.codePickHint);
     expect(screen.getByText(pt.codeSequenceNote)).toBeInTheDocument();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
+  });
+
+  it("fills the next empty slot on a chip tap, empties a slot on its tap and never repeats a group", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    const [a, b, c, d] = puzzle.secret as string[];
+    const names = new Map(puzzle.symbols.map((s) => [s.qid, codeChip(s.qid).textContent!]));
+    fireEvent.click(codeChip(a!));
+    fireEvent.click(codeChip(b!));
+    expect(codeSlots()[0]).toHaveAccessibleName(pt.codeSlotLabel(1, names.get(a!)!));
+    expect(codeSlots()[1]).toHaveAccessibleName(pt.codeSlotLabel(2, names.get(b!)!));
+    expect(codeChip(a!)).toHaveAttribute("aria-pressed", "true");
+    expect(codeChip(a!)).toHaveTextContent("1");
+    expect(screen.getByTestId("code-pick-status")).toHaveTextContent(pt.codePlaced(names.get(b!)!, 2));
+
+    fireEvent.click(codeSlots()[0]!);
+    expect(codeSlots()[0]).toHaveAccessibleName(pt.codeSlotLabel(1, null));
+    expect(codeChip(a!)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("code-pick-status")).toHaveTextContent(pt.codeRemoved(names.get(a!)!, 1));
+
+    fireEvent.click(codeChip(c!));
+    expect(codeSlots()[0]).toHaveAccessibleName(pt.codeSlotLabel(1, names.get(c!)!));
+    fireEvent.click(codeChip(c!));
+    expect(codeSlots()[0]).toHaveAccessibleName(pt.codeSlotLabel(1, null));
+    expect(codeSlots().filter((slot) => slot.classList.contains("is-filled"))).toHaveLength(1);
+
+    chooseCode([a!, b!, c!, d!]);
+    const unusedQid = puzzle.symbols.map((s) => s.qid).find((id) => !puzzle.secret.includes(id))!;
+    fireEvent.click(codeChip(unusedQid));
+    expect(screen.getByRole("status")).toHaveTextContent(pt.codeSlotsFull);
+    expect(codeChip(unusedQid)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
+  });
+
+  it("keeps the slots in the save, so a reload shows the same picks", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
+    renderGame();
+    await findCodeSlots();
+    const [a, b] = puzzle.secret as string[];
+    fireEvent.click(codeChip(b!));
+    fireEvent.click(codeChip(a!));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).selection).toEqual([b, a, "", ""]);
+    cleanup();
+    renderGame();
+    await findCodeSlots();
+    expect(codeSlots().map((slot) => slot.classList.contains("is-filled"))).toEqual([true, true, false, false]);
+    expect(codeChip(b!)).toHaveTextContent("1");
   });
 
   it("accepts a correct guess, records the stats once and shows the cited result", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     guess(puzzle.secret as string[]);
 
     expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toHaveAttribute("data-feedback", "result");
@@ -133,7 +182,7 @@ describe("CodeGroupsGame", () => {
   it("counts exact and misplaced groups like the generator does", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     guess([puzzle.secret[1]!, puzzle.secret[0]!, puzzle.secret[2]!, puzzle.secret[3]!]);
     expect(screen.getByText(pt.codeGuessSummary(2, 2))).toBeInTheDocument();
 
@@ -143,15 +192,25 @@ describe("CodeGroupsGame", () => {
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("8");
   });
 
-  it("rejects an incomplete or repeated selection without spending an attempt", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+  it("rejects an incomplete selection, or a repeated one from an old save, without spending an attempt", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
     expect(screen.getByText(pt.codeChooseAll)).toBeInTheDocument();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
+    guess([puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[2]!, ""]);
+    expect(screen.getByText(pt.codeChooseAll)).toBeInTheDocument();
 
-    guess([puzzle.secret[0]!, puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[2]!]);
+    cleanup();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      puzzle_id: puzzle.puzzle_id,
+      history: [],
+      selection: [puzzle.secret[0]!, puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[2]!],
+    }));
+    renderGame();
+    await findCodeSlots();
+    fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
     expect(screen.getByText(pt.codeChooseDistinct)).toBeInTheDocument();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
     expect(document.querySelectorAll(".code-history li")).toHaveLength(0);
@@ -161,10 +220,10 @@ describe("CodeGroupsGame", () => {
     const messages = getMessages(locale);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame(locale);
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     const played = [puzzle.secret[1]!, puzzle.secret[0]!, puzzle.secret[2]!, puzzle.secret[3]!];
     const send = () => fireEvent.click(screen.getByRole("button", { name: messages.codeSubmit }));
-    played.forEach((id, index) => selectSlot(index, id));
+    chooseCode(played);
     send();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("9/10");
     // The slots keep the last guess, so sending again repeats it.
@@ -173,8 +232,10 @@ describe("CodeGroupsGame", () => {
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("9/10");
     expect(document.querySelectorAll(".code-history li")).toHaveLength(1);
     // The same groups in another order are a new guess.
-    selectSlot(2, played[3]!);
-    selectSlot(3, played[2]!);
+    fireEvent.click(codeSlots()[2]!);
+    fireEvent.click(codeSlots()[3]!);
+    fireEvent.click(codeChip(played[3]!));
+    fireEvent.click(codeChip(played[2]!));
     send();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("8/10");
     expect(screen.getByRole("status")).not.toHaveTextContent(messages.codeAlreadyGuessed);
@@ -186,10 +247,10 @@ describe("CodeGroupsGame", () => {
   ] as const)("locks the form the moment the round is %s, as a reload shows it", async (_, guesses) => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     for (const ids of guesses()) guess(ids);
     const finishedHere = finishedLayout();
-    expect(finishedHere.locked).toEqual([true, true, true, true, true]);
+    expect(finishedHere.locked).toEqual(Array(11).fill(true));
     expect(finishedHere.order).toEqual(["result", "form", "history"]);
     expect(finishedHere.counter).toBe(false);
 
@@ -231,7 +292,7 @@ describe("CodeGroupsGame", () => {
     renderGame();
     expect(await screen.findByTestId("game-missing")).toHaveTextContent(pt.loadError);
     fireEvent.click(screen.getByTestId("game-retry"));
-    expect(await screen.findAllByRole("combobox")).toHaveLength(4);
+    expect(await findCodeSlots()).toHaveLength(4);
   });
 
   it("keeps the missing copy for a day without the artifact", async () => {
@@ -258,7 +319,7 @@ describe("CodeGroupsGame", () => {
     localStorage.setItem("kpop-code-2020-01-01", JSON.stringify({ history: [], selection: ["", "", "", ""] }));
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     expect(document.querySelectorAll(".code-history li")).toHaveLength(0);
     // The save of another day was pruned.
     expect(localStorage.getItem("kpop-code-2020-01-01")).toBeNull();
@@ -330,7 +391,7 @@ describe("CodeGroupsGame republished day", () => {
     const played = puzzle.secret.slice(1).concat(puzzle.secret.slice(0, 1));
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ puzzle_id: puzzle.puzzle_id, history: [played], selection: ["", "", "", ""] }));
     renderBoard(republished);
-    expect(screen.getAllByRole("combobox")).toHaveLength(4);
+    expect(codeSlots()).toHaveLength(4);
     expect(document.querySelectorAll(".code-history li")).toHaveLength(0);
     expect(screen.getByTestId("code-remaining")).toHaveTextContent(String(puzzle.max_attempts));
   });
@@ -338,7 +399,7 @@ describe("CodeGroupsGame republished day", () => {
   it("shows the day as done after a republished board and does not count it again", async () => {
     serve(puzzle);
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     guess(puzzle.secret as string[]);
     await settle();
     const before = loadPlayerStats();
@@ -348,7 +409,7 @@ describe("CodeGroupsGame republished day", () => {
     renderBoard(republished);
     expect(screen.getByTestId("daily-done")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: pt.dailyDoneTitle })).toBeInTheDocument();
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(codeSlots()).toHaveLength(0);
     await settle();
     expect(loadPlayerStats()).toEqual(before);
   });
@@ -377,7 +438,7 @@ describe("CodeGroups share", () => {
   async function winAndShare() {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     guess(puzzle.secret as string[]);
     clock += RESULT_GUARD_MS + 1;
     await act(async () => {
@@ -472,7 +533,7 @@ describe("CodeGroups board from an earlier day", () => {
 
   async function playLoadedBoard() {
     render(<CodeGroupsGame locale="pt-BR" />);
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     guess(puzzle.secret as string[]);
   }
 

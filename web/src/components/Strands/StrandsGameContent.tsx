@@ -197,7 +197,7 @@ export function StrandsGameContent({
               >
                 {t.clear}
               </button>
-              <button type="button" class="btn btn-secondary" onClick={requestGiveUp}>
+              <button type="button" class="btn btn-tertiary" onClick={requestGiveUp}>
                 {messages.giveUp}
               </button>
             </div>

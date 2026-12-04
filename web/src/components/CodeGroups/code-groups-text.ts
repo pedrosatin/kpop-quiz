@@ -56,6 +56,7 @@ const REJECTION_MESSAGE = {
   chooseAll: "codeChooseAll",
   chooseDistinct: "codeChooseDistinct",
   alreadyGuessed: "codeAlreadyGuessed",
+  slotsFull: "codeSlotsFull",
 } as const;
 
 /** The live-region text for the last rejection or guess. */

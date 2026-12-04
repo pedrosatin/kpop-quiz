@@ -167,7 +167,7 @@ export function WordSearchGameContent({
         ) : (
           <>
             <WordSearchProgress t={t} foundCount={foundCount} totalWords={totalWords} elapsedSeconds={elapsedSeconds} />
-            <button type="button" class="btn btn-secondary" onClick={requestGiveUp}>
+            <button type="button" class="btn btn-tertiary" onClick={requestGiveUp}>
               {messages.giveUp}
             </button>
           </>

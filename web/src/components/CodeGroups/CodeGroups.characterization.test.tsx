@@ -9,6 +9,7 @@ import { onDay } from "../../test/stale-daily";
 import { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 import { CodeGroupsGame } from "./CodeGroupsGame";
 import { generateShareText } from "./code-groups-text";
+import { chooseCode, codeChip, codeSlots, findCodeSlots } from "../../test/code-picks";
 
 // Pins the rendered DOM, the focused element, the scroll calls, the raw save
 // and the analytics events of every Code state, so splitting the game can be
@@ -51,16 +52,21 @@ function serve(board: CodeGroupsPuzzle = puzzle) {
 async function renderLoaded(locale: Locale) {
   serve();
   const view = render(<CodeGroupsGame locale={locale} />);
-  await screen.findAllByRole("combobox");
+  await findCodeSlots();
   return view;
 }
 
 // Each control takes focus before it acts, as it does under a pointer or a
 // keyboard, so the captures show where focus stays or moves.
 function selectSlot(index: number, qid: string) {
-  const slot = screen.getAllByRole("combobox")[index]!;
-  slot.focus();
-  fireEvent.change(slot, { target: { value: qid } });
+  const slot = codeSlots()[index]!;
+  if (slot.classList.contains("is-filled")) {
+    slot.focus();
+    fireEvent.click(slot);
+  }
+  const chip = codeChip(qid);
+  chip.focus();
+  fireEvent.click(chip);
 }
 
 function send(locale: Locale) {
@@ -70,7 +76,7 @@ function send(locale: Locale) {
 }
 
 function guess(locale: Locale, ids: readonly string[]) {
-  ids.forEach((id, index) => selectSlot(index, id));
+  chooseCode(ids, true);
   send(locale);
 }
 
@@ -149,14 +155,16 @@ describe("code characterization", () => {
     const view = render(<CodeGroupsGame locale={locale} />);
     expect(capture(view.container)).toMatchSnapshot("01 loading");
 
-    await screen.findAllByRole("combobox");
+    await findCodeSlots();
     expect(capture(view.container)).toMatchSnapshot("02 initial");
 
     send(locale);
     expect(capture(view.container)).toMatchSnapshot("03 empty slots refused");
 
-    guess(locale, [secret[0]!, secret[0]!, secret[1]!, secret[2]!]);
-    expect(capture(view.container)).toMatchSnapshot("04 repeated group refused");
+    chooseCode([secret[0]!, secret[1]!, secret[2]!, unused[0]!], true);
+    codeChip(unused[1]!).focus();
+    fireEvent.click(codeChip(unused[1]!));
+    expect(capture(view.container)).toMatchSnapshot("04 fifth group refused while the slots are full");
 
     guess(locale, [secret[1]!, secret[0]!, unused[0]!, secret[3]!]);
     expect(capture(view.container)).toMatchSnapshot("05 valid wrong attempt");

@@ -50,17 +50,45 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
       wide
       kicker={copy.kicker}
       title={copy.title}
-      howToPlayTitle={locale === "pt-BR" ? "Nesta página" : "On this page"}
-      howToPlaySteps={[
-        locale === "pt-BR" ? "Leia os fatos aceitos com link da revisão." : "Read the accepted facts with revision links.",
-        locale === "pt-BR" ? "Responda o quiz de 10 perguntas." : "Play the 10-question quiz.",
-        locale === "pt-BR" ? "Ache os integrantes no caça-palavras." : "Find the members in the word search.",
-      ]}
+      howToPlayTitle={copy.onThisPage}
+      howToPlaySteps={copy.onThisPageSteps}
       intro={copy.intro}
     />
 
     <article class="group-page-body" data-testid="group-page-body">
-      {copy.about.map((paragraph) => <p>{paragraph}</p>)}
+      <section aria-labelledby="group-quiz-heading">
+        <h2 id="group-quiz-heading">{copy.quizHeading}</h2>
+        {locale === "pt-BR" ? (
+          <GroupQuizGamePt
+            client:load
+            slug={slug}
+            locale={locale}
+            startLabel={startLabel}
+            startBlurb={copy.quizIntro}
+          />
+        ) : (
+          <GroupQuizGameEn
+            client:load
+            slug={slug}
+            locale={locale}
+            startLabel={startLabel}
+            startBlurb={copy.quizIntro}
+          />
+        )}
+      </section>
+
+      <section aria-labelledby="group-word-search-heading">
+        <h2 id="group-word-search-heading">{copy.wordSearchHeading}</h2>
+        <p>{copy.wordSearchIntro}</p>
+        {locale === "pt-BR"
+          ? <GroupWordSearchPt client:load slug={slug} locale={locale} />
+          : <GroupWordSearchEn client:load slug={slug} locale={locale} />}
+      </section>
+
+      <section aria-labelledby="group-about-heading">
+        <h2 id="group-about-heading">{copy.aboutHeading}</h2>
+        {copy.about.map((paragraph) => <p>{paragraph}</p>)}
+      </section>
 
       <section aria-labelledby="group-facts-heading">
         <h2 id="group-facts-heading">{copy.factsHeading}</h2>
@@ -93,36 +121,6 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
         </ul>
       </section>
 
-      <section aria-labelledby="group-quiz-heading">
-        <h2 id="group-quiz-heading">{copy.quizHeading}</h2>
-        <p>{copy.quizIntro}</p>
-        {locale === "pt-BR" ? (
-          <GroupQuizGamePt
-            client:load
-            slug={slug}
-            locale={locale}
-            startLabel={startLabel}
-            startBlurb={copy.quizIntro}
-          />
-        ) : (
-          <GroupQuizGameEn
-            client:load
-            slug={slug}
-            locale={locale}
-            startLabel={startLabel}
-            startBlurb={copy.quizIntro}
-          />
-        )}
-      </section>
-
-      <section aria-labelledby="group-word-search-heading">
-        <h2 id="group-word-search-heading">{copy.wordSearchHeading}</h2>
-        <p>{copy.wordSearchIntro}</p>
-        {locale === "pt-BR"
-          ? <GroupWordSearchPt client:load slug={slug} locale={locale} />
-          : <GroupWordSearchEn client:load slug={slug} locale={locale} />}
-      </section>
-
       <section aria-labelledby="group-daily-heading">
         <h2 id="group-daily-heading">{copy.dailyGamesHeading}</h2>
         <p>{copy.dailyGamesIntro}</p>
@@ -148,7 +146,7 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
 <style>
   .group-page-body {
     max-width: 42rem;
-    margin: 1.5rem auto 0;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -165,6 +163,9 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
   .group-page-body p,
   .group-page-body li {
     line-height: 1.55;
+  }
+  .group-page-body :global(.game-actions) {
+    position: static;
   }
   .group-fact-list,
   .group-daily-links {

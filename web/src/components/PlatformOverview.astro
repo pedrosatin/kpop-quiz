@@ -28,8 +28,10 @@ const games = SEO_ROUTES.filter((route) => route.locale === locale);
   <div class="platform-modes-grid">
     <div class="platform-mode-item">
       <h3>{messages.overview.quizTitle}</h3>
-      <p>{messages.overview.quizBody}</p>
-      <p>{messages.overview.settingsBody}</p>
+      <p>{messages.intro}</p>
+      <ol class="platform-quiz-steps">
+        {messages.quizHowToPlay.map((step) => <li>{step}</li>)}
+      </ol>
     </div>
     <div class="platform-mode-item">
       <h3>{messages.overview.recordsTitle}</h3>

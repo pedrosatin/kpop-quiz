@@ -1,7 +1,7 @@
 import type { CDPSession, Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures/consent";
 import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
-import { serveFixedCode, serveFixedCrossword } from "./helpers/fixed-daily";
+import { serveFixedCrossword } from "./helpers/fixed-daily";
 import { crossGuard } from "./helpers/guard-clock";
 import { ConnectionsPage } from "./pages/connections.page";
 import { GridPage } from "./pages/grid.page";
@@ -316,14 +316,10 @@ test.describe("text fields on a phone", () => {
     }
   });
 
-  test("the crossword, code and map fields are 16px or more", async ({ page, baseURL }) => {
+  test("the crossword and map fields are 16px or more", async ({ page, baseURL }) => {
     await serveFixedCrossword(page);
     await page.goto(joinBaseUrl(baseURL!, "/pt-br/cruzadinha/"));
     await expectReadableField(page.locator("#crossword input").first());
-
-    await serveFixedCode(page);
-    await page.goto(joinBaseUrl(baseURL!, "/pt-br/codigo/"));
-    await expectReadableField(page.locator(".code-slots select").first());
 
     await new MapPage(page, baseURL!).open();
     await expectReadableField(page.locator(".map-pilot-select"));

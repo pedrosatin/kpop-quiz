@@ -3,7 +3,7 @@
 Canonical: https://kpopquiz.online/pt-br/stray-kids/
 Também em inglês: https://kpopquiz.online/en/stray-kids/
 
-Esta página reúne fatos aceitos do Stray Kids, cada um com link para a revisão usada, um quiz de 10 perguntas e um caça-palavras dos integrantes atuais. Os jogos diários do site continuam no menu.
+Teste o que você sabe sobre o Stray Kids em 10 perguntas e ache os integrantes no caça-palavras. Cada resposta mostra a fonte. Abaixo dos jogos ficam os fatos do grupo, cada um com o link da revisão usada.
 
 10 perguntas · múltipla escolha. Caça-palavras com os integrantes atuais cujo nome tem três letras ou mais. Cada fato e cada resposta citam a revisão usada.
 

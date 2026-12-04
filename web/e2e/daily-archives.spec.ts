@@ -8,6 +8,7 @@ import { ARCHIVE_GAME_META, ARCHIVE_GAMES, ARCHIVE_PATHS, archiveDayPath, type A
 import { dailyChallengeNumber } from "../src/lib/daily-challenge";
 import { PLAYER_STATS_STORAGE_KEY, createInitialPlayerStats } from "../src/lib/player-stats";
 import { installGuardClock } from "./helpers/guard-clock";
+import { chooseCode } from "./helpers/code-picks";
 
 const DATA_DIR = fileURLToPath(new URL("../public/data/", import.meta.url));
 const PROD = "https://kpopquiz.online";
@@ -67,10 +68,7 @@ async function finishArchiveRound(
     if (!secret || secret.length !== 4) {
       throw new Error("code archive board is missing a 4-symbol secret");
     }
-    const selects = board.locator("select");
-    for (let i = 0; i < 4; i++) {
-      await selects.nth(i).selectOption(secret[i]!);
-    }
+    await chooseCode(board, secret);
     await board.getByRole("button", { name: /Enviar|Submit/ }).click();
   } else if (game === "crossword") {
     await board.getByRole("button", { name: "Revelar respostas" }).click();

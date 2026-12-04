@@ -239,7 +239,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
               <button
                 type="button"
                 onClick={requestGiveUp}
-                class="btn btn-secondary btn-sm"
+                class="btn btn-tertiary"
               >
                 {giveUpLabel}
               </button>
@@ -248,7 +248,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
               type="button"
               onClick={toggleHighContrast}
               aria-pressed={highContrast}
-              class="btn btn-secondary btn-sm"
+              class="btn btn-tertiary btn-sm name-guess-contrast"
             >
               {t.highContrast}
             </button>

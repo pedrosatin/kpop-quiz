@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { fixedCodeGroups } from "./helpers/fixed-daily";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { reloadPersisted } from "./helpers/passive-effects";
+import { chooseCode } from "./helpers/code-picks";
 
 // The pilot artifact stays committed as the fixed example; the specs serve it
 // as the day's artifact through route interception, so the secret is known.
@@ -26,18 +27,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function choose(page: Page, guess: string[], keyboard = false) {
-  const selects = page.locator(".code-slots select");
-  for (let i = 0; i < 4; i++) {
-    const select = selects.nth(i);
-    if (!keyboard) await select.selectOption(guess[i]!);
-    else {
-      await select.focus();
-      await select.press("Home");
-      const index = artifact.symbols.findIndex((s: {qid: string}) => s.qid === guess[i]) + 1;
-      for (let step = 0; step < index; step++) await select.press("ArrowDown");
-      await select.press("Enter");
-    }
-  }
+  await chooseCode(page, guess, keyboard);
 }
 
 test("rejects input errors, returns aggregate displacement, then wins", async ({ page, baseURL }) => {
@@ -48,9 +38,11 @@ test("rejects input errors, returns aggregate displacement, then wins", async ({
   await submit.click();
   await expect(page.getByRole("status")).toContainText("Escolha os quatro grupos");
   await expect(page.getByTestId("code-remaining")).toContainText("10");
-  await choose(page,[secret[0],secret[0],secret[1],secret[2]]);
+  await choose(page,[secret[0],secret[1],secret[2]]);
+  await page.locator(`.code-chip[data-qid="${secret[0]}"]`).click();
+  await expect(page.locator(".code-slot.is-filled")).toHaveCount(2);
   await submit.click();
-  await expect(page.getByRole("status")).toContainText("quatro grupos diferentes");
+  await expect(page.getByRole("status")).toContainText("Escolha os quatro grupos");
   await expect(page.getByTestId("code-remaining")).toContainText("10");
   await choose(page,[secret[1],secret[2],secret[3],secret[0]]);
   await submit.click();
@@ -87,12 +79,12 @@ async function expectFinishedLayout(page: Page) {
     const top = (selector: string) => board.querySelector(selector)!.getBoundingClientRect().top;
     return {
       order: [top(".game-result"), top("form"), top(".code-history")],
-      locked: [...board.querySelectorAll<HTMLSelectElement | HTMLButtonElement>("form select, form button")]
+      locked: [...board.querySelectorAll<HTMLButtonElement>("form button")]
         .map((control) => control.disabled),
     };
   });
   expect(layout.order).toEqual([...layout.order].sort((a, b) => a - b));
-  expect(layout.locked).toEqual([true, true, true, true, true]);
+  expect(layout.locked).toEqual(Array(11).fill(true));
 }
 
 for (const [path, submitLabel, repeatedText] of [
@@ -187,6 +179,7 @@ test.describe("touch", () => {
     await choose(page,secret);
     await page.getByRole("button",{name:"Enviar palpite"}).tap();
     await expect(page.locator(".game-result")).toContainText("Código descoberto!");
-    await expect(page.locator(".code-slots select").first()).toBeDisabled();
+    await expect(page.locator(".code-slot").first()).toBeDisabled();
+    await expect(page.locator(".code-chip").first()).toBeDisabled();
   });
 });

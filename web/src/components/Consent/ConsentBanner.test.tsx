@@ -247,6 +247,15 @@ describe("ConsentBanner", () => {
     expect(root.getPropertyValue(CONSENT_BANNER_HEIGHT_VAR)).toBe("");
   });
 
+  it("drops the height the static banner published when another tab chose before hydration", async () => {
+    const root = document.documentElement.style;
+    root.setProperty(CONSENT_BANNER_HEIGHT_VAR, "96px");
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, "rejected");
+    render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
+    await waitFor(() => expect(root.getPropertyValue(CONSENT_BANNER_HEIGHT_VAR)).toBe(""));
+    expect(screen.queryByText(messages.consentText)).not.toBeInTheDocument();
+  });
+
   it("marks the root while the banner is open, so the stylesheet shows it", async () => {
     const root = document.documentElement;
     render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
