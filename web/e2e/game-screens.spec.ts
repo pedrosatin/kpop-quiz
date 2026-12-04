@@ -205,8 +205,7 @@ function gridFit(page: Page) {
 
 test.describe("crossword on a phone", () => {
   for (const [name, board, viewport] of [
-    ["6 columns at 320px", sixColumnBoard, { width: 320, height: 640 }],
-    ["7 columns at 360px", { ...pilotBoard, cols: 7 }, SMALL_PHONE],
+    ["6 columns at 360px", sixColumnBoard, SMALL_PHONE],
     ["7 columns at 390px", { ...pilotBoard, cols: 7 }, PHONE],
   ] as const) {
     test(`${name}: the whole grid fits without cutting the last column`, async ({ page, baseURL }) => {

@@ -288,18 +288,12 @@
     --game-actions-inset: var(--space-4);
   }
 
-  .crossword-board {
-    margin-inline: -0.75rem;
-  }
-
-  .crossword-active-clue {
-    padding-inline: 0.75rem;
-  }
 }
 
 @media (max-width: 30rem) {
   .crossword-grid {
     --crossword-gap: 0.125rem;
+    row-gap: 0.25rem;
   }
 }
 
