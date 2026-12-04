@@ -18,6 +18,12 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Botão é pílula, em três níveis: primário sólido, secundário tonal (`--color-surface-muted`) e terciário em texto.**
   Why: o contorno cinza de 2 px em todo botão pesava igual para a ação principal e para "Desistir".
   <!-- 2026-12-04: spec, "Forma e elevação"; diagnóstico: "contorno cinza de 2px em quase todo botão e peça" -->
+- **"Desistir" e o "Revelar respostas" da Cruzadinha são botões terciários em texto (`.btn-tertiary`), sublinhados, com alvo de 44 px e a mesma confirmação.** Check: `e2e/game-screens.spec.ts`.
+  Why: com fundo tonal e largura cheia no celular, "Desistir" pesava quase como a ação principal.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 2; spec, Problem Statement: "Desistir pesa como a ação principal" -->
+- **Preferência de exibição dentro do jogo, como o alto contraste do Adivinhe, é um interruptor em texto com trilho e botão; o estado aparece na posição do botão, além da cor.**
+  Why: o botão tonal grande de "Cores de alto contraste" disputava com as ações da partida.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 3 -->
 - **Peça e opção em repouso são superfície preenchida (`--color-piece`) com raio de 1rem, sem contorno; selecionada, preenchida com `--color-action`. Painéis e cartões têm raio de 1,25rem.**
   Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar.
   <!-- 2026-12-04: spec, "Forma e elevação" -->
@@ -39,9 +45,12 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Em `forced-colors`, seleção preenchida com `Highlight` leva `forced-color-adjust: none` e texto `HighlightText`.** Check: `e2e/forced-colors.spec.ts`.
   Why: sem isso o navegador desenha um fundo `Canvas` atrás do texto, e a opção marcada vira um bloco ilegível.
   <!-- 2026-12-04: revisão da PR #581: "Texto ilegível (preto sobre preto) em forced-colors: active" -->
-- **Casa de entrada vazia (Adivinhe, Cruzadinha) leva contorno de 1px `--color-border`. É a exceção à peça sem contorno.**
+- **Casa de entrada vazia (Adivinhe, Cruzadinha, posição vazia do Código) leva contorno de 1px `--color-border`. É a exceção à peça sem contorno.**
   Why: só com preenchimento e sombra, a casa vazia fica a cerca de 1,1:1 do fundo, abaixo dos 3:1 da WCAG 1.4.11.
   <!-- 2026-12-04: revisões da PR #581: "As casas da Cruzadinha perderam o contorno: 1.4.11 falha num campo de texto" -->
+- **Na Cruzadinha só a casa em foco tem contorno forte; a palavra ativa fica no preenchimento. Em `forced-colors`, a palavra ativa volta a ter contorno `Highlight`.** Check: `e2e/game-screens.spec.ts`.
+  Why: o contorno rosa em cada casa da palavra competia com o foco e fazia a grade parecer um bloco de caixas.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 8 -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
   <!-- 2026-12-04: spec, "Proibido" -->
 
@@ -79,6 +88,18 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
   Why: a barra mostrava três ou quatro jogos no celular e já cortava "Palavras conectadas" a 1440 px.
   <!-- 2026-12-04: ticket 02 do redesign Photocard, itens 1 e 7; decisão do operador por Q&A: os 10 jogos na mesma URL da página inicial (ADR 059) -->
+- **A introdução de um jogo tem o título e uma linha de apoio, com "Como jogar" em texto à direita dela. A frase de introdução e os passos abrem dentro de "Como jogar". No celular o jogo começa a até 160 px do topo.** Check: `e2e/game-screens.spec.ts`.
+  Why: cabeçalho e introdução ocupavam cerca de 200 px antes do jogo em 390x844.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 1; spec, Problem Statement: "Cabeçalho, barra e introdução ocupam cerca de 300px antes do jogo no celular" -->
+- **Quando o jogador monta uma sequência a partir de poucas opções (Código), as opções são fichas tocáveis e as posições são botões. `<select>` nativo não.**
+  Why: quatro listas nativas pediam oito toques por palpite e escondiam as opções.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 4; spec, Problem Statement: "Código é um formulário com 4 <select> nativos" -->
+- **Em página com mais de um jogo (página de grupo), as barras de ações dos jogos embutidos ficam no fluxo, sem `position: sticky`.**
+  Why: a barra do caça-palavras grudava no rodapé quando só o topo do cartão aparecia, cobria o outro jogo e ficava 30 px sob o aviso de consentimento.
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 6: relato de sobreposição das barras fixas, medido em 390x844 com o aviso aberto -->
+- **Cabeçalho de grade e rótulo curto nunca usam `hyphens: auto`.**
+  Why: o navegador hifenizava nomes próprios para encher a linha ("Entertain-ment").
+  <!-- 2026-12-04: ticket 03 do redesign Photocard, item 5; spec, Problem Statement: "na Grade Entertain-ment quebra com hífen" -->
 - **O viewport nunca leva `maximum-scale` nem `user-scalable=no`.**
   Why: não travar o zoom de quem precisa.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K12 da #572: "não travar o zoom de quem precisa" -->
