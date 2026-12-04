@@ -58,6 +58,37 @@ async function sendTouchMoveSteps(
   }
 }
 
+type RecordedSlide = { card: string; id: string; duration: number; easing: string };
+
+async function recordSlides(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const win = window as unknown as { __slides: RecordedSlide[] };
+    win.__slides = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const animation = animate.call(this, keyframes, options);
+      const timing = (animation.effect as KeyframeEffect).getTiming();
+      win.__slides.push({
+        card: this.getAttribute("data-testid") ?? "",
+        id: animation.id,
+        duration: Number(timing.duration),
+        easing: String(timing.easing),
+      });
+      return animation;
+    };
+  });
+}
+
+async function recordedSlides(page: Page, id: string, cards: string[]): Promise<RecordedSlide[]> {
+  return page.evaluate(
+    ([slideId, testIds]) =>
+      (window as unknown as { __slides: RecordedSlide[] }).__slides.filter(
+        (slide) => slide.id === slideId && (testIds as string[]).includes(slide.card),
+      ),
+    [id, cards.map((card) => `timeline-card-${card}`)] as const,
+  );
+}
+
 async function activeTransformAnimations(page: Page): Promise<number> {
   return page.evaluate(
     () =>
@@ -140,6 +171,7 @@ test("touch drag transforms the card directly, animates neighbors with WAAPI, av
       for (const r of records) if (r.type === "childList") win.__listMutations += 1;
     }).observe(list, { childList: true });
   });
+  await recordSlides(page);
 
   const start = await handleCenter(page, 0);
   const thirdBox = (await page.locator(".timeline-card").nth(2).boundingBox())!;
@@ -150,30 +182,19 @@ test("touch drag transforms the card directly, animates neighbors with WAAPI, av
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...start, id: 1 }] });
     await sendTouchMoveSteps(cdp, start, end, 8, 4);
 
-    const mid = await page.evaluate(
-      ([dragId, secondId, thirdId]) => {
-        const dragEl = document.querySelector(`[data-testid="timeline-card-${dragId}"]`)!;
-        const sEl = document.querySelector(`[data-testid="timeline-card-${secondId}"]`)!;
-        const tEl = document.querySelector(`[data-testid="timeline-card-${thirdId}"]`)!;
-        const readAnims = (el: Element) =>
-          el.getAnimations().map((a) => {
-            const timing = (a.effect as KeyframeEffect).getTiming();
-            return { id: a.id, duration: Number(timing.duration), easing: String(timing.easing) };
-          });
-        return {
-          dragTransform: getComputedStyle(dragEl).transform,
-          neighborAnims: [...readAnims(sEl), ...readAnims(tEl)],
-          mutationsDuringDrag: (window as unknown as { __listMutations: number }).__listMutations,
-        };
-      },
-      [first!, second!, third!] as const,
-    );
+    const mid = await page.evaluate((dragId) => {
+      const dragEl = document.querySelector(`[data-testid="timeline-card-${dragId}"]`)!;
+      return {
+        dragTransform: getComputedStyle(dragEl).transform,
+        mutationsDuringDrag: (window as unknown as { __listMutations: number }).__listMutations,
+      };
+    }, first!);
 
     expect(mid.dragTransform).not.toBe("none");
-    expect(mid.neighborAnims.length).toBeGreaterThan(0);
-    for (const anim of mid.neighborAnims) {
-      expect(anim.duration).toBe(SLIDE_MS);
-      expect(anim.easing).toBe(EASE_IN_OUT);
+    await expect.poll(async () => (await recordedSlides(page, "timeline-card-slide", [second!, third!])).length).toBeGreaterThan(0);
+    for (const slide of await recordedSlides(page, "timeline-card-slide", [second!, third!])) {
+      expect(slide.duration).toBe(SLIDE_MS);
+      expect(slide.easing).toBe(EASE_IN_OUT);
     }
     expect(mid.mutationsDuringDrag).toBe(0);
 
@@ -182,17 +203,10 @@ test("touch drag transforms the card directly, animates neighbors with WAAPI, av
     await cdp.detach();
   }
 
-  const settle = await page.evaluate((dragId) => {
-    const el = document.querySelector(`[data-testid="timeline-card-${dragId}"]`)!;
-    return el.getAnimations().map((a) => {
-      const timing = (a.effect as KeyframeEffect).getTiming();
-      return { id: a.id, duration: Number(timing.duration), easing: String(timing.easing) };
-    });
-  }, first!);
-
-  expect(settle).toHaveLength(1);
-  expect(settle[0]!.duration).toBe(SLIDE_MS);
-  expect(settle[0]!.easing).toBe(EASE_OUT);
+  await expect.poll(async () => (await recordedSlides(page, "timeline-card-settle", [first!])).length).toBe(1);
+  const [settle] = await recordedSlides(page, "timeline-card-settle", [first!]);
+  expect(settle!.duration).toBe(SLIDE_MS);
+  expect(settle!.easing).toBe(EASE_OUT);
 
   await expect.poll(() => cardIds(page)).toEqual([second, third, first, ...rest]);
   await expect.poll(() => activeTransformAnimations(page)).toBe(0);
