@@ -179,7 +179,7 @@ export function StrandsGameContent({
               spangramFound={spangramFound}
               elapsedSeconds={elapsedSeconds}
             />
-            <div class="strands-bar-actions">
+            <div class="strands-bar-actions game-actions-buttons">
               <button
                 type="button"
                 class="btn btn-primary"

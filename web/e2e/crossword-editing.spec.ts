@@ -99,7 +99,7 @@ for (const row of crosswordMatrix) {
         await expect(page.locator('#crossword input').nth(cellIndex(4, 2))).toBeFocused();
         await expect(page.locator('#crossword input').nth(cellIndex(4, 2))).toHaveValue('');
         expect((await geometry(page.locator('#crossword input').nth(cellIndex(4, 2)))).visible).toBe(true);
-        await expect(page.locator('.crossword-actions')).toHaveCSS('position', width! >= 960 ? 'relative' : 'sticky');
+        await expect(page.locator('.crossword-actions')).toHaveCSS('position', 'sticky');
         if (consent === 'open' && hasBanner) await expect(page.locator('.consent-banner')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await expect.poll(() => page.evaluate(() => {

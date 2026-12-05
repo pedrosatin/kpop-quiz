@@ -111,8 +111,13 @@
 .map-pilot-review-sources li { overflow-wrap: anywhere; }
 .map-pilot-source-locator { display: block; color: var(--color-text-muted); font-size: 0.8125rem; line-height: 1.4; }
 
+@media (max-width: 30rem) {
+  .map-pilot-pick { flex: 1 1 100%; flex-wrap: wrap; }
+  .map-pilot-select,
+  .map-pilot-pick .btn-primary { flex: 1 1 100%; }
+}
+
 @media (max-width: 420px) {
-  .map-pilot-pick .btn { padding-inline: var(--space-4); }
   .map-pilot-evidence span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .map-pilot-question-header { grid-template-columns: 1fr; }
   .map-pilot-progress { grid-column: 1; }

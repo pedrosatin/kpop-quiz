@@ -123,13 +123,13 @@ describe("AnswerFeedback", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("puts the source links right after the open toggle in tab order", () => {
+  it("puts Next first and the source links right after the open toggle in tab order", () => {
     renderBar();
     const toggle = screen.getByRole("button", { name: "Ver fonte" });
     fireEvent.click(toggle);
     const focusable = [...document.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]')];
+    expect(focusable[focusable.indexOf(toggle) - 1]).toBe(screen.getByRole("button", { name: "Próxima pergunta" }));
     expect(focusable[focusable.indexOf(toggle) + 1]).toBe(screen.getByRole("link", { name: "Abrir esta revisão no Wikidata" }));
-    expect(focusable[focusable.indexOf(toggle) + 2]).toBe(screen.getByRole("button", { name: "Próxima pergunta" }));
   });
 
   it("makes the scrollable feedback reachable by Tab without moving focus on render, and leaves the full-height panel out of it", () => {
@@ -192,7 +192,7 @@ describe("AnswerFeedback", () => {
     expect(status.closest(".game-actions")).toContainElement(screen.getByRole("button", { name: "Próxima pergunta" }));
   });
 
-  it("keeps the toggle, the panel and Next in DOM order in a wrapper with no role", () => {
+  it("keeps Next, the toggle and the panel in DOM order in a wrapper with no role", () => {
     renderBar({ isCorrect: false, selectedOption: itzy });
     // From 60rem the wrapper uses display: contents, which drops a role in
     // some browsers; it must stay a plain div.
@@ -203,7 +203,18 @@ describe("AnswerFeedback", () => {
     expect(wrapper).not.toHaveAttribute("role");
     const toggle = screen.getByRole("button", { name: "Ver fonte" });
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    expect([...wrapper.children]).toEqual([toggle, panel, next]);
+    expect([...wrapper.children]).toEqual([next, toggle, panel]);
+  });
+
+  it("keeps the primary button first, where Next replaces Submit, and give-up last", () => {
+    const buttons = () => [...document.querySelectorAll(".quiz-actions-buttons > button")].map((button) => button.textContent);
+    const { unmount } = renderBar({ answered: false, onGiveUp: vi.fn() });
+    expect(buttons()).toEqual(["Responder", "Desistir"]);
+    unmount();
+    renderBar({ onGiveUp: vi.fn() });
+    expect(buttons()[0]).toBe("Próxima pergunta");
+    expect(screen.getByRole("button", { name: "Ver fonte" })).toBe(document.querySelectorAll(".quiz-actions-buttons > button")[1]);
+    expect(buttons()[2]).toBe("Desistir");
   });
 
   it("advances on a single click once the guard window has passed", () => {

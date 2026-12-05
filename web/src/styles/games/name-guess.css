@@ -423,11 +423,11 @@
     position: relative;
     grid-template-areas:
       "board hud"
-      "board result"
       "board options"
       "board ."
-      "keys .";
-    grid-template-rows: auto auto auto 1fr auto;
+      "keys ."
+      "result result";
+    grid-template-rows: auto auto 1fr auto auto;
   }
 
   .name-guess .game-layout-side,
@@ -470,7 +470,7 @@
     grid-area: result;
     flex-direction: column;
     align-items: stretch;
-    margin-bottom: var(--space-4);
+    margin-top: var(--space-4);
   }
 
   .name-guess-result > * {

@@ -100,11 +100,13 @@ function GridSideColumn({
   enter?: boolean;
 }) {
   return (
-    <div class="game-layout-side">
+    <>
       {corrected && (
-        <aside class="grid-correction" role="status" data-testid="grid-correction">
-          <p>{correctionText}</p>
-        </aside>
+        <div class="game-layout-side">
+          <aside class="grid-correction" role="status" data-testid="grid-correction">
+            <p>{correctionText}</p>
+          </aside>
+        </div>
       )}
       <div class={`game-actions grid-actions${barState}`} data-feedback={actionBarFeedback(barState, isComplete)}>
         <div
@@ -145,7 +147,7 @@ function GridSideColumn({
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

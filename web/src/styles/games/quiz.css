@@ -425,11 +425,7 @@
 }
 
 .quiz-actions-buttons {
-  display: flex;
   flex: 1 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 
 .quiz-source {
@@ -482,10 +478,6 @@
   .quiz-actions .game-actions-message {
     font-size: 0.9375rem;
   }
-
-  .quiz-actions-buttons .btn-primary {
-    flex: 1 1 auto;
-  }
 }
 
 .quiz-result-summary {
@@ -529,22 +521,6 @@
 
   .quiz-result:has(.daily-next) .daily-next {
     margin-top: var(--space-1);
-  }
-}
-
-@media (min-width: 60rem) {
-  .quiz-result-summary {
-    grid-template-columns: 20rem minmax(0, 1fr);
-    gap: var(--space-3) var(--space-6);
-    align-items: center;
-  }
-
-  .quiz-result-summary > .result-card-slot {
-    grid-row: 1 / span 3;
-  }
-
-  .quiz-result-summary > :not(.result-card-slot) {
-    grid-column: 2;
   }
 }
 

@@ -142,8 +142,9 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
             finished={finished}
             onSelect={select}
           />
+        </div>
 
-          <div class={`game-actions crossword-actions${barState}`} data-feedback={actionBarFeedback(barState, finished)}>
+        <div class={`game-actions crossword-actions${barState}`} data-feedback={actionBarFeedback(barState, finished)}>
             <div
               class={`game-actions-message crossword-message${finished ? " visually-hidden" : ""}`}
               role="status"
@@ -167,7 +168,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
                 enter={playedHere.current}
               />
             ) : (
-              <div class="crossword-controls">
+              <div class="crossword-controls game-actions-buttons">
                 <button type="button" class="btn btn-primary" onClick={check}>
                   {messages.crosswordCheck}
                 </button>
@@ -176,7 +177,6 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
                 </button>
               </div>
             )}
-          </div>
         </div>
       </div>
 

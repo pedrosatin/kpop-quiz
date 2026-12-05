@@ -1,4 +1,4 @@
-import type { RefObject } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import type {  Messages  } from "../../i18n/catalog-types";
 import { NEXT_GUARD_MS } from "./answer-feedback-constants";
 
@@ -12,6 +12,7 @@ export function AnswerFeedbackActions({
   onSubmit,
   onAdvance,
   onGiveUp,
+  source,
 }: {
   answered: boolean;
   canSubmit: boolean;
@@ -22,6 +23,7 @@ export function AnswerFeedbackActions({
   onSubmit: () => void;
   onAdvance: () => void;
   onGiveUp?: (() => void) | undefined;
+  source?: ComponentChildren;
 }) {
   if (!answered) {
     return (
@@ -52,6 +54,7 @@ export function AnswerFeedbackActions({
       >
         {isLastQuestion ? messages.finish : messages.next}
       </button>
+      {source}
       {onGiveUp && (
         <button key="give-up" class="btn btn-tertiary" type="button" onClick={onGiveUp}>
           {messages.giveUp}

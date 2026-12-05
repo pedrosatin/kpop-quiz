@@ -40,9 +40,10 @@ export interface AnswerFeedbackProps {
  * The quiz action bar. Before an answer it holds the hint and Submit; after
  * it, the verdict, a toggle for the explanation and sources, and Next.
  * Only the message is a live region, so buttons and links are not announced.
- * The message is a keyboard-focusable scroll region on phones. The sources
- * panel shows at full height between the toggle and Next, so Tab goes from
- * the toggle to its links and then to Next.
+ * The message is a keyboard-focusable scroll region on phones. The primary
+ * button comes first, so Next takes the place of Submit; the sources toggle
+ * and its panel follow it, so Tab goes from the toggle to its links and then
+ * to give-up.
  * Mount it with a key per question so the sources start closed.
  */
 export function AnswerFeedback({
@@ -101,20 +102,7 @@ export function AnswerFeedback({
           messages={messages}
         />
       </div>
-      <div class="quiz-actions-buttons">
-        {answered && (
-          <AnswerFeedbackSource
-            sourceOpen={sourceOpen}
-            sourceId={sourceId}
-            answers={answers}
-            explanation={explanation}
-            evidence={displayedEvidence}
-            clues={displayedClues}
-            messages={messages}
-            locale={locale}
-            onToggle={() => setSourceOpen((open) => !open)}
-          />
-        )}
+      <div class="quiz-actions-buttons game-actions-buttons">
         <AnswerFeedbackActions
           answered={answered}
           canSubmit={canSubmit}
@@ -125,6 +113,19 @@ export function AnswerFeedback({
           onSubmit={onSubmit}
           onAdvance={onAdvance}
           onGiveUp={onGiveUp}
+          source={answered && (
+            <AnswerFeedbackSource
+              sourceOpen={sourceOpen}
+              sourceId={sourceId}
+              answers={answers}
+              explanation={explanation}
+              evidence={displayedEvidence}
+              clues={displayedClues}
+              messages={messages}
+              locale={locale}
+              onToggle={() => setSourceOpen((open) => !open)}
+            />
+          )}
         />
       </div>
     </div>

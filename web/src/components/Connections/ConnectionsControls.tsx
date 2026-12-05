@@ -18,18 +18,7 @@ export function ConnectionsControls({
   messages,
 }: ConnectionsControlsProps) {
   return (
-    <div class="connections-controls">
-      <button type="button" class="btn btn-secondary" onClick={onShuffle}>
-        {messages.connectionsShuffle}
-      </button>
-      <button
-        type="button"
-        class="btn btn-secondary"
-        disabled={selectedCount === 0}
-        onClick={onClear}
-      >
-        {messages.connectionsDeselectAll}
-      </button>
+    <div class="connections-controls game-actions-buttons">
       <button
         type="button"
         class="btn btn-primary"
@@ -40,6 +29,17 @@ export function ConnectionsControls({
         onClick={onSubmit}
       >
         {messages.connectionsSubmit}
+      </button>
+      <button type="button" class="btn btn-secondary" onClick={onShuffle}>
+        {messages.connectionsShuffle}
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        disabled={selectedCount === 0}
+        onClick={onClear}
+      >
+        {messages.connectionsDeselectAll}
       </button>
       <button type="button" class="btn btn-tertiary" onClick={onGiveUp}>
         {messages.giveUp}

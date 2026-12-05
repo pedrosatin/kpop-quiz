@@ -154,6 +154,7 @@
 }
 
 .game-card {
+  --game-actions-inset: var(--space-4);
   position: relative;
   width: 100%;
   max-width: var(--game-max);
@@ -167,6 +168,7 @@
 
 @media (min-width: 48rem) {
   .game-card {
+    --game-actions-inset: var(--space-6);
     --color-piece: var(--color-surface-muted);
     --color-panel: var(--color-surface);
     padding: var(--space-6);
@@ -287,14 +289,34 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   flex: 0 0 auto;
 }
 
-@media (max-width: 420px) {
+.game-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 30rem) {
   .game-actions {
     padding-block: var(--space-2);
     row-gap: var(--space-2);
   }
 
-  .game-actions > .btn {
-    width: 100%;
+  .game-actions-buttons {
+    flex: 1 1 100%;
+  }
+
+  :is(.game-actions, .game-actions-buttons) > .btn-primary {
+    flex: 1 1 100%;
+  }
+
+  :is(.game-actions, .game-actions-buttons) > .btn-secondary {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  :is(.game-actions, .game-actions-buttons) > .btn-tertiary {
+    flex: none;
   }
 }
 
@@ -314,19 +336,15 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 @media (min-width: 60rem) {
-  .game-layout {
+  .game-layout:has(> .game-layout-side) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--game-side-width, 18rem);
     column-gap: var(--space-6);
-    align-items: stretch;
+    align-items: start;
   }
 
   .game-layout > * {
     min-width: 0;
-  }
-
-  .game-layout > :first-child {
-    align-self: start;
   }
 
   .game-layout-side {
@@ -335,56 +353,8 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
     gap: var(--space-4);
   }
 
-  .game-layout > .game-actions,
-  .game-layout-side > .game-actions {
-    position: relative;
-    bottom: auto;
-    z-index: auto;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--space-4);
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-  }
-
-  .game-layout > .game-actions > .game-actions-message:not(.visually-hidden),
-  .game-layout-side > .game-actions > .game-actions-message:not(.visually-hidden) {
-    flex: 0 0 auto;
-    padding: var(--space-3);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-muted);
-  }
-
-  :is(.game-layout, .game-layout-side) > .game-actions.is-correct > .game-actions-message:not(.visually-hidden) {
-    background: var(--color-success-bg);
-    color: var(--color-success-text);
-  }
-
-  :is(.game-layout, .game-layout-side) > .game-actions.is-incorrect > .game-actions-message:not(.visually-hidden) {
-    background: var(--color-error-bg);
-    color: var(--color-error-text);
-  }
-
-  :is(.game-layout, .game-layout-side) > .game-actions > .btn {
-    width: 100%;
-  }
-}
-
-@media (min-width: 60rem) and (forced-colors: active) {
-  :is(.game-layout, .game-layout-side) > .game-actions {
-    border: 0;
-  }
-
-  :is(.game-layout, .game-layout-side) > .game-actions > .game-actions-message:not(.visually-hidden) {
-    border: 2px solid CanvasText;
+  .game-layout > .game-actions {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1034,14 +1004,6 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   color: var(--color-text);
 }
 
-@media (min-width: 60rem) {
-  :is(.game-layout, .game-layout-side) > .game-actions:has(.result-card) {
-    position: relative;
-    background: none;
-    color: inherit;
-  }
-}
-
 .share-box {
   display: grid;
   justify-items: center;
@@ -1309,6 +1271,14 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .end-actions {
+    width: 100%;
+    max-width: 24rem;
+    margin-inline: auto;
+  }
 }
 
 .end-actions-main {

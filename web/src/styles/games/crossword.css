@@ -203,12 +203,6 @@
   font-weight: 700;
 }
 
-.crossword-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .crossword-actions:has(.crossword-result) {
   flex-wrap: wrap;
 }
@@ -290,17 +284,6 @@
   .crossword-grid {
     --crossword-gap: 0.125rem;
     row-gap: 0.25rem;
-  }
-}
-
-@media (max-width: 30rem) {
-  .crossword-controls {
-    flex: 1 1 100%;
-  }
-
-  .crossword-controls > .btn {
-    flex: 1 1 auto;
-    padding-inline: var(--space-3);
   }
 }
 
