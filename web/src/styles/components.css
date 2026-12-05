@@ -411,6 +411,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .hud-value {
+  font-family: var(--font-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1231,7 +1232,9 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .daily-next-countdown {
+  font-family: var(--font-title);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .daily-set-complete {
