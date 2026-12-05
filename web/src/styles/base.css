@@ -732,6 +732,7 @@ html[data-consent-pending] .consent-banner {
 }
 
 .consent-banner-text {
+  flex: 1 1 28rem;
   margin: 0;
   max-width: 44rem;
   font-size: 0.8125rem;
