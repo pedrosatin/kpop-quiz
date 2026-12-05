@@ -14,8 +14,8 @@ const entries: Entry[] = puzzle.entries;
 const sourceCount = puzzle.entries.flatMap((e: { sources: unknown[] }) => e.sources).length;
 const prefix = process.env.ASTRO_BASE?.replace(/\/$/, "") ?? "";
 const copy = {
-  "pt-br": { path: "/pt-br/cruzadinha/", across: "Horizontal", down: "Vertical", check: "Verificar respostas", reveal: "Revelar respostas", confirmReveal: "Sim, revelar", wrong: "a corrigir", won: "Cruzadinha concluída!", revealed: "Respostas reveladas", source: "Ver fonte", share: "Copiar resultado" },
-  en: { path: "/en/crossword/", across: "Across", down: "Down", check: "Check answers", reveal: "Reveal answers", confirmReveal: "Yes, reveal", wrong: "to fix", won: "Crossword completed!", revealed: "Answers revealed", source: "Show source", share: "Copy result" },
+  "pt-br": { path: "/pt-br/cruzadinha/", across: "Horizontal", down: "Vertical", check: "Verificar respostas", reveal: "Revelar respostas", confirmReveal: "Sim, revelar", wrong: "a corrigir", won: "Preencheu tudo!", revealed: "Confira as palavras", source: "Ver fonte", share: "Copiar resultado" },
+  en: { path: "/en/crossword/", across: "Across", down: "Down", check: "Check answers", reveal: "Reveal answers", confirmReveal: "Yes, reveal", wrong: "to fix", won: "You filled it all!", revealed: "See the answers", source: "View source", share: "Copy result" },
 } as const;
 
 test.beforeEach(async ({ page }) => {
@@ -191,7 +191,7 @@ test("keyboard editing, crossed clues and digits remain playable", async ({ page
   }
   await board.getByRole("button", { name: "Check answers", exact: true }).click();
   await expect(board.getByTestId("game-result")).toBeVisible();
-  await expect(board.getByRole("heading", { name: "Crossword completed!" })).toBeVisible();
+  await expect(board.getByRole("heading", { name: "You filled it all!" })).toBeVisible();
 });
 
 test("English link keeps the player on the crossword", async ({ page, baseURL }) => {

@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import type { ComponentChildren } from "preact";
 import type { QuizOption } from "../../lib/quiz-types";
 import type {  Messages  } from "../../i18n/catalog-types";
@@ -60,10 +61,9 @@ export function AnswerFeedbackMessage({
   }
 
   const title = timedOut ? messages.timedOut : right ? messages.correct : messages.incorrect;
-  const mark = right ? "✓" : timedOut ? "⏱\uFE0E" : "✗";
   return (
     <p class="quiz-verdict">
-      <span class="feedback-mark" aria-hidden="true">{mark}</span>
+      <span class="feedback-mark" aria-hidden="true">{timedOut ? "⏱\uFE0E" : <ResultMarkIcon correct={right} />}</span>
       <strong class="game-actions-title">{title}</strong>
       {answers && <>{" "}{answers}</>}
     </p>

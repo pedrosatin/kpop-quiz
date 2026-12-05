@@ -12,7 +12,7 @@ const messages = getMessages("pt-BR");
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 <BaseLayout locale="pt-BR" route="connections" canonicalPath="/pt-br/conexoes/" alternatePath="/en/connections/">
-  <div class="page-shell" data-testid="game-shell">
+  <div class="page-shell connections-page" data-testid="game-shell">
     <GameIntro
       wide
       kicker={messages.connectionsEyebrow}

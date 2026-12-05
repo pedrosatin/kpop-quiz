@@ -217,7 +217,7 @@ describe("CrosswordGame", () => {
     solveAll();
     fireEvent.click(screen.getByRole("button", { name: pt.crosswordCheck }));
     await act(async () => {});
-    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).toBe(document.activeElement);
+    expect(screen.getByRole("heading", { level: 2, name: "Preencheu tudo!" })).toBe(document.activeElement);
     expect(screen.getByText(pt.crosswordSummaryWon(1))).toBeInTheDocument();
     expect(screen.queryAllByRole("textbox", { hidden: false }).every((i) => (i as HTMLInputElement).disabled)).toBe(true);
     const stats = loadPlayerStats().games.crossword;
@@ -228,7 +228,7 @@ describe("CrosswordGame", () => {
     // A reload of the finished round restores it without counting it again.
     cleanup();
     await renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).not.toHaveAttribute("data-feedback");
+    expect(screen.getByRole("heading", { level: 2, name: "Preencheu tudo!" })).not.toHaveAttribute("data-feedback");
     expect(document.activeElement).toBe(document.body);
     expect(loadPlayerStats().games.crossword.played).toBe(1);
   });
@@ -240,7 +240,7 @@ describe("CrosswordGame", () => {
     fireEvent.click(screen.getByRole("button", { name: pt.crosswordReveal }));
     fireEvent.click(screen.getByRole("button", { name: pt.revealConfirmAction }));
     await act(async () => {});
-    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultRevealed })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Confira as palavras" })).toBeInTheDocument();
     expect(screen.getByText(pt.crosswordSummaryRevealed(1, puzzle.entries.length))).toBeInTheDocument();
     for (const cell of puzzle.cells) expect(cellInput(cell.row, cell.col).value).toBe(cell.answer);
     const stats = loadPlayerStats().games.crossword;
@@ -254,7 +254,7 @@ describe("CrosswordGame", () => {
     typeEntry(0);
     fireEvent.click(screen.getByRole("button", { name: pt.crosswordReveal }));
     expect(screen.getByRole("dialog", { name: pt.revealConfirmTitle })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: pt.crosswordResultRevealed })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Confira as palavras" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: pt.cancel }));
     expect(screen.queryByRole("dialog", { name: pt.revealConfirmTitle })).not.toBeInTheDocument();

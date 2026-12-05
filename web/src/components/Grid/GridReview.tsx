@@ -1,3 +1,5 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
+import { SourceDisclosureLabel } from "../Source/SourceDisclosureLabel";
 import type { GridCellData, IntersectionGrid, Locale } from "../../lib/quiz-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import type {  Messages  } from "../../i18n/catalog-types";
@@ -99,7 +101,7 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
   const displayNames = buildLocalizedDisplayNames(grid.candidate_pool, locale);
 
   return (
-    <section class="review-section grid-review" aria-labelledby="grid-review-heading">
+    <section class="review-section grid-review result-review" aria-labelledby="grid-review-heading">
       <h3 id="grid-review-heading" class="review-section-title">
         {messages.gridReviewTitle}
       </h3>
@@ -131,7 +133,7 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
           return (
             <li key={key} class={`review-item${state.solved ? " is-correct" : state.failed ? " is-wrong" : ""}`}>
               <div class="review-item-header">
-                <span class={badgeClass}>{badge}</span>
+                <span class={badgeClass}>{(state.solved || state.failed) && <ResultMarkIcon correct={state.solved} />}{badge}</span>
                 <span class="text-muted">{messages.gridReviewCellHeader(row_index, col_index)}</span>
               </div>
               <h4 class="review-item-title">
@@ -151,12 +153,12 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
 
               <p>
                 <span class="review-label">{messages.gridAcceptedAnswers} </span>
-                <span>{acceptedNames}</span>
+                <strong>{acceptedNames}</strong>
               </p>
 
               {lineCount > 0 && (
                 <details class="evidence-details grid-sources">
-                  <summary>{messages.gridSourcesSummary(lineCount)}</summary>
+                  <summary><SourceDisclosureLabel messages={messages} /></summary>
                   <ul>
                     {sources.map((group) => (
                       <li key={group.qid}>
@@ -171,7 +173,7 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
                                 messages,
                                 locale,
                               )}.`}{" "}
-                              <SourceLink url={line.url} revision={line.revision} messages={messages} />
+                              <SourceLink url={line.url} entity={group.name || group.qid} revision={line.revision} messages={messages} />
                               <span class="grid-source-locator">
                                 {messages.gridSourceLocator}{" "}
                                 {line.locators.map((locator, i) => (

@@ -103,7 +103,7 @@ describe("Name match record", () => {
     localStorage.setItem(`kpop-match-recorded-name-guess-name-guess-${puzzle.puzzle_id}`, "1");
 
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
-    expect(screen.getByRole("heading", { name: t.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
     expect(gameCounts("name-guess")).toEqual({ played: 0, won: 0 });
   });
 

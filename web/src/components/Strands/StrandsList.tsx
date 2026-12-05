@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { useId } from "preact/hooks";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
@@ -46,7 +47,7 @@ export function StrandsList({
               data-word-key={key}
               data-spangram={word.is_spangram ? "true" : undefined}
             >
-              {found && <span class="found-check" aria-hidden="true">✓</span>}
+              {found && <span class="found-check" aria-hidden="true"><ResultMarkIcon correct /></span>}
               <span class={found ? "text-found" : "text-pending"}>
                 {found
                   ? name

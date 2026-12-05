@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import type { GridCriterion, Locale } from "../../lib/quiz-types";
 import type {  Messages  } from "../../i18n/catalog-types";
 import type { GridCellState } from "./types";
@@ -74,7 +75,7 @@ export function GridCell({
     >
       {cellState.solved && cellState.entityName && (
         <span class="cell-solved-name">
-          <span class="cell-icon" aria-hidden="true">✓</span>
+          <span class="cell-icon" aria-hidden="true"><ResultMarkIcon correct /></span>
           <strong>{cellState.entityName}</strong>
         </span>
       )}
@@ -85,7 +86,7 @@ export function GridCell({
       )}
       {!revealed && !cellState.solved && cellState.failed && (
         <span class="cell-failed-status">
-          <span class="cell-icon" aria-hidden="true">✕</span>
+          <span class="cell-icon" aria-hidden="true"><ResultMarkIcon correct={false} /></span>
           <span class="cell-attempt-text">{cellState.lastAttempt}</span>
         </span>
       )}

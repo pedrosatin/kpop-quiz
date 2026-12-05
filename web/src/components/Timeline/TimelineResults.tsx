@@ -1,3 +1,6 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
+import { SourceDisclosureLabel } from "../Source/SourceDisclosureLabel";
+import { photocardOutcome } from "../Results/photocard-outcome";
 import { useId, useMemo } from "preact/hooks";
 import type { Locale, TimelineEvent } from "../../lib/quiz-types";
 import type { TimelineResultsProps } from "./types";
@@ -45,7 +48,7 @@ export function TimelineResults({
   const positionLabels = { player: msgs.playerPosition, right: msgs.rightPosition };
 
   return (
-    <section class="timeline-results" data-testid="game-result" aria-labelledby={titleId}>
+    <section class="timeline-results result-review" data-testid="game-result" aria-labelledby={titleId}>
       <ResultCard
         game="timeline"
         locale={locale}
@@ -53,7 +56,7 @@ export function TimelineResults({
         referenceDate={referenceDate}
         score={score}
         total={total}
-        title={gaveUp ? msgs.gaveUp : getMessages(locale).resultTitle}
+        title={getMessages(locale).photocardVerdict.timeline[photocardOutcome(score, total, gaveUp)]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass="timeline-results-score"
@@ -93,7 +96,7 @@ export function TimelineResults({
       </div>
 
       <details class="timeline-evidence-details">
-        <summary class="timeline-evidence-summary">{msgs.viewEvidence}</summary>
+        <summary class="timeline-evidence-summary"><SourceDisclosureLabel messages={getMessages(locale)} /></summary>
         <div class="timeline-evidence-panel">
           {chronologicalEvents.map((event) => {
             const eventTitle =
@@ -101,7 +104,7 @@ export function TimelineResults({
             return (
               <div key={event.id} class="timeline-evidence-event">
                 <h4 class="timeline-evidence-event-title">{eventTitle}</h4>
-                <TimelineEvidenceList evidence={event.evidence} locale={locale} />
+                <TimelineEvidenceList evidence={event.evidence} locale={locale} entity={eventTitle} />
               </div>
             );
           })}
@@ -138,7 +141,7 @@ function TimelineResultItem({ event, index, locale, isCorrect, correctLabel, inc
     <li class={`timeline-results-item ${accuracyClass}`}>
       <div class="timeline-results-item-header">
         <span role="img" class={`timeline-accuracy-badge ${accuracyClass}`} aria-label={indicatorLabel}>
-          <span class="timeline-accuracy-symbol">{isCorrect ? "✓" : "✗"}</span>
+          <ResultMarkIcon className="timeline-accuracy-symbol" correct={isCorrect} />
         </span>
         <span class="timeline-revealed-date">{displayDate}</span>
       </div>

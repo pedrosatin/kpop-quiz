@@ -1,3 +1,5 @@
+import { sourcePlace } from "../../lib/source-label";
+import { photocardOutcome } from "../Results/photocard-outcome";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
 import type { ConnectionsResultsProps } from "./types";
@@ -63,6 +65,7 @@ interface SourceLine {
   revision: number;
   revisionTimestamp?: string | undefined;
   url: string;
+  locator: string;
 }
 
 function categorySources(
@@ -90,6 +93,7 @@ function categorySources(
       revision: evidence.revision_id,
       revisionTimestamp: evidence.revision_timestamp,
       url: evidence.source_url,
+      locator: evidence.locator,
     });
   }
   return [...lines.values()];
@@ -129,11 +133,11 @@ export function ConnectionsResults({
   }, [sourceOpen]);
 
   const isWon = gameStatus === "won";
-  const title = isWon ? messages.connectionsGameOverWon : messages.connectionsGameOverLost;
+  const gaveUp = gameStatus === "lost" && mistakesRemaining > 0;
   const mistakesUsed = 4 - mistakesRemaining;
   const summary = isWon
     ? messages.connectionsResultSummaryWon(mistakesUsed)
-    : messages.connectionsResultSummaryLost;
+    : gaveUp ? null : messages.connectionsResultSummaryLost;
 
   const shareText = generateShareText({ puzzle, guessHistory, mistakesRemaining, locale, monochrome, archive });
   const end = archiveEndActions("connections", puzzle.reference_date, locale, archive);
@@ -143,6 +147,7 @@ export function ConnectionsResults({
     puzzle.categories.some((category) => category.item_ids.every((id) => guess.includes(id))),
   );
   const solvedCount = guessMarks.filter(Boolean).length;
+  const title = messages.photocardVerdict.connections[photocardOutcome(solvedCount, categories.length, gaveUp)];
   const summaryId = useId();
 
   return (
@@ -159,11 +164,11 @@ export function ConnectionsResults({
         titleRef={titleRef}
         titleClass={`game-actions-title connections-result-title ${isWon ? "is-won" : "is-lost"}`}
         enter={enter}
-        describedBy={summaryId}
+        describedBy={summary ? summaryId : undefined}
         describeScore
         marks={guessMarks}
       >
-        <p id={summaryId} class="connections-result-summary">{summary}</p>
+        {summary && <p id={summaryId} class="connections-result-summary">{summary}</p>}
       </ResultCard>
 
       <EndActions
@@ -188,7 +193,7 @@ export function ConnectionsResults({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.showSource}
+              {sourceOpen ? messages.hideSource : messages.viewSource}
             </button>
             {end.archiveLink}
           </>
@@ -207,7 +212,7 @@ export function ConnectionsResults({
         <span>{messages.connectionsHighContrastShare}</span>
       </label>
 
-      <div ref={source} id={sourceId} class="connections-source source-panel" hidden={!sourceOpen}>
+      <div ref={source} id={sourceId} class="connections-source source-panel result-review" hidden={!sourceOpen}>
         {categories.map((category) => (
           <div key={category.id} class="connections-source-category">
             <h3 class="connections-source-title">{category.label[locale] || category.label["pt-BR"]}</h3>
@@ -218,7 +223,8 @@ export function ConnectionsResults({
                   {line.itemName
                     ? messages.connectionsSourceItem(line.itemName, lineSite(line, messages, locale))
                     : `${lineSite(line, messages, locale)}.`}{" "}
-                  <SourceLink url={line.url} revision={line.revision} messages={messages} />
+                  <span class="source-citation-text">{messages.source.place(sourcePlace(line.locator))} </span>
+                  <SourceLink url={line.url} locator={line.locator} entity={line.itemName ?? category.label[locale]} revision={line.revision} messages={messages} />
                 </li>
               ))}
             </ul>

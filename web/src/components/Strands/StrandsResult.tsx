@@ -100,7 +100,7 @@ export function StrandsResult({
         referenceDate={daily || archive ? puzzle.reference_date : undefined}
         score={foundCount}
         total={total}
-        title={gaveUp ? messages.resultTitle : t.congratulations}
+        title={messages.photocardVerdict.strands[gaveUp ? "giveUp" : "win"]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass="game-actions-title strands-result-title word-search-result-title"
@@ -135,7 +135,7 @@ export function StrandsResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.showSource}
+              {sourceOpen ? messages.hideSource : messages.viewSource}
             </button>
             {daily || archive ? end.archiveLink : null}
           </>
@@ -145,7 +145,7 @@ export function StrandsResult({
         onShareFailed={onShareFailed}
       />
 
-      <div ref={source} id={sourceId} class="word-search-source source-panel" hidden={!sourceOpen}>
+      <div ref={source} id={sourceId} class="word-search-source source-panel result-review" hidden={!sourceOpen}>
         {puzzle.words.map((word) => {
           const key = strandsWordKey(word);
           const name = word.labels[locale] || word.labels.en;
@@ -167,7 +167,7 @@ export function StrandsResult({
                 {wordSources(puzzle, key).map((line) => (
                   <li key={line.key}>
                     <SourceCitation
-                      url={line.url}
+                      url={line.url} entity={name}
                       revision={line.revision}
                       revisionTimestamp={line.revisionTimestamp}
                       locator={line.locator}

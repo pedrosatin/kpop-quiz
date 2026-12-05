@@ -43,7 +43,7 @@ describe("AnswerFeedback feel", () => {
     expect(bar).toHaveClass("is-correct");
     expect(bar).toHaveAttribute("data-feedback", "correct");
     expect(screen.getByRole("status")).toHaveTextContent("Você acertou.");
-    expect(container.querySelector(".feedback-mark")).toHaveTextContent("✓");
+    expect(container.querySelector(".feedback-mark")).toContainHTML("M3 8l3 3 7-7");
     expect(container.querySelector(".feedback-mark")).toHaveAttribute("aria-hidden", "true");
   });
 
@@ -68,7 +68,7 @@ describe("AnswerFeedback feel", () => {
     expect(bar).toHaveClass("is-incorrect");
     expect(bar).toHaveAttribute("data-feedback", "incorrect");
     expect(screen.getByRole("status")).toHaveTextContent("Não foi dessa vez.");
-    expect(container.querySelector(".feedback-mark")).toHaveTextContent("✗");
+    expect(container.querySelector(".feedback-mark")).toContainHTML("M4 4l8 8M12 4l-8 8");
   });
 });
 

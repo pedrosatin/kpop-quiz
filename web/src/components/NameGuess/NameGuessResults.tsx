@@ -119,7 +119,7 @@ export function NameGuessResults({
         referenceDate={puzzle.reference_date}
         score={won ? guesses.length : "X"}
         total={puzzle.max_attempts}
-        title={won ? t.wonTitle : t.lostTitle}
+        title={messages.photocardVerdict.nameGuess[won ? "win" : guesses.length < puzzle.max_attempts ? "giveUp" : "loss"]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass={`game-actions-title name-guess-result-title ${won ? "is-won" : "is-lost"}`}
@@ -154,7 +154,7 @@ export function NameGuessResults({
                 aria-controls={detailsId}
                 onClick={() => setDetailsOpen((open) => !open)}
               >
-                {detailsOpen ? t.hideSource : t.showSource}
+                {detailsOpen ? messages.hideSource : messages.viewSource}
               </button>
             ) : null}
             {end.archiveLink}
@@ -166,7 +166,7 @@ export function NameGuessResults({
       />
 
       {hasDetails && (
-        <div ref={details} id={detailsId} class="callout name-guess-hints source-panel" hidden={!detailsOpen}>
+        <div ref={details} id={detailsId} class="callout name-guess-hints source-panel result-review" hidden={!detailsOpen}>
           <NameGuessDetails target={target} locale={locale} t={t} />
         </div>
       )}
@@ -212,7 +212,7 @@ function NameGuessDetails({ target, locale, t }: { target: NameGuessPuzzle["targ
       {primaryEvidence && (
         <p class="name-guess-evidence">
           <SourceCitation
-            url={primaryEvidence.source_url}
+            url={primaryEvidence.source_url} entity={target.canonical_name}
             revision={primaryEvidence.revision_id}
             revisionTimestamp={primaryEvidence.revision_timestamp}
             locator={primaryEvidence.locator}

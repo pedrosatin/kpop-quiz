@@ -803,12 +803,28 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .result-card-face {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: var(--space-3) var(--space-3) var(--space-4);
   border-radius: 0.875rem;
   background: var(--color-game-quiz);
+}
+
+.result-card-face::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: calc(0.875rem - 4px);
+  pointer-events: none;
+  border: 1px solid light-dark(rgb(43 22 34 / 0.16), rgb(43 22 34 / 0.24));
+}
+
+@media (forced-colors: active) {
+  .result-card-face::after {
+    display: none;
+  }
 }
 
 .result-card--grid .result-card-face { background: var(--color-game-grid); }
@@ -1125,12 +1141,9 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   background: var(--color-surface);
 }
 
-.review-item .badge-success::before {
-  content: "✓ ";
-}
-
-.review-item .badge-failure::before {
-  content: "✗ ";
+.review-item .badge svg {
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
 }
 
 .review-item-header {
@@ -1393,4 +1406,69 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   .review-item {
     border: 2px solid CanvasText;
   }
+}
+
+.result-review :is(.quiz-review-list, .review-list) {
+  gap: 8px;
+}
+
+.result-review :is(.quiz-review-item, .review-item) {
+  gap: 8px;
+  padding: 12px;
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+.result-review .review-item,
+.result-review .quiz-review-body {
+  display: grid;
+  gap: 8px;
+}
+
+.result-review :is(.quiz-review-answers, .review-item-title, .review-item-header, .review-item p) {
+  margin-block: 0;
+}
+
+.result-review :is(.quiz-review-title, .review-item-title, .quiz-review-answers strong) {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.result-review :is(.source-citation-text, .review-label) {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.result-review .source-citation-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface));
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.result-review .source-citation-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .result-review .source-citation-link {
+    outline: 1px solid LinkText;
+    color: LinkText;
+  }
+
+  .result-review .source-citation-link:focus-visible {
+    outline-width: 2px;
+  }
+}
+
+.result-review details:not([open]) .source-label-open,
+.result-review details[open] > summary .source-label-closed {
+  display: none;
 }

@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Messages, SeoRouteKey } from "../../i18n/catalog-types";
 import { getMessages } from "../../i18n/registry";
@@ -48,7 +49,7 @@ export function GameLink({
       <span class="game-link-text">
         <span class="game-link-name">{game.label}</span>
         <span class="game-link-sub">
-          {state === "done" && <span aria-hidden="true">✓ </span>}
+          {state === "done" && <span aria-hidden="true"><ResultMarkIcon correct /></span>}
           {stateText}
         </span>
       </span>
@@ -161,7 +162,7 @@ export function GamesMenu({ games, locale }: { games: GameNavItem[]; locale: Loc
               onClick={close}
               ref={closeRef}
             >
-              ✕
+              <ResultMarkIcon correct={false} />
             </button>
           </div>
           <nav aria-label={messages.gameNavLabel}>

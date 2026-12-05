@@ -29,14 +29,14 @@ function storeSolvedDraft() {
 
 async function submit(score?: string) {
   fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-  await screen.findByRole("heading", { name: "Fim da partida" });
+  await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
   if (score) expect(screen.getByTestId("result-card-score")).toHaveTextContent(score);
 }
 
 async function giveUp() {
   fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
   fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-  await screen.findByRole("heading", { name: "Você desistiu" });
+  await screen.findByRole("heading", { name: "Confira a ordem" });
 }
 
 describe("Timeline match record", () => {
@@ -109,7 +109,7 @@ describe("Timeline match record", () => {
     localStorage.setItem(`kpop-match-recorded-timeline-timeline-${puzzle.puzzle_id}`, "1");
 
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(gameCounts("timeline")).toEqual({ played: 0, won: 0 });
   });
 

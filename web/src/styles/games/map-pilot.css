@@ -101,27 +101,16 @@
 .map-pilot-result { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-5); }
 .map-pilot-result-title { margin: 0; font-family: var(--font-body); font-size: 1.125rem; }
 .map-pilot-result-summary { margin: 0; }
-.map-pilot-result-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.map-pilot-share-fallback { display: grid; flex: 1 1 100%; gap: var(--space-2); color: var(--color-text); font-size: 0.875rem; text-align: left; }
-.map-pilot-share-fallback p { margin: 0; }
-.map-pilot-share-fallback .share-preview { max-width: none; }
 .map-pilot-source { flex: 1 1 100%; scroll-margin-bottom: calc(var(--consent-banner-height, 0px) + var(--space-3)); color: var(--color-text); font-size: 0.875rem; text-align: left; }
 .map-pilot-source[hidden] { display: none; }
 .map-pilot-actions:has(.map-pilot-source:not([hidden])) { position: static; }
 .map-pilot-review { margin: 0; padding-top: 0; border-top: 0; }
 .map-pilot-review .review-section-title { margin-bottom: var(--space-2); font-size: 1rem; }
-.map-pilot-review .review-item { padding: var(--space-3); }
-.map-pilot-review .review-item-title { margin-bottom: var(--space-1); }
 .map-pilot-review-note { margin: 0 0 var(--space-2); color: var(--color-text-muted); }
 .map-pilot-review-sources { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
 .map-pilot-review-sources li { overflow-wrap: anywhere; }
-.map-pilot-source-locator { display: block; color: var(--color-text-muted); font-size: 0.8125rem; }
+.map-pilot-source-locator { display: block; color: var(--color-text-muted); font-size: 0.8125rem; line-height: 1.4; }
 
-@media (max-width: 30rem) {
-  .map-pilot-result-buttons { display: grid; flex: 1 1 100%; grid-template-columns: 1fr 1fr; }
-  .map-pilot-result-buttons > .btn-primary:only-child { grid-column: 1 / -1; }
-  .map-pilot-result-buttons > .btn { padding-inline: var(--space-2); }
-}
 @media (max-width: 420px) {
   .map-pilot-pick .btn { padding-inline: var(--space-4); }
   .map-pilot-evidence span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

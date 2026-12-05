@@ -197,7 +197,7 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(statuses()[0]).toBe(live);
 
     for (const name of WRONG_IN_TOP_ROW.slice(1)) pick(0, 1, name);
-    const title = await screen.findByRole("heading", { name: "Fim da partida" });
+    const title = await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(statuses()[0]).toBe(live);
     // The result takes the counters' place in the same panel, after the live region.
     const result = title.closest(".grid-result")!;
@@ -506,10 +506,10 @@ describe("IntersectionGrid orchestrator component", () => {
     for (const name of ["EXO", ...WRONG_IN_TOP_ROW.slice(1)]) pick(0, 0, name);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Fim da partida" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ })).toBeInTheDocument();
     });
 
-    const title = screen.getByRole("heading", { name: "Fim da partida" });
+    const title = screen.getByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     // The verdict of the last guess opens the summary.
     expect(title).toHaveAccessibleDescription(
       "Não aceita: SHINee. Não cumpre “Formado nos anos 2010” nem “JYP Entertainment”. 0 de 9 casas certas com 9 palpites",
@@ -532,7 +532,7 @@ describe("IntersectionGrid orchestrator component", () => {
 
     for (const [row, col, name] of WIN_PATH) pick(row, col, name);
 
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Fim da partida" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ })).toHaveFocus());
     expect(screen.getByText("Certa: BLACKPINK. 9 de 9 casas certas com 9 palpites")).toBeInTheDocument();
     expect(loadPlayerStats().games.grid).toMatchObject({ played: 1, won: 1 });
   });
@@ -739,7 +739,7 @@ describe("IntersectionGrid orchestrator component", () => {
 
     render(<IntersectionGrid locale="pt-BR" messages={ptMessages} />);
 
-    const title = await screen.findByRole("heading", { name: "Fim da partida" });
+    const title = await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(title).toHaveAccessibleDescription("1 de 9 casas certas com 9 palpites");
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(title).not.toHaveFocus();
@@ -807,7 +807,7 @@ describe("IntersectionGrid orchestrator component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    const title = await screen.findByRole("heading", { name: "Fim da partida" });
+    const title = await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(title).toHaveAccessibleDescription("1 de 9 casas certas com 1 palpites");
     await waitFor(() => expect(title).toHaveFocus());
     // Give-up opens the answers directly: no extra click needed.
@@ -827,7 +827,7 @@ describe("IntersectionGrid orchestrator component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole("grid")).getByText("TWICE")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -859,13 +859,13 @@ describe("IntersectionGrid orchestrator component", () => {
     const view = await renderReady();
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     view.unmount();
 
     // A Response body reads once, so the remount gets a fresh one.
     vi.stubGlobal("fetch", vi.fn(async (url: string) => url.includes("grid-publication.") ? new Response(null, { status: 404 }) : new Response(JSON.stringify(validGridJson))));
     render(<IntersectionGrid locale="pt-BR" messages={ptMessages} />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
   });
 
   it("counts a restored finished game that was not counted yet, once", async () => {
@@ -875,13 +875,13 @@ describe("IntersectionGrid orchestrator component", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ guessesUsed: 9, cells }));
 
     const first = render(<IntersectionGrid locale="pt-BR" messages={ptMessages} />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     await waitFor(() => expect(loadPlayerStats().games.grid.played).toBe(1));
     expect(loadPlayerStats().games.grid.won).toBe(0);
     first.unmount();
 
     render(<IntersectionGrid locale="pt-BR" messages={ptMessages} />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(loadPlayerStats().games.grid.played).toBe(1);
   });
@@ -1057,7 +1057,7 @@ describe("IntersectionGrid reused Grade of 2026-11-13 with a finished origin sav
     await waitFor(() => expect(screen.getByRole("grid")).toBeInTheDocument());
     expect(screen.getByText("9 palpites restantes")).toBeInTheDocument();
     expect(screen.getByText("0 de 9 casas certas")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ })).not.toBeInTheDocument();
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(loadPlayerStats().games.grid.played).toBe(playedBefore);

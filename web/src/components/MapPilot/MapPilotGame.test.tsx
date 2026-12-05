@@ -115,7 +115,7 @@ describe("map pilot game", () => {
       next(view, index === round.length - 1 ? "Ver resultado" : "Próxima data");
     }
 
-    const title = getByRole("heading", { name: "Rodada concluída" });
+    const title = getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ });
     expect(title).toHaveAttribute("data-feedback", "result");
     expect(title).toHaveAccessibleDescription("10 de 10 certas.");
     expect(queryByRole("button", { name: "Próxima data" })).toBeNull();
@@ -154,7 +154,7 @@ describe("map pilot game", () => {
   it("focuses the result title when the round ends", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     playRound(view);
-    const title = view.getByRole("heading", { name: "Rodada concluída" });
+    const title = view.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ });
     expect(title.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(title);
     // The result sits in the action bar, and the live region stays mounted there.
@@ -712,7 +712,7 @@ describe("map pilot saved progress", () => {
     expect(stored()).toMatchObject({ gaveUp: true, index: round.length });
     first.unmount();
     const second = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
-    expect(second.getByRole("heading", { name: "Rodada concluída" })).toBeTruthy();
+    expect(second.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeTruthy();
     expect(stored()).toMatchObject({ gaveUp: true });
     expect(second.getByRole("button", { name: "Ocultar fonte" })).toHaveAttribute("aria-expanded", "true");
   });
@@ -725,7 +725,7 @@ describe("map pilot saved progress", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     expect(gtag).not.toHaveBeenCalled();
     fireEvent.click(view.getByRole("button", { name: "Ver resultado" }));
-    expect(view.getByRole("heading", { name: "Rodada concluída" })).toBeTruthy();
+    expect(view.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeTruthy();
     expect(gtag.mock.calls.map((call) => call[1])).toEqual(["game_complete"]);
     expect(gtag.mock.calls[0]![2]).toMatchObject({ game: "map", daily: "yes", outcome: "win" });
     expect(gtag.mock.calls[0]![2]).not.toHaveProperty("days_since_last");
@@ -767,12 +767,12 @@ describe("map pilot saved progress", () => {
     const first = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     fireEvent.click(first.getByRole("button", { name: "Desistir" }));
     fireEvent.click(first.getByRole("button", { name: "Sim, desistir" }));
-    expect(first.getByRole("heading", { name: "Rodada concluída" })).toBeTruthy();
+    expect(first.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeTruthy();
     expect(stored()).toEqual({ events: eventIds, answers: [], index: round.length, gaveUp: true });
     first.unmount();
 
     const second = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
-    expect(second.getByRole("heading", { name: "Rodada concluída" })).toBeTruthy();
+    expect(second.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -822,7 +822,7 @@ describe("map pilot saved progress", () => {
     answers[1] = wrongFor(round[1]!).map_feature_id;
     save({ events: eventIds, answers, index: 10 });
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
-    const title = view.getByRole("heading", { name: "Rodada concluída" });
+    const title = view.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ });
     expect(title).toHaveAccessibleDescription("9 de 10 certas.");
     expect(document.activeElement).toBe(document.body);
   });
@@ -971,7 +971,7 @@ describe("map pilot result", () => {
   async function share(view: View) {
     advanceClock();
     await act(async () => {
-      fireEvent.click(view.getByRole("button", { name: "Compartilhar resultado" }));
+      fireEvent.click(view.getByRole("button", { name: /^(Compartilhar|Copiar) resultado$/ }));
     });
   }
 
@@ -1061,7 +1061,7 @@ describe("map pilot result", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     playRound(view);
     await act(async () => {
-      fireEvent.click(view.getByRole("button", { name: "Compartilhar resultado" }));
+      fireEvent.click(view.getByRole("button", { name: /^(Compartilhar|Copiar) resultado$/ }));
       fireEvent.click(view.getByRole("button", { name: "Ver fonte" }));
     });
     expect(writeText).not.toHaveBeenCalled();
@@ -1076,7 +1076,7 @@ describe("map pilot result", () => {
     fireEvent.click(view.getByRole("button", { name: "Desistir" }));
     fireEvent.click(view.getByRole("button", { name: "Sim, desistir" }));
 
-    const title = view.getByRole("heading", { name: "Rodada concluída" });
+    const title = view.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ });
     expect(title).toHaveAccessibleDescription("0 de 10 certas.");
     expect(view.queryByRole("button", { name: "Desistir" })).toBeNull();
 
@@ -1100,7 +1100,7 @@ describe("map pilot result", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     fireEvent.click(view.getByRole("button", { name: "Desistir" }));
     expect(view.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(view.queryByRole("heading", { name: "Rodada concluída" })).toBeNull();
+    expect(view.queryByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeNull();
 
     fireEvent.click(view.getByRole("button", { name: "Cancelar" }));
     expect(view.queryByRole("dialog", { name: "Desistir da partida?" })).toBeNull();
@@ -1150,7 +1150,7 @@ describe("map pilot result", () => {
     expect(second).toHaveTextContent(
       `País do local do show no Wikidata (${wrongEvent.country_check_wikidata_id}).`,
     );
-    expect(second.textContent).not.toMatch(/revisão\s+\d/);
+    expect(second).toHaveTextContent(`revisão ${wrongEvent.country_check_wikidata_revid} · CC0`);
     expect(second).toHaveTextContent(`Local na fonte: ${readableScheduleLocator(wrongEvent.source_locator, wrongEvent.event_date)}`);
     expect(second).toHaveTextContent("Agenda conferida em");
     expect(items[0]).toHaveClass("is-correct");

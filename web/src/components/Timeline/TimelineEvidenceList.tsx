@@ -7,9 +7,10 @@ import { SourceCitation } from "../Source/SourceCitation";
  * revision and the place in the page, with the raw locator kept on the link.
  * A URL that cannot be linked falls back to the upstream source key.
  */
-export function TimelineEvidenceList({ evidence, locale }: {
+export function TimelineEvidenceList({ evidence, locale, entity }: {
   evidence: TimelineEvidence[];
   locale: Locale;
+  entity?: string;
 }) {
   const messages = getMessages(locale);
   return (
@@ -17,7 +18,7 @@ export function TimelineEvidenceList({ evidence, locale }: {
       {evidence.map((ev, index) => (
         <li key={`${ev.source_key}-${ev.revision_id}-${index}`} class="timeline-evidence-item">
           <SourceCitation
-            url={ev.source_url}
+            url={ev.source_url} entity={entity}
             revision={ev.revision_id}
             revisionTimestamp={ev.revision_timestamp}
             locator={ev.locator}

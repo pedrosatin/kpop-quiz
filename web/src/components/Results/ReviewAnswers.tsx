@@ -1,3 +1,4 @@
+import { SourceDisclosureLabel } from "../Source/SourceDisclosureLabel";
 import { useId, useState } from "preact/hooks";
 import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
@@ -40,7 +41,7 @@ export function ReviewAnswers({ items, messages, locale = "pt-BR", report }: Rev
     .filter(({ item }) => !offersFilter || filter === "all" || !item.isCorrect);
 
   return (
-    <section class="review-section quiz-review" aria-labelledby="review-answers-heading">
+    <section class="review-section quiz-review result-review" aria-labelledby="review-answers-heading">
       <div class="quiz-review-head">
         <h3 id="review-answers-heading" class="review-section-title">
           {messages.reviewTitle}
@@ -98,7 +99,7 @@ export function ReviewAnswers({ items, messages, locale = "pt-BR", report }: Rev
                 </p>
                 <div class="quiz-review-links">
                   <details class="evidence-details quiz-review-source">
-                    <summary>{messages.showSource}</summary>
+                    <summary><SourceDisclosureLabel messages={messages} /></summary>
                     <p class="review-explanation">{item.question.explanation}</p>
                     {item.question.media && (
                       <LicensedMedia media={item.question.media} isAnswered={true} messages={messages} />
@@ -107,6 +108,7 @@ export function ReviewAnswers({ items, messages, locale = "pt-BR", report }: Rev
                       <p key={`${ev.source_url}-${ev.revision_id}-${ev.locator}`}>
                         <SourceCitation
                           url={ev.source_url}
+                          entity={correctOption?.label ?? item.question.prompt}
                           revision={ev.revision_id}
                           revisionTimestamp={ev.revision_timestamp}
                           locator={ev.locator}

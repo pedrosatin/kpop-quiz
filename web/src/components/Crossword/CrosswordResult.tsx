@@ -93,7 +93,7 @@ export function CrosswordResult({
         referenceDate={puzzle.reference_date}
         score={won ? puzzle.entries.length : correctWords}
         total={puzzle.entries.length}
-        title={won ? messages.crosswordResultWon : messages.crosswordResultRevealed}
+        title={messages.photocardVerdict.crossword[won ? "win" : "giveUp"]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass={`game-actions-title crossword-result-title ${won ? "is-won" : "is-lost"}`}
@@ -128,7 +128,7 @@ export function CrosswordResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.showSource}
+              {sourceOpen ? messages.hideSource : messages.viewSource}
             </button>
             {end.archiveLink}
           </>
@@ -139,7 +139,7 @@ export function CrosswordResult({
         onShareFailed={onShareFailed}
       />
 
-      <div ref={source} id={sourceId} class="crossword-source source-panel" hidden={!sourceOpen}>
+      <div ref={source} id={sourceId} class="crossword-source source-panel result-review" hidden={!sourceOpen}>
         {puzzle.entries.map((entry) => (
           <div key={entry.qid} class="crossword-source-word">
             <h3 class="crossword-source-title">{entry.canonical_name}</h3>
@@ -150,7 +150,7 @@ export function CrosswordResult({
               {entry.sources.map((s) => (
                 <li key={s.locator}>
                   <SourceCitation
-                    url={s.url}
+                    url={s.url} entity={entry.canonical_name}
                     revision={new URL(s.url).searchParams.get("oldid")}
                     locator={s.locator}
                     fallbackSite={projectSite(s.url, messages)}

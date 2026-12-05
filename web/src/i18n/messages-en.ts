@@ -45,6 +45,56 @@ const ARCHIVE_DAY_NAME_EN: Record<ArchiveGameKey, string> = {
 };
 
 export const messages: Messages = {
+  viewSource: "View source",
+  openSource: "Open source",
+  openSourceNamed: (site, entity) => `Open source · ${site} · ${entity}`,
+  photocardVerdict: {
+    grid: {
+      win: "Full grid!",
+      partial: "You filled some squares!",
+      loss: "Tough grid today",
+      giveUp: "See what fit",
+    },
+    connections: {
+      win: "All four groups!",
+      partial: "You found some groups!",
+      loss: "Tough groups today",
+      giveUp: "See how they connect",
+    },
+    nameGuess: {
+      win: "You got it!",
+      loss: "Maybe next time",
+      giveUp: "Ready for the name?",
+    },
+    wordSearch: {
+      win: "You found them all!",
+      giveUp: "See where they were",
+    },
+    mapPilot: {
+      win: "Every country right!",
+      partial: "You got part of the route!",
+      loss: "Tough route today",
+      giveUp: "See the route",
+    },
+    timeline: {
+      win: "All in order!",
+      partial: "Some in the right order!",
+      loss: "Tough timeline today",
+      giveUp: "See the right order",
+    },
+    code: {
+      win: "You cracked the code!",
+      loss: "Tough code today",
+    },
+    crossword: {
+      win: "You filled it all!",
+      giveUp: "See the answers",
+    },
+    strands: {
+      win: "You found them all!",
+      giveUp: "See all the words",
+    },
+  },
     meta: {
       quiz: {
         title: "Free online K-pop quiz and daily games",

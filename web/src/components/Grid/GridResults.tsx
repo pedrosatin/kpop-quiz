@@ -1,3 +1,4 @@
+import { photocardOutcome } from "../Results/photocard-outcome";
 import type { Ref } from "preact";
 import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
 import type { IntersectionGrid, Locale } from "../../lib/quiz-types";
@@ -111,7 +112,7 @@ export function GridResults({
         referenceDate={challengeDate}
         score={correctCount}
         total={9}
-        title={messages.gridGameOverTitle}
+        title={messages.photocardVerdict.grid[photocardOutcome(correctCount, 9, gaveUp)]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass="game-actions-title grid-result-title"
@@ -148,7 +149,7 @@ export function GridResults({
               onKeyDown={ignoreRepeat}
               onClick={guarded(() => setSourceOpen((open) => !open))}
             >
-              {sourceOpen ? messages.hideSource : messages.showSource}
+              {sourceOpen ? messages.hideSource : messages.viewSource}
             </button>
             {end.archiveLink}
           </>

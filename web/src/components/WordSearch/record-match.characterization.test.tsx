@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzleJson from "../../tests/fixtures/word-search.daily.json";
-import { getMessages } from "../../i18n/catalog";
 import { PLAYER_STATS_STORAGE_KEY } from "../../lib/player-stats";
 import type { WordSearchPuzzle, WordSearchWord } from "../../lib/word-search-types";
 import { gameCounts, matchMarkers } from "../../test/match-records";
@@ -13,7 +12,6 @@ import { wordSearchMatchId } from "./useWordSearchGame";
 // marker it leaves and which rounds count (ADR 030).
 
 const puzzle = validPuzzleJson as unknown as WordSearchPuzzle;
-const tPt = getMessages("pt-BR").wordSearch;
 const saveKey = `kpop-word-search-${puzzle.puzzle_id}`;
 const dailyMarker = `kpop-match-recorded-word-search-daily-${puzzle.reference_date}`;
 
@@ -70,7 +68,7 @@ describe("Word Search match record", () => {
     expect(gameCounts("word-search")).toEqual({ played: 1, won: 1 });
 
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
-    expect(screen.getByRole("heading", { level: 2, name: tPt.congratulations })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Achou todas!" })).toBeInTheDocument();
     expect(gameCounts("word-search")).toEqual({ played: 1, won: 1 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });

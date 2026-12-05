@@ -267,7 +267,7 @@ describe("word search characterization", () => {
     await pressShare();
     expect(capture(container)).toMatchSnapshot("27 share failed");
 
-    click(messages.showSource);
+    click(messages.viewSource);
     expect(capture(container)).toMatchSnapshot("28 sources open");
 
     await settle();

@@ -1,7 +1,7 @@
+import { SourceCitation } from "../Source/SourceCitation";
 import type { Ref } from "preact";
 import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import type {  Messages  } from "../../i18n/catalog-types";
-import { formatRevisionTimestamp } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { ResultCard } from "../Results/ResultCard";
@@ -29,15 +29,19 @@ function GroupSources({
   return (
     <ul>
       {puzzle.symbols.map((s) => {
-        const site = messages.source.citedWithVersion(
-          "Wikidata",
-          formatRevisionTimestamp(s.source.revision_timestamp, locale),
-        );
+        const entity = nameByQid.get(s.qid) ?? s.name;
         return (
           <li key={s.qid}>
-            <a href={s.source.url} title={String(s.source.revision_id)}>
-              {`${nameByQid.get(s.qid) ?? s.name} · ${site}`}
-            </a>
+            <strong>{entity}</strong>{" · "}
+            <SourceCitation
+              url={s.source.url}
+              revision={s.source.revision_id}
+              revisionTimestamp={s.source.revision_timestamp}
+              locator={s.source.locator}
+              messages={messages}
+              locale={locale}
+              entity={entity}
+            />
           </li>
         );
       })}
@@ -64,7 +68,7 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         referenceDate={puzzle.reference_date}
         score={won ? attemptsUsed : "X"}
         total={puzzle.max_attempts}
-        title={won ? messages.codeResultWon : messages.codeResultLost}
+        title={messages.photocardVerdict.code[won ? "win" : "loss"]}
         titleId="code-result-title"
         titleClass={`result-title ${won ? "is-won" : "is-lost"}`}
         enter={enter}
@@ -93,9 +97,10 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         guard
         announce
       />
-      <h3>{messages.codeAboutGroups}</h3>
-      <GroupSources puzzle={puzzle} nameByQid={nameByQid} messages={messages} locale={locale} />
-      <p>Wikidata · CC0</p>
+      <div class="result-review">
+        <h3>{messages.codeAboutGroups}</h3>
+        <GroupSources puzzle={puzzle} nameByQid={nameByQid} messages={messages} locale={locale} />
+      </div>
     </section>
   );
 }
