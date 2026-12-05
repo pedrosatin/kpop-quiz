@@ -76,4 +76,23 @@ describe("ResultCard", () => {
     expect(screen.getByTestId("result-card-score")).toHaveTextContent("X/6");
     expect(screen.getByRole("heading")).toHaveAccessibleDescription("Era: TWICE");
   });
+
+  it("reads a lost game as no hit instead of spelling out the X", () => {
+    render(<ResultCard game="code" locale="pt-BR" messages={pt} referenceDate="2026-12-04" score="X" total={10} title="Acabaram as tentativas" />);
+    expect(screen.getByRole("heading")).toHaveAccessibleDescription("Sem acerto em 10 tentativas");
+  });
+
+  it("puts the score before the summary when asked to", () => {
+    render(
+      <ResultCard game="connections" locale="pt-BR" messages={pt} referenceDate="2026-12-04" score={2} total={4} title="Fim da partida" describedBy="summary" describeScore>
+        <p id="summary">Você usou os 4 erros permitidos.</p>
+      </ResultCard>,
+    );
+    expect(screen.getByRole("heading")).toHaveAccessibleDescription("2 de 4 Você usou os 4 erros permitidos.");
+  });
+
+  it("sizes the marks row to the marks it has so it stays centered", () => {
+    render(<ResultCard game="timeline" locale="pt-BR" messages={pt} referenceDate="2026-12-04" score={1} total={5} title="Você desistiu" marks={[false, true, false, false, false]} />);
+    expect(screen.getByTestId("result-card-marks").getAttribute("style")).toContain("--marks: 5");
+  });
 });

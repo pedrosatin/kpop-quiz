@@ -211,7 +211,7 @@ export const messages: Messages = {
     codeHowToPlay: [
       "O código do dia é uma sequência de 4 grupos distintos, escolhidos entre os 6 símbolos do tabuleiro. Escolha um grupo para cada posição e envie o palpite.",
       "Você tem 10 tentativas. Depois de cada uma, o jogo mostra quantos grupos estão na posição exata e quantos pertencem ao código, mas estão em outra posição. Os números não indicam quais posições você acertou. Repetir um palpite já enviado não gasta tentativa.",
-      "Clique ou toque na opção de uma posição para trocar o grupo. No teclado, use as setas. O resultado do fim mostra o código e as fontes de cada grupo.",
+      "Toque num grupo para preencher a próxima posição e toque numa posição preenchida para limpá-la. No teclado, use Tab e Enter ou Espaço. O resultado do fim mostra o código e as fontes de cada grupo.",
       "A sequência é a mesma em todas as partidas do dia.",
     ],
     crosswordHowToPlay: [
@@ -657,6 +657,7 @@ export const messages: Messages = {
     resultCard: {
       number: (n) => `nº ${n}`,
       score: (value, total) => `${value} de ${total}`,
+      scoreMiss: (total) => `Sem acerto em ${total} tentativas`,
       marks: "Acertos e erros",
       hit: "Acerto",
       miss: "Erro",

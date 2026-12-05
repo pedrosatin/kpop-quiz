@@ -1,5 +1,5 @@
 import type { ComponentChildren, Ref } from "preact";
-import { useId } from "preact/hooks";
+import { useEffect, useId, useRef } from "preact/hooks";
 import type { Messages, SeoRouteKey } from "../../i18n/catalog-types";
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
 import type { Locale } from "../../lib/quiz-types";
@@ -26,6 +26,7 @@ export interface ResultCardProps {
   marks?: readonly boolean[] | undefined;
   metrics?: readonly ResultCardMetric[] | undefined;
   describedBy?: string | undefined;
+  describeScore?: boolean;
   children?: ComponentChildren;
 }
 
@@ -62,18 +63,26 @@ export function ResultCard({
   marks,
   metrics,
   describedBy,
+  describeScore = false,
   children,
 }: ResultCardProps) {
   const t = messages.resultCard;
   const fallbackTitleId = useId();
+  const slot = useRef<HTMLDivElement>(null);
   const scoreId = useId();
   const headingId = titleId ?? fallbackTitleId;
   const number = referenceDate ? dailyChallengeNumber(game, referenceDate) : null;
   const date = referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate) ? resultCardDate(referenceDate, locale) : null;
   const shown = metrics?.filter((metric) => metric.value !== "") ?? [];
 
+  useEffect(() => {
+    if (!enter) return;
+    const element = slot.current;
+    if (element && element.getBoundingClientRect().top < 0) element.scrollIntoView?.({ block: "start" });
+  }, []);
+
   return (
-    <div class="result-card-slot">
+    <div class="result-card-slot" ref={slot}>
       <div
         class={`result-card result-card--${game}${enter ? " result-card--enter" : ""}`}
         data-testid="result-card"
@@ -90,14 +99,14 @@ export function ResultCard({
               {score}
               <span class="result-card-total">/{total}</span>
             </span>
-            <span class="visually-hidden">{t.score(String(score), total)}</span>
+            <span class="visually-hidden">{score === "X" ? t.scoreMiss(total) : t.score(String(score), total)}</span>
           </p>
           <h2
             id={headingId}
             {...(titleRef ? { ref: titleRef } : {})}
             tabIndex={-1}
             class={`result-card-title${titleClass ? ` ${titleClass}` : ""}`}
-            aria-describedby={describedBy ?? scoreId}
+            aria-describedby={describedBy ? (describeScore ? `${scoreId} ${describedBy}` : describedBy) : scoreId}
             {...(titleTestId ? { "data-testid": titleTestId } : {})}
             {...(enter ? { "data-feedback": "result" } : {})}
           >
@@ -105,7 +114,12 @@ export function ResultCard({
           </h2>
           {children ? <div class="result-card-detail">{children}</div> : null}
           {marks && marks.length > 0 ? (
-            <ol class={`result-card-marks${marks.length > 10 ? " result-card-marks--dense" : ""}`} aria-label={t.marks} data-testid="result-card-marks">
+            <ol
+              class={`result-card-marks${marks.length > 10 ? " result-card-marks--dense" : ""}`}
+              style={`--marks:${Math.min(marks.length, 10)}`}
+              aria-label={t.marks}
+              data-testid="result-card-marks"
+            >
               {marks.map((hit, index) => (
                 <li key={index} class={hit ? "is-hit" : "is-miss"}>
                   <MarkIcon hit={hit} />

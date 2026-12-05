@@ -218,8 +218,14 @@ export function MapPilotResult({
   const { guarded, ignoreRepeat } = useResultActionGuard();
   const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "map", locale, daily: "yes" } });
 
+  const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
-    if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
+    if (!sourceOpen) return;
+    if (openedByDefault.current) {
+      openedByDefault.current = false;
+      return;
+    }
+    source.current?.scrollIntoView?.({ block: "nearest" });
   }, [sourceOpen]);
 
   const correct = countRightAnswers(round, answers);

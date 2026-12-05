@@ -86,8 +86,14 @@ export function GridResults({
   const { guarded, ignoreRepeat } = useResultActionGuard();
   const end = archiveEndActions("grid", challengeDate, locale, archive);
 
+  const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
-    if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
+    if (!sourceOpen) return;
+    if (openedByDefault.current) {
+      openedByDefault.current = false;
+      return;
+    }
+    source.current?.scrollIntoView?.({ block: "nearest" });
   }, [sourceOpen]);
 
   const correctCount = useMemo(

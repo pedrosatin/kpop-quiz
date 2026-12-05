@@ -124,7 +124,6 @@ export function NameGuessResults({
         titleRef={titleRef}
         titleClass={`game-actions-title name-guess-result-title ${won ? "is-won" : "is-lost"}`}
         enter={endedHere}
-        marks={guesses.map((_, index) => won && index === guesses.length - 1)}
       >
         <p class="name-guess-answer">
           {t.targetWas} <strong class="name-guess-target-name">{targetDisplayName}</strong>

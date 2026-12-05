@@ -101,6 +101,15 @@ test.describe("every game ends on the result card", () => {
         await expect(card.getByTestId("result-card-score")).toHaveText(/^(\d+|X)\/\d+/);
         const title = card.getByRole("heading", { level: 2 });
         await expect(title).toHaveAttribute("data-feedback", "result");
+        const marks = card.getByTestId("result-card-marks").locator("li");
+        if (await marks.count()) {
+          const spread = await marks.evaluateAll((items) => {
+            const boxes = items.map((item) => item.getBoundingClientRect());
+            return { left: Math.min(...boxes.map((box) => box.left)), right: Math.max(...boxes.map((box) => box.right)) };
+          });
+          const face = (await card.boundingBox())!;
+          expect(Math.abs((spread.left + spread.right) / 2 - (face.x + face.width / 2)), "the marks are centered on the card").toBeLessThanOrEqual(6);
+        }
 
         const share = page.getByTestId("game-result").getByRole("button", { name: /^(Copiar|Compartilhar) resultado$/ });
         const next = page.getByTestId("game-result").locator(".daily-next-link");
@@ -118,6 +127,15 @@ test.describe("every game ends on the result card", () => {
 
         const after = await aboveResult(page);
         if (game.name !== "quiz") expect(after.heading, "the end of the game moves nothing above it").toBe(before.heading);
+        const onScreen = await page.evaluate(() => {
+          const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+          return { card: rect('[data-testid="result-card"]').top, next: rect(".daily-next-link").bottom, height: innerHeight };
+        });
+        expect(onScreen.card, "the end of the game leaves the top of the card on screen, not scrolled past").toBeGreaterThanOrEqual(0);
+        if (game.name === "grid" || game.name === "mapPilot") {
+          expect(onScreen.card, "giving up leaves the card above the fold").toBeLessThan(onScreen.height);
+          if (viewport.width < 600) expect(onScreen.next, "and the next game on the first screen of a phone").toBeLessThanOrEqual(onScreen.height);
+        }
       });
     }
   }

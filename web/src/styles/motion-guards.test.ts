@@ -14,6 +14,7 @@ const runtimeTokens = [
   "--game-actions-height",
   "--grid-cols",
   "--grid-rows",
+  "--marks",
   "--ng-reveal-delay",
   "--ng-rows",
   "--picker-vv-height",

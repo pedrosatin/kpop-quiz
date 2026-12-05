@@ -68,7 +68,6 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
         titleId="code-result-title"
         titleClass={`result-title ${won ? "is-won" : "is-lost"}`}
         enter={enter}
-        marks={Array.from({ length: attemptsUsed }, (_, index) => won && index === attemptsUsed - 1)}
       >
         <p>
           {messages.codeSecretLabel}: <strong>{puzzle.secret.map(label).join(" / ")}</strong>

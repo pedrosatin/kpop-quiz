@@ -785,6 +785,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   justify-content: center;
   width: 100%;
   min-width: 0;
+  scroll-margin-top: var(--space-3);
 }
 
 .result-card {
@@ -880,7 +881,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 
 .result-card-marks {
   display: grid;
-  grid-template-columns: repeat(10, 1.25rem);
+  grid-template-columns: repeat(var(--marks, 10), 1.25rem);
   justify-content: center;
   gap: 0.25rem;
   margin: var(--space-4) 0 0;

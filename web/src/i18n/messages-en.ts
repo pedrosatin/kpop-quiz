@@ -199,7 +199,7 @@ export const messages: Messages = {
     codeHowToPlay: [
       "The daily code is a sequence of 4 distinct groups chosen from the board's 6 symbols. Pick a group for each position and submit your guess.",
       "You have 10 guesses. After each one, the game shows how many groups are in the exact position and how many belong to the code but sit elsewhere. The counts do not tell you which positions you got right. Sending a guess again costs no attempt.",
-      "Click or tap a position's option to change its group. With a keyboard, use the arrow keys. The final result reveals the code and the source of each group.",
+      "Tap a group to fill the next position and tap a filled position to clear it. With a keyboard, use Tab and Enter or Space. The final result reveals the code and the source of each group.",
       "The sequence is the same in every game you play that day.",
     ],
     crosswordHowToPlay: [
@@ -644,6 +644,7 @@ export const messages: Messages = {
     resultCard: {
       number: (n) => `No. ${n}`,
       score: (value, total) => `${value} of ${total}`,
+      scoreMiss: (total) => `No hit in ${total} guesses`,
       marks: "Right and wrong",
       hit: "Right",
       miss: "Wrong",

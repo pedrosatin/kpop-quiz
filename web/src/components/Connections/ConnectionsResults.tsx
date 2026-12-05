@@ -160,6 +160,7 @@ export function ConnectionsResults({
         titleClass={`game-actions-title connections-result-title ${isWon ? "is-won" : "is-lost"}`}
         enter={enter}
         describedBy={summaryId}
+        describeScore
         marks={guessMarks}
       >
         <p id={summaryId} class="connections-result-summary">{summary}</p>

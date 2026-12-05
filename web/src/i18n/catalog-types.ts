@@ -635,6 +635,7 @@ export interface Messages {
 export interface ResultCardMessages {
   number: (n: number) => string;
   score: (value: string, total: number) => string;
+  scoreMiss: (total: number) => string;
   marks: string;
   hit: string;
   miss: string;
