@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { Locale, NameGuessPuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { alignLoneLabel } from "../../lib/display-name";
+import { NoBreakHyphen } from "../NoBreakHyphen";
 import type { GameStatus, LetterStatus, NameGuessTranslations } from "./types";
 import { withShareUrl } from "../Results/share-text";
 import { archiveEndActions } from "../Archive/archive-end-actions";
@@ -127,7 +128,7 @@ export function NameGuessResults({
         enter={endedHere}
       >
         <p class="name-guess-answer">
-          {t.targetWas} <strong class="name-guess-target-name">{targetDisplayName}</strong>
+          {t.targetWas} <strong class="name-guess-target-name"><NoBreakHyphen text={targetDisplayName} /></strong>
         </p>
         {hintsUsed > 0 && <p class="name-guess-answer">{t.hintsUsed(hintsUsed)}</p>}
       </ResultCard>

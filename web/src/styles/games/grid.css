@@ -91,7 +91,7 @@
   display: block;
   margin-bottom: var(--space-1);
   color: var(--color-text-muted);
-  font-size: clamp(0.625rem, 2.5vw, 0.75rem);
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -131,7 +131,7 @@
   box-shadow: var(--shadow-piece);
   color: var(--color-text);
   font-family: inherit;
-  font-size: clamp(0.625rem, 2.7vw, 0.875rem);
+  font-size: clamp(0.75rem, 2.7vw, 0.875rem);
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;

@@ -78,6 +78,18 @@ describe("StatsTabs component", () => {
       expect(list.scrollLeft).toBe(170);
     });
 
+    it("keeps the selected tab clear of the faded edges", () => {
+      const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ scrollPaddingInlineStart: "16px" } as CSSStyleDeclaration);
+      const list = listWithSelected(320, 420);
+      revealSelectedTab(list);
+      expect(list.scrollLeft).toBe(186);
+
+      const before = listWithSelected(-30, 40);
+      revealSelectedTab(before);
+      expect(before.scrollLeft).toBe(4);
+      style.mockRestore();
+    });
+
     it("scrolls left to show a tab before the left edge", () => {
       const list = listWithSelected(-30, 40);
       revealSelectedTab(list);

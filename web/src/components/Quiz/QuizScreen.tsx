@@ -118,7 +118,7 @@ function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, 
           ) : null}
         </div>
         <button
-          class="btn quiz-feature-play"
+          class="btn btn-primary quiz-feature-play"
           type="button"
           data-testid="game-start"
           disabled={!isSetupReady(match, settings)}
@@ -240,7 +240,7 @@ function QuizFeatureDoneCard(props: QuizScreenProps & { date: string }) {
             {score ? messages.hubDailyDoneScore(score.correct, score.total) : messages.hubDailyDone}
           </p>
         </div>
-        <button class="btn quiz-feature-play" type="button" data-testid="quiz-see-result" onClick={actions.showResult}>
+        <button class="btn btn-primary quiz-feature-play" type="button" data-testid="quiz-see-result" onClick={actions.showResult}>
           {messages.hubSeeResult}
         </button>
       </div>

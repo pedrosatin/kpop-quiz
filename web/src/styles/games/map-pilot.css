@@ -62,8 +62,7 @@
 
 .map-pilot-evidence { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; font-size: 0.75rem; }
 .map-pilot-evidence span { color: var(--color-text-muted); }
-.map-pilot-country:focus-visible,
-.map-pilot-evidence a:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.map-pilot-country:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 
 @media (max-width: 59.999rem) {
   .map-pilot-map-wrap { --map-zoom-bar-h: calc(var(--control-height) + 2 * var(--space-1) + 1px); container-type: inline-size; }

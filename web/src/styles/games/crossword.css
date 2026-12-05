@@ -199,7 +199,6 @@
 }
 
 .crossword-clues .btn[aria-pressed="true"] {
-  border-color: var(--color-text);
   font-weight: 700;
 }
 

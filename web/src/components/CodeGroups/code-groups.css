@@ -64,7 +64,7 @@
 }
 .code-slot-number {
   color: var(--color-text-muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .code-pick-hint {
