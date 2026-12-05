@@ -122,7 +122,10 @@ function isCapsOrTracking(decl: Declaration): boolean {
 }
 
 const RADIUS_PROP = /^border(?:-[a-z]+)*-radius$/;
-const RADIUS_TOKEN = /^(?:var\(--radius-[a-z-]+\)|0|50%)$/;
+const RADIUS_TOKEN = /^(?:var\((--radius-[a-z-]+)\)|0|50%)$/;
+const DECLARED_RADII = new Set(
+  [...readFileSync(join(__dirname, "tokens.css"), "utf8").matchAll(/(--radius-[a-z-]+)\s*:/g)].map((match) => match[1]!),
+);
 const RADIUS_EXCEPTIONS = new Set([".result-card-face::after"]);
 
 function literalRadii(sheet: Root): string[] {
@@ -133,7 +136,11 @@ function literalRadii(sheet: Root): string[] {
     const selector = rule?.type === "rule" ? (rule as unknown as { selector: string }).selector : "";
     if (RADIUS_EXCEPTIONS.has(selector)) return;
     const parts = decl.value.split(/\s+|\s*\/\s*/).filter(Boolean);
-    if (!parts.every((part) => RADIUS_TOKEN.test(part))) violations.push(where(decl));
+    const known = parts.every((part) => {
+      const match = part.match(RADIUS_TOKEN);
+      return match !== null && (match[1] === undefined || DECLARED_RADII.has(match[1]));
+    });
+    if (!known) violations.push(where(decl));
   });
   return violations;
 }

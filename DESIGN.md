@@ -28,7 +28,7 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
   Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar. A pista ativa da Cruzadinha saía quase preta no tema claro e quase branca no escuro, enquanto o resto das seleções era rosa.
   <!-- 2026-12-04: spec, "Forma e elevação" -->
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-08) -->
-- **Raio de canto sempre por token (`--radius-*` em `tokens.css`), além de `0` e `50%`. Peça densa (casa do Adivinhe e da Caça-palavras, tecla, marca pequena) usa `--radius-small` ou `--radius-mark`; o ícone de jogo, `--radius-icon`; a carta de resultado, `--radius-result-card` e `--radius-result-face`.** Check: `rounds corners with the radius tokens only`.
+- **Raio de canto sempre por token (`--radius-*` em `tokens.css`), além de `0` e `50%`. Peça densa (casa do Adivinhe e da Caça-palavras, marca pequena) usa `--radius-small` ou `--radius-mark`; a tecla do Adivinhe, `--radius-key`, que desconta a borda transparente de 2 px; o ícone de jogo, `--radius-icon`; a carta de resultado, `--radius-result-card` e `--radius-result-face`.** Check: `rounds corners with the radius tokens only` (só tokens declarados em `tokens.css`).
   Why: havia 13 raios literais (3 px, 0,3rem, 0,6rem, 0,8rem, 1,375rem...) e cada peça arredondava de um jeito.
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-07, CO-17) -->
 - **Texto da interface nunca fica abaixo de 0,75rem (12 px); quando não cabe, vai para a segunda linha. A exceção é o rótulo do critério da Grade (`.criterion-label`), que encolhe com a largura até 0,625rem.**
