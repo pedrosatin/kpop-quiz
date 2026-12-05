@@ -15,8 +15,8 @@ const puzzle = pilotBoard;
 const cellIndex = (row: number, col: number) =>
   puzzle.cells.findIndex((c: { row: number; col: number }) => c.row === row && c.col === col);
 const locales = {
-  pt: { path: '/pt-br/cruzadinha/', down: 'Vertical', across: 'Horizontal', reject: 'Não' },
-  en: { path: '/en/crossword/', down: 'Down', across: 'Across', reject: 'No' },
+  pt: { path: '/pt-br/cruzadinha/', down: 'Vertical', across: 'Horizontal', reject: 'Recusar' },
+  en: { path: '/en/crossword/', down: 'Down', across: 'Across', reject: 'Decline' },
 };
 
 async function geometry(input: Locator) {

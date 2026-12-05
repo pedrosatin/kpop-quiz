@@ -125,8 +125,8 @@ for (const viewport of shiftViewports) {
 }
 
 const locales = [
-  { id: "pt", path: "/pt-br/", daily: /^Quiz do dia/, switchToGeneral: /^Usar Quiz geral/, customize: /^Personalizar/, expert: /^Especialista/, reject: /^Não$/ },
-  { id: "en", path: "/en/", daily: /^Daily quiz/, switchToGeneral: /^Use general quiz/, customize: /^Customize/, expert: /^Expert/, reject: /^No$/ },
+  { id: "pt", path: "/pt-br/", daily: /^Quiz do dia/, switchToGeneral: /^Usar Quiz geral/, customize: /^Personalizar/, expert: /^Especialista/, reject: /^Recusar$/ },
+  { id: "en", path: "/en/", daily: /^Daily quiz/, switchToGeneral: /^Use general quiz/, customize: /^Customize/, expert: /^Expert/, reject: /^Decline$/ },
 ] as const;
 
 /** Start is on screen, not under the banner or anything else, without scrolling. */

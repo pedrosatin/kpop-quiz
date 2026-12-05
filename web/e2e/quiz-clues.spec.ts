@@ -49,10 +49,10 @@ test.describe.configure({ mode: "parallel" });
  */
 
 const locales = [
-  { id: "pt", path: "/pt-br/", reject: /^Não$/, start: "Começar partida", submit: "Responder", next: /Próxima pergunta|Ver resultado/, source: "Ver fonte",
+  { id: "pt", path: "/pt-br/", reject: /^Recusar$/, start: "Começar partida", submit: "Responder", next: /Próxima pergunta|Ver resultado/, source: "Ver fonte",
     clueButton: (cost: number) => `Ver pista (-${cost} pontos)`, opened: "Pista aberta",
     none: "Sem pista nesta pergunta." },
-  { id: "en", path: "/en/", reject: /^No$/, start: "Start game", submit: "Submit answer", next: /Next question|See results/, source: "Show source",
+  { id: "en", path: "/en/", reject: /^Decline$/, start: "Start game", submit: "Submit answer", next: /Next question|See results/, source: "Show source",
     clueButton: (cost: number) => `Show clue (-${cost} points)`, opened: "Clue shown",
     none: "No clue for this question." },
 ] as const;

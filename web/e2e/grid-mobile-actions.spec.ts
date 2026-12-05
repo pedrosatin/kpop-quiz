@@ -11,8 +11,8 @@ const test = base.extend<{}, { consentURL: string }>({
 test.use({ serviceWorkers: "block" });
 
 const locales = [
-  { id: "pt", path: "/pt-br/grid/", hint: /Escolha uma casa/, giveUp: "Desistir", reject: /^Não$/ },
-  { id: "en", path: "/en/grid/", hint: /Pick a square/, giveUp: "Give up", reject: /^No$/ },
+  { id: "pt", path: "/pt-br/grid/", hint: /Escolha uma casa/, giveUp: "Desistir", reject: /^Recusar$/ },
+  { id: "en", path: "/en/grid/", hint: /Pick a square/, giveUp: "Give up", reject: /^Decline$/ },
 ] as const;
 const viewports = [
   { width: 360, height: 800 },
