@@ -70,6 +70,7 @@ export interface QuizScreenProps {
   feature?: boolean;
   featureDone?: boolean;
   customizeOpen?: boolean;
+  enter?: boolean;
 }
 
 function replayNoticeText(status: ReplayNotice, messages: Messages): string | undefined {
@@ -392,7 +393,7 @@ function OtherLocaleNotice({ round, messages }: { round: OtherLocaleRound; messa
 }
 
 function QuizRoundScreen({
-  messages, settings, match, timerVisible, secondsLeft, focus, actions, session, question, headingLevel,
+  messages, settings, match, timerVisible, secondsLeft, focus, actions, session, question, headingLevel, enter = false,
 }: QuizScreenProps & { session: QuizSession; question: QuizQuestion }) {
   const { state, questionIndex, score, selectedId, timedOut, revealedClues, confirmGiveUpOpen, resumeNotice } = match;
   return (
@@ -409,6 +410,7 @@ function QuizRoundScreen({
         revealedClues={revealedClues} playMode={settings.playMode} headingRef={focus.headingRef} actionRef={focus.nextButtonRef}
         onSubmit={actions.submit} onAdvance={actions.advance} onGiveUp={actions.requestGiveUp} onRevealClue={actions.revealClue} messages={messages}
         {...(headingLevel !== undefined ? { headingLevel } : {})}
+        enter={enter}
       />
       <ConfirmDialog
         isOpen={confirmGiveUpOpen}

@@ -244,6 +244,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   100% { transform: scale(1); opacity: 1; }
 }
 
+@keyframes feedback-fade {
+  from { opacity: 0; }
+}
+
 .feedback-mark {
   display: inline-block;
   font-weight: 800;
@@ -1299,6 +1303,17 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 
 .end-actions-main > .btn {
   flex: 1 1 12rem;
+}
+
+.share-label[data-copied] {
+  display: inline-block;
+  animation: feedback-result var(--duration-feedback) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-label[data-copied] {
+    animation: feedback-fade var(--duration-fade) var(--ease-out) both;
+  }
 }
 
 .end-actions-links {

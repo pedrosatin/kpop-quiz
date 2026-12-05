@@ -80,6 +80,20 @@
   }
 }
 
+.quiz-round[data-enter] {
+  animation: feedback-fade var(--duration-ui) var(--ease-out);
+}
+
+.quiz-round[data-enter] :is(.quiz-progress-header, .quiz-question-card > .game-card-title) {
+  animation: feedback-result var(--duration-ui) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-round[data-enter] :is(.quiz-progress-header, .quiz-question-card > .game-card-title) {
+    animation-name: none;
+  }
+}
+
 .setup-group:last-child > :last-child {
   margin-bottom: 0;
 }

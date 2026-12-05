@@ -5,8 +5,10 @@ import { NEXT_GUARD_MS } from "../src/components/Quiz/AnswerFeedback";
 import { SUBMIT_GUARD_MS } from "../src/components/Connections/ConnectionsGameContent";
 import { crossGuard } from "./helpers/guard-clock";
 import { visibleLabels } from "./helpers/visible-names";
-import { fixedConnections, fixedGrid } from "./helpers/fixed-daily";
+import { fixedCodeGroups, fixedConnections, fixedGrid } from "./helpers/fixed-daily";
 import { GridPage } from "./pages/grid.page";
+import { chooseCode } from "./helpers/code-picks";
+import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
 
 async function animationSnapshot(locator: import("@playwright/test").Locator) {
   return locator.evaluate((el) => {
@@ -21,6 +23,14 @@ async function animationSnapshot(locator: import("@playwright/test").Locator) {
       durationMs,
     };
   });
+}
+
+async function openCode(page: import("@playwright/test").Page) {
+  await page.clock.setFixedTime(new Date(`${fixedCodeGroups.reference_date}T15:00:00Z`));
+  await page.route("**/data/code-groups.daily.json", (request) => request.fulfill({ json: fixedCodeGroups }));
+  await page.route("**/data/next/code-groups.daily.json", (request) => request.fulfill({ status: 404, body: "missing" }));
+  await page.goto("/pt-br/codigo/");
+  await expect(page.locator("#code-groups")).toBeVisible();
 }
 
 /**
@@ -172,5 +182,100 @@ test.describe("feel feedback", () => {
     await expect(bar).toHaveAttribute("data-feedback", "correct");
     await expect(bar.locator(".game-actions-title")).toHaveCSS("animation-name", "feedback-correct");
     await expect(bar.locator(".btn").first()).toHaveCSS("animation-name", "none");
+  });
+
+  test("Code guess and refusal animate the feedback line, never the buttons", async ({ page }) => {
+    await openCode(page);
+    const secret = fixedCodeGroups.secret as string[];
+    await chooseCode(page, [secret[1]!, secret[0]!, secret[2]!, secret[3]!]);
+    const submit = page.getByRole("button", { name: "Enviar palpite" });
+    await submit.click();
+
+    const line = page.locator(".code-feedback");
+    await expect(line).toHaveAttribute("data-feedback", "attempt");
+    const attempt = line.locator("p");
+    await expect(attempt).toContainText("Tentativa 1:");
+    expect(await animationSnapshot(attempt)).toEqual({ animationName: "feedback-result", durationMs: 180 });
+    for (const button of await page.locator(".code-actions .btn").all()) await expect(button).toHaveCSS("animation-name", "none");
+
+    await submit.click();
+    await expect(line).toHaveAttribute("data-feedback", "incorrect");
+    const refusal = line.locator("p");
+    await expect(refusal).toContainText("Você já tentou esse palpite.");
+    expect(await animationSnapshot(refusal)).toEqual({ animationName: "feedback-incorrect", durationMs: 180 });
+    await expect(submit).toHaveCSS("animation-name", "none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect((await animationSnapshot(refusal)).durationMs).toBeLessThan(20);
+    await chooseCode(page, [secret[0]!, secret[2]!, secret[1]!, secret[3]!]);
+    await submit.click();
+    await expect(line).toHaveAttribute("data-feedback", "attempt");
+    expect(await animationSnapshot(line.locator("p"))).toEqual({ animationName: "feedback-fade", durationMs: 150 });
+  });
+
+  test("Quiz question 1 enters once after Play: board fades, header scales, options only fade", async ({ page, baseURL }) => {
+    const quiz = new QuizPage(page, baseURL!);
+    await quiz.open();
+    await quiz.start();
+
+    const board = page.getByTestId("game-board");
+    await expect(board).toHaveAttribute("data-enter", "");
+    expect(await animationSnapshot(board)).toEqual({ animationName: "feedback-fade", durationMs: 200 });
+    for (const header of [board.locator(".quiz-progress-header"), board.locator("#question-heading")]) {
+      expect(await animationSnapshot(header)).toEqual({ animationName: "feedback-result", durationMs: 200 });
+    }
+    await expect(board.locator("label.option").first()).toHaveCSS("animation-name", "none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await animationSnapshot(board)).toEqual({ animationName: "feedback-fade", durationMs: 150 });
+    await expect(board.locator(".quiz-progress-header")).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    await quiz.answerAnyAndAdvance();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    await expect(board).not.toHaveAttribute("data-enter");
+    await expect(board).toHaveCSS("animation-name", "none");
+    await expect(board.locator(".quiz-progress-header")).toHaveCSS("animation-name", "none");
+
+    await page.reload();
+    await expect(page.getByTestId("game-board")).toBeVisible();
+    await expect(page.getByTestId("game-board")).not.toHaveAttribute("data-enter");
+  });
+
+  test("Copied label enters inside a still share button that keeps its width", async ({ page, context }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openCode(page);
+    await page.getByRole("button", { name: "Desistir" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sim, desistir" }).click();
+    const share = page.getByTestId("end-actions-share");
+    await expect(share).toBeVisible();
+    await crossGuard(page, RESULT_GUARD_MS + 50);
+    const before = await share.evaluate((el) => el.getBoundingClientRect().width);
+    await share.click();
+
+    const label = share.locator(".share-label[data-copied]");
+    await expect(label).toHaveText("Resultado copiado.");
+    expect(await animationSnapshot(label)).toEqual({ animationName: "feedback-result", durationMs: 180 });
+    await expect(share).toHaveCSS("animation-name", "none");
+    expect(await share.evaluate((el) => el.getBoundingClientRect().width)).toBe(before);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await animationSnapshot(label)).toEqual({ animationName: "feedback-fade", durationMs: 150 });
+  });
+
+  test("How to play grows from its button; the button does not animate", async ({ page }) => {
+    await openCode(page);
+    const details = page.locator("details.how-to-play");
+    const panel = details.locator(".how-to-play-panel");
+    await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "");
+    expect(await animationSnapshot(panel)).toEqual({ animationName: "how-to-play-enter", durationMs: 200 });
+    const origin = await panel.evaluate((el) => ({ origin: getComputedStyle(el).transformOrigin, width: (el as HTMLElement).offsetWidth }));
+    expect(origin.origin).toBe(`${origin.width}px 0px`);
+    await expect(details.locator("summary")).toHaveCSS("animation-name", "none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await animationSnapshot(panel)).toEqual({ animationName: "feedback-fade", durationMs: 150 });
   });
 });

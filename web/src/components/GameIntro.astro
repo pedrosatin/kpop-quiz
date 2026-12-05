@@ -25,7 +25,7 @@ const hasHowToPlay = Boolean(howToPlayTitle && howToPlaySteps?.length);
     {hasHowToPlay && (
       <details class="how-to-play">
         <summary class="btn btn-tertiary btn-sm">{howToPlayTitle}</summary>
-        <div class="how-to-play-panel">
+        <div class="how-to-play-panel" data-reduced-motion="fade">
           {intro && <p class="how-to-play-lead">{intro}</p>}
           <ol class="how-to-play-steps">
             {howToPlaySteps!.map((step) => <li>{step}</li>)}
