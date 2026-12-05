@@ -154,6 +154,7 @@ export interface TimelineResultsProps {
   messages?: Partial<TimelineResultsMessages> | undefined;
   titleRef?: RefObject<HTMLHeadingElement> | undefined;
   archive?: boolean | undefined;
+  enter?: boolean | undefined;
 }
 
 export interface TimelineGameProps {

@@ -7,6 +7,7 @@ import type { Locale } from "../../lib/quiz-types";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
 import { archiveEndActions } from "../Archive/archive-end-actions";
+import { ResultCard } from "../Results/ResultCard";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 import { isEntrySolved, type CrosswordStatus } from "./crossword-save";
@@ -48,6 +49,7 @@ interface CrosswordResultProps {
   onCopied: () => void;
   onShareFailed: () => void;
   archive?: boolean;
+  enter?: boolean;
 }
 
 /**
@@ -67,6 +69,7 @@ export function CrosswordResult({
   onCopied,
   onShareFailed,
   archive = false,
+  enter = true,
 }: CrosswordResultProps) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const titleId = useId();
@@ -83,21 +86,25 @@ export function CrosswordResult({
 
   return (
     <section class="crossword-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="crossword-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          aria-describedby={summaryId}
-          class={`game-actions-title crossword-result-title ${won ? "is-won" : "is-lost"}`}
-          data-feedback="result"
-        >
-          {won ? messages.crosswordResultWon : messages.crosswordResultRevealed}
-        </h2>
+      <ResultCard
+        game="crossword"
+        locale={locale}
+        messages={messages}
+        referenceDate={puzzle.reference_date}
+        score={won ? puzzle.entries.length : correctWords}
+        total={puzzle.entries.length}
+        title={won ? messages.crosswordResultWon : messages.crosswordResultRevealed}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass={`game-actions-title crossword-result-title ${won ? "is-won" : "is-lost"}`}
+        enter={enter}
+        describedBy={summaryId}
+        marks={puzzle.entries.map((entry) => won || isEntrySolved(entry, values))}
+      >
         <p id={summaryId} class="crossword-result-summary">
           {won ? messages.crosswordSummaryWon(checks) : messages.crosswordSummaryRevealed(correctWords, puzzle.entries.length)}
         </p>
-      </div>
+      </ResultCard>
 
       <EndActions
         locale={locale}

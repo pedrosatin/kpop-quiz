@@ -3,8 +3,8 @@ import type { RefObject } from "preact";
 import type { Locale, PlayMode, QuizSession } from "../../lib/quiz-types";
 import type {  Messages  } from "../../i18n/catalog-types";
 import type { QuestionResult } from "./types";
-import { ScoreSummary } from "../Results/ScoreSummary";
-import { generateShareText } from "../Results/ShareResult";
+import { formatDuration, generateShareText } from "../Results/ShareResult";
+import { ResultCard } from "../Results/ResultCard";
 import { ReviewAnswers } from "../Results/ReviewAnswers";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { quizScoreReading } from "./score-reading";
@@ -113,30 +113,35 @@ export function QuizResult({
     ...(shareUrl !== undefined ? { shareUrl } : {}),
   });
 
+  const report = {
+    game: "quiz" as const,
+    referenceDate: dailyDate ?? session?.questions[0]?.reference_date,
+    puzzleId: session?.session_id,
+  };
+
   return (
     <section id="quiz" class="game-card game-card--wide result quiz-result" data-testid="game-result" aria-labelledby="result-heading">
       <div class="quiz-result-summary">
-        <h2
-          id="result-heading"
-          class="result-title"
-          data-feedback="result"
-          {...(headingRef ? { ref: headingRef } : {})}
-          tabIndex={-1}
-        >
-          {messages.resultTitle}
-        </h2>
-        <ScoreSummary
-          correctCount={correct}
-          totalQuestions={total}
-          score={score}
-          elapsedSeconds={elapsedSeconds}
-          cluesUsedCount={clues}
+        <ResultCard
+          game="quiz"
+          locale={locale}
           messages={messages}
-        >
-          <p class="quiz-score-reading" data-testid="quiz-score-reading">
-            {quizScoreReading(messages, correct, total)}
-          </p>
-        </ScoreSummary>
+          referenceDate={dailyDate}
+          score={correct}
+          total={total}
+          title={quizScoreReading(messages, correct, total)}
+          titleId="result-heading"
+          titleRef={headingRef}
+          titleClass="result-title"
+          titleTestId="quiz-score-reading"
+          enter={Boolean(headingRef)}
+          marks={results}
+          metrics={[
+            { label: messages.score, value: score },
+            { label: messages.totalTime, value: formatDuration(elapsedSeconds) },
+            { label: messages.cluesUsed, value: clues },
+          ]}
+        />
         {notice && <p class="game-actions-message" role="status" data-testid="quiz-replay-notice">{notice}</p>}
         {generalNote && (
           <p class="quiz-daily-done-note" role="status" data-testid="quiz-daily-done-general-note">
@@ -148,10 +153,8 @@ export function QuizResult({
           messages={messages}
           shareText={shareText}
           analytics={{ game: "quiz", locale, mode: playMode, daily: dailyDate ? "yes" : "no" }}
-          report={{
-            game: "quiz",
-            referenceDate: dailyDate ?? session?.questions[0]?.reference_date,
-            puzzleId: session?.session_id,
+          report={history.length > 0 ? undefined : {
+            ...report,
             sources: session?.questions.flatMap((question) => question.evidence.map((item) => item.source_url)),
           }}
           daily={dailyDate ? { game: "quiz", referenceDate: dailyDate } : undefined}
@@ -161,7 +164,7 @@ export function QuizResult({
         />
       </div>
       {feedbackEligible && <Feedback locale={locale} />}
-      <ReviewAnswers items={history} messages={messages} />
+      <ReviewAnswers items={history} messages={messages} locale={locale} report={report} />
     </section>
   );
 }

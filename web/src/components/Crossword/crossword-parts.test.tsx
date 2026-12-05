@@ -83,6 +83,8 @@ describe("crossword check marks", () => {
     expect(squareClass(false, true, true)).toBe("crossword-cell selected is-wrong");
     expect(squareClass(false, false, true)).toBe("crossword-cell is-wrong");
     expect(squareClass(true, true, true)).toBe("crossword-cell");
+    expect(squareClass(false, true, false, true)).toBe("crossword-cell selected is-next");
+    expect(squareClass(true, true, false, true)).toBe("crossword-cell");
   });
 
   it("finds the other word only at a crossing that holds the selected word", () => {

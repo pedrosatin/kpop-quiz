@@ -7,6 +7,7 @@ import { TimelineEvidenceList } from "./TimelineEvidenceList";
 import { getMessages } from "../../i18n/registry";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 
 export function TimelineResults({
   score,
@@ -24,6 +25,7 @@ export function TimelineResults({
   messages,
   titleRef,
   archive = false,
+  enter = true,
 }: TimelineResultsProps) {
   const titleId = useId();
   const msgs = withDefaults(DEFAULT_TIMELINE_MESSAGES[locale] || DEFAULT_TIMELINE_MESSAGES["pt-BR"], messages);
@@ -44,18 +46,40 @@ export function TimelineResults({
 
   return (
     <section class="timeline-results" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="timeline-results-banner">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          class="timeline-results-score"
-          data-feedback="result"
-        >
-          {gaveUp ? msgs.gaveUp : msgs.scoreBanner(score, total)}
-        </h2>
-        {gaveUp && <p>{msgs.sequenceScore(score, total)}</p>}
-      </div>
+      <ResultCard
+        game="timeline"
+        locale={locale}
+        messages={getMessages(locale)}
+        referenceDate={referenceDate}
+        score={score}
+        total={total}
+        title={gaveUp ? msgs.gaveUp : getMessages(locale).resultTitle}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass="timeline-results-score"
+        enter={enter}
+        marks={results}
+      />
+
+      <EndActions
+        locale={locale}
+        messages={getMessages(locale)}
+        shareText={shareText}
+        analytics={{ game: "timeline", locale, daily: end.analyticsDaily }}
+        report={{
+          game: "timeline",
+          referenceDate,
+          puzzleId,
+          sources: chronologicalEvents.flatMap((event) => event.evidence.map((item) => item.source_url)),
+        }}
+        daily={end.daily}
+        secondary={end.secondary}
+        links={end.archiveLink}
+        guard
+        announce
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+      />
 
       <div class="timeline-results-summary">
         <h3 class="timeline-results-summary-heading">{msgs.summaryHeading}</h3>
@@ -84,25 +108,6 @@ export function TimelineResults({
         </div>
       </details>
 
-      <EndActions
-        locale={locale}
-        messages={getMessages(locale)}
-        shareText={shareText}
-        analytics={{ game: "timeline", locale, daily: end.analyticsDaily }}
-        report={{
-          game: "timeline",
-          referenceDate,
-          puzzleId,
-          sources: chronologicalEvents.flatMap((event) => event.evidence.map((item) => item.source_url)),
-        }}
-        daily={end.daily}
-        secondary={end.secondary}
-        links={end.archiveLink}
-        guard
-        announce
-        onCopied={onCopied}
-        onShareFailed={onShareFailed}
-      />
     </section>
   );
 }

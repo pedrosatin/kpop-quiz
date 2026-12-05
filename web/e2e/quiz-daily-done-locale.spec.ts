@@ -24,7 +24,6 @@ const copy = {
     path: "/pt-br/",
     submit: "Responder",
     next: /Próxima pergunta|Ver resultado/,
-    result: "Fim da partida",
     playGeneral: "Jogar o Quiz geral",
     openSetup: "Montar partida",
     setupKicker: "Antes de começar",
@@ -41,7 +40,6 @@ const copy = {
     path: "/en/",
     submit: "Submit answer",
     next: /Next question|See results/,
-    result: "Game over",
     playGeneral: "Play the general quiz",
     openSetup: "Set up a round",
     setupKicker: "Before you start",
@@ -100,7 +98,7 @@ for (const locale of ["pt-BR", "en"] as const) {
     await page.getByTestId("game-start").click();
     await answer(page, locale, 10);
     const result = page.getByTestId("game-result");
-    await expect(result.getByRole("heading", { name: t.result })).toBeVisible();
+    await expect(result.getByTestId("quiz-score-reading")).toBeVisible();
     // The quiz records the match in an effect, after the result is painted.
     // On a busy machine the heading can be visible before the write.
     await expect.poll(() => gamePlayed(page, "quiz"), { message: "the finished daily quiz counts once" }).toBe(1);
@@ -113,7 +111,7 @@ for (const locale of ["pt-BR", "en"] as const) {
     expect(new URL(page.url()).searchParams.get("theme")).toBe("history");
     await page.getByRole("radio", { name: t.daily }).locator("xpath=ancestor::label").click();
 
-    await expect(result.getByRole("heading", { name: t.result })).toBeVisible();
+    await expect(result.getByTestId("quiz-score-reading")).toBeVisible();
     await expect(result.getByText(t.doneNotice)).toBeVisible();
     await expect(result.getByText(t.countdown)).toBeVisible();
     await expect(page.getByTestId("game-start")).toHaveCount(0);
@@ -154,7 +152,10 @@ for (const locale of ["pt-BR", "en"] as const) {
       { key: slot(locale, "history"), raw: JSON.stringify(generalSave) },
     );
     await page.reload();
-    await expect(page.getByTestId("game-result").getByText(t.doneNotice)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("quiz-feature-done")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("game-result")).toHaveCount(0);
+    await page.getByTestId("quiz-see-result").click();
+    await expect(page.getByTestId("game-result").getByText(t.doneNotice)).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByTestId("quiz-daily-done-general-note")).toHaveText(t.generalNote(4));
     const openSetup = page.getByTestId("quiz-open-setup");
@@ -175,7 +176,8 @@ for (const locale of ["pt-BR", "en"] as const) {
     // Drop the seeded general save so "Jogar o Quiz geral" opens a fresh setup.
     await page.evaluate((key) => window.localStorage.removeItem(key), slot(locale, "history"));
     await page.goto(joinBaseUrl(baseURL!, `${t.path}?theme=daily&mode=standard`));
-    await expect(page.getByTestId("game-result").getByText(t.doneNotice)).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("quiz-see-result").click({ timeout: 30_000 });
+    await expect(page.getByTestId("game-result").getByText(t.doneNotice)).toBeVisible();
     const general = page.getByTestId("quiz-play-general");
     const box = (await general.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);

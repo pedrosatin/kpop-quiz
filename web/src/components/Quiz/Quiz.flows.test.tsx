@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMessages } from "../../i18n/catalog";
 import { setGameAnalyticsConsent } from "../../lib/game-analytics";
@@ -159,7 +159,7 @@ async function playToResults(total = 10) {
     now += NEXT_GUARD_MS;
     fireEvent.click(screen.getByRole("button", { name: index === total - 1 ? "Ver resultado" : "Próxima pergunta" }));
   }
-  await screen.findByRole("heading", { name: "Fim da partida" });
+  await screen.findByTestId("quiz-score-reading");
 }
 
 function restart() {
@@ -367,7 +367,10 @@ describe("Quiz flows", () => {
       expect(screen.queryByRole("button", { name: "Jogar novamente" })).toBeNull();
       expect(screen.getByRole("link", { name: /Próximo: Grade/ })).toHaveAttribute("href", "/pt-br/grid/");
       expect(screen.getByText(/^Novo desafio em \d{2}:\d{2}:\d{2}$/)).toBeInTheDocument();
-      const report = new URL(screen.getByTestId("end-actions-report").getAttribute("href")!).searchParams.get("body")!;
+      expect(screen.queryByTestId("end-actions-report")).toBeNull();
+      const all = screen.queryByRole("button", { name: "Todas" });
+      if (all) fireEvent.click(all);
+      const report = new URL(screen.getAllByTestId("review-report")[0]!.getAttribute("href")!).searchParams.get("body")!;
       expect(report).toContain(`puzzle_id: \`${dailyPtSession.session_id}\``);
       expect(report).toContain(dailyPtSession.questions[0]!.evidence[0]!.source_url);
     });
@@ -586,7 +589,7 @@ describe("Quiz flows", () => {
       expect(await screen.findByText("Acabou o tempo.")).toBeInTheDocument();
       now += NEXT_GUARD_MS;
       fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
 
       const saved = readSlot()!;
       expect(saved).toMatchObject({ machine_state: "results", timed_out: true });
@@ -617,7 +620,7 @@ describe("Quiz flows", () => {
         vi.setSystemTime(new Date("2026-11-10T15:00:00Z"));
         now += NEXT_GUARD_MS;
         fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
-        await screen.findByRole("heading", { name: "Fim da partida" });
+        await screen.findByTestId("quiz-score-reading");
 
         await vi.waitFor(() => expect(trackedEvents()).toEqual(["game_complete"]));
         expect(gtag.mock.calls[0]![2]).toMatchObject({ daily: "no", outcome: "loss", days_since_last: "1" });
@@ -709,7 +712,7 @@ describe("Quiz flows", () => {
       fireEvent.click(screen.getByRole("button", { name: "Responder" }));
       now += NEXT_GUARD_MS;
       fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
 
       expect(loadPlayerStats().games.quiz?.played ?? 0).toBe(0);
     });
@@ -776,7 +779,7 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: "Fim da partida" })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.queryByText(messages.quizResumeIncompatible)).toBeNull();
       expect(readSlot(dailySlot)).toMatchObject({ session_id: today.session_id, machine_state: "results" });
     });
@@ -869,6 +872,48 @@ describe("Quiz flows", () => {
       });
     }
 
+    it.each([
+      ["a counted day with a save from another mode", "/?mode=assisted"],
+      ["a restored finished round", "/"],
+    ])("on the home, %s shows the hub with the day done and opens the full result only on request", async (_name, url) => {
+      onDailyDate();
+      saveQuizProgress(finishedDailySave(dailyPtSession as QuizSession));
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", url);
+      const stages: string[] = [];
+
+      render(<Quiz locale="pt-BR" layout="feature" onStageChange={(stage) => stages.push(stage)} />);
+
+      const done = await screen.findByTestId("quiz-feature-done");
+      expect(within(done).getByRole("heading", { name: messages.dailyGameTitle })).toBeInTheDocument();
+      expect(within(done).getByTestId("quiz-feature-done-score")).toHaveTextContent(messages.hubDailyDoneScore(3, 10));
+      expect(within(done).getByRole("button", { name: messages.hubUseGeneral })).toBeInTheDocument();
+      expect(screen.queryByTestId("result-card")).toBeNull();
+      expect(screen.queryByTestId("game-start")).toBeNull();
+      expect(stages.at(-1)).toBe("hub");
+
+      fireEvent.click(within(done).getByRole("button", { name: messages.hubSeeResult }));
+      const title = await screen.findByTestId("quiz-score-reading");
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
+      expect(title).not.toHaveAttribute("data-feedback");
+      expect(screen.queryByTestId("quiz-feature-done")).toBeNull();
+      expect(stages.at(-1)).toBe("after");
+    });
+
+    it("on the home, Usar Quiz geral leaves the done day for the general quiz", async () => {
+      onDailyDate();
+      saveQuizProgress(finishedDailySave(dailyPtSession as QuizSession));
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", "/");
+
+      render(<Quiz locale="pt-BR" layout="feature" />);
+
+      fireEvent.click(within(await screen.findByTestId("quiz-feature-done")).getByRole("button", { name: messages.hubUseGeneral }));
+      expect(await screen.findByRole("heading", { name: messages.generalGameTitle })).toBeInTheDocument();
+      expect(screen.queryByTestId("quiz-feature-done")).toBeNull();
+    });
+
     it("plays the day, goes to the general quiz and back, and shows the day's result without a second round", async () => {
       onDailyDate();
       window.history.replaceState(null, "", "/?theme=daily&mode=standard");
@@ -879,7 +924,7 @@ describe("Quiz flows", () => {
       const stats = loadPlayerStats();
       expect(stats.games.quiz.played).toBe(1);
       const daySave = readSlot(dailySlot);
-      const correct = screen.getByText(/^\d+\/10$/).textContent!;
+      const correct = screen.getByTestId("result-card-score").textContent!;
       const starts = () => trackedEvents().filter((name) => name === "game_start").length;
       const startsBefore = starts();
 
@@ -888,13 +933,13 @@ describe("Quiz flows", () => {
       expect(window.location.search).toContain("theme=history");
 
       fireEvent.click(dailyCard());
-      expect(await screen.findByRole("heading", { name: "Fim da partida" })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Começar partida" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Responder" })).toBeNull();
       expect(await screen.findByText(/^Novo desafio em \d{2}:\d{2}:\d{2}$/)).toBeInTheDocument();
       // The same result, read from the same save: no second daily round and no second count.
-      expect(screen.getByText(correct)).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent(correct);
       expect(readSlot(dailySlot)).toEqual(daySave);
       expect(loadPlayerStats()).toEqual(stats);
       expect(starts()).toBe(startsBefore);
@@ -910,9 +955,9 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
-      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(messages.quizScoreReadingLow);
       expect(screen.getByRole("button", { name: messages.quizOpenSetup })).toBeInTheDocument();
       expect(screen.queryByTestId("game-start")).toBeNull();
@@ -932,9 +977,9 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
-      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(screen.queryByText(messages.reviewTitle)).toBeNull();
       expect(screen.getByRole("button", { name: messages.quizOpenSetup })).toBeInTheDocument();
     });
@@ -1118,7 +1163,7 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="en" />);
 
-      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(en.quizDailyDoneResult)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: en.quizPlayGeneral })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: en.start })).toBeNull();
@@ -1133,9 +1178,9 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="en" />);
 
-      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(en.quizDailyDoneResult)).toBeInTheDocument();
-      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
       expect(screen.queryByText(en.quizDailyDoneBody)).toBeNull();
       expect(screen.getByRole("button", { name: en.quizPlayGeneral })).toBeInTheDocument();
@@ -1151,9 +1196,9 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="pt-BR" />);
 
-      expect(await screen.findByRole("heading", { name: messages.resultTitle })).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
       expect(screen.getByText(messages.quizDailyDoneResult)).toBeInTheDocument();
-      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(messages.quizScoreReadingLow);
       expect(screen.queryByText(messages.quizDailyDoneBody)).toBeNull();
       expect(screen.queryByText(en.quizDailyDoneBody)).toBeNull();
@@ -1180,8 +1225,8 @@ describe("Quiz flows", () => {
 
       render(<Quiz locale="en" />);
 
-      expect(await screen.findByRole("heading", { name: en.resultTitle })).toBeInTheDocument();
-      expect(screen.getByText("3/10")).toBeInTheDocument();
+      expect(await screen.findByTestId("quiz-score-reading")).toBeInTheDocument();
+      expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
       fireEvent.click(screen.getByTestId("end-actions-share"));
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));

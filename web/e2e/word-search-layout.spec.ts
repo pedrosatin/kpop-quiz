@@ -28,6 +28,7 @@ async function expectContained(page: Page) {
         return r.left >= bounds.left && r.right <= bounds.right;
       }),
       sticky: getComputedStyle(bar).position,
+      finished: bar.querySelector(".result-card") !== null,
       messageFits: [...bar.querySelectorAll(".word-search-message:not(.visually-hidden) p")]
         .every((p) => p.clientWidth > 0 && p.scrollHeight <= p.clientHeight + 1),
     };
@@ -35,7 +36,7 @@ async function expectContained(page: Page) {
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width);
   expect(geometry.contained).toBe(true);
   expect(geometry.messageFits).toBe(true);
-  expect(geometry.sticky).toBe("sticky");
+  expect(geometry.sticky).toBe(geometry.finished && geometry.width < 960 ? "static" : "sticky");
 }
 
 const layoutViewports = {

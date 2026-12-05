@@ -9,6 +9,7 @@ import { withShareUrl } from "../Results/share-text";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 export interface GridResultsProps {
@@ -27,6 +28,7 @@ export interface GridResultsProps {
   locale: Locale;
   messages: Messages;
   archive?: boolean;
+  enter?: boolean;
 }
 
 export function gridShareText(
@@ -73,6 +75,7 @@ export function GridResults({
   locale,
   messages,
   archive = false,
+  enter = true,
 }: GridResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(gaveUp);
@@ -83,8 +86,14 @@ export function GridResults({
   const { guarded, ignoreRepeat } = useResultActionGuard();
   const end = archiveEndActions("grid", challengeDate, locale, archive);
 
+  const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
-    if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
+    if (!sourceOpen) return;
+    if (openedByDefault.current) {
+      openedByDefault.current = false;
+      return;
+    }
+    source.current?.scrollIntoView?.({ block: "nearest" });
   }, [sourceOpen]);
 
   const correctCount = useMemo(
@@ -95,22 +104,26 @@ export function GridResults({
 
   return (
     <section class="grid-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="grid-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          aria-describedby={summaryId}
-          class="game-actions-title grid-result-title"
-          data-feedback="result"
-        >
-          {messages.gridGameOverTitle}
-        </h2>
+      <ResultCard
+        game="grid"
+        locale={locale}
+        messages={messages}
+        referenceDate={challengeDate}
+        score={correctCount}
+        total={9}
+        title={messages.gridGameOverTitle}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass="game-actions-title grid-result-title"
+        enter={enter}
+        describedBy={summaryId}
+        marks={[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => Boolean(cellStates[cellKey(r, c)]?.solved)))}
+      >
         <p id={summaryId} class="grid-result-summary">
           {verdict ? `${verdict} ` : ""}
           {messages.gridGameOverSummary(correctCount, guessesUsed)}
         </p>
-      </div>
+      </ResultCard>
 
       <EndActions
         locale={locale}

@@ -1,8 +1,3 @@
-.code-groups .code-sequence-note {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  margin-block: 0.5rem;
-}
 .code-groups .code-hud {
   margin-block: 0.5rem;
 }
@@ -236,23 +231,17 @@
 }
 
 .state.code-groups-loading {
-  min-height: 33.0625rem;
-}
-
-@media (min-width: 24rem) {
-  .state.code-groups-loading {
-    min-height: 31.8125rem;
-  }
+  min-height: 29.8375rem;
 }
 
 @media (min-width: 30rem) {
   .state.code-groups-loading {
-    min-height: 27.125rem;
+    min-height: 26.3375rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.code-groups-loading {
-    min-height: 32.875rem;
+    min-height: 30.985rem;
   }
 }

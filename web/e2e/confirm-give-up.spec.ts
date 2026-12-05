@@ -56,7 +56,6 @@ const quizLocales = [
     confirm: "Sim, desistir",
     cancel: "Cancelar",
     title: "Desistir da partida?",
-    result: "Fim da partida",
   },
   {
     id: "en",
@@ -67,7 +66,6 @@ const quizLocales = [
     confirm: "Yes, give up",
     cancel: "Cancel",
     title: "Give up this game?",
-    result: "Game over",
   },
 ] as const;
 
@@ -104,11 +102,11 @@ for (const locale of quizLocales) {
     await page.getByRole("button", { name: locale.cancel }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByTestId("game-board")).toBeVisible();
-    await expect(page.getByRole("heading", { name: locale.result })).toHaveCount(0);
+    await expect(page.getByTestId("quiz-score-reading")).toHaveCount(0);
 
     await page.getByRole("button", { name: locale.giveUp }).click();
     await page.getByRole("button", { name: locale.confirm }).click();
-    await expect(page.getByRole("heading", { name: locale.result })).toBeVisible();
+    await expect(page.getByTestId("quiz-score-reading")).toBeVisible();
   });
 
   test(`${locale.id} grid: Escape keeps the board and confirm reveals answers`, async ({ page, baseURL }) => {

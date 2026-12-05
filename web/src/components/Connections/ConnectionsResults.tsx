@@ -8,6 +8,7 @@ import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { withShareUrl } from "../Results/share-text";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
@@ -115,6 +116,7 @@ export function ConnectionsResults({
   locale,
   messages,
   archive = false,
+  enter = true,
 }: ConnectionsResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -137,21 +139,32 @@ export function ConnectionsResults({
   const end = archiveEndActions("connections", puzzle.reference_date, locale, archive);
 
   const categories = [...puzzle.categories].sort((a, b) => a.difficulty_level - b.difficulty_level);
+  const guessMarks = guessHistory.map((guess) =>
+    puzzle.categories.some((category) => category.item_ids.every((id) => guess.includes(id))),
+  );
+  const solvedCount = guessMarks.filter(Boolean).length;
+  const summaryId = useId();
 
   return (
     <section class="connections-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="connections-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          class={`game-actions-title connections-result-title ${isWon ? "is-won" : "is-lost"}`}
-          data-feedback="result"
-        >
-          {title}
-        </h2>
-        <p class="connections-result-summary">{summary}</p>
-      </div>
+      <ResultCard
+        game="connections"
+        locale={locale}
+        messages={messages}
+        referenceDate={puzzle.reference_date}
+        score={solvedCount}
+        total={puzzle.categories.length}
+        title={title}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass={`game-actions-title connections-result-title ${isWon ? "is-won" : "is-lost"}`}
+        enter={enter}
+        describedBy={summaryId}
+        describeScore
+        marks={guessMarks}
+      >
+        <p id={summaryId} class="connections-result-summary">{summary}</p>
+      </ResultCard>
 
       <EndActions
         locale={locale}

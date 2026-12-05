@@ -67,6 +67,18 @@ describe("DailyNext", () => {
     localStorage.clear();
   });
 
+  it("puts the first game not done today right under the share, then the countdown and the day's progress", async () => {
+    recordGameFinish("grid", true, TODAY);
+    recordGameFinish("connections", false, TODAY);
+    const { container } = render(<DailyNext game="quiz" locale="pt-BR" />);
+    const next = await screen.findByRole("link", { name: /Próximo: Adivinhe o nome/ });
+    const progress = screen.getByTestId("daily-next-progress");
+    expect(progress).toHaveTextContent("3 de 10 jogos feitos hoje");
+    const order = Array.from(container.querySelectorAll(".daily-next-link, .daily-next-countdown, .daily-next-progress"));
+    expect(order.map((node) => node.className)).toEqual(["btn btn-secondary daily-next-link", "daily-next-countdown", "daily-next-progress"]);
+    expect(next.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("counts down every second without announcing it, then offers a reload", async () => {
     render(<DailyNext game="grid" locale="pt-BR" />);
     expect(await screen.findByText("Novo desafio em 00:00:02")).toHaveAttribute("aria-live", "off");

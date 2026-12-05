@@ -11,7 +11,7 @@ import { AnswerFeedback } from "../components/Quiz/AnswerFeedback";
 import { QuizResult } from "../components/Quiz/QuizResult";
 import { QuizState } from "../components/Quiz/QuizState";
 import { QuizRound } from "../components/Quiz/QuizRound";
-import { ScoreSummary } from "../components/Results/ScoreSummary";
+import { ResultCard } from "../components/Results/ResultCard";
 import { EndActions, END_ACTION_LINK } from "../components/Results/EndActions";
 import { ReviewAnswers } from "../components/Results/ReviewAnswers";
 import { getMessages } from "../i18n/catalog";
@@ -292,7 +292,7 @@ describe("Automated accessibility audits with axe-core", () => {
     expect(results.violations).toEqual([]);
   });
 
-  it("validates final result screen with ScoreSummary, EndActions, and ReviewAnswers", async () => {
+  it("validates final result screen with the result card, EndActions, and ReviewAnswers", async () => {
     const { container } = render(
       <QuizResult
         score={100}
@@ -331,16 +331,20 @@ describe("Automated accessibility audits with axe-core", () => {
     expect(screen.queryByText(/Você fez/)).toBeNull();
   });
 
-  it("validates standalone ScoreSummary, EndActions, and ReviewAnswers components", async () => {
+  it("validates standalone ResultCard, EndActions, and ReviewAnswers components", async () => {
     const { container } = render(
       <div>
-        <ScoreSummary
-          correctCount={1}
-          totalQuestions={2}
-          score={100}
-          elapsedSeconds={23}
-          cluesUsedCount={1}
+        <ResultCard
+          game="quiz"
+          locale="pt-BR"
           messages={ptMessages}
+          referenceDate="2026-11-10"
+          score={1}
+          total={2}
+          title={ptMessages.quizScoreReadingMid}
+          marks={[true, false]}
+          metrics={[{ label: ptMessages.score, value: 100 }]}
+          enter
         />
         <EndActions
           locale="pt-BR"
@@ -351,7 +355,7 @@ describe("Automated accessibility audits with axe-core", () => {
           links={<button type="button" class={END_ACTION_LINK}>{ptMessages.restart}</button>}
           announce
         />
-        <ReviewAnswers items={sampleResults} messages={ptMessages} />
+        <ReviewAnswers items={sampleResults} messages={ptMessages} report={{ game: "quiz", puzzleId: "abc123" }} />
       </div>
     );
     const results = await axe.run(container);

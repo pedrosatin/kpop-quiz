@@ -51,6 +51,12 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Na Cruzadinha só a casa em foco tem contorno forte; a palavra ativa fica no preenchimento. Em `forced-colors`, a palavra ativa volta a ter contorno `Highlight`.** Check: `e2e/game-screens.spec.ts`.
   Why: o contorno rosa em cada casa da palavra competia com o foco e fazia a grade parecer um bloco de caixas.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 8 -->
+- **Todo fim de partida é a carta de resultado (`ResultCard`): moldura branca, face na cor do jogo, número e data do desafio, placar grande, veredito, marcas de acerto e erro com ícone e métricas numa linha. Só entra dado que o jogo já calcula; jogo livre sai sem número. Compartilhar vem logo abaixo, depois "Próximo: <jogo>".** Check: `e2e/result-card.spec.ts`.
+  Why: o fim de partida é o momento de recompensa e o convite ao próximo jogo; o resultado antigo era uma grade de números igual em todo jogo.
+  <!-- 2026-12-04: ticket 04 do redesign Photocard, itens 1, 7 e 9; spec, "resultado em formato de carta" -->
+- **Abaixo de 60rem, a barra de ações que recebe a carta deixa de ser fixa.**
+  Why: fixa, a barra com a carta cobria o tabuleiro final.
+  <!-- 2026-12-04: ticket 04 do redesign Photocard, item 6; medida em 390x844: barras de resultado de 300 a 400 px antes da carta -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
   <!-- 2026-12-04: spec, "Proibido" -->
 

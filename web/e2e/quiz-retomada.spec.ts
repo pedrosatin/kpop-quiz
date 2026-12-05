@@ -43,7 +43,6 @@ const locales = [
     next: /Próxima pergunta|Ver resultado/,
     giveUp: "Desistir",
     confirmGiveUp: "Sim, desistir",
-    result: "Fim da partida",
     timedOut: "Acabou o tempo.",
     correct: "Você acertou.",
     enableTimer: "Limitar cada pergunta a 20 segundos",
@@ -59,7 +58,6 @@ const locales = [
     next: /Next question|See results/,
     giveUp: "Give up",
     confirmGiveUp: "Yes, give up",
-    result: "Game over",
     timedOut: "Time's up.",
     correct: "Correct.",
     enableTimer: "Limit each question to 20 seconds",
@@ -199,7 +197,7 @@ test("restores results without duplicating the recorded match (en, desktop)", as
   await page.getByRole("button", { name: locales[1].giveUp }).click();
   await page.getByRole("button", { name: locales[1].confirmGiveUp }).click();
   await expect(page.getByTestId("game-result")).toBeVisible();
-  await expect(page.getByRole("heading", { name: locales[1].result })).toBeVisible();
+  await expect(page.getByTestId("quiz-score-reading")).toBeVisible();
   await waitForProgressSave(page, "en", (save) => save.machine_state === "results");
 
   const statsBefore = await page.evaluate(() => window.localStorage.getItem("kpop-player-stats-v1"));

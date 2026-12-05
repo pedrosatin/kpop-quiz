@@ -43,6 +43,7 @@ export interface QuizScreenActions {
    */
   openSetup: () => void;
   customize?: () => void;
+  showResult?: () => void;
 }
 
 export interface QuizScreenProps {
@@ -67,6 +68,7 @@ export interface QuizScreenProps {
   /** Inside a group-page section (already an h2), demote the prompt to h3. */
   headingLevel?: 2 | 3;
   feature?: boolean;
+  featureDone?: boolean;
   customizeOpen?: boolean;
 }
 
@@ -193,6 +195,66 @@ function QuizResultScreen({
       {...(shareUrl !== undefined ? { shareUrl } : {})}
       session={session}
     />
+  );
+}
+
+export function restoredDailyDate(match: QuizMatch, settings: QuizSettings): string | undefined {
+  const counted = countedDailyDate(match, settings);
+  if (counted !== undefined) return counted;
+  if (match.state !== "results" || !match.restoredVisit || !match.session) return undefined;
+  return quizDailyDate(match.session, settings.theme);
+}
+
+function useDoneScore(
+  { locale, settings, match }: QuizScreenProps,
+  date: string,
+): { correct: number; total: number } | null {
+  const published = match.session;
+  return useMemo(() => {
+    if (match.state === "results" && published) {
+      return { correct: match.history.filter((item) => item.isCorrect).length, total: published.questions.length };
+    }
+    const save = published ? findFinishedDailySave(locale, date, settings.playMode, published) : null;
+    const history = save ? expandHistory(save.history, save.session) : null;
+    if (save && history) return { correct: history.filter((item) => item.isCorrect).length, total: save.session.questions.length };
+    const daily = loadQuizDailyResult(date);
+    return daily ? { correct: daily.correct_count, total: daily.total_questions } : null;
+  }, [locale, date, settings.playMode, published, match.state, match.history]);
+}
+
+function QuizFeatureDoneCard(props: QuizScreenProps & { date: string }) {
+  const { messages, actions, date } = props;
+  const score = useDoneScore(props, date);
+  return (
+    <section id="quiz" class="quiz-feature quiz-feature--done" data-testid="quiz-feature-done" aria-labelledby="quiz-feature-title">
+      <div class="quiz-feature-main">
+        <GameIcon game="quiz" size={28} />
+        <div class="quiz-feature-text">
+          <h2 id="quiz-feature-title" class="quiz-feature-title" tabIndex={-1}>
+            {messages.dailyGameTitle}
+          </h2>
+          <p class="quiz-feature-sub quiz-feature-done" data-testid="quiz-feature-done-score">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {score ? messages.hubDailyDoneScore(score.correct, score.total) : messages.hubDailyDone}
+          </p>
+        </div>
+        <button class="btn quiz-feature-play" type="button" data-testid="quiz-see-result" onClick={actions.showResult}>
+          {messages.hubSeeResult}
+        </button>
+      </div>
+      <div class="quiz-feature-more">
+        <button
+          class="btn quiz-feature-link"
+          type="button"
+          data-testid="quiz-feature-switch"
+          onClick={() => actions.selectTheme("history")}
+        >
+          {messages.hubUseGeneral}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -375,6 +437,10 @@ export function QuizScreen(props: QuizScreenProps) {
 function QuizStateScreen(props: QuizScreenProps) {
   const { messages, settings, match, question, actions } = props;
   const { state, session } = match;
+  if (props.featureDone) {
+    const restored = restoredDailyDate(match, settings);
+    if (restored) return <QuizFeatureDoneCard {...props} date={restored} />;
+  }
   const doneDate = countedDailyDate(match, settings);
   if (doneDate) return <QuizDailyDoneScreen {...props} date={doneDate} />;
   if (state === "missing" || state === "invalid") {

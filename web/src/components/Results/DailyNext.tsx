@@ -24,6 +24,8 @@ interface Plan {
   setsCompleted: number;
   setShareText: string | null;
   setJustRecorded: boolean;
+  done: number;
+  total: number;
 }
 
 /**
@@ -71,7 +73,8 @@ export function DailyNext({
       const done = completedDailyGames(today, omitted);
       done.add(game);
       for (const key of omitted) done.add(key);
-      const setComplete = publishedDailyGames(omitted).every((key) => done.has(key));
+      const published = publishedDailyGames(omitted);
+      const setComplete = published.every((key) => done.has(key));
       let setJustRecorded = false;
       if (setComplete) {
         if (recordDailySetComplete(today, true, omitted)) {
@@ -89,6 +92,8 @@ export function DailyNext({
         setsCompleted: stats.dailySetsCompleted,
         setShareText: setComplete ? buildDailySetShareText(today, locale, true, omitted) : null,
         setJustRecorded,
+        done: published.filter((key) => done.has(key)).length,
+        total: published.length,
       });
       setNow(start.getTime());
     };
@@ -145,16 +150,6 @@ export function DailyNext({
 
   return (
     <div class="daily-next" data-testid="daily-next">
-      {secondsLeft > 0 ? (
-        <p class="daily-next-countdown" aria-live="off">{messages.dailyNextIn(formatCountdown(secondsLeft))}</p>
-      ) : (
-        <p class="daily-next-countdown">
-          {messages.dailyNextReady}{" "}
-          <button type="button" class="btn btn-secondary" onClick={() => window.location.reload()}>
-            {messages.dailyNextReload}
-          </button>
-        </p>
-      )}
       {plan.next ? (
         <a class="btn btn-secondary daily-next-link" href={`${base}${dailyGamePath(plan.next, locale)}`}>
           {messages.dailyNextGame(seoGameName(plan.next, messages))}
@@ -177,6 +172,21 @@ export function DailyNext({
           {shareBlock}
         </div>
       )}
+      <div class="daily-next-meta">
+        {secondsLeft > 0 ? (
+          <p class="daily-next-countdown" aria-live="off">{messages.dailyNextIn(formatCountdown(secondsLeft))}</p>
+        ) : (
+          <p class="daily-next-countdown">
+            {messages.dailyNextReady}{" "}
+            <button type="button" class="btn btn-secondary" onClick={() => window.location.reload()}>
+              {messages.dailyNextReload}
+            </button>
+          </p>
+        )}
+        {plan.next ? (
+          <p class="daily-next-progress" data-testid="daily-next-progress">{messages.resultCard.dayProgress(plan.done, plan.total)}</p>
+        ) : null}
+      </div>
     </div>
   );
 }

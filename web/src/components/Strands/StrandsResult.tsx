@@ -5,6 +5,7 @@ import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
 import { formatStrandsTime, generateStrandsShareSummary } from "./strands-share";
 import { strandsWordKey } from "../../lib/strands-types";
@@ -54,6 +55,7 @@ interface StrandsResultProps {
   onShareFailed?: () => void;
   daily?: boolean;
   archive?: boolean;
+  enter?: boolean;
 }
 
 export function StrandsResult({
@@ -68,6 +70,7 @@ export function StrandsResult({
   onShareFailed,
   daily = true,
   archive = false,
+  enter = true,
 }: StrandsResultProps) {
   const messages = getMessages(locale);
   const t = messages.strands;
@@ -90,22 +93,25 @@ export function StrandsResult({
 
   return (
     <section class="strands-result word-search-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="word-search-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          aria-describedby={summaryId}
-          class="game-actions-title strands-result-title word-search-result-title"
-          data-feedback="result"
-        >
-          {gaveUp ? messages.resultTitle : t.congratulations}
-        </h2>
+      <ResultCard
+        game="strands"
+        locale={locale}
+        messages={messages}
+        referenceDate={daily || archive ? puzzle.reference_date : undefined}
+        score={foundCount}
+        total={total}
+        title={gaveUp ? messages.resultTitle : t.congratulations}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass="game-actions-title strands-result-title word-search-result-title"
+        enter={enter}
+        describedBy={summaryId}
+      >
         <p id={summaryId} class="word-search-result-summary">
           {t.resultSummary(foundCount, formatStrandsTime(elapsedSeconds))}
         </p>
         <p data-testid="spangram-result">{spangramFound ? t.spangramFound : t.spangramPending}</p>
-      </div>
+      </ResultCard>
 
       <EndActions
         locale={locale}

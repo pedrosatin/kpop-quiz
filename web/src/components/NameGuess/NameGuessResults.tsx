@@ -7,6 +7,7 @@ import type { GameStatus, LetterStatus, NameGuessTranslations } from "./types";
 import { withShareUrl } from "../Results/share-text";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
@@ -111,21 +112,24 @@ export function NameGuessResults({
 
   return (
     <section aria-labelledby={titleId} class="name-guess-result" data-testid="game-result">
-      <div class="name-guess-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          {...(endedHere ? { "data-feedback": "result" } : {})}
-          tabIndex={-1}
-          class={`game-actions-title name-guess-result-title ${won ? "is-won" : "is-lost"}`}
-        >
-          {won ? t.wonTitle : t.lostTitle}
-        </h2>
+      <ResultCard
+        game="nameGuess"
+        locale={locale}
+        messages={messages}
+        referenceDate={puzzle.reference_date}
+        score={won ? guesses.length : "X"}
+        total={puzzle.max_attempts}
+        title={won ? t.wonTitle : t.lostTitle}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass={`game-actions-title name-guess-result-title ${won ? "is-won" : "is-lost"}`}
+        enter={endedHere}
+      >
         <p class="name-guess-answer">
           {t.targetWas} <strong class="name-guess-target-name">{targetDisplayName}</strong>
         </p>
         {hintsUsed > 0 && <p class="name-guess-answer">{t.hintsUsed(hintsUsed)}</p>}
-      </div>
+      </ResultCard>
 
       <EndActions
         locale={locale}

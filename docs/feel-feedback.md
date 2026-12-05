@@ -70,7 +70,7 @@ A animação é **opt-in**: só anima quem define `data-feedback`. Classes de co
 | --- | --- | --- |
 | Acerto | `data-feedback="correct"` em `.game-actions` | `@keyframes feedback-correct` no título / `.feedback-mark` (`display: inline-block` só neste seletor) |
 | Erro | `data-feedback="incorrect"` em `.game-actions` | `@keyframes feedback-incorrect` |
-| Fim de partida | `data-feedback="result"` no título (`.result-title` ou `.game-actions-title`) | `@keyframes feedback-result` |
+| Fim de partida | `data-feedback="result"` no título e `.result-card--enter` na carta, só quando a partida termina nesta visita | `@keyframes result-card-enter` na carta; o título dentro da carta não anima |
 
 O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback não depende só de cor: o Quiz anuncia o veredito em `aria-live` e mostra um `.feedback-mark` decorativo (✓ / ✗ / ⏱︎) ao lado do título.
 
@@ -85,6 +85,10 @@ Mantenha o texto do veredito no aviso de status e os botões da barra disponíve
 O Caça-palavras e Palavras conectadas marcam as células da palavra recém-aceita com `is-just-accepted` por 180 ms. A folha `word-search.css`, carregada pelos dois jogos, aplica o flash com `--ease-out`.
 
 Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15 ms no acerto, quando o navegador oferece a API e a preferência de movimento reduzido está desativada. O fim da partida também vibra em vitória ou derrota se a transição ocorreu nesta visita. Restaurar o resultado salvo mantém o dispositivo em silêncio.
+
+## Carta de resultado
+
+A carta (`ResultCard`) entra uma vez, de `scale(0.96)` e opacidade 0, em `--duration-feedback-result` com `--ease-out`, quando a partida termina nesta visita (`enter`). O título dentro dela mantém `data-feedback="result"`, mas não anima por conta própria, para a entrada ser única. Restaurar um resultado salvo mostra a carta parada, sem o atributo. Com movimento reduzido, a carta usa `data-reduced-motion="fade"` e só muda a opacidade (`result-card-fade`, `--duration-fade`). A leve inclinação da carta é estática.
 
 ## Set do dia
 

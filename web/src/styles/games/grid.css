@@ -477,7 +477,6 @@
 .grid-share-toggle {
   flex: 1 1 100%;
   min-height: var(--control-height);
-  color: inherit;
 }
 
 

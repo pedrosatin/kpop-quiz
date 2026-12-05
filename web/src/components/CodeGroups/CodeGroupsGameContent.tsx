@@ -63,7 +63,6 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
 
   return (
     <section id="code-groups" tabIndex={-1} aria-label={messages.codeTitle} class="game-card game-card--wide code-groups" data-testid="game-board">
-      <p class="code-sequence-note">{messages.codeSequenceNote}</p>
       {finished ? (
         <CodeGroupsResult
           puzzle={puzzle}
@@ -75,6 +74,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
           resultRef={resultRef}
           shareText={shareText}
           archive={archive}
+          enter={playedHere.current}
         />
       ) : (
         <p class="code-hud" data-testid="code-remaining">

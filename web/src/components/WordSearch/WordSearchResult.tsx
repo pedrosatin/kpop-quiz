@@ -7,6 +7,7 @@ import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { formatTime, generateWordSearchShareSummary } from "./utils";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
+import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
 
 interface SourceLine {
@@ -57,6 +58,7 @@ interface WordSearchResultProps {
   daily?: boolean;
   archive?: boolean;
   shareUrl?: string;
+  enter?: boolean;
 }
 
 /**
@@ -75,6 +77,7 @@ export function WordSearchResult({
   onShareFailed,
   daily = true,
   archive = false,
+  enter = true,
   shareUrl,
 }: WordSearchResultProps) {
   const messages = getMessages(locale);
@@ -100,19 +103,22 @@ export function WordSearchResult({
 
   return (
     <section class="word-search-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="word-search-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          aria-describedby={summaryId}
-          class="game-actions-title word-search-result-title"
-          data-feedback="result"
-        >
-          {gaveUp ? messages.resultTitle : t.congratulations}
-        </h2>
+      <ResultCard
+        game="wordSearch"
+        locale={locale}
+        messages={messages}
+        referenceDate={daily || archive ? puzzle.reference_date : undefined}
+        score={found}
+        total={total}
+        title={gaveUp ? messages.resultTitle : t.congratulations}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass="game-actions-title word-search-result-title"
+        enter={enter}
+        describedBy={summaryId}
+      >
         <p id={summaryId} class="word-search-result-summary">{t.resultSummary(found, formatTime(elapsedSeconds))}</p>
-      </div>
+      </ResultCard>
 
       <EndActions
         locale={locale}

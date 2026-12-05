@@ -160,6 +160,7 @@ export function WordSearchGameContent({
             titleRef={resultTitle}
             onCopied={onCopied}
             onShareFailed={onShareFailed}
+            enter={!finishedOnLoad.current}
             daily={daily && !archive}
             archive={archive}
             {...(shareUrl !== undefined ? { shareUrl } : {})}
