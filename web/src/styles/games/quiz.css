@@ -493,14 +493,6 @@
   gap: var(--space-4);
 }
 
-.quiz-score-reading {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1rem;
-  line-height: 1.4;
-  font-weight: 600;
-}
-
 .quiz-daily-done-note {
   margin: 0;
   color: var(--color-text-muted);
@@ -541,46 +533,18 @@
 }
 
 @media (min-width: 60rem) {
-  .quiz-result {
-    text-align: start;
-  }
-
   .quiz-result-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      "title stats"
-      "actions stats";
-    gap: var(--space-2) var(--space-6);
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: var(--space-3) var(--space-6);
     align-items: center;
   }
 
-  .quiz-result-summary > .result-title {
-    grid-area: title;
+  .quiz-result-summary > .result-card-slot {
+    grid-row: 1 / span 3;
   }
 
-  
-  .quiz-result .score-summary {
-    grid-area: stats;
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .quiz-result .result-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .quiz-result-summary > .end-actions,
-  .quiz-result-summary > .quiz-daily-done-actions,
-  .quiz-result-summary > .quiz-daily-done-note,
-  .quiz-result-summary > .daily-next {
-    grid-column: 1;
-    justify-self: stretch;
-  }
-
-  
-  .quiz-result .review-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .quiz-result-summary > :not(.result-card-slot) {
+    grid-column: 2;
   }
 }
 
@@ -714,4 +678,157 @@
   width: 100%;
   min-height: var(--control-height);
   font-weight: 700;
+}
+
+.quiz-review {
+  margin-top: var(--space-5);
+  padding-top: 0;
+}
+
+.quiz-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.quiz-review-head .review-section-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.quiz-review-filter {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.quiz-review-filter .btn {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  background: transparent;
+  font-size: 0.875rem;
+}
+
+.quiz-review-note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.quiz-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-review-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-piece);
+}
+
+.quiz-review-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.0625rem;
+  border-radius: 0.5rem;
+}
+
+.quiz-review-mark.is-hit {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.quiz-review-mark.is-miss {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.quiz-review-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-review-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.quiz-review-answers {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.quiz-review-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.quiz-review-source {
+  margin-top: 0;
+}
+
+.quiz-review-source summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+.quiz-review-source[open] {
+  flex-basis: 100%;
+}
+
+.quiz-review-source .review-explanation {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+}
+
+.quiz-review-report.end-actions-link {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+@media (forced-colors: active) {
+  .quiz-review-item {
+    border: 1px solid CanvasText;
+  }
+
+  .quiz-review-mark {
+    border: 1px solid CanvasText;
+  }
+
+  .quiz-review-report.end-actions-link {
+    color: LinkText;
+  }
+}
+
+@media (min-width: 60rem) {
+  .quiz-review-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }

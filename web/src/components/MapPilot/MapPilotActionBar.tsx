@@ -62,6 +62,7 @@ export function MapPilotActionBar({
         onCopied={() => setNotice({ kind: "copied", n: ++notices.current })}
         onShareFailed={() => setNotice({ kind: "shareFailed", n: ++notices.current })}
         titleRef={resultTitle}
+        enter={actions.playedHere.current}
       />
     );
   } else if (answerState) {

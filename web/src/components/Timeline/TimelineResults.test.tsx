@@ -37,17 +37,18 @@ describe("TimelineResults", () => {
     const { unmount } = render(
       <TimelineResults score={3} totalEvents={5} canonicalEvents={customEvents} results={[true, false]} shareText={sampleShareText} locale="pt-BR" />
     );
-    expect(screen.getByRole("heading", { name: "Pontuação: 3/5" })).toHaveAttribute("data-feedback", "result");
-    expect(within(screen.getAllByRole("list")[0]!).getByText(customEvents[0]!.entity_name)).toBeInTheDocument();
-    expect(screen.getAllByRole("list")[0]).toHaveAttribute("role", "list");
+    expect(screen.getByRole("heading", { name: "Fim da partida" })).toHaveAttribute("data-feedback", "result");
+    expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/5");
+    expect(within(document.querySelector<HTMLElement>(".timeline-results-list")!).getByText(customEvents[0]!.entity_name)).toBeInTheDocument();
+    expect(document.querySelector<HTMLElement>(".timeline-results-list")).toHaveAttribute("role", "list");
 
     unmount();
     render(
       <TimelineResults score={3} totalEvents={5} canonicalEvents={canonicalEvents} results={[true, false, true, false, true]} shareText={sampleShareText} locale="en" />
     );
-    expect(screen.getByText("Score: 3/5")).toBeInTheDocument();
+    expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/5");
     expect(screen.getByText(canonicalEvents[0]!.display_date.en)).toBeInTheDocument();
-    expect(within(screen.getAllByRole("list")[0]!).getByText(canonicalEvents[0]!.title.en)).toBeInTheDocument();
+    expect(within(document.querySelector<HTMLElement>(".timeline-results-list")!).getByText(canonicalEvents[0]!.title.en)).toBeInTheDocument();
   });
 
   it("reveals release dates with release titles in both locales", () => {
@@ -56,7 +57,7 @@ describe("TimelineResults", () => {
     const { unmount } = render(
       <TimelineResults score={5} totalEvents={5} canonicalEvents={releaseEvents} results={results} shareText={sampleShareText} locale="pt-BR" />
     );
-    const ptList = screen.getAllByRole("list")[0]!;
+    const ptList = document.querySelector<HTMLElement>(".timeline-results-list")!;
     releaseEvents.forEach((event) => {
       expect(within(ptList).getByText(event.title["pt-BR"])).toBeInTheDocument();
       expect(within(ptList).getByText(event.display_date["pt-BR"])).toBeInTheDocument();
@@ -66,7 +67,7 @@ describe("TimelineResults", () => {
     render(
       <TimelineResults score={5} totalEvents={5} canonicalEvents={releaseEvents} results={results} shareText={sampleShareText} locale="en" />
     );
-    const enList = screen.getAllByRole("list")[0]!;
+    const enList = document.querySelector<HTMLElement>(".timeline-results-list")!;
     releaseEvents.forEach((event) => {
       expect(within(enList).getByText(event.title.en)).toBeInTheDocument();
       expect(within(enList).getByText(event.display_date.en)).toBeInTheDocument();

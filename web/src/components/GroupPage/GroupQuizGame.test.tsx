@@ -89,7 +89,7 @@ describe("GroupQuizGame isolation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Jogar novamente" })).toBeInTheDocument();

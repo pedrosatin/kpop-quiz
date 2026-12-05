@@ -103,6 +103,21 @@ describe("CrosswordGame", () => {
     });
   });
 
+  it("marks the first empty square of the active clue on open and moves the mark as the word fills", async () => {
+    serve();
+    await renderGame();
+    const first = puzzle.entries[0]!;
+    const keys = entryCellKeys(first);
+    const marked = () => Array.from(document.querySelectorAll(".crossword-cell.is-next"));
+    expect(marked()).toHaveLength(1);
+    expect(marked()[0]).toBe(cellInput(first.row, first.col).closest("label"));
+
+    fireEvent.input(cellInput(first.row, first.col), { target: { value: first.answer.slice(0, 1) } });
+    const [row, col] = keys[1]!.split(":").map(Number) as [number, number];
+    expect(marked()).toHaveLength(1);
+    expect(marked()[0]).toBe(cellInput(row, col).closest("label"));
+  });
+
   it("keeps the round open on a wrong check and announces it", async () => {
     serve();
     await renderGame();
@@ -213,7 +228,7 @@ describe("CrosswordGame", () => {
     // A reload of the finished round restores it without counting it again.
     cleanup();
     await renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).toHaveAttribute("data-feedback", "result");
+    expect(screen.getByRole("heading", { level: 2, name: pt.crosswordResultWon })).not.toHaveAttribute("data-feedback");
     expect(document.activeElement).toBe(document.body);
     expect(loadPlayerStats().games.crossword.played).toBe(1);
   });

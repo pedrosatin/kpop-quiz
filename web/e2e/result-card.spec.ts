@@ -1,0 +1,246 @@
+import type { Page } from "@playwright/test";
+import { joinBaseUrl } from "../src/lib/join-base-url";
+import { expect, test } from "./fixtures/consent";
+import { chooseCode } from "./helpers/code-picks";
+import { routeCrosswordDaily } from "./helpers/crossword-daily";
+import {
+  fixedCodeGroups,
+  serveFixedCode,
+  serveFixedConnections,
+  serveFixedGrid,
+  serveFixedMap,
+  serveFixedNameGuess,
+  serveFixedQuiz,
+  serveFixedStrands,
+  serveFixedTimeline,
+  serveFixedWordSearch,
+} from "./helpers/fixed-daily";
+
+const PHONE = { width: 390, height: 844 } as const;
+const SMALL_PHONE = { width: 320, height: 640 } as const;
+const DESKTOP = { width: 1440, height: 900 } as const;
+
+type Finish = (page: Page) => Promise<void>;
+
+async function giveUp(page: Page) {
+  await page.getByTestId("game-board").getByRole("button", { name: "Desistir", exact: true }).click();
+  await page.getByRole("button", { name: "Sim, desistir" }).click();
+}
+
+const GAMES: { name: string; path: string; serve: (page: Page) => Promise<unknown>; finish: Finish }[] = [
+  {
+    name: "quiz",
+    path: "/pt-br/",
+    serve: serveFixedQuiz,
+    finish: async (page) => {
+      await page.getByTestId("game-start").click();
+      await page.getByRole("button", { name: "Desistir", exact: true }).click();
+      await page.getByRole("button", { name: "Sim, desistir" }).click();
+    },
+  },
+  { name: "grid", path: "/pt-br/grid/", serve: serveFixedGrid, finish: giveUp },
+  { name: "connections", path: "/pt-br/conexoes/", serve: serveFixedConnections, finish: giveUp },
+  { name: "nameGuess", path: "/pt-br/adivinhe/", serve: serveFixedNameGuess, finish: giveUp },
+  { name: "wordSearch", path: "/pt-br/caca-palavras/", serve: serveFixedWordSearch, finish: giveUp },
+  { name: "timeline", path: "/pt-br/linha-do-tempo/", serve: serveFixedTimeline, finish: giveUp },
+  { name: "mapPilot", path: "/pt-br/mapa/", serve: serveFixedMap, finish: giveUp },
+  { name: "strands", path: "/pt-br/palavras-conectadas/", serve: serveFixedStrands, finish: giveUp },
+  {
+    name: "code",
+    path: "/pt-br/codigo/",
+    serve: serveFixedCode,
+    finish: async (page) => {
+      await chooseCode(page, fixedCodeGroups.secret);
+      await page.getByRole("button", { name: "Enviar palpite" }).click();
+    },
+  },
+  {
+    name: "crossword",
+    path: "/pt-br/cruzadinha/",
+    serve: (page) => routeCrosswordDaily(page),
+    finish: async (page) => {
+      await page.getByTestId("game-board").getByRole("button", { name: "Revelar respostas", exact: true }).click();
+      await page.getByRole("button", { name: "Sim, revelar" }).click();
+    },
+  },
+];
+
+async function open(page: Page, baseURL: string | undefined, game: (typeof GAMES)[number]) {
+  await game.serve(page);
+  await page.goto(joinBaseUrl(baseURL!, game.path));
+  await page.evaluate(() => document.fonts.ready);
+}
+
+function aboveResult(page: Page) {
+  return page.evaluate(() => {
+    const result = document.querySelector('[data-testid="game-result"]');
+    const shell = document.querySelector('[data-testid="game-shell"]')!;
+    const heading = shell.querySelector("h1, .hub-title, .intro h1");
+    return {
+      heading: heading ? Math.round(heading.getBoundingClientRect().top + scrollY) : null,
+      result: result ? Math.round(result.getBoundingClientRect().top + scrollY) : null,
+    };
+  });
+}
+
+test.describe("every game ends on the result card", () => {
+  for (const viewport of [PHONE, DESKTOP]) {
+    for (const game of GAMES) {
+      test(`${game.name} at ${viewport.width}px: card, then share, then the next game`, async ({ page, baseURL }) => {
+        await page.setViewportSize(viewport);
+        await open(page, baseURL, game);
+        const before = await aboveResult(page);
+        await game.finish(page);
+
+        const card = page.getByTestId("result-card");
+        await expect(card).toBeVisible();
+        await expect(card).toHaveClass(new RegExp(`result-card--${game.name}`));
+        await expect(card.locator(".result-card-date")).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+        const number = card.getByTestId("result-card-number");
+        if (await number.count()) await expect(number).toHaveText(/^nº \d+$/);
+        await expect(card.getByTestId("result-card-score")).toHaveText(/^(\d+|X)\/\d+/);
+        const title = card.getByRole("heading", { level: 2 });
+        await expect(title).toHaveAttribute("data-feedback", "result");
+
+        const share = page.getByTestId("game-result").getByRole("button", { name: /^(Copiar|Compartilhar) resultado$/ });
+        const next = page.getByTestId("game-result").locator(".daily-next-link");
+        await expect(share).toBeVisible();
+        await expect(next).toHaveText(/^Próximo: /);
+        const cardBox = (await card.boundingBox())!;
+        const shareBox = (await share.boundingBox())!;
+        const nextBox = (await next.boundingBox())!;
+        expect(cardBox.y + cardBox.height, "the share sits under the card").toBeLessThanOrEqual(shareBox.y + 1);
+        expect(shareBox.y + shareBox.height, "the next game sits under the share").toBeLessThanOrEqual(nextBox.y + 1);
+        expect(cardBox.x).toBeGreaterThanOrEqual(0);
+        expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(viewport.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+        const after = await aboveResult(page);
+        if (game.name !== "quiz") expect(after.heading, "the end of the game moves nothing above it").toBe(before.heading);
+      });
+    }
+  }
+
+  test("the card fits a 320px phone", async ({ page, baseURL }) => {
+    await page.setViewportSize(SMALL_PHONE);
+    const game = GAMES.find((entry) => entry.name === "quiz")!;
+    await open(page, baseURL, game);
+    await game.finish(page);
+    const card = page.getByTestId("result-card");
+    await expect(card).toBeVisible();
+    const box = (await card.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(SMALL_PHONE.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test("a restored result stays still and the card does not move on reload", async ({ page, baseURL }) => {
+    await page.setViewportSize(PHONE);
+    const game = GAMES.find((entry) => entry.name === "connections")!;
+    await open(page, baseURL, game);
+    await game.finish(page);
+    await expect(page.getByTestId("result-card")).toBeVisible();
+    await page.reload();
+    const card = page.getByTestId("result-card");
+    await expect(card).toBeVisible();
+    await expect(card).not.toHaveClass(/result-card--enter/);
+    await expect(card.getByRole("heading", { level: 2 })).not.toHaveAttribute("data-feedback");
+    const first = (await card.boundingBox())!.y;
+    await page.waitForTimeout(400);
+    expect((await card.boundingBox())!.y).toBe(first);
+  });
+
+  test("with reduced motion the card only fades", async ({ page, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(PHONE);
+    const game = GAMES.find((entry) => entry.name === "grid")!;
+    await open(page, baseURL, game);
+    await game.finish(page);
+    const card = page.getByTestId("result-card");
+    await expect(card).toHaveCSS("animation-name", "result-card-fade");
+  });
+});
+
+test.describe("the quiz review", () => {
+  test.use({ viewport: PHONE });
+
+  test("opens compact on the mistakes with a filter, a source per item and a quiet report link", async ({ page, baseURL }) => {
+    const game = GAMES.find((entry) => entry.name === "quiz")!;
+    await open(page, baseURL, game);
+    await page.getByTestId("game-start").click();
+    await page.locator(".quiz-round input[type=radio]").first().check({ force: true });
+    await page.getByRole("button", { name: "Responder" }).click();
+    await page.getByRole("button", { name: "Desistir", exact: true }).click();
+    await page.getByRole("button", { name: "Sim, desistir" }).click();
+
+    const review = page.locator(".quiz-review");
+    await expect(review.getByRole("heading", { name: "Suas respostas" })).toBeVisible();
+    const items = review.locator(".quiz-review-item");
+    const filter = review.getByTestId("review-filter");
+    if (await filter.count()) {
+      await expect(filter.getByRole("button", { name: "Só os erros" })).toHaveAttribute("aria-pressed", "true");
+      const wrong = await items.count();
+      await filter.getByRole("button", { name: "Todas" }).click();
+      expect(await items.count()).toBeGreaterThan(wrong);
+    }
+    await expect(items).toHaveCount(10);
+    await expect(items.first().getByText("Ver fonte")).toBeVisible();
+    await expect(items.first().getByTestId("review-report")).toHaveText("Esta resposta está errada?");
+    await expect(page.getByTestId("end-actions-report")).toHaveCount(0);
+  });
+});
+
+test.describe("coming back home with today's quiz done", () => {
+  test.use({ viewport: PHONE });
+
+  test("shows the hub with the quiz done and opens the full result only on request", async ({ page, baseURL }) => {
+    const game = GAMES.find((entry) => entry.name === "quiz")!;
+    await open(page, baseURL, game);
+    const featureHeight = await page.locator("#quiz").evaluate((element) => element.getBoundingClientRect().height);
+    await game.finish(page);
+    await expect(page.getByTestId("result-card")).toBeVisible();
+
+    await page.goto(joinBaseUrl(baseURL!, "/pt-br/"));
+    await page.evaluate(() => document.fonts.ready);
+    const done = page.getByTestId("quiz-feature-done");
+    await expect(done).toBeVisible();
+    expect((await done.boundingBox())!.height, "the done feature keeps the height of the play feature").toBeCloseTo(featureHeight, 0);
+    await expect(done.getByTestId("quiz-feature-done-score")).toHaveText(/Feito hoje · 0\/10/);
+    await expect(page.getByTestId("result-card")).toHaveCount(0);
+    await expect(page.locator(".hub-title")).toBeVisible();
+    const grid = page.getByTestId("hub-game-grid");
+    await expect(grid).toBeInViewport();
+
+    await done.getByRole("button", { name: "Ver resultado" }).click();
+    await expect(page.getByTestId("result-card")).toBeVisible();
+    await expect(page.getByTestId("quiz-score-reading")).toBeFocused();
+  });
+});
+
+test.describe("timeline action bar on a phone", () => {
+  for (const viewport of [PHONE, { width: 360, height: 740 }]) {
+    test(`at ${viewport.width}px Check order and Give up share one row`, async ({ page, baseURL }) => {
+      await page.setViewportSize(viewport);
+      await open(page, baseURL, GAMES.find((entry) => entry.name === "timeline")!);
+      const bar = page.locator(".timeline-controls");
+      const submit = bar.getByRole("button", { name: "Verificar ordem" });
+      const quit = bar.getByRole("button", { name: "Desistir", exact: true });
+      const [barBox, submitBox, quitBox] = await Promise.all([bar.boundingBox(), submit.boundingBox(), quit.boundingBox()]);
+      expect(Math.abs(submitBox!.y - quitBox!.y)).toBeLessThan(2);
+      expect(quitBox!.height).toBeGreaterThanOrEqual(44);
+      expect(quitBox!.x - (submitBox!.x + submitBox!.width)).toBeGreaterThanOrEqual(8);
+      expect(barBox!.height).toBeLessThan(80);
+    });
+  }
+});
+
+test.describe("code groups how to play", () => {
+  test("the same-sequence note lives in How to play, not above the board", async ({ page, baseURL }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, baseURL, GAMES.find((entry) => entry.name === "code")!);
+    const note = "A sequência é a mesma em todas as partidas do dia.";
+    await expect(page.getByTestId("game-board").getByText(note)).toHaveCount(0);
+    await page.locator(".how-to-play summary").click();
+    await expect(page.locator(".how-to-play").getByText(note)).toBeVisible();
+  });
+});

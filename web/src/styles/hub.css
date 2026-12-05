@@ -407,6 +407,27 @@
   }
 }
 
+.quiz-feature-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+.quiz-feature-done svg {
+  flex: none;
+}
+
+.quiz-feature--done .quiz-feature-play {
+  padding-inline: var(--space-3);
+}
+
+@media (max-width: 22.5rem) {
+  .quiz-feature--done .quiz-feature-play {
+    font-size: 0.875rem;
+  }
+}
+
 .quiz-feature-resume {
   margin: 0;
   overflow: hidden;

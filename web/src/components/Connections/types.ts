@@ -100,6 +100,7 @@ export interface ConnectionsResultsProps {
   messages: Messages;
   /** Board of an archived day: shares that day's page and offers the archive instead of the next game. */
   archive?: boolean;
+  enter?: boolean;
 }
 
 /**

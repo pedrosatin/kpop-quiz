@@ -233,11 +233,6 @@
   gap: var(--space-3) var(--space-5);
 }
 
-.name-guess-verdict {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
-
 .name-guess-result-title {
   margin: 0;
   font-family: var(--font-body);
@@ -261,12 +256,6 @@
   font-size: 1.25rem;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 30rem) {
-  .name-guess-verdict {
-    text-align: center;
-  }
 }
 
 .name-guess-actions:has(.end-actions-fallback) {

@@ -104,7 +104,8 @@ describe("CodeGroupsGame", () => {
     expect(chips).toHaveLength(6);
     for (const chip of chips) expect(chip).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("group", { name: pt.codeYourGuess })).toHaveAccessibleDescription(pt.codePickHint);
-    expect(screen.getByText(pt.codeSequenceNote)).toBeInTheDocument();
+    expect(screen.queryByText("A sequência é a mesma em todas as partidas do dia.")).not.toBeInTheDocument();
+    expect(pt.codeHowToPlay).toContain("A sequência é a mesma em todas as partidas do dia.");
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
   });
 

@@ -14,7 +14,7 @@ import {
   startRound,
   submitAnswer,
 } from "./quiz-round-actions";
-import { countedDailyDate, QuizScreen } from "./QuizScreen";
+import { countedDailyDate, QuizScreen, restoredDailyDate } from "./QuizScreen";
 import type { QuizLoadContext, QuizPlayContext } from "./types";
 import { useQuizAnalytics } from "./useQuizAnalytics";
 import { useQuizFocus } from "./useQuizFocus";
@@ -44,6 +44,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   const otherLocaleRound = useOtherLocaleRound(locale);
   const [hydrated, setHydrated] = useState(false);
   const [setupView, setSetupView] = useState<"feature" | "full" | "custom">("feature");
+  const [resultOpen, setResultOpen] = useState(false);
   const leaveFeature = () => setSetupView((view) => (view === "feature" ? "full" : view));
   const analytics = useQuizAnalytics(locale, settings, match);
   const persistProgress = useQuizProgressWriter(locale, settings, match);
@@ -79,10 +80,16 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   );
   useQuizProgressAutosave(match, persistProgress);
 
+  const featureDone = layout === "feature" && !resultOpen && restoredDailyDate(match, settings) !== undefined;
   const stage: QuizStage = match.state === "question.ready" || match.state === "question.answered"
     ? "play"
-    : match.state === "results" || countedDailyDate(match, settings) !== undefined ? "after" : "hub";
+    : featureDone ? "hub"
+      : match.state === "results" || countedDailyDate(match, settings) !== undefined ? "after" : "hub";
   useEffect(() => onStageChange?.(stage), [stage, onStageChange]);
+
+  useEffect(() => {
+    if (resultOpen) document.getElementById("result-heading")?.focus();
+  }, [resultOpen]);
 
   useEffect(() => {
     if (setupView !== "custom") return;
@@ -106,6 +113,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
       dailyDoneGeneralResume={dailyDoneGeneralResume}
       otherLocaleRound={otherLocaleRound}
       feature={layout === "feature" && setupView === "feature"}
+      featureDone={featureDone}
       customizeOpen={setupView === "custom"}
       actions={{
         load,
@@ -126,6 +134,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
           selectTheme("history");
         },
         customize: () => setSetupView("custom"),
+        showResult: () => setResultOpen(true),
         openSetup: () => {
           leaveFeature();
           match.setState("loading");

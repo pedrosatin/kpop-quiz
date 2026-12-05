@@ -183,6 +183,7 @@ export function ConnectionsGameContent({
               locale={locale}
               messages={messages}
               archive={archive}
+              enter={playedHere.current}
             />
           ) : (
             <ConnectionsControls

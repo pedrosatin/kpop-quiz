@@ -11,6 +11,7 @@ import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { DailyNext } from "../Results/DailyNext";
 import { SourceLink } from "../Source/SourceCitation";
 import { countRightAnswers, isRightAnswer } from "./map-pilot-turn";
+import { ResultCard } from "../Results/ResultCard";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 interface ResultCopy {
@@ -186,6 +187,7 @@ export interface MapPilotResultProps {
   onCopied?: () => void;
   onShareFailed?: () => void;
   titleRef?: Ref<HTMLHeadingElement>;
+  enter?: boolean;
 }
 
 /**
@@ -203,6 +205,7 @@ export function MapPilotResult({
   onCopied,
   onShareFailed,
   titleRef,
+  enter = true,
 }: MapPilotResultProps) {
   const copy = COPY[locale];
   const messages = getMessages(locale);
@@ -224,19 +227,23 @@ export function MapPilotResult({
 
   return (
     <section class="map-pilot-result" data-testid="game-result" aria-labelledby={titleId}>
-      <div class="map-pilot-verdict">
-        <h2
-          id={titleId}
-          {...(titleRef ? { ref: titleRef } : {})}
-          tabIndex={-1}
-          aria-describedby={summaryId}
-          class="game-actions-title map-pilot-result-title"
-          data-feedback="result"
-        >
-          {copy.complete}
-        </h2>
+      <ResultCard
+        game="mapPilot"
+        locale={locale}
+        messages={messages}
+        referenceDate={roundDate}
+        score={correct}
+        total={round.length}
+        title={copy.complete}
+        titleId={titleId}
+        titleRef={titleRef}
+        titleClass="game-actions-title map-pilot-result-title"
+        enter={enter}
+        describedBy={summaryId}
+        marks={round.map((event, i) => isRightAnswer(event, answers[i]))}
+      >
         <p id={summaryId} class="map-pilot-result-summary">{copy.summary(correct, round.length)}</p>
-      </div>
+      </ResultCard>
 
       <div class="map-pilot-result-buttons">
         <button type="button" class="btn btn-primary" onKeyDown={ignoreRepeat} onClick={guarded(() => { void handleShare(shareText); })}>

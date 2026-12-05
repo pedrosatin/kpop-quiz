@@ -1,3 +1,4 @@
+import { createRef } from "preact";
 import { render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { AnswerFeedback } from "./AnswerFeedback";
@@ -72,7 +73,8 @@ describe("AnswerFeedback feel", () => {
 });
 
 describe("QuizResult feel", () => {
-  it("tags the result title with data-feedback=result and no won/lost class", () => {
+  it("tags the result title with data-feedback=result only when the round ends in this visit", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
     const { rerender, container } = render(
       <QuizResult
         score={100}
@@ -82,6 +84,7 @@ describe("QuizResult feel", () => {
         totalQuestions={10}
         correctCount={10}
         feedbackEligible={false}
+        headingRef={headingRef}
       />,
     );
     const title = container.querySelector("#result-heading")!;
@@ -89,6 +92,7 @@ describe("QuizResult feel", () => {
     expect(title).toHaveClass("result-title");
     expect(title).not.toHaveClass("is-won");
     expect(title).not.toHaveClass("is-lost");
+    expect(container.querySelector(".result-card")).toHaveClass("result-card--enter");
 
     rerender(
       <QuizResult
@@ -101,9 +105,8 @@ describe("QuizResult feel", () => {
         feedbackEligible={false}
       />,
     );
-    const lost = container.querySelector("#result-heading")!;
-    expect(lost).toHaveAttribute("data-feedback", "result");
-    expect(lost).not.toHaveClass("is-won");
-    expect(lost).not.toHaveClass("is-lost");
+    const restored = container.querySelector("#result-heading")!;
+    expect(restored).not.toHaveAttribute("data-feedback");
+    expect(container.querySelector(".result-card")).not.toHaveClass("result-card--enter");
   });
 });

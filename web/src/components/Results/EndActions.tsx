@@ -31,7 +31,7 @@ export interface EndActionsProps {
   shareText: string;
   analytics: GameAnalyticsContext;
   /** The board behind "Is this answer wrong?": game, day, id and source revisions. */
-  report: AnswerReport;
+  report?: AnswerReport | undefined;
   /**
    * The daily game this result closes: the countdown and "Next: <game>" come
    * second. Omitted outside the day (archive day, free play, general quiz).
@@ -79,7 +79,7 @@ export function EndActions({
   const shareTextId = useId();
   const shareFailedId = useId();
   const reportNoteId = useId();
-  const reportHref = useMemo(() => reportIssueUrl(report, locale, messages), [report, locale, messages]);
+  const reportHref = useMemo(() => (report ? reportIssueUrl(report, locale, messages) : null), [report, locale, messages]);
   const fallback = useRef<HTMLDivElement>(null);
   const notes = useRef(0);
   const [note, setNote] = useState<{ kind: "copied" | "shareFailed"; n: number } | null>(null);
@@ -126,19 +126,21 @@ export function EndActions({
         />
       ) : null}
       {links ? <div class="end-actions-links">{links}</div> : null}
-      <p class="end-actions-report">
-        <a
-          class={END_ACTION_LINK}
-          href={reportHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="end-actions-report"
-          aria-describedby={reportNoteId}
-        >
-          {messages.reportAnswer.link}
-        </a>
-        <span id={reportNoteId} class="end-actions-report-note">{messages.reportAnswer.notice}</span>
-      </p>
+      {reportHref ? (
+        <p class="end-actions-report">
+          <a
+            class={END_ACTION_LINK}
+            href={reportHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="end-actions-report"
+            aria-describedby={reportNoteId}
+          >
+            {messages.reportAnswer.link}
+          </a>
+          <span id={reportNoteId} class="end-actions-report-note">{messages.reportAnswer.notice}</span>
+        </p>
+      ) : null}
       {shareFailed ? (
         <div ref={fallback} class="end-actions-fallback">
           <p id={shareFailedId}>{messages.shareFailed}</p>

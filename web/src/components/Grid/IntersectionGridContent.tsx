@@ -75,6 +75,7 @@ function GridSideColumn({
   challengeDate,
   onGiveUp,
   archive = false,
+  enter = false,
 }: {
   corrected: boolean;
   correctionText: string;
@@ -96,6 +97,7 @@ function GridSideColumn({
   challengeDate: string;
   onGiveUp: () => void;
   archive?: boolean;
+  enter?: boolean;
 }) {
   return (
     <div class="game-layout-side">
@@ -132,6 +134,7 @@ function GridSideColumn({
             locale={locale}
             messages={messages}
             archive={archive}
+            enter={enter}
           />
         ) : (
           <>
@@ -303,6 +306,7 @@ export function IntersectionGridContent({
           challengeDate={challengeDate}
           onGiveUp={requestGiveUp}
           archive={archive}
+          enter={isComplete && playedHere.current}
         />
       </div>
 

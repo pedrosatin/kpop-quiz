@@ -119,6 +119,7 @@ export function TimelineGameContent({
           locale={locale}
           titleRef={resultTitle}
           archive={archive}
+          enter={playedHere.current}
         />
       ) : (
         <TimelineBoard

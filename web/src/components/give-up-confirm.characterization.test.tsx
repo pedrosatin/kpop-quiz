@@ -124,7 +124,7 @@ const games: GiveUpGame[] = [
       const session = locale === "pt-BR" ? ptSession : enSession;
       await screen.findByRole("heading", { name: session.questions[0]!.prompt });
     },
-    resultTitle: (locale) => getMessages(locale).resultTitle,
+    resultTitle: (locale) => getMessages(locale).quizScoreReadingLow,
   },
   {
     name: "Word Search",

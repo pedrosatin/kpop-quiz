@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { ReviewAnswers } from "./ReviewAnswers";
 import { getMessages } from "../../i18n/catalog";
@@ -125,43 +125,69 @@ describe("ReviewAnswers", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("displays the questions list, selected answers, correct answers, explanations and evidence in PT-BR", () => {
+  it("opens on the wrong answers, with a filter, the source behind Ver fonte and the answers on one line", () => {
     render(<ReviewAnswers items={sampleItems} messages={ptMessages} />);
 
     expect(screen.getByRole("heading", { level: 3, name: "Suas respostas" })).toBeInTheDocument();
+    const wrongOnly = screen.getByRole("button", { name: "Só os erros" });
+    const all = screen.getByRole("button", { name: "Todas" });
+    expect(screen.getByRole("group", { name: "Mostrar" })).toContainElement(wrongOnly);
+    expect(wrongOnly).toHaveAttribute("aria-pressed", "true");
+    expect(all).toHaveAttribute("aria-pressed", "false");
 
-    // Question 1: Correct
-    expect(screen.getByText("Qual grupo lançou Cheer Up?")).toBeInTheDocument();
-    expect(screen.getByText("Pergunta 1 de 3")).toBeInTheDocument();
-    expect(screen.getByText("Você acertou.")).toBeInTheDocument();
-    expect(screen.getByText("Cheer Up foi lançado pelo TWICE em 2016.")).toBeInTheDocument();
-    const wikidataLink = screen.getByRole("link", { name: "Abrir esta revisão no Wikidata" });
-    expect(wikidataLink).toHaveAttribute(
-      "href",
-      "https://www.wikidata.org/wiki/Q1"
-    );
-    expect(wikidataLink).toHaveAttribute("rel", "noopener noreferrer");
-
-    // Question 2: Incorrect
-    expect(screen.getByText("Qual grupo estreou em 2014?")).toBeInTheDocument();
-    expect(screen.getByText("Pergunta 2 de 3")).toBeInTheDocument();
+    expect(screen.queryByText("1. Qual grupo lançou Cheer Up?")).not.toBeInTheDocument();
+    expect(screen.getByText("2. Qual grupo estreou em 2014?")).toBeInTheDocument();
+    expect(screen.getByText("3. Qual integrante nasceu em 1997?")).toBeInTheDocument();
     expect(screen.getAllByText("Não foi dessa vez.")).toHaveLength(2);
-    expect(screen.getByText("Red Velvet estreou em agosto de 2014.")).toBeInTheDocument();
-    const wikipediaLink = screen.getByRole("link", { name: "Abrir esta revisão na Wikipédia em português" });
-    expect(wikipediaLink).toHaveAttribute(
-      "href",
-      "https://pt.wikipedia.org/wiki/Red_Velvet"
-    );
-    expect(wikipediaLink).toHaveAttribute("rel", "noopener noreferrer");
-
-    // Question 3: Timed out / No answer
-    expect(screen.getByText("Qual integrante nasceu em 1997?")).toBeInTheDocument();
-    expect(screen.getByText("Pergunta 3 de 3")).toBeInTheDocument();
     expect(screen.getByText("Sem resposta")).toBeInTheDocument();
     expect(screen.getByText("Jihyo")).toBeInTheDocument();
+    expect(screen.getAllByText("Ver fonte")).toHaveLength(2);
+    const second = screen.getByText("2. Qual grupo estreou em 2014?").closest("li")!;
+    const details = within(second).getByText("Ver fonte").closest("details")!;
+    expect(details).not.toHaveAttribute("open");
+    expect(within(details).getByText("Red Velvet estreou em agosto de 2014.")).toBeInTheDocument();
+    const wikipediaLink = within(details).getByRole("link", { name: "Abrir esta revisão na Wikipédia em português" });
+    expect(wikipediaLink).toHaveAttribute("href", "https://pt.wikipedia.org/wiki/Red_Velvet");
+    expect(wikipediaLink).toHaveAttribute("rel", "noopener noreferrer");
 
-    // Verify it is purely informative (no buttons modifying answers or points)
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(all);
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("1. Qual grupo lançou Cheer Up?")).toBeInTheDocument();
+    expect(screen.getByText("Você acertou.")).toBeInTheDocument();
+    const first = screen.getByText("1. Qual grupo lançou Cheer Up?").closest("li")!;
+    expect(within(first).queryByText("Resposta correta:")).not.toBeInTheDocument();
+    expect(within(first).getByRole("link", { name: "Abrir esta revisão no Wikidata" })).toHaveAttribute(
+      "href",
+      "https://www.wikidata.org/wiki/Q1",
+    );
+    expect(screen.queryByTestId("review-report")).not.toBeInTheDocument();
+  });
+
+  it("offers no filter when every answer has the same verdict", () => {
+    render(<ReviewAnswers items={sampleItems.slice(0, 1)} messages={ptMessages} />);
+    expect(screen.queryByTestId("review-filter")).not.toBeInTheDocument();
+    expect(screen.getByText("1. Qual grupo lançou Cheer Up?")).toBeInTheDocument();
+  });
+
+  it("reports one answer with the sources of that question only, never the player's answer", () => {
+    render(
+      <ReviewAnswers
+        items={sampleItems}
+        messages={ptMessages}
+        locale="pt-BR"
+        report={{ game: "quiz", referenceDate: "2026-01-01", puzzleId: "session-1" }}
+      />,
+    );
+    expect(screen.getByText(ptMessages.reportAnswer.notice)).toBeInTheDocument();
+    const links = screen.getAllByTestId("review-report");
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAccessibleName("Esta resposta está errada?");
+    expect(links[0]).toHaveAccessibleDescription(ptMessages.reportAnswer.notice);
+    const body = new URL(links[0]!.getAttribute("href")!).searchParams.get("body")!;
+    expect(body).toContain("puzzle_id: `session-1`");
+    expect(body).toContain("https://pt.wikipedia.org/wiki/Red_Velvet");
+    expect(body).not.toContain("https://www.wikidata.org/wiki/Q1");
+    expect(body).not.toContain("BLACKPINK");
   });
 
   it("names the project of a source URL it does not link", () => {
@@ -177,13 +203,15 @@ describe("ReviewAnswers", () => {
   });
 
   it("renders properly with English labels", () => {
-    render(<ReviewAnswers items={sampleItems.slice(0, 1)} messages={enMessages} />);
+    render(<ReviewAnswers items={sampleItems.slice(0, 2)} messages={enMessages} />);
 
     expect(screen.getByRole("heading", { level: 3, name: "Your answers" })).toBeInTheDocument();
-    expect(screen.getByText("Question 1 of 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Only mistakes" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("Correct.")).toBeInTheDocument();
-    expect(screen.getByText("Your answer:")).toBeInTheDocument();
+    expect(screen.getAllByText("Your answer:")).toHaveLength(2);
     expect(screen.getByText("Correct answer:")).toBeInTheDocument();
+    expect(screen.getAllByText("Show source")).toHaveLength(2);
   });
 
   it("renders image thumbnail and full credits for questions with licensed media", () => {

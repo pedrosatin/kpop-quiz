@@ -27,9 +27,10 @@ function storeSolvedDraft() {
   }));
 }
 
-async function submit(heading: RegExp | string = /Pontuação:/) {
+async function submit(score?: string) {
   fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-  await screen.findByRole("heading", { name: heading });
+  await screen.findByRole("heading", { name: "Fim da partida" });
+  if (score) expect(screen.getByTestId("result-card-score")).toHaveTextContent(score);
 }
 
 async function giveUp() {
@@ -60,7 +61,7 @@ describe("Timeline match record", () => {
     expect(gameCounts("timeline")).toEqual({ played: 0, won: 0 });
     expect(matchMarkers()).toEqual([]);
 
-    await submit(/Pontuação:\s*5\/5/);
+    await submit("5/5");
     expect(gameCounts("timeline")).toEqual({ played: 1, won: 1 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
@@ -83,18 +84,18 @@ describe("Timeline match record", () => {
   it("counts a finished game restored from storage on the first load that finds it uncounted", async () => {
     storeSolvedDraft();
     const first = render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await submit(/Pontuação:\s*5\/5/);
+    await submit("5/5");
     first.unmount();
     localStorage.removeItem(PLAYER_STATS_STORAGE_KEY);
     localStorage.removeItem(dailyMarker);
 
     const second = render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: /Pontuação:\s*5\/5/ });
+    expect(await screen.findByTestId("result-card-score")).toHaveTextContent("5/5");
     expect(gameCounts("timeline")).toEqual({ played: 1, won: 1 });
     second.unmount();
 
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: /Pontuação:\s*5\/5/ });
+    expect(await screen.findByTestId("result-card-score")).toHaveTextContent("5/5");
     expect(gameCounts("timeline")).toEqual({ played: 1, won: 1 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
@@ -108,7 +109,7 @@ describe("Timeline match record", () => {
     localStorage.setItem(`kpop-match-recorded-timeline-timeline-${puzzle.puzzle_id}`, "1");
 
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: /Pontuação:/ });
+    await screen.findByRole("heading", { name: "Fim da partida" });
     expect(gameCounts("timeline")).toEqual({ played: 0, won: 0 });
   });
 

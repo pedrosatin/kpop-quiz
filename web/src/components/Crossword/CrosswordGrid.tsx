@@ -191,6 +191,7 @@ function useHiddenSides(grid: RefObject<HTMLDivElement>, frame: RefObject<HTMLDi
 
 export function CrosswordGrid({ puzzle, messages, values, finished, selected, inputs, wrongCells, cursor, onSelectEntry, onLetters }: CrosswordGridProps) {
   const selectedCells = entryCellKeys(selected);
+  const nextKey = finished ? null : selectedCells.find((key) => !values[key]) ?? null;
   const grid = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   useHiddenSides(grid, frame, puzzle.cols);
@@ -244,6 +245,7 @@ export function CrosswordGrid({ puzzle, messages, values, finished, selected, in
               value={finished ? cell.answer : values[k] ?? ""}
               finished={finished}
               highlighted={selectedCells.includes(k)}
+              next={k === nextKey}
               wrong={wrongCells.has(k)}
               inputRef={(el) => {
                 if (inputs.current) inputs.current[k] = el;
@@ -272,6 +274,7 @@ interface CrosswordSquareProps {
   value: string;
   finished: boolean;
   highlighted: boolean;
+  next?: boolean;
   wrong: boolean;
   inputRef: (el: HTMLInputElement | null) => void;
   onPress: () => void;
@@ -282,9 +285,9 @@ interface CrosswordSquareProps {
 }
 
 /** "selected" for the squares of the chosen word, "is-wrong" for a square the last check marked. */
-export function squareClass(finished: boolean, highlighted: boolean, wrong: boolean): string {
+export function squareClass(finished: boolean, highlighted: boolean, wrong: boolean, next = false): string {
   if (finished) return "crossword-cell";
-  return `crossword-cell${highlighted ? " selected" : ""}${wrong ? " is-wrong" : ""}`;
+  return `crossword-cell${highlighted ? " selected" : ""}${next ? " is-next" : ""}${wrong ? " is-wrong" : ""}`;
 }
 
 /**
@@ -300,7 +303,7 @@ export function keepSelection(event: MouseEvent): void {
 function CrosswordSquare(props: CrosswordSquareProps) {
   const wrong = props.wrong && !props.finished;
   return (
-    <label class={squareClass(props.finished, props.highlighted, props.wrong)} onPointerDown={props.onPress} onMouseUp={keepSelection}>
+    <label class={squareClass(props.finished, props.highlighted, props.wrong, props.next)} onPointerDown={props.onPress} onMouseUp={keepSelection}>
       {props.number !== undefined && <span aria-hidden="true">{props.number}</span>}
       <input
         ref={props.inputRef}

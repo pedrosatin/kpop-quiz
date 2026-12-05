@@ -779,6 +779,242 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   font-variant-numeric: tabular-nums;
 }
 
+.result-card-slot {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.result-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 18.5rem;
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 0.625rem;
+  border-radius: 1.375rem;
+  background: var(--color-card-frame);
+  box-shadow: var(--shadow-result-card);
+  color: var(--color-game-ink);
+  text-align: center;
+  rotate: -1.5deg;
+}
+
+.result-card-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: 0.875rem;
+  background: var(--color-game-quiz);
+}
+
+.result-card--grid .result-card-face { background: var(--color-game-grid); }
+.result-card--connections .result-card-face { background: var(--color-game-connections); }
+.result-card--nameGuess .result-card-face { background: var(--color-game-name-guess); }
+.result-card--wordSearch .result-card-face { background: var(--color-game-word-search); }
+.result-card--mapPilot .result-card-face { background: var(--color-game-map); }
+.result-card--timeline .result-card-face { background: var(--color-game-timeline); }
+.result-card--code .result-card-face { background: var(--color-game-code); }
+.result-card--crossword .result-card-face { background: var(--color-game-crossword); }
+.result-card--strands .result-card-face { background: var(--color-game-strands); }
+
+.result-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: stretch;
+  min-height: 1.75rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-card-top .game-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.6rem;
+  background: var(--color-card-frame);
+}
+
+.result-card-date {
+  margin-inline-start: auto;
+}
+
+.result-card-score {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-title);
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-card-total {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.result-card .result-card-face > .result-card-title {
+  margin: var(--space-3) 0 0;
+  color: inherit;
+  font-family: var(--font-title);
+  font-size: 1.375rem;
+  font-weight: 750;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.result-card-detail {
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.result-card-detail p {
+  margin: 0;
+}
+
+.result-card-marks {
+  display: grid;
+  grid-template-columns: repeat(10, 1.25rem);
+  justify-content: center;
+  gap: 0.25rem;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-card-marks:has(> :nth-child(9):last-child) {
+  grid-template-columns: repeat(3, 1.25rem);
+}
+
+.result-card-marks > li {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.375rem;
+}
+
+.result-card-marks > .is-hit {
+  background: var(--color-game-ink);
+  color: var(--color-card-frame);
+}
+
+.result-card-marks > .is-miss {
+  background: var(--color-card-frame);
+  color: var(--color-game-ink);
+}
+
+.result-card-marks--dense {
+  grid-template-columns: repeat(10, 1rem);
+  gap: 0.1875rem;
+}
+
+.result-card-marks--dense > li {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.3rem;
+}
+
+.result-card-marks--dense svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.result-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.result-card-metrics > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.result-card-metrics dt {
+  font-weight: 500;
+}
+
+.result-card-metrics dd {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.0625rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-card--enter {
+  animation: result-card-enter var(--duration-feedback-result) var(--ease-out) both;
+}
+
+.result-card [data-feedback="result"] {
+  animation: none;
+}
+
+@keyframes result-card-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes result-card-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-card--enter {
+    animation: result-card-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
+
+@media (forced-colors: active) {
+  .result-card {
+    border: 1px solid CanvasText;
+  }
+
+  .result-card-face {
+    border: 1px solid CanvasText;
+  }
+
+  .result-card-marks > li {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .result-card-marks > .is-hit {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .result-card-marks > .is-miss {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+@media (max-width: 59.999rem) {
+  .game-actions:has(.result-card) {
+    position: static;
+    background: var(--color-panel);
+    box-shadow: none;
+    color: var(--color-text);
+  }
+}
+
 .share-box {
   display: grid;
   justify-items: center;
@@ -959,15 +1195,25 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 .daily-next {
   display: flex;
   flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
   min-height: var(--control-height);
 }
 
 .daily-next p {
   margin: 0;
+}
+
+.daily-next-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .daily-next-countdown {

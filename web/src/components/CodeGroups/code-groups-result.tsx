@@ -4,6 +4,7 @@ import type {  Messages  } from "../../i18n/catalog-types";
 import { formatRevisionTimestamp } from "../../lib/format-date";
 import type { Locale } from "../../lib/quiz-types";
 import { archiveEndActions } from "../Archive/archive-end-actions";
+import { ResultCard } from "../Results/ResultCard";
 import { EndActions } from "../Results/EndActions";
 
 export interface CodeGroupsResultProps {
@@ -16,6 +17,7 @@ export interface CodeGroupsResultProps {
   resultRef: Ref<HTMLElement>;
   shareText: string;
   archive?: boolean;
+  enter?: boolean;
 }
 
 function GroupSources({
@@ -44,7 +46,7 @@ function GroupSources({
 }
 
 /** The finished round: verdict, revealed code, the end actions and the cited groups. */
-export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, shareText, archive = false }: CodeGroupsResultProps) {
+export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, nameByQid, resultRef, shareText, archive = false, enter = true }: CodeGroupsResultProps) {
   const label = (id: string) => nameByQid.get(id) ?? id;
   const end = archiveEndActions("code", puzzle.reference_date, locale, archive);
   return (
@@ -55,19 +57,26 @@ export function CodeGroupsResult({ puzzle, locale, messages, won, attemptsUsed, 
       tabIndex={-1}
       ref={resultRef}
     >
-      <h2
-        id="code-result-title"
-        class={`result-title ${won ? "is-won" : "is-lost"}`}
-        data-feedback="result"
+      <ResultCard
+        game="code"
+        locale={locale}
+        messages={messages}
+        referenceDate={puzzle.reference_date}
+        score={won ? attemptsUsed : "X"}
+        total={puzzle.max_attempts}
+        title={won ? messages.codeResultWon : messages.codeResultLost}
+        titleId="code-result-title"
+        titleClass={`result-title ${won ? "is-won" : "is-lost"}`}
+        enter={enter}
+        marks={Array.from({ length: attemptsUsed }, (_, index) => won && index === attemptsUsed - 1)}
       >
-        {won ? messages.codeResultWon : messages.codeResultLost}
-      </h2>
-      <p>
-        {messages.codeSecretLabel}: <strong>{puzzle.secret.map(label).join(" / ")}</strong>
-      </p>
-      <p>
-        {messages.codeAttemptsUsed}: {attemptsUsed}/{puzzle.max_attempts}
-      </p>
+        <p>
+          {messages.codeSecretLabel}: <strong>{puzzle.secret.map(label).join(" / ")}</strong>
+        </p>
+        <p>
+          {messages.codeAttemptsUsed}: {attemptsUsed}/{puzzle.max_attempts}
+        </p>
+      </ResultCard>
       <EndActions
         locale={locale}
         messages={messages}

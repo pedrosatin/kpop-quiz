@@ -164,6 +164,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
                 onCopied={() => setShareNote({ kind: "copied", n: ++shares.current })}
                 onShareFailed={() => setShareNote({ kind: "shareFailed", n: ++shares.current })}
                 archive={archive}
+                enter={playedHere.current}
               />
             ) : (
               <div class="crossword-controls">

@@ -166,6 +166,7 @@ export function StrandsGameContent({
             titleRef={resultTitle}
             onCopied={onCopied}
             onShareFailed={onShareFailed}
+            enter={!finishedOnLoad.current}
             archive={archive}
             daily={daily && !archive}
           />

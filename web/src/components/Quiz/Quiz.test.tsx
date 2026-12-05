@@ -290,7 +290,7 @@ describe("Quiz", () => {
       advanceClock();
       fireEvent.click(screen.getByRole("button", { name: isLast ? "Ver resultado" : "Próxima pergunta" }));
     }
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     expect(screen.getByTestId("quiz-replay-notice")).toHaveTextContent(
       "Jogar novamente repete as perguntas desta rodada.",
     );
@@ -312,7 +312,7 @@ describe("Quiz", () => {
       advanceClock();
       fireEvent.click(screen.getByRole("button", { name: isLast ? "Ver resultado" : "Próxima pergunta" }));
     }
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     expect(screen.getByTestId("quiz-replay-notice")).toHaveTextContent(
       "Só há dez perguntas com estas opções. Jogar novamente repete as perguntas desta rodada.",
     );
@@ -485,7 +485,7 @@ describe("Quiz", () => {
       await vi.waitFor(() => expect(next).toHaveFocus());
       pressEnter(next);
     }
-    const title = await screen.findByRole("heading", { name: "Fim da partida" });
+    const title = await screen.findByTestId("quiz-score-reading");
     expect(title).toHaveAttribute("tabindex", "-1");
     await vi.waitFor(() => expect(title).toHaveFocus());
   });
@@ -561,7 +561,7 @@ describe("Quiz", () => {
       expectWide();
       clickNext(index === ptSession.questions.length - 1 ? "Ver resultado" : "Próxima pergunta");
     }
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     expectWide();
   });
 
@@ -686,11 +686,11 @@ describe("Quiz", () => {
       advanceClock();
       fireEvent.click(nextButton);
     }
-    const resultHeading = await screen.findByRole("heading", { name: "Fim da partida" });
+    const resultHeading = await screen.findByTestId("quiz-score-reading");
     expect(resultHeading).toBeInTheDocument();
     expect(resultHeading).toHaveFocus();
     expect(screen.getByText("1000")).toBeInTheDocument();
-    expect(screen.getByText("10/10")).toBeInTheDocument();
+    expect(screen.getByTestId("result-card-score")).toHaveTextContent("10/10");
     expect(screen.getByRole("heading", { level: 3, name: "Suas respostas" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Jogar novamente" }));
     const firstHeading = await screen.findByRole("heading", { name: ptSession.questions[0]!.prompt });
@@ -715,13 +715,13 @@ describe("Quiz", () => {
         fireEvent.click(screen.getByRole("button", { name: "Responder" }));
         clickNext(index === ptSession.questions.length - 1 ? "Ver resultado" : "Próxima pergunta");
       }
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
     }
 
     const giveUp = async () => {
       fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
       fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
     };
 
     const playAgain = async () => {
@@ -810,7 +810,7 @@ describe("Quiz", () => {
       reload();
       await screen.findByRole("button", { name: "Ver resultado" });
       clickNext("Ver resultado");
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
 
       await vi.waitFor(() => expect(gtag).toHaveBeenCalledTimes(2));
       expect(gtag.mock.calls[1]![1]).toBe("game_complete");
@@ -829,7 +829,7 @@ describe("Quiz", () => {
       document.body.innerHTML = "";
       mockSessionFetch();
       render(<Quiz locale="pt-BR" />);
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
       expect(gtag).toHaveBeenCalledTimes(2);
     });
@@ -842,8 +842,8 @@ describe("Quiz", () => {
     // Unanswered: give up on the first question.
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
-    expect(document.querySelectorAll(".review-item")).toHaveLength(total);
+    await screen.findByTestId("quiz-score-reading");
+    expect(document.querySelectorAll(".quiz-review-item")).toHaveLength(total);
 
     // Answered: answer the first question, then give up from the verdict.
     fireEvent.click(screen.getByRole("button", { name: "Jogar novamente" }));
@@ -853,8 +853,8 @@ describe("Quiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Responder" }));
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
-    expect(document.querySelectorAll(".review-item")).toHaveLength(total);
+    await screen.findByTestId("quiz-score-reading");
+    expect(document.querySelectorAll(".quiz-review-item")).toHaveLength(total);
 
     // Double confirm in the same tick records nothing twice.
     fireEvent.click(screen.getByRole("button", { name: "Jogar novamente" }));
@@ -865,8 +865,8 @@ describe("Quiz", () => {
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    await screen.findByRole("heading", { name: "Fim da partida" });
-    expect(document.querySelectorAll(".review-item")).toHaveLength(total);
+    await screen.findByTestId("quiz-score-reading");
+    expect(document.querySelectorAll(".quiz-review-item")).toHaveLength(total);
   });
 
   it("asks for confirmation before giving up and keeps the round on cancel or Escape", async () => {
@@ -876,7 +876,7 @@ describe("Quiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: prompt })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quiz-score-reading")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -930,13 +930,13 @@ describe("Quiz", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Acabou o tempo.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quiz-score-reading")).not.toBeInTheDocument();
 
     // After timeout the round stays on the verdict; give-up still needs a fresh confirm.
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.getByText("Acabou o tempo.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quiz-score-reading")).not.toBeInTheDocument();
   });
 
   it("shows English give-up confirmation copy", async () => {
@@ -1107,7 +1107,7 @@ describe("Quiz", () => {
       advanceClock();
       fireEvent.click(screen.getByRole("button", { name: isLast ? "Ver resultado" : "Próxima pergunta" }));
     }
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     fireEvent.click(screen.getByRole("button", { name: "Jogar novamente" }));
     const replayPrompt = await screen.findByRole("heading", { level: 2 });
     await vi.waitFor(() => expect(replayPrompt.textContent).not.toBe(firstPrompt));
@@ -1217,7 +1217,7 @@ describe("Quiz", () => {
         advanceClock();
         fireEvent.click(screen.getByRole("button", { name: index === questions.length - 1 ? "Ver resultado" : "Próxima pergunta" }));
       }
-      await screen.findByRole("heading", { name: "Fim da partida" });
+      await screen.findByTestId("quiz-score-reading");
     }
 
     function currentStreakShown() {
@@ -1272,7 +1272,7 @@ describe("Quiz", () => {
     // Finish remaining questions quickly through give-up to reach results twice.
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     const matchId = `session-${ptSession.session_id}`;
     expect(isGameMatchRecorded("quiz", matchId)).toBe(true);
     const statsAfterFirst = window.localStorage.getItem(PLAYER_STATS_STORAGE_KEY);
@@ -1280,7 +1280,7 @@ describe("Quiz", () => {
     document.body.innerHTML = "";
     mockSessionFetch();
     render(<Quiz locale="pt-BR" />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByTestId("quiz-score-reading");
     expect(window.localStorage.getItem(PLAYER_STATS_STORAGE_KEY)).toBe(statsAfterFirst);
   });
 
@@ -1358,7 +1358,7 @@ describe("Quiz", () => {
     expect(await screen.findByText("Acabou o tempo.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: ptSession.questions[0]!.prompt })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quiz-score-reading")).not.toBeInTheDocument();
     // Still the first question's feedback — did not auto-advance several times.
     expect(screen.getByRole("button", { name: "Próxima pergunta" })).toBeInTheDocument();
   });
@@ -1377,7 +1377,7 @@ describe("Quiz", () => {
     render(<Quiz locale="pt-BR" />);
     expect(await screen.findByRole("heading", { name: ptSession.questions[0]!.prompt })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fim da partida" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quiz-score-reading")).not.toBeInTheDocument();
   });
 
   it("warns and stays usable when the saved schema is invalid (en)", async () => {

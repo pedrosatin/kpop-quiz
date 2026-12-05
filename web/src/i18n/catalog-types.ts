@@ -481,6 +481,13 @@ export interface Messages {
   hubUseDaily: string;
   hubGeneralResume: (question: number, total: number) => string;
   hubPlay: string;
+  hubDailyDone: string;
+  hubDailyDoneScore: (correct: number, total: number) => string;
+  hubSeeResult: string;
+  resultCard: ResultCardMessages;
+  reviewFilterLabel: string;
+  reviewFilterWrong: string;
+  reviewFilterAll: string;
   dailyNextIn: (time: string) => string;
   dailyNextReady: string;
   dailyNextReload: string;
@@ -525,7 +532,6 @@ export interface Messages {
     otherDays: string;
     skipLink: string;
   };
-  codeSequenceNote: string;
   codeAttemptsLeft: (remaining: number) => string;
   codeYourGuess: string;
   codePosition: string;
@@ -624,6 +630,15 @@ export interface Messages {
   statsLastPlayed: string;
   /** Last daily challenge cell when there is none. */
   statsLastPlayedNone: string;
+}
+
+export interface ResultCardMessages {
+  number: (n: number) => string;
+  score: (value: string, total: number) => string;
+  marks: string;
+  hit: string;
+  miss: string;
+  dayProgress: (done: number, total: number) => string;
 }
 
 export interface ReportAnswerMessages {
