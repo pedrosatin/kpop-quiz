@@ -102,7 +102,7 @@ Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15
 
 ## Compartilhar
 
-Quando o resultado vai para a área de transferência, o rótulo "Resultado copiado." entra num `span` dentro do botão (`.share-label[data-copied]`), de `scale(0.96)` e opacidade 0, em `--duration-feedback` com `--ease-out`, na carta (`EndActions`) e no set do dia (`DailyNext`). O botão fica parado e mantém a largura. A volta ao rótulo original, 3 s depois, é instantânea. O compartilhamento nativo não anima, porque a folha do sistema já é o retorno. Com movimento reduzido, o rótulo só muda de opacidade (`feedback-fade`, `--duration-fade`).
+Quando o resultado vai para a área de transferência, o rótulo "Resultado copiado." entra num `span` dentro do botão (`.share-label[data-copied]`), de `scale(0.96)` e opacidade 0, em `--duration-feedback` com `--ease-out`, na carta (`EndActions`) e no set do dia (`DailyNext`). O botão fica parado. Na carta ele mantém a largura; no set do dia, "Compartilhar o dia" tem a largura do texto e acompanha a troca. A volta ao rótulo original, 3 s depois, é instantânea. O compartilhamento nativo não anima, porque a folha do sistema já é o retorno. Com movimento reduzido, o rótulo só muda de opacidade (`feedback-fade`, `--duration-fade`).
 
 ## Carta de resultado
 

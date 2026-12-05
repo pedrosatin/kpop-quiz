@@ -65,7 +65,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const feedbackText = feedbackMessage(feedback, history, attemptsLeft, messages);
   const feedbackSeen = useRef({ feedback, n: 0 });
   if (feedbackSeen.current.feedback !== feedback) feedbackSeen.current = { feedback, n: feedbackSeen.current.n + 1 };
-  const feedbackMotion = !feedback || finished ? undefined : feedback.kind === "attempt" ? "attempt" : "incorrect";
+  const feedbackMotion = !feedback || finished || feedback.kind === "slotsFull" ? undefined : feedback.kind === "attempt" ? "attempt" : "incorrect";
   const pickStatus = lastPick
     ? (lastPick.kind === "placed" ? messages.codePlaced : messages.codeRemoved)(label(lastPick.qid), lastPick.index + 1)
     : "";

@@ -230,6 +230,18 @@ describe("CodeGroupsGame", () => {
     expect(line.querySelector("p")).not.toBe(attempt);
   });
 
+  it("explains a tap on a group with every position full without shaking the line", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    chooseCode(puzzle.secret);
+    const unused = puzzle.symbols.map((s) => s.qid).find((id) => !puzzle.secret.includes(id))!;
+    fireEvent.click(codeChip(unused));
+    const line = document.querySelector(".code-feedback")!;
+    expect(line).toHaveTextContent(pt.codeSlotsFull);
+    expect(line).not.toHaveAttribute("data-feedback");
+  });
+
   it("rejects an incomplete selection, or a repeated one from an old save, without spending an attempt", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
