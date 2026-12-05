@@ -81,7 +81,9 @@ test("390: statistics open on the Timeline tab with the page scrolled to the bot
 test("390: the Strands tab, last in the list, is scrolled into view in the menu and the stats", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/pt-br/palavras-conectadas/`);
-  await page.getByTestId("games-menu-button").click();
+  const gamesButton = page.getByTestId("games-menu-button");
+  await expect(gamesButton).toHaveAttribute("aria-expanded", "false");
+  await gamesButton.click();
   await expect(page.getByRole("dialog", { name: "Jogos de hoje" }).locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await waitForStatsNavHydrated(page);
