@@ -77,8 +77,8 @@ export function ResultCard({
   const shown = metrics?.filter((metric) => metric.value !== "") ?? [];
 
   useEffect(() => {
-    if (!enter) return;
-    if (slot.current) revealResult(slot.current);
+    if (!enter || !slot.current) return;
+    return revealResult(slot.current);
   }, []);
 
   return (
