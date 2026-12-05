@@ -27,13 +27,28 @@ describe("fetchShared", () => {
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/daily-set.json", "/data/next/daily-set.json"]);
   });
 
-  it("keeps a good answer for the rest of the page load, so an island that hydrates later reads it too", async () => {
+  it("keeps a good answer for a minute, so an island that hydrates later reads it too", async () => {
     const fetch = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetch);
 
     await (await fetchShared("/data/daily-set.json")).json();
     await (await fetchShared("/data/daily-set.json")).json();
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again a minute after a good answer, so a file published later reaches an open tab", async () => {
+    const fetch = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    vi.setSystemTime(new Date("2026-12-05T20:00:00.000Z"));
+    await fetchShared("/data/daily-set.json");
+    vi.setSystemTime(new Date("2026-12-05T20:00:30.000Z"));
+    await fetchShared("/data/daily-set.json");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date("2026-12-05T20:01:01.000Z"));
+    await fetchShared("/data/daily-set.json");
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("asks again on a new day", async () => {

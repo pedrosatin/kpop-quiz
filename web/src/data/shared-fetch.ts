@@ -1,8 +1,15 @@
 import { dailyReferenceDate } from "./daily-artifact";
 
-const shared = new WeakMap<typeof fetch, Map<string, Promise<Response>>>();
+const FRESH_MS = 60_000;
 
-function requestsOf(fetcher: typeof fetch): Map<string, Promise<Response>> {
+interface SharedRequest {
+  request: Promise<Response>;
+  settledAt?: number;
+}
+
+const shared = new WeakMap<typeof fetch, Map<string, SharedRequest>>();
+
+function requestsOf(fetcher: typeof fetch): Map<string, SharedRequest> {
   let requests = shared.get(fetcher);
   if (!requests) {
     requests = new Map();
@@ -11,19 +18,28 @@ function requestsOf(fetcher: typeof fetch): Map<string, Promise<Response>> {
   return requests;
 }
 
+function isFresh(entry: SharedRequest | undefined): entry is SharedRequest {
+  return entry !== undefined && (entry.settledAt === undefined || Date.now() - entry.settledAt < FRESH_MS);
+}
+
 export function fetchShared(url: string): Promise<Response> {
   const requests = requestsOf(globalThis.fetch);
-  const key = `${dailyReferenceDate()} ${url}`;
-  let request = requests.get(key);
-  if (!request) {
-    request = globalThis.fetch(url);
-    requests.set(key, request);
+  const day = dailyReferenceDate();
+  const key = `${day} ${url}`;
+  let entry = requests.get(key);
+  if (!isFresh(entry)) {
+    for (const old of requests.keys()) if (!old.startsWith(`${day} `)) requests.delete(old);
+    const request = globalThis.fetch(url);
+    const created: SharedRequest = { request };
+    entry = created;
+    requests.set(key, created);
     const drop = () => {
-      if (requests.get(key) === request) requests.delete(key);
+      if (requests.get(key) === created) requests.delete(key);
     };
     request.then((response) => {
-      if (!response.ok) drop();
+      if (response.ok) created.settledAt = Date.now();
+      else drop();
     }, drop);
   }
-  return request.then((response) => response.clone());
+  return entry.request.then((response) => response.clone());
 }
