@@ -85,9 +85,10 @@
   }
 
   .strands-progress {
+    display: flex;
+    flex-wrap: wrap;
     flex: 1 1 100%;
     justify-content: start;
-    grid-template-columns: repeat(3, max-content);
     column-gap: var(--space-3);
   }
 }

@@ -3,6 +3,22 @@ import { fixedStrands, serveFixedStrands } from "./helpers/fixed-daily";
 import { StrandsPage } from "./pages/strands.page";
 
 test.describe("strands playthrough", () => {
+  test("progress wraps at 320px with doubled text", async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await new StrandsPage(page, baseURL!).open();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    const progress = page.locator(".strands-progress");
+    await expect(progress).toBeVisible();
+    const fits = await progress.evaluate((list) => {
+      const bounds = list.getBoundingClientRect();
+      return Array.from(list.children).every((item) => {
+        const { left, right } = item.getBoundingClientRect();
+        return left >= bounds.left && right <= bounds.right;
+      });
+    });
+    expect(fits).toBe(true);
+  });
+
   test("finds words by drag and by tap+Confirm, finds the spangram, finishes and shares", async ({
     page,
     baseURL,

@@ -50,8 +50,10 @@ for (const locale of LOCALES) {
     const links = panel.getByRole("navigation", { name: locale.nav }).getByRole("link");
     await expect(links).toHaveCount(10);
     await expect(panel.locator('[aria-current="page"]')).toHaveAttribute("href", new RegExp(`${locale.path}$`));
-    const box = (await panel.boundingBox())!;
-    expect(Math.round(box.y + box.height), "the sheet sits on the bottom edge").toBe(844);
+    await expect.poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return Math.round(box.y + box.height);
+    }, { message: "the sheet settles on the bottom edge" }).toBe(844);
     await page.keyboard.press("Shift+Tab");
     await expect(links.last()).toBeFocused();
     await page.keyboard.press("Tab");

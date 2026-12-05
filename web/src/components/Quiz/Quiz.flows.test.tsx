@@ -954,7 +954,12 @@ describe("Quiz flows", () => {
 
       const done = await screen.findByTestId("quiz-feature-done");
       expect(done).toHaveAttribute("aria-busy", "true");
-      expect(within(done).getByRole("button", { name: messages.hubSeeResult })).toBeDisabled();
+      const seeResult = within(done).getByRole("button", { name: messages.hubSeeResult });
+      expect(seeResult).toHaveAttribute("aria-disabled", "true");
+      seeResult.focus();
+      expect(seeResult).toHaveFocus();
+      fireEvent.click(seeResult);
+      expect(screen.queryByTestId("result-card")).not.toBeInTheDocument();
       expect(screen.queryByTestId("game-start")).toBeNull();
 
       release();

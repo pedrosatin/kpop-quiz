@@ -551,7 +551,7 @@
     color: HighlightText;
   }
 
-  .quiz-feature-play:disabled {
+  .quiz-feature-play:is(:disabled, [aria-disabled="true"]) {
     background: Canvas;
     border-color: GrayText;
     color: GrayText;
