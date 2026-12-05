@@ -147,8 +147,6 @@
     border-color: var(--color-action);
   }
 }
-.timeline-btn:focus-visible,
-.timeline-evidence-summary:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 .timeline-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .timeline-card-body {
   display: contents;
@@ -202,6 +200,18 @@
       "badge . actions"
       "title title title"
       "desc desc desc";
+  }
+}
+@media (max-width: 16rem) {
+  .timeline-card {
+    grid-template-areas:
+      "badge badge badge"
+      "actions actions actions"
+      "title title title"
+      "desc desc desc";
+  }
+  .timeline-card-actions {
+    justify-self: end;
   }
 }
 .timeline-controls {
@@ -294,7 +304,7 @@
 .result-review .timeline-results-item {
   gap: 8px;
   padding: 12px;
-  border-radius: 1rem;
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   box-shadow: none;
 }

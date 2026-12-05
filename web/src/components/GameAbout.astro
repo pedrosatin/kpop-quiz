@@ -4,6 +4,7 @@ import type { GameAboutKey } from "../i18n/game-about";
 import { getMessages } from "../i18n/catalog";
 import type { SeoRouteKey } from "../i18n/catalog";
 import { SEO_ROUTES } from "../lib/seo-routes";
+import { hyphenParts } from "../lib/no-break-hyphen";
 
 interface Props {
   locale: Locale;
@@ -32,11 +33,11 @@ const routes = relatedGames[game].map((key) =>
 ---
 <div class="game-about" data-testid="game-about">
   <section aria-labelledby={id("play")}>
-    <h2 id={id("play")}>{copy.howToPlayHeading}</h2>
+    <h2 id={id("play")}>{hyphenParts(copy.howToPlayHeading).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</h2>
     {copy.howToPlay.map((paragraph) => <p>{paragraph}</p>)}
   </section>
   <section aria-labelledby={id("data")}>
-    <h2 id={id("data")}>{copy.dataSourcesHeading}</h2>
+    <h2 id={id("data")}>{hyphenParts(copy.dataSourcesHeading).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</h2>
     <p>{copy.dataSourcesSummary}</p>
     <details class="game-about-details">
       <summary>{about.dataSourcesDetailsLabel}</summary>
@@ -44,7 +45,7 @@ const routes = relatedGames[game].map((key) =>
     </details>
   </section>
   <section aria-labelledby={id("faq")}>
-    <h2 id={id("faq")}>{copy.faqHeading}</h2>
+    <h2 id={id("faq")}>{hyphenParts(copy.faqHeading).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</h2>
     {copy.faq.map((item) => (
       <div class="game-about-faq-item">
         <h3>{item.question}</h3>

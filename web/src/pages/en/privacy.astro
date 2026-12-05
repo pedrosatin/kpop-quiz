@@ -1,4 +1,5 @@
 ---
+import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 ---
 
@@ -14,11 +15,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     description: "How K-pop Quiz uses visit analytics, cookies and consent choices.",
   }}
 >
-  <div data-testid="game-shell">
+  <div class="page-shell" data-testid="game-shell">
+  <GameIntro kicker="K-pop Quiz" title="Privacy and analytics" intro="Updated November 14, 2026." />
   <article id="privacy-notice" class="privacy-notice" data-testid="privacy-content">
-    <p class="kicker">K-pop Quiz</p>
-    <h1>Privacy and analytics</h1>
-    <p>Updated November 14, 2026.</p>
 
     <h2>Controller and contact</h2>
     <p>K-pop Quiz determines how this site configures analytics. For privacy questions or requests, email <a href="mailto:email@pedrosatin.com">email@pedrosatin.com</a>.</p>

@@ -24,9 +24,19 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Preferência de exibição dentro do jogo, como o alto contraste do Adivinhe, é um interruptor em texto com trilho e botão; o estado aparece na posição do botão, além da cor.**
   Why: o botão tonal grande de "Cores de alto contraste" disputava com as ações da partida.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 3 -->
-- **Peça e opção em repouso são superfície preenchida (`--color-piece`) com raio de 1rem, sem contorno; selecionada, preenchida com `--color-action`. Painéis e cartões têm raio de 1,25rem.**
-  Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar.
+- **Peça e opção em repouso são superfície preenchida (`--color-piece`) com raio de 1rem, sem contorno; selecionada, preenchida com `--color-action`, inclusive `.btn[aria-pressed="true"]`. Painéis e cartões têm raio de 1,25rem.** Check: `e2e/pieces-tokens-text.spec.ts`.
+  Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar. A pista ativa da Cruzadinha saía quase preta no tema claro e quase branca no escuro, enquanto o resto das seleções era rosa.
   <!-- 2026-12-04: spec, "Forma e elevação" -->
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-08) -->
+- **Raio de canto sempre por token (`--radius-*` em `tokens.css`), além de `0` e `50%`. Peça densa (casa do Adivinhe e da Caça-palavras, marca pequena) usa `--radius-small` ou `--radius-mark`; a tecla do Adivinhe, `--radius-key`, que desconta a borda transparente de 2 px; o ícone de jogo, `--radius-icon`; a carta de resultado, `--radius-result-card` e `--radius-result-face`.** Check: `rounds corners with the radius tokens only` (só tokens declarados em `tokens.css`).
+  Why: havia 13 raios literais (3 px, 0,3rem, 0,6rem, 0,8rem, 1,375rem...) e cada peça arredondava de um jeito.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-07, CO-17) -->
+- **Texto da interface nunca fica abaixo de 0,75rem (12 px); quando não cabe, vai para a segunda linha. A exceção é o rótulo do critério da Grade (`.criterion-label`), que encolhe com a largura até 0,625rem.**
+  Why: a categoria dos critérios e os nomes da Grade chegavam a 10 px a 390 e o número da posição do Código tinha 11 px. O rótulo do critério é nome de agência numa palavra só ("Entertainment", 83 px a 12 px) numa coluna de 71 px a 360, e não quebra no meio.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-18) -->
+- **O destaque do Quiz no hub é sempre claro (`color-scheme: light`) e o "Jogar" dele é o `.btn-primary` comum.**
+  Why: com tinta escura sobre o rosa, o "Jogar" era um quarto estilo de primário; no tema escuro o rosa de ação sobre o rosa do jogo ficaria sem contraste.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-14) -->
 - **Elevação é sombra desfocada no tema claro (`--shadow-card`, `--shadow-piece`) e diferença de tom no escuro. Sombra sólida deslocada nunca.** Check: `solid offset shadow`.
   Why: a sombra `0 0.5rem 0` embaixo do cartão aparecia nos prints do operador.
   <!-- 2026-12-04: spec, Problem Statement: "a sombra sólida deslocada embaixo (`--shadow-card: 0 0.5rem 0 ...`)" -->
@@ -95,9 +105,10 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.** Check: `viewport-height`.
   Why: a barra de endereço do iOS muda a altura de `100vh`.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K7 da #572: regra e check; DECISOES.md: 100dvh no lugar de 100vh -->
-- **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
+- **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Abaixo de 16rem (texto a 200% num celular), ele vira duas linhas: a marca e os jogos em cima, o resto embaixo. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
   Why: a barra mostrava três ou quatro jogos no celular e já cortava "Palavras conectadas" a 1440 px.
   <!-- 2026-12-04: ticket 02 do redesign Photocard, itens 1 e 7; decisão do operador por Q&A: os 10 jogos na mesma URL da página inicial (ADR 059) -->
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-11): com texto a 200% o cabeçalho tinha três linhas e 161 px; agora tem 97 px. Check: `e2e/pieces-tokens-text.spec.ts` -->
 - **A introdução de um jogo tem o título e uma linha de apoio, com "Como jogar" em texto à direita dela. A frase de introdução e os passos abrem dentro de "Como jogar". No celular o jogo começa a até 160 px do topo.** Check: `e2e/game-screens.spec.ts`.
   Why: cabeçalho e introdução ocupavam cerca de 200 px antes do jogo em 390x844.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 1; spec, Problem Statement: "Cabeçalho, barra e introdução ocupam cerca de 300px antes do jogo no celular" -->
@@ -113,6 +124,9 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **Em página com mais de um jogo (página de grupo), as barras de ações dos jogos embutidos ficam no fluxo, sem `position: sticky`.**
   Why: a barra do caça-palavras grudava no rodapé quando só o topo do cartão aparecia, cobria o outro jogo e ficava 30 px sob o aviso de consentimento.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 6: relato de sobreposição das barras fixas, medido em 390x844 com o aviso aberto -->
+- **Palavra com hífen curta ("K-pop", "WON-HO") não quebra no hífen em título, cabeçalho de seção e nome da carta: o texto passa por `NoBreakHyphen`, que põe a palavra num `<span class="no-break">`. Não use U+2011.** Check: `e2e/pieces-tokens-text.spec.ts`.
+  Why: o título do Mapa saía "K-/pop" a 360 px. A DM Sans e a Bricolage autohospedadas não têm o glifo U+2011, que cairia numa fonte de reserva, e o U+2060 mudaria o nome acessível do título.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-12) -->
 - **Cabeçalho de grade e rótulo curto nunca usam `hyphens: auto`.**
   Why: o navegador hifenizava nomes próprios para encher a linha ("Entertain-ment").
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 5; spec, Problem Statement: "na Grade Entertain-ment quebra com hífen" -->

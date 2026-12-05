@@ -2,6 +2,7 @@ import type { CodeGroupsSymbol } from "../../data/code-groups";
 import type {  Messages  } from "../../i18n/catalog-types";
 
 export const CODE_GUESS_FORM_ID = "code-guess-form";
+export const CODE_SUBMIT_REASON_ID = "code-submit-reason";
 
 export interface CodeGroupsGuessFormProps {
   symbols: readonly CodeGroupsSymbol[];
@@ -21,12 +22,14 @@ export function CodeGroupsSubmitButton({
   messages,
   onRepeatKey,
 }: Pick<CodeGroupsGuessFormProps, "selection" | "messages" | "onRepeatKey">) {
+  const incomplete = !selection.every(Boolean);
   return (
     <button
       class="btn btn-primary"
       type="submit"
       form={CODE_GUESS_FORM_ID}
-      disabled={!selection.every(Boolean)}
+      disabled={incomplete}
+      aria-describedby={incomplete ? CODE_SUBMIT_REASON_ID : undefined}
       onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}
     >
       {messages.codeSubmit}
@@ -100,6 +103,7 @@ export function CodeGroupsGuessForm({
         <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="code-pick-status">
           {pickStatus}
         </p>
+        <p id={CODE_SUBMIT_REASON_ID} hidden>{messages.codeSubmitNeedsAll}</p>
       </fieldset>
     </form>
   );

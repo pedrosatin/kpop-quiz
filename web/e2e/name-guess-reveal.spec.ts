@@ -140,6 +140,30 @@ test.describe("name guess reveal", () => {
     await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
   });
 
+  test("in forced colors, each letter keeps a 2px solid edge until the middle of its turn", async ({ page, baseURL }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openBoard(page, baseURL!);
+    await typeLetters(page, NEXT);
+    const cdp = await holdMotion(page);
+
+    await key(page, "ENTER").click();
+    await expect(rowCells(page, 1).first()).toHaveAttribute("data-reveal", "");
+
+    const edge = (fraction: number) => rowCells(page, 1).evaluateAll((elements, at) => elements.map((el) => {
+      const delay = parseFloat(getComputedStyle(el).animationDelay) * 1000;
+      const flip = parseFloat(getComputedStyle(el).animationDuration) * 1000;
+      for (const animation of el.getAnimations()) animation.currentTime = delay + flip * at;
+      const style = getComputedStyle(el);
+      return `${style.borderTopWidth} ${style.borderTopStyle}`;
+    }), fraction);
+    expect(await edge(0)).toEqual(Array(NEXT.length).fill("2px solid"));
+    expect(await edge(0.49)).toEqual(Array(NEXT.length).fill("2px solid"));
+    expect((await edge(0.51)).every((value) => value !== "2px solid")).toBe(true);
+
+    await releaseMotion(cdp);
+    await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
+  });
+
   test("the final row turns before the result title enters with data-feedback", async ({ page, baseURL }) => {
     await openBoard(page, baseURL!);
     const cdp = await holdMotion(page);

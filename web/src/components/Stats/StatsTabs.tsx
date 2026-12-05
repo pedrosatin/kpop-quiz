@@ -20,8 +20,11 @@ export function revealSelectedTab(list: HTMLElement): void {
   const listBox = list.getBoundingClientRect();
   const tabBox = tab.getBoundingClientRect();
   const scale = list.offsetWidth > 0 ? (listBox.right - listBox.left) / list.offsetWidth : 1;
-  if (tabBox.left < listBox.left) list.scrollLeft -= (listBox.left - tabBox.left) / scale;
-  else if (tabBox.right > listBox.right) list.scrollLeft += (tabBox.right - listBox.right) / scale;
+  const inset = (Number.parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0) * scale;
+  const left = listBox.left + inset;
+  const right = listBox.right - inset;
+  if (tabBox.left < left) list.scrollLeft -= (left - tabBox.left) / scale;
+  else if (tabBox.right > right) list.scrollLeft += (tabBox.right - right) / scale;
 }
 
 export function StatsTabs({ activeTab, onSelect, locale }: StatsTabsProps) {

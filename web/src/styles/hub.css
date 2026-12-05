@@ -203,7 +203,7 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius-icon);
   background: var(--color-game-quiz);
   color: var(--color-game-ink);
 }
@@ -312,7 +312,7 @@
 .hub-games-list .game-icon {
   width: 2rem;
   height: 2rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-icon);
 }
 
 .hub-games-list .game-link-text {
@@ -359,6 +359,7 @@
   border-radius: var(--radius-card);
   background: var(--color-game-quiz);
   color: var(--color-game-ink);
+  color-scheme: light;
 }
 
 .quiz-feature-main {
@@ -370,7 +371,7 @@
 .quiz-feature .game-icon {
   width: 3rem;
   height: 3rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--color-game-ink) 8%, transparent);
 }
 
@@ -447,14 +448,6 @@
 
 .quiz-feature-play {
   flex: none;
-  background: var(--color-game-ink);
-  color: var(--color-game-quiz);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .quiz-feature-play:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-game-ink) 85%, var(--color-game-quiz));
-  }
 }
 
 .quiz-feature-more {

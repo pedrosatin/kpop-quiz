@@ -65,7 +65,7 @@ async function openFixture(page: Page, baseURL: string, path: string, locale: st
     await expect(island).toHaveCount(1);
     await expect(page.locator(".consent-banner")).toBeVisible();
     if (consent === "rejected") {
-      await page.getByRole("button", { name: locale === "pt" ? "Não" : "No" }).click();
+      await page.getByRole("button", { name: locale === "pt" ? "Recusar" : "Decline" }).click();
       await expect(page.locator(".consent-banner")).toHaveCount(0);
     }
   } else {

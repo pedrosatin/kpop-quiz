@@ -1,4 +1,6 @@
 ---
+import { hyphenParts } from "../lib/no-break-hyphen";
+
 interface Props {
   kicker: string;
   title: string;
@@ -17,9 +19,9 @@ const hasHowToPlay = Boolean(howToPlayTitle && howToPlaySteps?.length);
   class:list={["intro", { "intro--wide": wide, "intro--with-help": hasHowToPlay }]}
   aria-labelledby="page-title"
 >
-  <h1 id="page-title">{title}</h1>
+  <h1 id="page-title">{hyphenParts(title).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</h1>
   <div class="intro-meta">
-    <p class="kicker">{kicker}</p>
+    <p class="kicker">{hyphenParts(kicker).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</p>
     {hasHowToPlay && (
       <details class="how-to-play">
         <summary class="btn btn-tertiary btn-sm">{howToPlayTitle}</summary>

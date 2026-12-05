@@ -121,6 +121,30 @@ function isCapsOrTracking(decl: Declaration): boolean {
   return false;
 }
 
+const RADIUS_PROP = /^border(?:-[a-z]+)*-radius$/;
+const RADIUS_TOKEN = /^(?:var\((--radius-[a-z-]+)\)|0|50%)$/;
+const DECLARED_RADII = new Set(
+  [...readFileSync(join(__dirname, "tokens.css"), "utf8").matchAll(/(--radius-[a-z-]+)\s*:/g)].map((match) => match[1]!),
+);
+const RADIUS_EXCEPTIONS = new Set([".result-card-face::after"]);
+
+function literalRadii(sheet: Root): string[] {
+  const violations: string[] = [];
+  sheet.walkDecls((decl) => {
+    if (!RADIUS_PROP.test(decl.prop)) return;
+    const rule = decl.parent;
+    const selector = rule?.type === "rule" ? (rule as unknown as { selector: string }).selector : "";
+    if (RADIUS_EXCEPTIONS.has(selector)) return;
+    const parts = decl.value.split(/\s+|\s*\/\s*/).filter(Boolean);
+    const known = parts.every((part) => {
+      const match = part.match(RADIUS_TOKEN);
+      return match !== null && (match[1] === undefined || DECLARED_RADII.has(match[1]));
+    });
+    if (!known) violations.push(where(decl));
+  });
+  return violations;
+}
+
 function spacedUppercase(sheet: Root): string[] {
   const violations = new Map<Node | undefined, string>();
   sheet.walkDecls((decl) => {
@@ -152,6 +176,29 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
 
   it("raises surfaces with blurred shadows only, never a solid offset shadow", () => {
     expect(sheets.flatMap(solidShadows)).toEqual([]);
+  });
+
+  it("rounds corners with the radius tokens only", () => {
+    expect(sheets.flatMap(literalRadii)).toEqual([]);
+  });
+
+  it.each([
+    ".piece { border-radius: 3px; }",
+    ".key { border-radius: calc(var(--radius-small) + 2px); }",
+    ".card { border-radius: 1.375rem; }",
+    ".chip { border-top-left-radius: 999px; }",
+    ".tab { border-radius: 0 0 1rem 1rem; }",
+  ])("catches a literal radius in %s", (css) => {
+    expect(literalRadii(parse(css))).toHaveLength(1);
+  });
+
+  it.each([
+    ".piece { border-radius: var(--radius-small); }",
+    ".dot { border-radius: 50%; }",
+    ".cell { border-radius: 0; }",
+    ".sheet { border-radius: var(--radius-card) var(--radius-card) 0 0; }",
+  ])("allows radius tokens, circles and square corners in %s", (css) => {
+    expect(literalRadii(parse(css))).toEqual([]);
   });
 
   it("keeps uppercase to the letters of tiles and answers", () => {
