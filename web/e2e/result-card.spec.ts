@@ -188,8 +188,13 @@ test.describe("every game ends on the result card", () => {
           const report = page.getByRole("link", { name: "Esta resposta está errada?" });
           await expect(report).toBeVisible();
           const body = new URL((await report.getAttribute("href"))!).searchParams.get("body");
+          const toggle = page.getByTestId("end-actions").getByRole("button", { name: /^(Ver|Ocultar) fonte$/ });
+          await crossGuard(page, RESULT_GUARD_MS + 50);
+          await toggle.click();
           const revision = new URL((await page.locator(".map-pilot-review .source-citation-link[href*=oldid]").first().getAttribute("href"))!);
           expect(body).toContain(revision.href);
+          await toggle.click();
+          await expect(toggle).toHaveAttribute("aria-expanded", "false");
         }
 
         if (game.name === "grid" || game.name === "mapPilot") {
@@ -222,6 +227,8 @@ test.describe("every game ends on the result card", () => {
       return { display: style.display, border: style.borderTopWidth, inset: style.top };
     });
     expect(await rim()).toMatchObject({ border: "1px", inset: "4px" });
+    await crossGuard(page, RESULT_GUARD_MS + 50);
+    await page.getByTestId("end-actions").getByRole("button", { name: "Ver fonte", exact: true }).click();
     const link = page.locator(".map-pilot-review .source-citation-link").first();
     await expect(link).toHaveText("Abrir fonte");
     await expect(link).toHaveAccessibleName(/^Abrir fonte · .+ · .+$/);
@@ -371,17 +378,18 @@ test.describe("coming back home with today's quiz done", () => {
 
 test.describe("timeline action bar on a phone", () => {
   for (const viewport of [PHONE, { width: 360, height: 740 }]) {
-    test(`at ${viewport.width}px Check order and Give up share one row`, async ({ page, baseURL }) => {
+    test(`at ${viewport.width}px Check order takes the first row and Give up keeps its width under it`, async ({ page, baseURL }) => {
       await page.setViewportSize(viewport);
       await open(page, baseURL, GAMES.find((entry) => entry.name === "timeline")!);
       const bar = page.locator(".timeline-controls");
       const submit = bar.getByRole("button", { name: "Verificar ordem" });
       const quit = bar.getByRole("button", { name: "Desistir", exact: true });
       const [barBox, submitBox, quitBox] = await Promise.all([bar.boundingBox(), submit.boundingBox(), quit.boundingBox()]);
-      expect(Math.abs(submitBox!.y - quitBox!.y)).toBeLessThan(2);
+      expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(quitBox!.y);
+      expect(submitBox!.width).toBeGreaterThan(barBox!.width - 2 * 24);
+      expect(quitBox!.width).toBeLessThan(submitBox!.width / 2);
       expect(quitBox!.height).toBeGreaterThanOrEqual(44);
-      expect(quitBox!.x - (submitBox!.x + submitBox!.width)).toBeGreaterThanOrEqual(8);
-      expect(barBox!.height).toBeLessThan(80);
+      expect(barBox!.height).toBeLessThan(130);
     });
   }
 });

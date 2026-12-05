@@ -161,14 +161,14 @@ test("code: feedback, keyboard victory and cited result", async ({ page }) => {
   await serveCodeArtifact(page);
   await page.goto(prefix + games[1].pt);
   await expect(page.locator("#code-groups .code-slot")).toHaveCount(4);
-  await page.getByRole("button", { name: "Enviar palpite" }).click();
-  await expect(page.getByRole("status")).toContainText("Nenhuma tentativa usada");
+  await chooseCode(page, code.secret.slice(0, 3), true);
+  await expect(page.getByRole("button", { name: "Enviar palpite" })).toBeDisabled();
   await audit(page);
   await capture(page, "code-incomplete-feedback");
   await chooseCode(page, code.secret, true);
   await page.getByRole("button", { name: "Enviar palpite" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("game-result")).toBeFocused();
+  await expect(page.locator("#code-result-title")).toBeFocused();
   await audit(page);
   await capture(page, "code-completed-light");
 });
