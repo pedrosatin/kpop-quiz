@@ -38,7 +38,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover:not(:disabled) {
+  .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--color-action-hover);
     border-color: var(--color-action-hover);
   }

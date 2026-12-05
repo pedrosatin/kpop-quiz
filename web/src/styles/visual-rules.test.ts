@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse, type AtRule, type Declaration, type Node, type Root } from "postcss";
 import { describe, expect, it } from "vitest";
-import { readAstroStyles } from "./astro-styles";
+import { extractAstroStyleBlocks, readAstroStyles } from "./astro-styles";
 
 const srcDir = join(__dirname, "..");
 
@@ -158,7 +158,7 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
 
   it("extracts every <style> block of an .astro file", () => {
     const source = `---\nconst a = 1;\n---\n<div class="x"></div>\n<style>\n.x { border-top: 4px solid red; }\n</style>\n<style is:global>.y { text-transform: uppercase; }</style>`;
-    const blocks = astroStyles(source).map((css) => parse(css));
+    const blocks = extractAstroStyleBlocks(source).map((css) => parse(css));
     expect(blocks).toHaveLength(2);
     expect(thickSideBorders(blocks[0]!)).toHaveLength(1);
     expect(spacedUppercase(blocks[1]!)).toHaveLength(1);
