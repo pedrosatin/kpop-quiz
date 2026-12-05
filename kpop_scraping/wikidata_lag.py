@@ -15,8 +15,8 @@ HTTP status, a body that is not JSON, or an answer without a numeric ``lag``.
 Callers decide what a failed reading means.
 
 ``python -m kpop_scraping.wikidata_lag`` prints one reading as
-``key=value`` lines, which the ``wikidata-lag`` workflow writes to its job
-summary and artifact every hour. It exits 1 when the reading fails.
+``key=value`` lines, for a manual check of the lag. It exits 1 when the
+reading fails.
 
 Importing the module opens no connection.
 """

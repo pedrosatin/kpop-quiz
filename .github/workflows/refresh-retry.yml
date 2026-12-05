@@ -8,9 +8,8 @@ name: Retry the database refresh
 #
 # --skip-when-refreshed-within 12 ends the step at once, with no request, when
 # the cached schema marker records a refresh completed less than 12 hours ago:
-# the first run of the same night did it. The hour is provisional, about six
-# hours after the first schedule, and moves with it once wikidata-lag.yml has
-# measured the lowest lag window.
+# the first run of the same night did it. The hour, about six hours after the
+# first schedule's, stays for the reason given in daily-puzzles-cron.yml.
 #
 # A push to master that touches the migrations also runs it. pages.yml builds
 # the quiz catalog only from a cache with the schema of the deployed commit,
