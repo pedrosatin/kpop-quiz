@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { readAstroStyles } from "./astro-styles";
 
 type Rule =
   | "transition-all"
@@ -197,7 +198,7 @@ function styleSheets(): { file: string; css: string }[] {
     { dir: path.resolve(__dirname), prefix: "" },
     { dir: path.resolve(__dirname, "../components"), prefix: "components/" },
   ];
-  return roots.flatMap(({ dir, prefix }) =>
+  const sheets = roots.flatMap(({ dir, prefix }) =>
     fs
       .readdirSync(dir, { recursive: true, encoding: "utf-8" })
       .filter((entry) => entry.endsWith(".css"))
@@ -206,6 +207,7 @@ function styleSheets(): { file: string; css: string }[] {
         css: fs.readFileSync(path.join(dir, entry), "utf-8"),
       })),
   );
+  return [...sheets, ...readAstroStyles(path.join(__dirname, ".."))];
 }
 
 function key(violation: Violation): string {
@@ -219,6 +221,7 @@ describe("motion rules (DESIGN.md)", () => {
     expect(files).toContain("components.css");
     expect(files).toContain("games/quiz.css");
     expect(files).toContain("components/CodeGroups/code-groups.css");
+    expect(files).toContain("components/GroupPage/GroupPage.astro");
   });
 
   it("flags every violation of a rule, without false positives", () => {

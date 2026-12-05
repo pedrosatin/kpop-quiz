@@ -241,7 +241,7 @@ function QuizFeatureDoneCard(props: QuizScreenProps & { date: string; pending: b
             {score ? messages.hubDailyDoneScore(score.correct, score.total) : messages.hubDailyDone}
           </p>
         </div>
-        <button class="btn btn-primary quiz-feature-play" type="button" data-testid="quiz-see-result" disabled={pending} onClick={actions.showResult}>
+        <button class="btn btn-primary quiz-feature-play" type="button" data-testid="quiz-see-result" aria-disabled={pending} onClick={pending ? undefined : actions.showResult}>
           {messages.hubSeeResult}
         </button>
       </div>

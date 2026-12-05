@@ -928,7 +928,7 @@ describe("Quiz flows", () => {
       expect(stages.at(-1)).toBe("hub");
 
       const seeResult = within(done).getByRole("button", { name: messages.hubSeeResult });
-      await waitFor(() => expect(seeResult).toBeEnabled());
+      await waitFor(() => expect(seeResult).toHaveAttribute("aria-disabled", "false"));
       fireEvent.click(seeResult);
       const title = await screen.findByTestId("quiz-score-reading");
       await waitFor(() => expect(title).toHaveFocus());
@@ -954,11 +954,16 @@ describe("Quiz flows", () => {
 
       const done = await screen.findByTestId("quiz-feature-done");
       expect(done).toHaveAttribute("aria-busy", "true");
-      expect(within(done).getByRole("button", { name: messages.hubSeeResult })).toBeDisabled();
+      const seeResult = within(done).getByRole("button", { name: messages.hubSeeResult });
+      expect(seeResult).toHaveAttribute("aria-disabled", "true");
+      seeResult.focus();
+      expect(seeResult).toHaveFocus();
+      fireEvent.click(seeResult);
+      expect(screen.queryByTestId("result-card")).not.toBeInTheDocument();
       expect(screen.queryByTestId("game-start")).toBeNull();
 
       release();
-      await waitFor(() => expect(within(screen.getByTestId("quiz-feature-done")).getByRole("button", { name: messages.hubSeeResult })).toBeEnabled());
+      await waitFor(() => expect(seeResult).toHaveAttribute("aria-disabled", "false"));
       expect(screen.getByTestId("quiz-feature-done")).toHaveAttribute("aria-busy", "false");
     });
 

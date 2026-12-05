@@ -1,3 +1,9 @@
+@media (max-width: 23.4375rem) {
+  .map-pilot-shell .intro h1 {
+    font-size: clamp(1rem, calc((100vw - 2rem) / 17.25), 1.25rem);
+  }
+}
+
 .map-pilot-game {
   --game-actions-inset: var(--space-4);
   margin: 0 0 3rem;

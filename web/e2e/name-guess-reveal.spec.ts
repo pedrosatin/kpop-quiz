@@ -205,12 +205,14 @@ test.describe("name guess reveal", () => {
     test("the row fades from the typed ring and shadow", async ({ page, baseURL }) => {
       await openBoard(page, baseURL!);
       await typeLetters(page, NEXT);
-      const typed = await pieceEdge(rowCells(page, 1));
+      const cells = rowCells(page, 1);
+      const typed = (await pieceEdge(cells))[0]!;
+      await expect.poll(() => pieceEdge(cells)).toEqual(Array(NEXT.length).fill(typed));
       const cdp = await holdMotion(page);
 
       await key(page, "ENTER").click();
       await expect(rowCells(page, 1).first()).toHaveAttribute("data-reveal", "");
-      expect(await pieceEdge(rowCells(page, 1), 0)).toEqual(typed);
+      expect(await pieceEdge(cells, 0)).toEqual(Array(NEXT.length).fill(typed));
 
       await releaseMotion(cdp);
       await expect(board(page).locator("[data-reveal]")).toHaveCount(0);

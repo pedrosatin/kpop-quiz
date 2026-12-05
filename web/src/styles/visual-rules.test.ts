@@ -2,21 +2,15 @@ import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse, type AtRule, type Declaration, type Node, type Root } from "postcss";
 import { describe, expect, it } from "vitest";
+import { extractAstroStyleBlocks, readAstroStyles } from "./astro-styles";
 
 const srcDir = join(__dirname, "..");
-
-function astroStyles(source: string): string[] {
-  return [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]!);
-}
 
 const cssSheets = globSync("**/*.css", { cwd: srcDir }).map((file) => {
   const from = join(srcDir, file);
   return parse(readFileSync(from, "utf8"), { from });
 });
-const astroSheets = globSync("**/*.astro", { cwd: srcDir }).flatMap((file) => {
-  const from = join(srcDir, file);
-  return astroStyles(readFileSync(from, "utf8")).map((css) => parse(css, { from }));
-});
+const astroSheets = readAstroStyles(srcDir).map(({ file, css }) => parse(css, { from: join(srcDir, file) }));
 const sheets = [...cssSheets, ...astroSheets];
 
 const UPPERCASE_LETTER_SELECTORS = new Set([
@@ -164,7 +158,7 @@ describe("Photocard visual rules (DESIGN.md, Visual)", () => {
 
   it("extracts every <style> block of an .astro file", () => {
     const source = `---\nconst a = 1;\n---\n<div class="x"></div>\n<style>\n.x { border-top: 4px solid red; }\n</style>\n<style is:global>.y { text-transform: uppercase; }</style>`;
-    const blocks = astroStyles(source).map((css) => parse(css));
+    const blocks = extractAstroStyleBlocks(source).map((css) => parse(css));
     expect(blocks).toHaveLength(2);
     expect(thickSideBorders(blocks[0]!)).toHaveLength(1);
     expect(spacedUppercase(blocks[1]!)).toHaveLength(1);

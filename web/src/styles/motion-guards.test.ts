@@ -2,12 +2,15 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse, type AtRule, type Node, type Root, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
+import { readAstroStyles } from "./astro-styles";
 
 const componentsDir = join(__dirname, "../components");
-const styles = [
+const cssStyles = [
   ...globSync("**/*.css", { cwd: __dirname }).map((file) => join(__dirname, file)),
   ...globSync("**/*.css", { cwd: componentsDir }).map((file) => join(componentsDir, file)),
 ].sort().map((from) => parse(readFileSync(from, "utf8"), { from }));
+const srcDir = join(__dirname, "..");
+const styles = [...cssStyles, ...readAstroStyles(srcDir).map(({ file, css }) => parse(css, { from: join(srcDir, file) }))];
 const codeGroupsSheet = "components/CodeGroups/code-groups.css";
 const runtimeTokens = [
   "--consent-banner-height",
@@ -60,6 +63,7 @@ describe("shared CSS contracts", () => {
   it("requires a fine hover-capable pointer for every hover selector", () => {
     expect(styles.length).toBeGreaterThan(0);
     expect(styles.some((sheet) => sheet.source?.input.file?.endsWith(codeGroupsSheet))).toBe(true);
+    expect(styles.some((sheet) => sheet.source?.input.file?.endsWith("GroupPage.astro"))).toBe(true);
     expect(styles.flatMap(ungatedHoverSelectors)).toEqual([]);
   });
 

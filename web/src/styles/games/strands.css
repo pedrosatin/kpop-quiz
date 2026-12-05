@@ -28,9 +28,11 @@
   box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
-.strands-progress {
-  display: grid;
-  grid-template-columns: repeat(3, max-content);
+.strands-progress.word-search-progress {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-inline-size: 0;
   justify-content: end;
   column-gap: var(--space-3);
   row-gap: 0.1rem;
@@ -84,11 +86,9 @@
     min-width: 0;
   }
 
-  .strands-progress {
+  .strands-progress.word-search-progress {
     flex: 1 1 100%;
     justify-content: start;
-    grid-template-columns: repeat(3, max-content);
-    column-gap: var(--space-3);
   }
 }
 
