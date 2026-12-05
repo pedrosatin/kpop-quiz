@@ -29,7 +29,8 @@ export function sharePegs(guess: Pick<CodeGroupsGuess, "exact" | "misplaced">): 
 }
 
 /**
- * The result text without spoilers: the date, the verdict, the attempts line
+ * The result text without spoilers: the date, the verdict (won, out of
+ * attempts or gave up), the attempts line
  * and one row of pegs per guess. Exact (green) comes before misplaced
  * (yellow) and misses (white) fill the rest, so the share shows the same
  * aggregate counts the game does, never which positions were right.
@@ -39,15 +40,16 @@ export function generateShareText(
   history: ReadonlyArray<{ ids: string[]; exact: number; misplaced: number }>,
   locale: Locale,
   shareUrl?: string,
+  gaveUp = false,
 ): string {
   const messages = getMessages(locale);
   const header = messages.codeShareHeader(puzzle.reference_date);
-  const verdict = history.at(-1)?.exact === 4
-    ? messages.codeShareWon(history.length)
-    : messages.codeShareLost;
+  let verdict = messages.codeShareLost;
+  if (history.at(-1)?.exact === 4) verdict = messages.codeShareWon(history.length);
+  else if (gaveUp) verdict = messages.codeShareGaveUp;
   const rows = history.map(sharePegs);
   return withShareUrl(
-    `${header}\n${verdict}\n${messages.codeShareAttemptsLine(history.length)}\n\n${rows.join("\n")}`,
+    `${header}\n${verdict}\n${messages.codeShareAttemptsLine(history.length)}${rows.length ? `\n\n${rows.join("\n")}` : ""}`,
     shareUrl ?? seoShareUrl("code", locale),
   );
 }

@@ -3,6 +3,8 @@ import { fixedCodeGroups } from "./helpers/fixed-daily";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { reloadPersisted } from "./helpers/passive-effects";
 import { chooseCode } from "./helpers/code-picks";
+import { crossGuard } from "./helpers/guard-clock";
+import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
 
 // The pilot artifact stays committed as the fixed example; the specs serve it
 // as the day's artifact through route interception, so the secret is known.
@@ -35,14 +37,12 @@ test("rejects input errors, returns aggregate displacement, then wins", async ({
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.getByTestId("games-menu-button")).toBeVisible();
   const submit = page.getByRole("button",{name:"Enviar palpite"});
-  await submit.click();
-  await expect(page.getByRole("status")).toContainText("Escolha os quatro grupos");
+  await expect(submit).toBeDisabled();
   await expect(page.getByTestId("code-remaining")).toContainText("10");
   await choose(page,[secret[0],secret[1],secret[2]]);
   await page.locator(`.code-chip[data-qid="${secret[0]}"]`).click();
   await expect(page.locator(".code-slot.is-filled")).toHaveCount(2);
-  await submit.click();
-  await expect(page.getByRole("status")).toContainText("Escolha os quatro grupos");
+  await expect(submit).toBeDisabled();
   await expect(page.getByTestId("code-remaining")).toContainText("10");
   await choose(page,[secret[1],secret[2],secret[3],secret[0]]);
   await submit.click();
@@ -56,7 +56,10 @@ test("rejects input errors, returns aggregate displacement, then wins", async ({
   await choose(page,secret);
   await submit.click();
   await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
-  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveCount(0);
+  await expect(page.locator(".code-source")).toBeHidden();
+  await crossGuard(page, RESULT_GUARD_MS + 50);
+  await page.getByTestId("game-result").getByRole("button", { name: "Ver fonte" }).click();
   await expect(page.locator(".game-result li a")).toHaveCount(6);
   // The form closes on the win itself, the same way a reload shows it.
   await expectFinishedLayout(page);
@@ -72,19 +75,19 @@ function wrongGuesses(count: number): string[][] {
   return orders(secret).filter((ids) => ids.join() !== secret.join()).slice(0, count);
 }
 
-/** Result first, then the form and the history; the counter is gone and every control is locked. */
+/** The form and the history, then the result in the action bar; the counter is gone and every control is locked. */
 async function expectFinishedLayout(page: Page) {
   await expect(page.getByTestId("code-remaining")).toHaveCount(0);
   const layout = await page.locator("#code-groups").evaluate((board) => {
     const top = (selector: string) => board.querySelector(selector)!.getBoundingClientRect().top;
     return {
-      order: [top(".game-result"), top("form"), top(".code-history")],
+      order: [top("form"), top(".code-history"), top(".game-result")],
       locked: [...board.querySelectorAll<HTMLButtonElement>("form button")]
         .map((control) => control.disabled),
     };
   });
   expect(layout.order).toEqual([...layout.order].sort((a, b) => a - b));
-  expect(layout.locked).toEqual(Array(11).fill(true));
+  expect(layout.locked).toEqual(Array(10).fill(true));
 }
 
 for (const [path, submitLabel, repeatedText] of [
@@ -114,15 +117,13 @@ test("ten failed guesses reveal the code and lock input", async ({ page, baseURL
   await expect(page.locator(".code-history li")).toHaveCount(10);
   await expect(page.locator(".game-result")).toContainText("Código difícil hoje");
   await expectFinishedLayout(page);
-  // The result shows near the top, not after ten rows of history.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const resultTop = await page.locator(".game-result").evaluate((element) => element.getBoundingClientRect().top);
-  expect(resultTop).toBeLessThan(740);
+  // The page scrolls to the card that ends the round, after ten rows of history.
+  await expect(page.getByTestId("result-card")).toBeInViewport();
   // The result reads the visible names: the Wikipedia note is hidden, the rest kept.
   const result = page.locator(".game-result");
   await expect(result).toContainText("Sequência secreta: Redsquare / Geenius / 1Verse / The Boyz");
   await expect(result).not.toContainText("South Korean band");
-  await expect(page.getByRole("button",{name:"Enviar palpite"})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Enviar palpite"})).toHaveCount(0);
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
 });
@@ -163,7 +164,7 @@ test("English route and keyboard selection complete the same sample", async ({ p
   await page.getByRole("button",{name:"Submit guess"}).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".game-result")).toContainText("You cracked the code!");
-  await expect(page.locator(".game-result")).toBeFocused();
+  await expect(page.locator("#code-result-title")).toBeFocused();
 });
 
 test("an invalid artifact is rejected even with a valid shape", async ({page,baseURL}) => {
@@ -185,17 +186,64 @@ test.describe("touch", () => {
 });
 
 for (const width of [360, 390]) {
-  test(`the first guess's result line leaves the history in place at ${width}px`, async ({ page, baseURL }) => {
+  test(`the first guess's result line leaves the board in place at ${width}px`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => localStorage.setItem("kpop-quiz-consent", "rejected"));
     await open(page, baseURL);
     const history = page.getByRole("heading", { name: "Histórico de palpites" });
-    const before = (await history.boundingBox())!.y;
+    await expect(history).toHaveCount(0);
+    const chips = page.locator(".code-chips");
+    const before = (await chips.boundingBox())!.y;
     const unused = artifact.symbols.map((symbol) => symbol.qid).filter((qid) => !secret.includes(qid));
     await choose(page, [secret[1], secret[0], unused[0]!, unused[1]!]);
     await page.getByRole("button", { name: "Enviar palpite" }).click();
     await expect(page.locator(".code-feedback")).toContainText("Tentativa 1:");
     await page.evaluate(() => scrollTo(0, 0));
-    expect((await history.boundingBox())!.y).toBe(before);
+    expect((await chips.boundingBox())!.y).toBe(before);
+    await expect(history).toBeVisible();
   });
 }
+
+test("Desistir asks first, ends the round on the card, restores it on reload and shares the give-up", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, baseURL);
+  const bar = page.locator("#code-groups .game-actions");
+  await choose(page, [secret[1], secret[0], secret[2], secret[3]]);
+  await bar.getByRole("button", { name: "Enviar palpite" }).click();
+  await expect(page.locator(".code-history li")).toHaveCount(1);
+
+  await bar.getByRole("button", { name: "Desistir", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Desistir da partida?" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByTestId("result-card")).toHaveCount(0);
+
+  await bar.getByRole("button", { name: "Desistir", exact: true }).click();
+  await page.getByRole("button", { name: "Sim, desistir" }).click();
+  const card = page.getByTestId("result-card");
+  await expect(card).toBeInViewport();
+  await expect(page.locator("#code-result-title")).toHaveText("Veja o código");
+  await expect(page.locator("#code-result-title")).toBeFocused();
+  await expect(card.getByTestId("result-card-score")).toHaveText(/^X\/10/);
+  await expect(bar.getByRole("button", { name: "Desistir", exact: true })).toHaveCount(0);
+  const panel = await page.locator(".code-result").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.boxShadow, style.borderTopWidth, style.paddingTop];
+  });
+  expect(panel).toEqual(["rgba(0, 0, 0, 0)", "none", "0px", "0px"]);
+
+  await crossGuard(page, RESULT_GUARD_MS + 50);
+  await page.getByTestId("end-actions-share").click();
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(shared.split("\n")[1]).toBe("Código não descoberto: desisti.");
+  expect(shared).toContain("Tentativa: 1");
+
+  await reloadPersisted(page);
+  await expect(page.locator("#code-result-title")).toHaveText("Veja o código");
+  await expect(page.locator("#code-result-title")).not.toBeFocused();
+  await expect(page.locator(".code-history li")).toHaveCount(1);
+  await expect(page.locator("#code-groups .game-actions").getByRole("button", { name: "Desistir", exact: true })).toHaveCount(0);
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("kpop-player-stats-v1") ?? "{}").games?.code);
+  expect(stats).toMatchObject({ played: 1, won: 0 });
+});

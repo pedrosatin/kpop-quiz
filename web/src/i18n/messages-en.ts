@@ -85,6 +85,7 @@ export const messages: Messages = {
     code: {
       win: "You cracked the code!",
       loss: "Tough code today",
+      giveUp: "See the code",
     },
     crossword: {
       win: "You filled it all!",
@@ -544,6 +545,7 @@ export const messages: Messages = {
     codeShareHeader: (date) => `${dailyShareHeader("code", gameNames.code, date)}`,
     codeShareWon: (attempts) => `Code solved in ${attempts} ${attempts === 1 ? "attempt" : "attempts"}.`,
     codeShareLost: "Code not found in 10 attempts.",
+    codeShareGaveUp: "Code not found: gave up.",
     codeShareAttemptsLine: (attempts) => `Attempts: ${attempts}`,
     codeArtifactMissing: "Today's code has not been published yet. Try again later.",
     crosswordTitle: "K-pop Crossword",

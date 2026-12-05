@@ -1,6 +1,8 @@
 import type { CodeGroupsSymbol } from "../../data/code-groups";
 import type {  Messages  } from "../../i18n/catalog-types";
 
+export const CODE_GUESS_FORM_ID = "code-guess-form";
+
 export interface CodeGroupsGuessFormProps {
   symbols: readonly CodeGroupsSymbol[];
   nameByQid: ReadonlyMap<string, string>;
@@ -12,6 +14,24 @@ export interface CodeGroupsGuessFormProps {
   onClearSlot: (index: number) => void;
   onSubmit: () => void;
   onRepeatKey: (event: KeyboardEvent) => void;
+}
+
+export function CodeGroupsSubmitButton({
+  selection,
+  messages,
+  onRepeatKey,
+}: Pick<CodeGroupsGuessFormProps, "selection" | "messages" | "onRepeatKey">) {
+  return (
+    <button
+      class="btn btn-primary"
+      type="submit"
+      form={CODE_GUESS_FORM_ID}
+      disabled={!selection.every(Boolean)}
+      onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}
+    >
+      {messages.codeSubmit}
+    </button>
+  );
 }
 
 export function CodeGroupsGuessForm({
@@ -28,9 +48,9 @@ export function CodeGroupsGuessForm({
 }: CodeGroupsGuessFormProps) {
   const name = (qid: string) => nameByQid.get(qid) ?? qid;
   const next = finished ? -1 : selection.indexOf("");
-  const complete = selection.every(Boolean);
   return (
     <form
+      id={CODE_GUESS_FORM_ID}
       onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -80,9 +100,6 @@ export function CodeGroupsGuessForm({
         <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="code-pick-status">
           {pickStatus}
         </p>
-        <button class={`btn ${complete ? "btn-primary" : "btn-secondary"}`} type="submit" disabled={finished}>
-          {messages.codeSubmit}
-        </button>
       </fieldset>
     </form>
   );

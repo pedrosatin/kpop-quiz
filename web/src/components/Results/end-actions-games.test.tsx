@@ -114,7 +114,7 @@ const GAMES: [string, (locale: Locale) => VNode][] = [
       won={false}
       attemptsUsed={codeGroups.max_attempts}
       nameByQid={new Map()}
-      resultRef={{ current: null }}
+      titleRef={{ current: null }}
       shareText="K-pop Quiz"
     />
   )],

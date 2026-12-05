@@ -13,7 +13,9 @@ import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { archiveEndActions } from "../Archive/archive-end-actions";
 import { useCodeGroupsFeedbackScroll } from "./useCodeGroupsFeedbackScroll";
-import { CodeGroupsGuessForm } from "./code-groups-guess-form";
+import { CodeGroupsGuessForm, CodeGroupsSubmitButton } from "./code-groups-guess-form";
+import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
+import { useGiveUpConfirm } from "../../lib/use-give-up-confirm";
 import { CodeGroupsHistory } from "./code-groups-history";
 
 export interface CodeGroupsGameContentProps {
@@ -24,7 +26,7 @@ export interface CodeGroupsGameContentProps {
 }
 
 export function CodeGroupsGameContent({ puzzle, locale, messages, archive = false }: CodeGroupsGameContentProps) {
-  const { selection, history, won, finished, pickGroup, clearSlot, lastPick, submit, feedback } =
+  const { selection, history, won, gaveUp, finished, pickGroup, clearSlot, lastPick, submit, giveUp, feedback } =
     useCodeGroupsGame(puzzle, locale, archive);
   const [archiveMatch] = useState(() =>
     archive ? archiveRound("code", puzzle.reference_date, codeGroupsMatchId(puzzle)) : null,
@@ -40,9 +42,15 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
     submit();
   };
 
-  const resultRef = useRef<HTMLElement>(null);
-  const feedbackRef = useRef<HTMLParagraphElement>(null);
-  useFocusOnChange(resultRef, finished && playedHere.current);
+  const { confirmGiveUpOpen, requestGiveUp, closeGiveUpConfirm, confirmGiveUp } = useGiveUpConfirm();
+  const giveUpHere = () => {
+    playedHere.current = true;
+    giveUp();
+  };
+
+  const resultTitle = useRef<HTMLHeadingElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  useFocusOnChange(resultTitle, finished && playedHere.current);
   useFinishVibration(finished && playedHere.current);
   useCodeGroupsFeedbackScroll(feedback, finished, playedHere, feedbackRef);
 
@@ -51,7 +59,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const nameByQid = groupNamesByQid(puzzle);
   const label = (id: string) => nameByQid.get(id) ?? id;
   const end = archiveEndActions("code", puzzle.reference_date, locale, archive);
-  const shareText = generateShareText(puzzle, history, locale, end.shareUrl);
+  const shareText = generateShareText(puzzle, history, locale, end.shareUrl, gaveUp);
   const attemptsLeft = puzzle.max_attempts - history.length;
 
   const feedbackText = feedbackMessage(feedback, history, attemptsLeft, messages);
@@ -63,20 +71,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
 
   return (
     <section id="code-groups" tabIndex={-1} aria-label={messages.codeTitle} class="game-card game-card--wide code-groups" data-testid="game-board">
-      {finished ? (
-        <CodeGroupsResult
-          puzzle={puzzle}
-          locale={locale}
-          messages={messages}
-          won={won}
-          attemptsUsed={history.length}
-          nameByQid={nameByQid}
-          resultRef={resultRef}
-          shareText={shareText}
-          archive={archive}
-          enter={playedHere.current}
-        />
-      ) : (
+      {!finished && (
         <p class="code-hud" data-testid="code-remaining">
           {messages.codeAttemptsLeft(attemptsLeft)}: {attemptsLeft}/{puzzle.max_attempts}
         </p>
@@ -93,10 +88,50 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
         onSubmit={submitHere}
         onRepeatKey={ignoreRepeat}
       />
-      <p ref={feedbackRef} role="status" aria-live="polite" aria-atomic="true" class="code-feedback">
-        {feedbackText}
-      </p>
-      <CodeGroupsHistory history={history} label={label} messages={messages} />
+      {history.length > 0 && <CodeGroupsHistory history={history} label={label} messages={messages} />}
+      <div class="game-actions code-actions">
+        <div
+          ref={feedbackRef}
+          class={`game-actions-message code-feedback${finished ? " visually-hidden" : ""}`}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {feedbackText && <p>{feedbackText}</p>}
+        </div>
+        {finished ? (
+          <CodeGroupsResult
+            puzzle={puzzle}
+            locale={locale}
+            messages={messages}
+            won={won}
+            gaveUp={gaveUp}
+            attemptsUsed={history.length}
+            nameByQid={nameByQid}
+            titleRef={resultTitle}
+            shareText={shareText}
+            archive={archive}
+            enter={playedHere.current}
+          />
+        ) : (
+          <>
+            <CodeGroupsSubmitButton selection={selection} messages={messages} onRepeatKey={ignoreRepeat} />
+            <button type="button" class="btn btn-tertiary" onClick={requestGiveUp}>
+              {messages.giveUp}
+            </button>
+          </>
+        )}
+      </div>
+
+      <ConfirmDialog
+        isOpen={confirmGiveUpOpen}
+        title={messages.giveUpConfirmTitle}
+        body={messages.giveUpConfirmBody}
+        confirmLabel={messages.giveUpConfirmAction}
+        cancelLabel={messages.cancel}
+        onConfirm={() => confirmGiveUp(giveUpHere)}
+        onCancel={closeGiveUpConfirm}
+      />
     </section>
   );
 }
