@@ -146,7 +146,7 @@ test("crossword: keyboard completion announces and focuses cited results", async
   }
   await page.getByRole("button", { name: "Verificar respostas", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Cruzadinha concluída!" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Preencheu tudo!" })).toBeFocused();
   await rejectMobileCrosswordConsent(page, "static");
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "static");
   await page.getByRole("button", { name: "Ver fonte" }).click();
