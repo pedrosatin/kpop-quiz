@@ -198,7 +198,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--duration-press) var(--ease-out);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 .keyboard-key.key-action {
