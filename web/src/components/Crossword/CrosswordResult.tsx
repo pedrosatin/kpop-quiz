@@ -11,6 +11,7 @@ import { ResultCard } from "../Results/ResultCard";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
 import { isEntrySolved, type CrosswordStatus } from "./crossword-save";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 
 /**
  * Spoiler-free result: the game name, the verdict and one square per word in
@@ -128,7 +129,7 @@ export function CrosswordResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.viewSource}
+              <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
             </button>
             {end.archiveLink}
           </>

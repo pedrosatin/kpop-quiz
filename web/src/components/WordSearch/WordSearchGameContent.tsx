@@ -90,7 +90,7 @@ export function WordSearchGameContent({
   const displayNames = buildLocalizedDisplayNames(puzzle.words, locale);
   const wordName = (id: string) => displayNames.get(id) ?? "";
 
-  const barState = actionBarTone(completed, lastCheck, activePath.length > 1 || anchorCell !== null);
+  const barState = actionBarTone(completed, gaveUp, lastCheck, activePath.length > 1 || anchorCell !== null);
 
   if (daily && !archive && dayDone) {
     return <DailyDone game="wordSearch" locale={locale} referenceDate={puzzle.reference_date} />;

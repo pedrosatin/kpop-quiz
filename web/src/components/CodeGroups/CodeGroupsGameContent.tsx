@@ -44,7 +44,7 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const feedbackRef = useRef<HTMLParagraphElement>(null);
   useFocusOnChange(resultRef, finished && playedHere.current);
   useFinishVibration(finished && playedHere.current);
-  useCodeGroupsFeedbackScroll(feedback, finished, playedHere, resultRef, feedbackRef);
+  useCodeGroupsFeedbackScroll(feedback, finished, playedHere, feedbackRef);
 
   const { ignoreRepeat } = useResultActionGuard();
 

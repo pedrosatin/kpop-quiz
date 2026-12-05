@@ -4,6 +4,7 @@ import type { Messages, SeoRouteKey } from "../../i18n/catalog-types";
 import { dailyChallengeNumber } from "../../lib/daily-challenge";
 import type { Locale } from "../../lib/quiz-types";
 import { GameIcon } from "../GameNav/GameIcon";
+import { revealResult } from "./reveal-result";
 
 export interface ResultCardMetric {
   label: string;
@@ -77,8 +78,7 @@ export function ResultCard({
 
   useEffect(() => {
     if (!enter) return;
-    const element = slot.current;
-    if (element && element.getBoundingClientRect().top < 0) element.scrollIntoView?.({ block: "start" });
+    if (slot.current) revealResult(slot.current);
   }, []);
 
   return (

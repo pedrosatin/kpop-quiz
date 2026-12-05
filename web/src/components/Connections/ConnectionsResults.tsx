@@ -12,6 +12,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
 import { citedRevisionLabel, citedSite, SourceLink } from "../Source/SourceCitation";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 export function generateShareText({
@@ -193,7 +194,7 @@ export function ConnectionsResults({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.viewSource}
+              <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
             </button>
             {end.archiveLink}
           </>

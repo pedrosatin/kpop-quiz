@@ -9,6 +9,7 @@ import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
 import { formatStrandsTime, generateStrandsShareSummary } from "./strands-share";
 import { strandsWordKey } from "../../lib/strands-types";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 
 interface SourceLine {
   key: string;
@@ -135,7 +136,7 @@ export function StrandsResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.viewSource}
+              <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
             </button>
             {daily || archive ? end.archiveLink : null}
           </>

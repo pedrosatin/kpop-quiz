@@ -11,6 +11,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 export interface GridResultsProps {
@@ -149,7 +150,7 @@ export function GridResults({
               onKeyDown={ignoreRepeat}
               onClick={guarded(() => setSourceOpen((open) => !open))}
             >
-              {sourceOpen ? messages.hideSource : messages.viewSource}
+              <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
             </button>
             {end.archiveLink}
           </>

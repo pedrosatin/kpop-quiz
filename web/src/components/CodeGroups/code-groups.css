@@ -184,7 +184,8 @@
   width: 100%;
 }
 .code-feedback {
-  min-height: 1.5rem;
+  min-height: 3.1em;
+  min-height: 2lh;
   margin-block: 0.5rem;
 }
 .code-history {
@@ -231,17 +232,21 @@
 }
 
 .state.code-groups-loading {
-  min-height: 29.8375rem;
+  min-height: 31.4375rem;
 }
 
 @media (min-width: 30rem) {
   .state.code-groups-loading {
-    min-height: 26.3375rem;
+    min-height: 27.9375rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.code-groups-loading {
-    min-height: 30.985rem;
+    min-height: 32.585rem;
   }
+}
+
+[data-daily-done="code"] .state.code-groups-loading {
+  min-height: 100lvh;
 }

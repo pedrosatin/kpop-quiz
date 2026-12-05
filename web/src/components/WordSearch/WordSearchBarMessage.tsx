@@ -41,11 +41,12 @@ export function barTone(lastCheck: SelectionCheck | null): string {
 }
 
 /**
- * The bar's tone class: green once the round is over, neutral while a
- * selection is under way, otherwise the tone of the last verdict.
+ * The bar's tone class: green once every name is found, neutral after a
+ * give-up and while a selection is under way, otherwise the tone of the
+ * last verdict.
  */
-export function actionBarTone(completed: boolean, lastCheck: SelectionCheck | null, selecting: boolean): string {
-  if (completed) return " is-correct";
+export function actionBarTone(completed: boolean, gaveUp: boolean, lastCheck: SelectionCheck | null, selecting: boolean): string {
+  if (completed) return gaveUp ? "" : " is-correct";
   if (selecting) return "";
   return barTone(lastCheck);
 }

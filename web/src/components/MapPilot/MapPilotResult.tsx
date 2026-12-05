@@ -13,6 +13,7 @@ import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceLink } from "../Source/SourceCitation";
 import { countRightAnswers, isRightAnswer } from "./map-pilot-turn";
 import { ResultCard } from "../Results/ResultCard";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 interface ResultCopy {
@@ -267,7 +268,7 @@ export function MapPilotResult({
             onKeyDown={ignoreRepeat}
             onClick={guarded(() => setSourceOpen((open) => !open))}
           >
-            {sourceOpen ? messages.hideSource : messages.viewSource}
+            <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
           </button>
         }
       />

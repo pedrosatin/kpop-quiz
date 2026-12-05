@@ -415,6 +415,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   font-variant-numeric: tabular-nums;
 }
 
+.quiz-hud .hud-value {
+  font-family: var(--font-title);
+}
+
 .choice {
   position: relative;
   display: grid;
@@ -1023,12 +1027,18 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   }
 }
 
-@media (max-width: 59.999rem) {
-  .game-actions:has(.result-card) {
-    position: static;
-    background: var(--color-panel);
-    box-shadow: none;
-    color: var(--color-text);
+.game-actions:has(.result-card) {
+  position: static;
+  background: var(--color-panel);
+  box-shadow: none;
+  color: var(--color-text);
+}
+
+@media (min-width: 60rem) {
+  :is(.game-layout, .game-layout-side) > .game-actions:has(.result-card) {
+    position: relative;
+    background: none;
+    color: inherit;
   }
 }
 
@@ -1231,7 +1241,9 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .daily-next-countdown {
+  font-family: var(--font-title);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .daily-set-complete {
@@ -1303,6 +1315,7 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  scroll-margin-bottom: var(--space-4);
 }
 
 .end-actions-main > .btn {
@@ -1471,4 +1484,17 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 .result-review details:not([open]) .source-label-open,
 .result-review details[open] > summary .source-label-closed {
   display: none;
+}
+
+.label-stack {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.label-stack > * {
+  grid-area: 1 / 1;
+}
+
+.label-stack > [aria-hidden="true"] {
+  visibility: hidden;
 }

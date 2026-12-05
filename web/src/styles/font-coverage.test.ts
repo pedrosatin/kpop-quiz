@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
+import { parse, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 
 const fontsDir = path.resolve(__dirname, "../../public/fonts");
@@ -74,6 +75,34 @@ function codePoints(file: string): Set<number> {
   return points;
 }
 
+function gsubFeatures(file: string): Set<string> {
+  const gsub = woff2Tables(file).get("GSUB")!;
+  const list = gsub.readUInt16BE(6);
+  const count = gsub.readUInt16BE(list);
+  const tags = new Set<string>();
+  for (let i = 0; i < count; i++) tags.add(gsub.toString("latin1", list + 2 + i * 6, list + 6 + i * 6));
+  return tags;
+}
+
+const FONT_FILES: Record<string, string> = {
+  "--font-title": "bricolage-grotesque/BricolageGrotesque-latin-wght.woff2",
+  "--font-body": "dm-sans/DMSans-latin-wght.woff2",
+};
+
+const LIVE_NUMBERS = [".daily-next-countdown", ".quiz-hud .hud-value"];
+
+function fontOf(selector: string): string {
+  const sheet = parse(fs.readFileSync(path.resolve(__dirname, "components.css"), "utf8"));
+  let family = "var(--font-body)";
+  sheet.walkRules((rule: Rule) => {
+    if (rule.selector !== selector) return;
+    rule.walkDecls("font-family", (decl) => {
+      family = decl.value;
+    });
+  });
+  return family.match(/var\((--font-[a-z]+)\)/)?.[1] ?? family;
+}
+
 const REQUIRED = "áàâãäçéèêëíìîïñóòôõöúùûüßæøÁÉÍÓÚÑÖ ōŌūŪăĂșȘțȚłŁ ← → ↑ ↓ − ∞ ≤ ≥ · – — … “ ” ’ € ÷ ×";
 
 describe("self-hosted font coverage", () => {
@@ -84,5 +113,13 @@ describe("self-hosted font coverage", () => {
     const points = codePoints(path.join(fontsDir, file));
     const missing = [...REQUIRED.replace(/ /g, "")].filter((char) => !points.has(char.codePointAt(0)!));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("numbers that change every second", () => {
+  it.each(LIVE_NUMBERS)("%s is drawn in a self-hosted font with tabular figures", (selector) => {
+    const font = fontOf(selector);
+    expect(FONT_FILES[font], `${selector} uses ${font}`).toBeDefined();
+    expect([...gsubFeatures(path.join(fontsDir, FONT_FILES[font]!))]).toContain("tnum");
   });
 });

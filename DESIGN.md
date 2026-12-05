@@ -54,9 +54,13 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Todo fim de partida é a carta de resultado (`ResultCard`): moldura branca, face na cor do jogo, número e data do desafio, placar grande, veredito, marcas de acerto e erro com ícone e métricas numa linha. Só entra dado que o jogo já calcula; jogo livre sai sem número. Compartilhar vem logo abaixo, depois "Próximo: <jogo>".** Check: `e2e/result-card.spec.ts`.
   Why: o fim de partida é o momento de recompensa e o convite ao próximo jogo; o resultado antigo era uma grade de números igual em todo jogo.
   <!-- 2026-12-04: ticket 04 do redesign Photocard, itens 1, 7 e 9; spec, "resultado em formato de carta" -->
-- **Abaixo de 60rem, a barra de ações que recebe a carta deixa de ser fixa.**
-  Why: fixa, a barra com a carta cobria o tabuleiro final.
+- **Em toda largura, a barra de ações que recebe a carta deixa de ser fixa e fica neutra, sem a cor de acerto ou erro. Se a carta ou "Copiar resultado" nascem fora da tela, a página rola até eles (`revealResult`, chamado pela `ResultCard` que entra), sem rolagem suave com movimento reduzido.** Check: `e2e/result-card.spec.ts`.
+  Why: fixa, a barra com a carta cobria o tabuleiro final (300 a 400 px no celular, 507 a 548 px no desktop no Caça-palavras e em Palavras conectadas); e o foco com `preventScroll` deixava a carta embaixo do tabuleiro na Cruzadinha, no Caça-palavras, em Palavras conectadas e no Mapa.
   <!-- 2026-12-04: ticket 04 do redesign Photocard, item 6; medida em 390x844: barras de resultado de 300 a 400 px antes da carta -->
+  <!-- 2026-12-05: polimento pós-redesign, ticket 01 (CO-01, CO-02): carta fora da tela em 5 casos de 20 e barra sticky de 507 a 548 px a 1440 -->
+- **Número que muda a cada segundo (contagem do próximo desafio, cronômetro e pontos do Quiz) usa a Bricolage com `tabular-nums`.** Check: `src/styles/font-coverage.test.ts`.
+  Why: a DM Sans não tem algarismos tabulares nem a feature `tnum`; com ela, a contagem mudava de largura a cada segundo e, a 360 px, a carta pulava 26 px sozinha.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 01 (LS-03); GSUB da DM Sans 4.004 sem tnum e sem glifos .tf -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
   <!-- 2026-12-04: spec, "Proibido" -->
 

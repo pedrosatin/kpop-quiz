@@ -100,7 +100,7 @@ describe("AnswerFeedback", () => {
     expect(screen.getByText("TWICE estreou em 2015.")).not.toBeVisible();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveTextContent("Ocultar fonte");
+    expect(toggle).toHaveAccessibleName("Ocultar fonte");
     const region = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(region).toBeVisible();
     expect(region).toHaveTextContent("TWICE estreou em 2015.");
@@ -112,14 +112,14 @@ describe("AnswerFeedback", () => {
     expect(onAdvance).toHaveBeenCalledTimes(1);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("Ver fonte");
+    expect(toggle).toHaveAccessibleName("Ver fonte");
   });
 
   it("labels the toggle in English", () => {
     renderBar({ messages: getMessages("en") });
     const toggle = screen.getByRole("button", { name: "Show source" });
     fireEvent.click(toggle);
-    expect(toggle).toHaveTextContent("Hide source");
+    expect(toggle).toHaveAccessibleName("Hide source");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 

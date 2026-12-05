@@ -10,20 +10,25 @@ describe("actionBarTone", () => {
   const found = { kind: "found", wordId: "Q1", n: 1 } as const;
   const miss = { kind: "miss", letters: "AB", n: 2 } as const;
 
-  it("is green once the round is over, whatever the last verdict", () => {
-    expect(actionBarTone(true, miss, true)).toBe(" is-correct");
-    expect(actionBarTone(true, null, false)).toBe(" is-correct");
+  it("is green once every name is found, whatever the last verdict", () => {
+    expect(actionBarTone(true, false, miss, true)).toBe(" is-correct");
+    expect(actionBarTone(true, false, null, false)).toBe(" is-correct");
+  });
+
+  it("stays neutral after a give-up, even when the last verdict was a find", () => {
+    expect(actionBarTone(true, true, found, false)).toBe("");
+    expect(actionBarTone(true, true, null, false)).toBe("");
   });
 
   it("stays neutral while a selection is under way", () => {
-    expect(actionBarTone(false, found, true)).toBe("");
+    expect(actionBarTone(false, false, found, true)).toBe("");
   });
 
   it("takes the tone of the last verdict otherwise", () => {
-    expect(actionBarTone(false, found, false)).toBe(" is-correct");
-    expect(actionBarTone(false, miss, false)).toBe(" is-incorrect");
-    expect(actionBarTone(false, { kind: "cancelled", n: 3 }, false)).toBe("");
-    expect(actionBarTone(false, null, false)).toBe("");
+    expect(actionBarTone(false, false, found, false)).toBe(" is-correct");
+    expect(actionBarTone(false, false, miss, false)).toBe(" is-incorrect");
+    expect(actionBarTone(false, false, { kind: "cancelled", n: 3 }, false)).toBe("");
+    expect(actionBarTone(false, false, null, false)).toBe("");
   });
 });
 

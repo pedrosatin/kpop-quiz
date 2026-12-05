@@ -658,3 +658,7 @@
     min-height: 31.4375rem;
   }
 }
+
+[data-daily-done="grid"] .state.grid-loading {
+  min-height: 100lvh;
+}
