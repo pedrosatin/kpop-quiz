@@ -92,6 +92,12 @@
   }
 }
 
+@media (max-width: 359px) {
+  .strands {
+    --ws-actions: 13.21875rem;
+  }
+}
+
 .strands .word-search-actions:has(.word-search-result) {
   flex-wrap: wrap;
 }
