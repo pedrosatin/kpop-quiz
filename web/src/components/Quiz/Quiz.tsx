@@ -2,6 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
+import { isDailyMatchRecorded } from "../../lib/player-stats";
+import { dailyReferenceDate } from "../../data/daily-artifact";
 import { groupEvidence } from "./AnswerFeedback";
 import { isQuizWin, quizDailyRound } from "./quiz-match";
 import { loadRound } from "./quiz-load";
@@ -81,7 +83,12 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   );
   useQuizProgressAutosave(match, persistProgress);
 
-  const featureDone = layout === "feature" && setupView === "feature" && !resultOpen && restoredDailyDate(match, settings) !== undefined;
+  const onFeature = layout === "feature" && setupView === "feature" && !resultOpen;
+  const recordedToday = hydrated && match.state === "loading" && settings.theme === "daily" && isDailyMatchRecorded("quiz", dailyReferenceDate())
+    ? dailyReferenceDate()
+    : undefined;
+  const featureDoneDate = onFeature ? restoredDailyDate(match, settings) ?? recordedToday : undefined;
+  const featureDone = featureDoneDate !== undefined;
   const stage: QuizStage = match.state === "question.ready" || match.state === "question.answered"
     ? "play"
     : featureDone ? "hub"
@@ -116,7 +123,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
       dailyDoneGeneralResume={dailyDoneGeneralResume}
       otherLocaleRound={otherLocaleRound}
       feature={layout === "feature" && setupView === "feature"}
-      featureDone={featureDone}
+      featureDone={featureDoneDate}
       customizeOpen={setupView === "custom"}
       enter={enter}
       actions={{

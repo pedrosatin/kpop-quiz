@@ -927,13 +927,39 @@ describe("Quiz flows", () => {
       expect(screen.queryByTestId("game-start")).toBeNull();
       expect(stages.at(-1)).toBe("hub");
 
-      fireEvent.click(within(done).getByRole("button", { name: messages.hubSeeResult }));
+      const seeResult = within(done).getByRole("button", { name: messages.hubSeeResult });
+      await waitFor(() => expect(seeResult).toBeEnabled());
+      fireEvent.click(seeResult);
       const title = await screen.findByTestId("quiz-score-reading");
       await waitFor(() => expect(title).toHaveFocus());
       expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/10");
       expect(title).not.toHaveAttribute("data-feedback");
       expect(screen.queryByTestId("quiz-feature-done")).toBeNull();
       expect(stages.at(-1)).toBe("after");
+    });
+
+    it("on the home, a day recorded as done shows the done card while the session loads, with See result waiting", async () => {
+      onDailyDate();
+      recordMatchOnce("quiz", `daily-${dailyDate()}`, false, dailyDate());
+      window.history.replaceState(null, "", "/");
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const served = globalThis.fetch;
+      vi.stubGlobal("fetch", vi.fn(async (...args: Parameters<typeof fetch>) => {
+        await gate;
+        return served(...args);
+      }));
+
+      render(<Quiz locale="pt-BR" layout="feature" />);
+
+      const done = await screen.findByTestId("quiz-feature-done");
+      expect(done).toHaveAttribute("aria-busy", "true");
+      expect(within(done).getByRole("button", { name: messages.hubSeeResult })).toBeDisabled();
+      expect(screen.queryByTestId("game-start")).toBeNull();
+
+      release();
+      await waitFor(() => expect(within(screen.getByTestId("quiz-feature-done")).getByRole("button", { name: messages.hubSeeResult })).toBeEnabled());
+      expect(screen.getByTestId("quiz-feature-done")).toHaveAttribute("aria-busy", "false");
     });
 
     it("on the home, Usar Quiz geral leaves the done day for the general quiz", async () => {

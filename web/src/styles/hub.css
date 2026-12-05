@@ -494,6 +494,10 @@
     -webkit-line-clamp: unset;
     line-clamp: none;
   }
+
+  [data-daily-done="quiz"] .quiz-feature[aria-busy="true"][data-theme-choice="daily"] {
+    min-height: 11.5rem;
+  }
 }
 
 .quiz-feature-link {
