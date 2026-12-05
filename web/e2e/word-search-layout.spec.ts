@@ -36,7 +36,7 @@ async function expectContained(page: Page) {
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width);
   expect(geometry.contained).toBe(true);
   expect(geometry.messageFits).toBe(true);
-  expect(geometry.sticky).toBe(geometry.finished && geometry.width < 960 ? "static" : "sticky");
+  expect(geometry.sticky).toBe(geometry.finished ? "static" : "sticky");
 }
 
 const layoutViewports = {
