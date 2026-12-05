@@ -187,7 +187,7 @@ describe("GridResults component", () => {
     fireEvent.click(toggle);
 
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveTextContent("Ocultar fonte");
+    expect(toggle).toHaveAccessibleName("Ocultar fonte");
     expect(panel).not.toHaveAttribute("hidden");
     expect(within(panel).getByText("Respostas e fontes")).toBeInTheDocument();
     expect(within(panel).getByText("Linha 1, coluna 1")).toBeInTheDocument();

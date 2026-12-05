@@ -89,7 +89,7 @@ const FONT_FILES: Record<string, string> = {
   "--font-body": "dm-sans/DMSans-latin-wght.woff2",
 };
 
-const LIVE_NUMBERS = [".daily-next-countdown", ".hud-value"];
+const LIVE_NUMBERS = [".daily-next-countdown", ".quiz-hud .hud-value"];
 
 function fontOf(selector: string): string {
   const sheet = parse(fs.readFileSync(path.resolve(__dirname, "components.css"), "utf8"));

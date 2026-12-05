@@ -411,9 +411,12 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
 }
 
 .hud-value {
-  font-family: var(--font-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.quiz-hud .hud-value {
+  font-family: var(--font-title);
 }
 
 .choice {

@@ -1129,7 +1129,7 @@ describe("map pilot result", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveTextContent("Ocultar fonte");
+    expect(toggle).toHaveAccessibleName("Ocultar fonte");
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(panel).not.toHaveAttribute("hidden");
     const items = Array.from(panel.querySelectorAll("li.review-item")) as HTMLElement[];
@@ -1158,7 +1158,7 @@ describe("map pilot result", () => {
 
     fireEvent.click(toggle);
     expect(panel).toHaveAttribute("hidden");
-    expect(toggle).toHaveTextContent("Ver fonte");
+    expect(toggle).toHaveAccessibleName("Ver fonte");
   });
 
   it("reads the schedule locator without the repeated date", () => {
