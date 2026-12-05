@@ -144,24 +144,30 @@
 .map-pilot-loading {
   display: grid;
   place-content: center;
-  min-height: 31.25rem;
+  min-height: calc(20.625rem + min(0.6 * (100vw - 2rem - 2px), var(--play-max-h)));
+}
+
+@media (max-width: 420px) {
+  .map-pilot-loading {
+    min-height: calc(21.075rem + min(0.6 * (100vw - 2rem - 2px), var(--play-max-h)));
+  }
 }
 
 @media (min-width: 30rem) {
   .map-pilot-loading {
-    min-height: 34.5rem;
+    min-height: calc(11.875rem + min(0.6 * (100vw - 2rem - 2px), var(--play-max-h)));
   }
 }
 
 @media (min-width: 48rem) {
   .map-pilot-loading {
-    min-height: 40.25rem;
+    min-height: calc(14.3125rem + min(0.6 * (100vw - 2rem - 2 * clamp(1rem, 3vw, 2rem) - 2px), var(--play-max-h)));
   }
 }
 
 @media (min-width: 60rem) {
   .map-pilot-loading {
-    min-height: 33.5rem;
+    min-height: 33.1875rem;
   }
 }
 

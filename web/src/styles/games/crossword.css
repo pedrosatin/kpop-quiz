@@ -331,23 +331,27 @@
 }
 
 .state.crossword-loading {
-  min-height: 56.5rem;
+  min-height: 67.8rem;
 }
 
 @media (min-width: 30rem) {
   .state.crossword-loading {
-    min-height: 57.5rem;
+    min-height: 61.55rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.crossword-loading {
-    min-height: 57.5625rem;
+    min-height: 62.05rem;
   }
 }
 
 @media (min-width: 60rem) {
   .state.crossword-loading {
-    min-height: 37.75rem;
+    min-height: calc(12.85rem + 9 * clamp(3rem, var(--play-max-h) / 6 - 0.25rem, 3.5rem));
   }
+}
+
+[data-daily-done="crossword"] .state.crossword-loading {
+  min-height: 100lvh;
 }

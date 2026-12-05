@@ -524,9 +524,10 @@
 }
 
 @media (min-width: 60rem) {
-  .grid-game {
+  .grid-game,
+  .grid-loading {
     --grid-above: calc(23.75rem + var(--intro-coarse-extra));
-    --grid-below: 6rem;
+    --grid-below: 6.0625rem;
   }
 
   .grid-game--corrected .grid-correction {
@@ -602,7 +603,7 @@
 }
 
 .state.grid-loading {
-  min-height: 29.3125rem;
+  min-height: 29.4375rem;
 }
 
 @media (min-width: 30rem) {
@@ -619,7 +620,9 @@
 
 @media (min-width: 60rem) {
   .state.grid-loading {
-    min-height: 31.4375rem;
+    min-height: calc(
+      14.6875rem + 3 * clamp(5rem, (100dvh - var(--consent-banner-height, 0px) - var(--grid-above) - var(--grid-below)) / 3 - var(--space-2), 6.5rem)
+    );
   }
 }
 
