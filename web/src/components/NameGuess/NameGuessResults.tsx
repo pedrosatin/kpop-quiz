@@ -9,6 +9,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
 import { projectSite, SourceCitation } from "../Source/SourceCitation";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 /** The result as text: header, one row of squares per guess, then the link. */
@@ -154,7 +155,7 @@ export function NameGuessResults({
                 aria-controls={detailsId}
                 onClick={() => setDetailsOpen((open) => !open)}
               >
-                {detailsOpen ? messages.hideSource : messages.viewSource}
+                <SourceToggleLabel open={detailsOpen} show={messages.viewSource} hide={messages.hideSource} />
               </button>
             ) : null}
             {end.archiveLink}

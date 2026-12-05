@@ -9,6 +9,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 
 interface SourceLine {
   key: string;
@@ -142,7 +143,7 @@ export function WordSearchResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.viewSource}
+              <SourceToggleLabel open={sourceOpen} show={messages.viewSource} hide={messages.hideSource} />
             </button>
             {daily || archive ? end.archiveLink : null}
           </>

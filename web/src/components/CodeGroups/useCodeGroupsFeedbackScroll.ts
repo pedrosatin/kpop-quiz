@@ -4,23 +4,18 @@ import type { CodeGroupsFeedback } from "./code-groups-state";
 const EDGE_GAP = 12;
 
 /**
- * After a guess or a rejection sent in this visit, scrolls so the player
- * sees its outcome: the result when the round ended, otherwise the feedback
- * line, kept clear of the screen edges and of the consent banner.
+ * After a guess or a rejection sent in this visit that leaves the round
+ * open, scrolls so the player sees the feedback line, kept clear of the
+ * screen edges and of the consent banner. The result card reveals itself.
  */
 export function useCodeGroupsFeedbackScroll(
   feedback: CodeGroupsFeedback,
   finished: boolean,
   playedHere: MutableRef<boolean>,
-  resultRef: MutableRef<HTMLElement | null>,
   feedbackRef: MutableRef<HTMLParagraphElement | null>,
 ): void {
   useLayoutEffect(() => {
-    if (!feedback || !playedHere.current) return;
-    if (finished) {
-      resultRef.current?.scrollIntoView?.({ block: "start" });
-      return;
-    }
+    if (!feedback || !playedHere.current || finished) return;
     const target = feedbackRef.current;
     if (!target) return;
     const bounds = target.getBoundingClientRect();

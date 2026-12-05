@@ -3,6 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type {  Messages  } from "../../i18n/catalog-types";
 import type { DisplayEvidence } from "./answer-evidence";
 import { SourceCitation } from "../Source/SourceCitation";
+import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 
 export function AnswerFeedbackSource({
   sourceOpen,
@@ -39,7 +40,7 @@ export function AnswerFeedbackSource({
         aria-controls={sourceId}
         onClick={onToggle}
       >
-        {sourceOpen ? messages.hideSource : messages.showSource}
+        <SourceToggleLabel open={sourceOpen} show={messages.showSource} hide={messages.hideSource} />
       </button>
       <div ref={panel} class="quiz-source source-panel" id={sourceId} hidden={!sourceOpen}>
         {answers && <p>{answers}</p>}

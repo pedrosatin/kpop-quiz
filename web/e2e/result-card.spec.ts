@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { expect, test } from "./fixtures/consent";
 import { chooseCode } from "./helpers/code-picks";
@@ -15,6 +16,7 @@ import {
   serveFixedTimeline,
   serveFixedWordSearch,
 } from "./helpers/fixed-daily";
+import { crossGuard } from "./helpers/guard-clock";
 
 const PHONE = { width: 390, height: 844 } as const;
 const SMALL_PHONE = { width: 320, height: 640 } as const;
@@ -128,6 +130,30 @@ test.describe("every game ends on the result card", () => {
         const next = page.getByTestId("game-result").locator(".daily-next-link");
         await expect(share).toBeVisible();
         await expect(next).toHaveText(/^Próximo: /);
+        await expect(title, "the end of the game brings the card title on screen").toBeInViewport({ ratio: 1 });
+        await expect(share, "and the share button under the card").toBeInViewport({ ratio: 1 });
+        const bar = page.locator(".game-actions").filter({ has: card });
+        if (await bar.count()) {
+          await expect(bar, "the bar that holds the card no longer sticks over the board").not.toHaveCSS("position", "sticky");
+          const grid = page.getByTestId("game-board").locator(".word-search-grid");
+          if (await grid.count()) {
+            const barBox = (await bar.boundingBox())!;
+            const gridBox = (await grid.boundingBox())!;
+            expect(barBox.y, "the bar sits under the revealed grid").toBeGreaterThanOrEqual(gridBox.y + gridBox.height - 1);
+          }
+        }
+        if (game.name === "wordSearch") {
+          await expect(bar, "giving up is not a win").not.toHaveClass(/is-correct/);
+          const colors = await bar.evaluate((el) => {
+            const probe = document.createElement("div");
+            probe.style.background = "var(--color-success-bg)";
+            document.body.append(probe);
+            const success = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return { bar: getComputedStyle(el).backgroundColor, success };
+          });
+          expect(colors.bar).not.toBe(colors.success);
+        }
         const cardBox = (await card.boundingBox())!;
         const shareBox = (await share.boundingBox())!;
         const nextBox = (await next.boundingBox())!;
@@ -166,6 +192,18 @@ test.describe("every game ends on the result card", () => {
         if (game.name === "grid" || game.name === "mapPilot") {
           expect(onScreen.card, "giving up leaves the card above the fold").toBeLessThan(onScreen.height);
           if (viewport.width < 600) expect(onScreen.next, "and the next game on the first screen of a phone").toBeLessThanOrEqual(onScreen.height);
+        }
+
+        const viewSource = page.getByTestId("end-actions").getByRole("button", { name: "Ver fonte", exact: true });
+        if (await viewSource.count()) {
+          await crossGuard(page, RESULT_GUARD_MS + 50);
+          const closed = (await viewSource.boundingBox())!;
+          await viewSource.click();
+          const hideSource = page.getByTestId("end-actions").getByRole("button", { name: "Ocultar fonte", exact: true });
+          await expect(hideSource).toHaveAttribute("aria-expanded", "true");
+          const open = (await hideSource.boundingBox())!;
+          expect(Math.abs(open.width - closed.width), "Ver fonte and Ocultar fonte keep the button's width").toBeLessThanOrEqual(0.5);
+          expect(Math.abs(open.x - closed.x), "and its place in the row").toBeLessThanOrEqual(0.5);
         }
       });
     }
@@ -219,6 +257,29 @@ test.describe("every game ends on the result card", () => {
     await page.waitForTimeout(400);
     expect((await card.boundingBox())!.y).toBe(first);
   });
+
+  for (const reduced of [false, true]) {
+    test(`the card below the fold scrolls into view ${reduced ? "at once with reduced motion" : "smoothly"}`, async ({ page, baseURL }) => {
+      if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize(PHONE);
+      await page.addInitScript(() => {
+        const calls: unknown[] = [];
+        Object.assign(window, { __reveals: calls });
+        const original = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (options) {
+          if (this.closest(".game-actions")) calls.push(options);
+          original.call(this, options);
+        };
+      });
+      const game = GAMES.find((entry) => entry.name === "crossword")!;
+      await open(page, baseURL, game);
+      await game.finish(page);
+      await expect(page.getByTestId("end-actions-share")).toBeInViewport({ ratio: 1 });
+      const reveals = await page.evaluate(() => (window as unknown as { __reveals: ScrollIntoViewOptions[] }).__reveals);
+      expect(reveals.length).toBeGreaterThan(0);
+      for (const options of reveals) expect(options.behavior).toBe(reduced ? "auto" : "smooth");
+    });
+  }
 
   test("with reduced motion the card only fades", async ({ page, baseURL }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

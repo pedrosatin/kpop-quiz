@@ -183,3 +183,19 @@ test.describe("touch", () => {
     await expect(page.locator(".code-chip").first()).toBeDisabled();
   });
 });
+
+for (const width of [360, 390]) {
+  test(`the first guess's result line leaves the history in place at ${width}px`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => localStorage.setItem("kpop-quiz-consent", "rejected"));
+    await open(page, baseURL);
+    const history = page.getByRole("heading", { name: "Histórico de palpites" });
+    const before = (await history.boundingBox())!.y;
+    const unused = artifact.symbols.map((symbol) => symbol.qid).filter((qid) => !secret.includes(qid));
+    await choose(page, [secret[1], secret[0], unused[0]!, unused[1]!]);
+    await page.getByRole("button", { name: "Enviar palpite" }).click();
+    await expect(page.locator(".code-feedback")).toContainText("Tentativa 1:");
+    await page.evaluate(() => scrollTo(0, 0));
+    expect((await history.boundingBox())!.y).toBe(before);
+  });
+}
