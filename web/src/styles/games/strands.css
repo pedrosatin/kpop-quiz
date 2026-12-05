@@ -58,9 +58,19 @@
   min-width: 0;
 }
 
+@media (max-width: 30rem) {
+  .strands .strands-bar-actions > .btn-primary {
+    flex: 1 1 auto;
+  }
+
+  .strands .strands-bar-actions > .btn-secondary {
+    flex: none;
+  }
+}
+
 @media (max-width: 420px) {
   .strands {
-    --ws-actions: 13rem;
+    --ws-actions: 9.96875rem;
     --ws-above: 24rem;
   }
 
@@ -104,26 +114,42 @@
 
 .state.strands-loading,
 .state.daily-done--strands {
-  min-height: 43.75rem;
+  min-height: calc(
+    22.91875rem + min(100vw - 2rem, 26rem, max(15.875rem, 100dvh - var(--consent-banner-height, 0px) - 24.1875rem))
+  );
+}
+
+@media (max-width: 420px) {
+  .state.strands-loading,
+  .state.daily-done--strands {
+    min-height: calc(
+      24.775rem + min(100vw - 2rem, 26rem, max(15.875rem, 100dvh - var(--consent-banner-height, 0px) - 33.96875rem))
+    );
+  }
 }
 
 @media (min-width: 30rem) {
   .state.strands-loading,
   .state.daily-done--strands {
-    min-height: 45.75rem;
+    min-height: calc(19.73125rem + min(100vw - 2rem, 26rem, max(17rem, 100dvh - var(--consent-banner-height, 0px) - 24.625rem)));
   }
 }
 
 @media (min-width: 48rem) {
   .state.strands-loading,
   .state.daily-done--strands {
-    min-height: 45.625rem;
+    min-height: calc(19.625rem + min(100vw - 5rem, 26rem, max(17rem, 100dvh - var(--consent-banner-height, 0px) - 24.625rem)));
   }
 }
 
 @media (min-width: 52rem) {
   .state.strands-loading,
   .state.daily-done--strands {
-    min-height: 36rem;
+    min-height: calc(
+      11.3rem + max(
+        18.15rem,
+        min(26rem, max(17rem, 100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra)))
+      )
+    );
   }
 }
