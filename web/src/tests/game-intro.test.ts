@@ -85,6 +85,7 @@ describe("GameIntro page shell", () => {
     expect(summary.tagName).toBe("SUMMARY");
     expect(summary.className).toBe("btn btn-tertiary btn-sm");
     expect(details.querySelector(".how-to-play-lead")!.textContent).toBe("One sentence.");
+    expect(details.querySelector(".how-to-play-panel")!.getAttribute("data-reduced-motion")).toBe("fade");
     expect(details.querySelectorAll("li")).toHaveLength(2);
     expect(section.querySelectorAll(".intro-text")).toHaveLength(0);
   });

@@ -127,7 +127,7 @@ export function DailyNext({
           void handleShare(plan.setShareText!);
         }}
       >
-        {copied ? messages.copiedToClipboard : messages.dailySetShare}
+        {copied ? <span class="share-label" data-copied="" data-reduced-motion="fade">{messages.copiedToClipboard}</span> : messages.dailySetShare}
       </button>
       {shareFailed ? (
         <div class="daily-set-share-fallback">

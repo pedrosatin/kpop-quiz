@@ -30,6 +30,7 @@ export interface QuizRoundProps {
   messages: Messages;
   /** Inside a group-page section (already an h2), demote the prompt to h3. */
   headingLevel?: 2 | 3;
+  enter?: boolean;
 }
 
 export function QuizRound({
@@ -53,6 +54,7 @@ export function QuizRound({
   onRevealClue,
   messages,
   headingLevel = 2,
+  enter = false,
 }: QuizRoundProps) {
   const totalQuestions = session?.questions?.length ?? 1;
   const roundRef = useRef<HTMLElement>(null);
@@ -68,7 +70,9 @@ export function QuizRound({
   const seenClues = question.clues_available.filter((clue) => seenClueIds.has(clue.id));
 
   return (
-    <section ref={roundRef} id="quiz" class="game-card game-card--wide quiz-round" data-testid="game-board" aria-labelledby="question-heading">
+    <section ref={roundRef} id="quiz" class="game-card game-card--wide quiz-round" data-testid="game-board" aria-labelledby="question-heading"
+      {...(enter ? { "data-enter": "", "data-reduced-motion": "fade" } : {})}
+    >
       <ProgressHeader
         currentIndex={questionIndex}
         totalQuestions={totalQuestions}

@@ -176,6 +176,26 @@ describe("DailyNext", () => {
     expect(loadPlayerStats().dailySetsCompleted).toBe(1);
   });
 
+  it("brings in the copied label inside the day share button", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    try {
+      finishAllBut("crossword", TODAY);
+      rememberLinesExcept("crossword", TODAY);
+      render(<DailyNext game="crossword" locale="pt-BR" shareText={SHARE} referenceDate={TODAY} />);
+      const button = await screen.findByRole("button", { name: "Compartilhar o dia" });
+      expect(button.querySelector(".share-label")).toBeNull();
+      await act(async () => {
+        button.click();
+      });
+      const copied = await screen.findByRole("button", { name: "Resultado copiado." });
+      const label = copied.querySelector(".share-label");
+      expect(label).toHaveAttribute("data-copied", "");
+      expect(label).toHaveAttribute("data-reduced-motion", "fade");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reports the day share to GA4 as daily_set, not as the quiz result", async () => {
     const gtag = vi.fn();
     vi.stubGlobal("gtag", gtag);

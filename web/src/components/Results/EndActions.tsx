@@ -113,7 +113,7 @@ export function EndActions({
           data-testid="end-actions-share"
           {...(guard ? { onKeyDown: ignoreRepeat, onClick: guarded(share) } : { onClick: share })}
         >
-          {copied ? messages.copiedToClipboard : shareLabel}
+          {copied ? <span class="share-label" data-copied="" data-reduced-motion="fade">{messages.copiedToClipboard}</span> : shareLabel}
         </button>
         {daily ? null : secondary}
       </div>
