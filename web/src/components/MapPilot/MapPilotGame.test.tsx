@@ -714,7 +714,7 @@ describe("map pilot saved progress", () => {
     const second = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     expect(second.getByRole("heading", { name: /^(Acertou todos os países!|Você acertou parte da rota!|Rota difícil hoje|Confira a rota)$/ })).toBeTruthy();
     expect(stored()).toMatchObject({ gaveUp: true });
-    expect(second.getByRole("button", { name: "Ocultar fonte" })).toHaveAttribute("aria-expanded", "true");
+    expect(second.getByRole("button", { name: "Ver fonte" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("measures completion after resuming the final answered date without another start", () => {
@@ -1080,11 +1080,11 @@ describe("map pilot result", () => {
     expect(title).toHaveAccessibleDescription("0 de 10 certas.");
     expect(view.queryByRole("button", { name: "Desistir" })).toBeNull();
 
-    // Give-up opens the per-date answers directly: no extra click needed.
-    expect(view.getByText("Datas da rodada")).toBeInTheDocument();
-    expect(document.querySelectorAll("li.review-item")).toHaveLength(round.length);
-
+    // The per-date answers stay behind "Ver fonte", as in the other games.
+    expect(view.queryByText("Datas da rodada")).toBeNull();
     advanceClock();
+    fireEvent.click(view.getByRole("button", { name: "Ver fonte" }));
+    expect(view.getByText("Datas da rodada")).toBeInTheDocument();
     const toggle = view.getByRole("button", { name: "Ocultar fonte" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;

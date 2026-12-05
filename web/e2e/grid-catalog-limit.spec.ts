@@ -4,6 +4,7 @@ import { visibleLabels } from "./helpers/visible-names";
 import { joinBaseUrl } from "../src/lib/join-base-url";
 import { CELL_GUARD_MS } from "../src/components/Grid/next-cell-after-guess";
 import { crossGuard } from "./helpers/guard-clock";
+import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
 import { reloadPersisted } from "./helpers/passive-effects";
 
 const locales = [
@@ -16,6 +17,7 @@ const locales = [
     review: /Um grupo real pode ficar de fora/,
     giveUp: "Desistir",
     confirm: "Sim, desistir",
+    viewSource: "Ver fonte",
     corrected: /Este desafio foi corrigido/,
   },
   {
@@ -27,6 +29,7 @@ const locales = [
     review: /A real group can be left out/,
     giveUp: "Give up",
     confirm: "Yes, give up",
+    viewSource: "View source",
     corrected: /This challenge was corrected/,
   },
 ] as const;
@@ -97,7 +100,10 @@ for (const locale of locales)
       await giveUp.click();
       await page.getByRole("button", { name: locale.confirm }).click();
       await expect(page.locator(".grid-result")).toBeVisible();
-      // Giving up opens the answers and sources.
+      // The answers and sources stay behind "Ver fonte", as in the other games.
+      await expect(page.getByText(locale.review)).toBeHidden();
+      await crossGuard(page, RESULT_GUARD_MS + 50);
+      await page.locator(".grid-result").getByRole("button", { name: locale.viewSource }).click();
       await expect(page.getByText(locale.review)).toBeVisible();
       if (process.env.I05_SHOTS) {
         await page.screenshot({ path: `${process.env.I05_SHOTS}/grid-${locale.id}-${viewport.name}-result.png`, fullPage: true });
