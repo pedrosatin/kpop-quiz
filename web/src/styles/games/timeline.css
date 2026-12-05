@@ -255,22 +255,58 @@
 }
 
 .state.timeline-loading {
-  min-height: calc(36.5rem + var(--daily-done-extra, 0rem));
+  min-height: calc(39.65rem + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.timeline-loading {
-    min-height: calc(34.25rem + var(--daily-done-extra, 0rem));
+    min-height: calc(34.1rem + var(--daily-done-extra, 0rem));
+  }
+}
+
+@media (min-width: 48rem) {
+  .state.timeline-loading {
+    min-height: calc(38.1rem + var(--daily-done-extra, 0rem));
+  }
+}
+
+@media (max-height: 50rem) {
+  .state.timeline-loading {
+    min-height: calc(30.875rem + var(--daily-done-extra, 0rem));
+  }
+}
+
+@media (min-width: 30rem) and (max-height: 50rem) {
+  .state.timeline-loading {
+    min-height: calc(28.625rem + var(--daily-done-extra, 0rem));
+  }
+}
+
+@media (min-width: 48rem) and (max-height: 50rem) {
+  .state.timeline-loading {
+    min-height: calc(32.625rem + var(--daily-done-extra, 0rem));
   }
 }
 
 [data-daily-done="timeline"] {
-  --daily-done-extra: 19.125rem;
+  --daily-done-extra: 32.625rem;
 }
 
 @media (min-width: 30rem) {
   [data-daily-done="timeline"] {
-    --daily-done-extra: 18.0625rem;
+    --daily-done-extra: 36.9375rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  [data-daily-done="timeline"] {
+    --daily-done-extra: 38.1875rem;
+  }
+}
+
+@media (max-height: 50rem) {
+  [data-daily-done="timeline"] {
+    --daily-done-extra: 43.6875rem;
   }
 }
 

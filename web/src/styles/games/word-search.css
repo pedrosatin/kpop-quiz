@@ -491,19 +491,31 @@
 }
 
 .state.word-search-loading {
-  min-height: calc(43.5rem + var(--daily-done-extra, 0rem));
+  min-height: calc(
+    18.7125rem + var(--daily-done-extra, 0rem) + min(100vw - 2rem, max(21.125rem, 100dvh - var(--consent-banner-height, 0px) - 24.1875rem))
+  );
+}
+
+@media (max-width: 420px) {
+  .state.word-search-loading {
+    min-height: calc(
+      24.125rem + var(--daily-done-extra, 0rem) + min(100vw - 2rem, max(21.125rem, 100dvh - var(--consent-banner-height, 0px) - 27.5rem))
+    );
+  }
 }
 
 @media (min-width: 30rem) {
   .state.word-search-loading {
-    min-height: calc(41.25rem + var(--daily-done-extra, 0rem));
+    min-height: calc(
+      16.9275rem + var(--daily-done-extra, 0rem) + min(100vw - 2rem, clamp(22.625rem, 100dvh - var(--consent-banner-height, 0px) - 29rem, 34.625rem))
+    );
   }
 }
 
 @media (min-width: 48rem) {
   .state.word-search-loading {
     min-height: calc(
-      13.3rem + var(--daily-done-extra, 0rem) + clamp(22.625rem, 100dvh - var(--consent-banner-height, 0px) - 29rem, 34.625rem)
+      18.9275rem + var(--daily-done-extra, 0rem) + clamp(22.625rem, 100dvh - var(--consent-banner-height, 0px) - 29rem, 34.625rem)
     );
   }
 }
@@ -511,34 +523,37 @@
 @media (min-width: 52rem) {
   .state.word-search-loading {
     min-height: calc(
-      7.875rem + var(--daily-done-extra, 0rem) + clamp(
-        22.625rem,
-        100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra),
-        min(34.625rem, 100vw - 26.125rem)
+      7.8rem + var(--daily-done-extra, 0rem) + max(
+        24.8125rem,
+        clamp(
+          22.625rem,
+          100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra),
+          min(34.625rem, 100vw - 26.125rem)
+        )
       )
     );
   }
 }
 
 [data-daily-done="word-search"] {
-  --daily-done-extra: 6.25rem;
+  --daily-done-extra: 17.375rem;
 }
 
 @media (min-width: 30rem) {
   [data-daily-done="word-search"] {
-    --daily-done-extra: 7.5625rem;
+    --daily-done-extra: 20.3125rem;
   }
 }
 
 @media (min-width: 48rem) {
   [data-daily-done="word-search"] {
-    --daily-done-extra: 10.25rem;
+    --daily-done-extra: 21.5625rem;
   }
 }
 
 @media (min-width: 52rem) {
   [data-daily-done="word-search"] {
-    --daily-done-extra: 11.25rem;
+    --daily-done-extra: 28.1875rem;
   }
 }
 

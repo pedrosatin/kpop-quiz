@@ -554,24 +554,18 @@
 }
 
 [data-daily-done="name-guess"] {
-  --daily-done-extra: 8.3125rem;
+  --daily-done-extra: 20.375rem;
 }
 
 @media (min-width: 30rem) {
   [data-daily-done="name-guess"] {
-    --daily-done-extra: 8.25rem;
+    --daily-done-extra: 22.375rem;
   }
 }
 
 @media (min-width: 48rem) {
   [data-daily-done="name-guess"] {
-    --daily-done-extra: 7.75rem;
-  }
-}
-
-@media (min-width: 60rem) {
-  [data-daily-done="name-guess"] {
-    --daily-done-extra: 0rem;
+    --daily-done-extra: 23.125rem;
   }
 }
 

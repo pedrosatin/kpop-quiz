@@ -68,7 +68,7 @@ export interface QuizScreenProps {
   /** Inside a group-page section (already an h2), demote the prompt to h3. */
   headingLevel?: 2 | 3;
   feature?: boolean;
-  featureDone?: boolean;
+  featureDone?: string | undefined;
   customizeOpen?: boolean;
   enter?: boolean;
 }
@@ -223,11 +223,11 @@ function useDoneScore(
   }, [locale, date, settings.playMode, published, match.state, match.history]);
 }
 
-function QuizFeatureDoneCard(props: QuizScreenProps & { date: string }) {
-  const { messages, actions, date } = props;
+function QuizFeatureDoneCard(props: QuizScreenProps & { date: string; pending: boolean }) {
+  const { messages, actions, date, pending } = props;
   const score = useDoneScore(props, date);
   return (
-    <section id="quiz" class="quiz-feature quiz-feature--done" data-testid="quiz-feature-done" aria-labelledby="quiz-feature-title">
+    <section id="quiz" class="quiz-feature quiz-feature--done" data-testid="quiz-feature-done" aria-labelledby="quiz-feature-title" aria-busy={pending}>
       <div class="quiz-feature-main">
         <GameIcon game="quiz" size={28} />
         <div class="quiz-feature-text">
@@ -241,7 +241,7 @@ function QuizFeatureDoneCard(props: QuizScreenProps & { date: string }) {
             {score ? messages.hubDailyDoneScore(score.correct, score.total) : messages.hubDailyDone}
           </p>
         </div>
-        <button class="btn btn-primary quiz-feature-play" type="button" data-testid="quiz-see-result" onClick={actions.showResult}>
+        <button class="btn btn-primary quiz-feature-play" type="button" data-testid="quiz-see-result" disabled={pending} onClick={actions.showResult}>
           {messages.hubSeeResult}
         </button>
       </div>
@@ -441,7 +441,7 @@ function QuizStateScreen(props: QuizScreenProps) {
   const { state, session } = match;
   if (props.featureDone) {
     const restored = restoredDailyDate(match, settings);
-    if (restored) return <QuizFeatureDoneCard {...props} date={restored} />;
+    return <QuizFeatureDoneCard {...props} date={restored ?? props.featureDone} pending={!restored} />;
   }
   const doneDate = countedDailyDate(match, settings);
   if (doneDate) return <QuizDailyDoneScreen {...props} date={doneDate} />;

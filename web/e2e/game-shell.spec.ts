@@ -30,6 +30,7 @@ interface Game {
   board: string;
   bar: string;
   primary: boolean;
+  oneRow?: boolean;
   finish: (page: Page) => Promise<void>;
 }
 
@@ -55,7 +56,7 @@ const GAMES: Game[] = [
   { name: "wordSearch", path: "/pt-br/caca-palavras/", serve: serveFixedWordSearch, board: ".word-search-grid", bar: BAR, primary: false, finish: giveUp },
   { name: "timeline", path: "/pt-br/linha-do-tempo/", serve: serveFixedTimeline, board: ".timeline-board-list", bar: BAR, primary: true, finish: giveUp },
   { name: "mapPilot", path: "/pt-br/mapa/", serve: serveFixedMap, board: ".map-pilot-map-wrap", bar: BAR, primary: true, finish: giveUp },
-  { name: "strands", path: "/pt-br/palavras-conectadas/", serve: serveFixedStrands, board: ".word-search-board", bar: BAR, primary: true, finish: giveUp },
+  { name: "strands", path: "/pt-br/palavras-conectadas/", serve: serveFixedStrands, board: ".word-search-board", bar: BAR, primary: true, oneRow: true, finish: giveUp },
   { name: "code", path: "/pt-br/codigo/", serve: serveFixedCode, board: ".code-chips", bar: BAR, primary: true, finish: giveUp },
   {
     name: "crossword",
@@ -92,6 +93,8 @@ function barButtons(page: Page, game: Game) {
       inVisualOrder: visual.map((button) => button.textContent),
       first: buttons[0]?.classList.contains("btn-primary") ?? false,
       primary: primary ? { left: box(primary).left - inner.left, right: inner.right - box(primary).right } : null,
+      rows: new Set(buttons.map((button) => Math.round(box(button).top / 8))).size,
+      othersGrow: buttons.filter((button) => button !== primary).map((button) => getComputedStyle(button).flexGrow),
     };
   });
 }
@@ -131,6 +134,11 @@ test.describe("one action bar for every game", () => {
       if (!game.primary) return;
       expect(buttons.first, "the primary is the first button of the bar").toBe(true);
       expect(Math.abs(buttons.primary!.left)).toBeLessThanOrEqual(1);
+      if (game.oneRow) {
+        expect(buttons.rows, "the buttons share one row").toBe(1);
+        expect(buttons.othersGrow.every((grow) => grow === "0"), "only the primary grows").toBe(true);
+        return;
+      }
       expect(Math.abs(buttons.primary!.right)).toBeLessThanOrEqual(1);
     });
   }

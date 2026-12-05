@@ -1,16 +1,20 @@
 
-.connections-game {
-  --game-actions-inset: var(--space-4);
-  --game-side-width: 18rem;
+.connections-game,
+.connections-loading {
   --cx-gap: var(--space-2);
   --cx-above: calc(17.5rem + var(--intro-coarse-extra));
-  --cx-actions: 10.5rem;
+  --cx-actions: 11.40625rem;
   --cx-row-max: 4.5rem;
   --cx-row: clamp(
     var(--control-height),
     (100dvh - var(--consent-banner-height, 0px) - var(--stale-notice-h, 0px) - var(--cx-above) - var(--cx-actions) - 3 * var(--cx-gap)) / 4,
     var(--cx-row-max)
   );
+}
+
+.connections-game {
+  --game-actions-inset: var(--space-4);
+  --game-side-width: 18rem;
   display: flex;
   flex-direction: column;
 }
@@ -18,7 +22,6 @@
 @media (min-width: 48rem) {
   .connections-game {
     --game-actions-inset: var(--space-6);
-    --cx-actions: 11.5rem;
   }
 }
 
@@ -34,9 +37,10 @@
 
 @media (min-width: 60rem) {
   .connections-game,
-  .connections-game:has(.connections-result) {
+  .connections-game:has(.connections-result),
+  .connections-loading {
     --cx-above: calc(17.5rem + var(--intro-coarse-extra));
-    --cx-actions: 11.5rem;
+    --cx-actions: 11.40625rem;
     --cx-row-max: 6rem;
   }
 }
@@ -275,8 +279,9 @@
 }
 
 @media (max-width: 30rem) {
-  .connections-game {
-    --cx-actions: 13.75rem;
+  .connections-game,
+  .connections-loading {
+    --cx-actions: 13.65625rem;
   }
 
   .connections-controls .btn {
@@ -407,46 +412,34 @@
 }
 
 .state.connections-loading {
-  min-height: calc(33.1875rem + var(--daily-done-extra, 0rem));
+  min-height: calc(13.65625rem + 4 * var(--cx-row) + 3 * var(--cx-gap) + var(--daily-done-extra, 0rem));
 }
 
 @media (min-width: 30rem) {
   .state.connections-loading {
-    min-height: calc(30.9375rem + var(--daily-done-extra, 0rem));
+    min-height: calc(11.40625rem + 4 * var(--cx-row) + 3 * var(--cx-gap) + var(--daily-done-extra, 0rem));
   }
 }
 
 @media (min-width: 48rem) {
   .state.connections-loading {
-    min-height: calc(32.875rem + var(--daily-done-extra, 0rem));
-  }
-}
-
-@media (min-width: 60rem) {
-  .state.connections-loading {
-    min-height: calc(29.5rem + var(--daily-done-extra, 0rem));
+    min-height: calc(13.40625rem + 4 * var(--cx-row) + 3 * var(--cx-gap) + var(--daily-done-extra, 0rem));
   }
 }
 
 [data-daily-done="connections"] {
-  --daily-done-extra: 8.75rem;
+  --daily-done-extra: 20.8125rem;
 }
 
 @media (min-width: 30rem) {
   [data-daily-done="connections"] {
-    --daily-done-extra: 8.875rem;
+    --daily-done-extra: 22.3125rem;
   }
 }
 
 @media (min-width: 48rem) {
   [data-daily-done="connections"] {
-    --daily-done-extra: 9rem;
-  }
-}
-
-@media (min-width: 60rem) {
-  [data-daily-done="connections"] {
-    --daily-done-extra: 9.0625rem;
+    --daily-done-extra: 23.5625rem;
   }
 }
 

@@ -12,7 +12,7 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **Cada jogo tem uma cor (`--color-game-*`, tinta `--color-game-ink`), usada só no ícone do jogo, no destaque do Quiz, na carta de resultado e nos cartões OG.**
   Why: cor de jogo espalhada pela interface vira enfeite e disputa com as cores de estado.
   <!-- 2026-12-04: spec, "Cor por jogo" -->
-- **Títulos e placares em Bricolage Grotesque; texto e controles em DM Sans.** As duas são autohospedadas, e cada uma tem fonte de reserva com métricas calculadas.
+- **Títulos e placares em Bricolage Grotesque; texto e controles em DM Sans.** As duas são autohospedadas, e cada uma tem fonte de reserva com métricas calculadas; o `size-adjust` da reserva em Arial sai da largura do texto que as páginas renderizam, em pt e en (`e2e/font-fallback-metrics.spec.ts`).
   Why: a troca de fonte sem métricas fazia o texto mudar de linha ao carregar (PR #578).
   <!-- 2026-12-04: spec, "Tipografia" -->
 - **Botão é pílula, em três níveis: primário sólido, secundário tonal (`--color-surface-muted`) e terciário em texto.**
@@ -121,6 +121,9 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **No celular (até 30rem), o primário é o primeiro botão da barra e ocupa a largura toda; os secundários dividem a linha seguinte e o terciário não estica. A ordem vem do DOM, nunca de `order` no CSS.** Check: `e2e/game-shell.spec.ts`.
   Why: o primário era a 3ª célula de uma grade 2x2 nas Conexões, ficava à direita do select no Mapa e mudava de lado no Quiz depois de responder; com `order`, a ordem de tabulação deixaria de seguir a tela (WCAG 2.4.3).
   <!-- 2026-12-05: polimento pós-redesign, ticket 03 (CO-05, CO-15) -->
+- **Em Palavras conectadas a barra fica numa linha só no celular: "Confirmar" vem primeiro e cresce, "Limpar" e "Desistir" ficam na própria largura.** Check: `e2e/game-shell.spec.ts`.
+  Why: com o primário sozinho numa linha, a barra ganhava 52 px e o tabuleiro caía de 304 para 254 px a 390x844 (letras de 32 para 26 px); numa linha, ele volta a 300 px.
+  <!-- 2026-12-05: polimento pós-redesign, ticket 02; review da #591: tabuleiro de 304 para 254 px a 390x844 -->
 - **Em página com mais de um jogo (página de grupo), as barras de ações dos jogos embutidos ficam no fluxo, sem `position: sticky`.**
   Why: a barra do caça-palavras grudava no rodapé quando só o topo do cartão aparecia, cobria o outro jogo e ficava 30 px sob o aviso de consentimento.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 6: relato de sobreposição das barras fixas, medido em 390x844 com o aviso aberto -->

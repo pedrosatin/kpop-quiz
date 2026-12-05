@@ -5,6 +5,7 @@ import {
   isMissingDailyResponse,
   nextDataUrl,
 } from "./daily-artifact";
+import { fetchShared } from "./shared-fetch";
 
 export const DAILY_SET_FILENAME = "daily-set.json";
 export const DAILY_SET_VERSION = "kpop-daily-set-v1";
@@ -82,7 +83,7 @@ function requirementFrom(record: DailySetRecord): DailySetRequirement {
 async function readDailySetUrl(url: string): Promise<DailySetRecord | "missing" | "invalid"> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetchShared(url);
   } catch {
     return "invalid";
   }

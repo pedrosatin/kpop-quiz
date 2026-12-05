@@ -53,6 +53,15 @@ describe("isDailySetRecord", () => {
 describe("loadDailySetRequirement", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("reads each daily-set URL once when the header and the hub ask together", async () => {
+    const fetch = routeFetch({ "/data/daily-set.json": record(YESTERDAY), "/data/next/daily-set.json": record(TODAY, { strands: "generation failed" }) });
+    vi.stubGlobal("fetch", fetch);
+    const [header, hub] = await Promise.all([loadDailySetRequirement("/", TODAY), loadDailySetRequirement("/", TODAY)]);
+    expect([...header.omitted]).toEqual(["strands"]);
+    expect([...hub.omitted]).toEqual(["strands"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/daily-set.json", "/data/next/daily-set.json"]);
+  });
+
   it("returns omitted SeoRouteKeys for today's main record", async () => {
     vi.stubGlobal("fetch", routeFetch({
       "/data/daily-set.json": record(TODAY, { strands: "generation failed (ValueError)" }),
