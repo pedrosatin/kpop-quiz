@@ -459,7 +459,7 @@ describe("WordSearch end of puzzle", () => {
     findAll();
 
     const bar = container.querySelector(".game-actions") as HTMLElement;
-    const title = within(bar).getByRole("heading", { level: 2, name: tPt.congratulations });
+    const title = within(bar).getByRole("heading", { level: 2, name: "Achou todas!" });
     expect(document.activeElement).toBe(title);
     expect(bar).toHaveClass("is-correct");
     expect(within(bar).getByRole("button", { name: pt.copyResult })).toBeInTheDocument();
@@ -478,7 +478,7 @@ describe("WordSearch end of puzzle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    expect(screen.getByRole("heading", { level: 2, name: pt.resultTitle })).toHaveAttribute("data-feedback", "result");
+    expect(screen.getByRole("heading", { level: 2, name: "Veja onde estavam" })).toHaveAttribute("data-feedback", "result");
     expect(screen.queryByTestId("found-counter")).not.toBeInTheDocument();
     // Give-up reveals every word in the list, found or not.
     for (const word of puzzle.words) {
@@ -519,7 +519,7 @@ describe("WordSearch end of puzzle", () => {
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: pt.resultTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Veja onde estavam" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog", { name: "Desistir da partida?" })).not.toBeInTheDocument();
@@ -560,7 +560,7 @@ describe("WordSearch end of puzzle", () => {
     storeFinished();
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: tPt.congratulations })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Achou todas!" })).toBeInTheDocument();
     expect(screen.getByText(tPt.resultSummary(puzzle.words.length, "02:05"))).toBeInTheDocument();
     expect(document.activeElement).toBe(document.body);
   });
@@ -581,7 +581,7 @@ describe("WordSearch end of puzzle", () => {
     storeFinished();
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: tPt.congratulations })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Achou todas!" })).toBeInTheDocument();
     expect(loadPlayerStats().games["word-search"]?.played ?? 0).toBe(0);
   });
 
@@ -652,19 +652,19 @@ describe("WordSearch end of puzzle", () => {
       fireEvent.pointerDown(screen.getByLabelText(new RegExp(`^Row ${w.start_row + 1}, column ${w.start_col + 1},`)));
       fireEvent.pointerUp(screen.getByLabelText(new RegExp(`^Row ${w.end_row + 1}, column ${w.end_col + 1},`)));
     }
-    fireEvent.click(screen.getByRole("button", { name: en.showSource }));
+    fireEvent.click(screen.getByRole("button", { name: en.viewSource }));
     const panel = document.querySelector<HTMLElement>(".word-search-source")!;
     const word = puzzle.words[0]!;
     expect(panel).toHaveTextContent(`Clue: ${word.clue!.en}`);
     expect(panel).toHaveTextContent(/in the /);
-    expect(panel.textContent).not.toMatch(/revision\s+\d/);
+    expect(panel).toHaveTextContent(/revision\s+\d/);
     expect(panel.textContent).not.toContain(word.evidence[0]!.locator);
   });
 
   it("describes the result title with the summary", () => {
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
     findAll();
-    const title = screen.getByRole("heading", { level: 2, name: tPt.congratulations });
+    const title = screen.getByRole("heading", { level: 2, name: "Achou todas!" });
     const summary = document.getElementById(title.getAttribute("aria-describedby")!)!;
     expect(summary).toHaveClass("word-search-result-summary");
     expect(title).toHaveAccessibleDescription(summary.textContent!);
@@ -919,7 +919,7 @@ describe("WordSearchGame display names", () => {
 
     fireEvent.click(screen.getByRole("button", { name: en.giveUp }));
     fireEvent.click(screen.getByRole("button", { name: en.giveUpConfirmAction }));
-    fireEvent.click(screen.getByRole("button", { name: en.showSource }));
+    fireEvent.click(screen.getByRole("button", { name: en.viewSource }));
     const panel = document.querySelector<HTMLElement>(".word-search-source")!;
     const titles = within(panel).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(titles.slice(0, 3)).toEqual(["Tempest (group)", "Tempest (band)", "Uniq"]);

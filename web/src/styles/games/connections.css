@@ -495,3 +495,7 @@
     --daily-done-extra: 9rem;
   }
 }
+
+.connections-page:has(.connections-result) .game-archive-link {
+  display: none;
+}

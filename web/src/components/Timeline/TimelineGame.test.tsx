@@ -93,7 +93,7 @@ describe("TimelineGame", () => {
     const submitBtn = screen.getByRole("button", { name: "Verificar ordem" });
     fireEvent.click(submitBtn);
 
-    const heading = await screen.findByRole("heading", { name: "Fim da partida" });
+    const heading = await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(heading).toBeInTheDocument();
     expect(document.activeElement).toBe(heading);
     expect(screen.getByRole("button", { name: "Copiar resultado" })).toBeInTheDocument();
@@ -104,8 +104,8 @@ describe("TimelineGame", () => {
   });
 
   it.each([
-    ["pt-BR", "Verificar ordem", "para cima", "Fim da partida", "Sua posição: 4"],
-    ["en", "Check order", "up", "Game over", "Your position: 4"],
+    ["pt-BR", "Verificar ordem", "para cima", /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/, "Sua posição: 4"],
+    ["en", "Check order", "up", /^(All in order!|Some in the right order!|Tough timeline today)$/, "Your position: 4"],
   ] as const)("keeps the order built before a reload and records only the submit (%s)", async (locale, submit, up, scoreHeading, movedPosition) => {
     const titles = () => screen.getAllByRole("listitem").map((card) => within(card).getByRole("heading").textContent);
     const { unmount } = render(<TimelineGame locale={locale} puzzle={puzzle} />);
@@ -144,12 +144,12 @@ describe("TimelineGame", () => {
   it("counts a puzzle finished in this visit once", async () => {
     const { unmount } = render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(loadPlayerStats().games.timeline?.played).toBe(1);
 
     unmount();
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(loadPlayerStats().games.timeline?.played).toBe(1);
   });
 
@@ -170,7 +170,7 @@ describe("TimelineGame", () => {
     );
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
 
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(loadPlayerStats().games.timeline?.played ?? 0).toBe(0);
   });
 
@@ -178,7 +178,7 @@ describe("TimelineGame", () => {
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
     // Opening order is already off the solution; verify without rearranging.
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
 
     expect(loadPlayerStats().games.timeline?.played).toBe(1);
     expect(loadPlayerStats().games.timeline?.won).toBe(0);
@@ -195,7 +195,7 @@ describe("TimelineGame", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    const heading = await screen.findByRole("heading", { name: "Fim da partida" });
+    const heading = await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(heading).toBeInTheDocument();
     expect(screen.getByTestId("result-card-score").textContent).not.toMatch(/^5\/5/);
   });
@@ -232,7 +232,7 @@ describe("TimelineGame", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    const heading = await screen.findByRole("heading", { name: "Você desistiu" });
+    const heading = await screen.findByRole("heading", { name: "Confira a ordem" });
     expect(heading).toBeInTheDocument();
     expect(document.activeElement).toBe(heading);
     expect(screen.queryByRole("button", { name: "Desistir" })).not.toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("TimelineGame", () => {
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Você desistiu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Confira a ordem" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog", { name: "Desistir da partida?" })).not.toBeInTheDocument();
@@ -278,11 +278,11 @@ describe("TimelineGame", () => {
       submitted: true, gaveUp: true, score: 5, results: [true, true, true, true, true],
     }));
     const { unmount } = render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: "Você desistiu" });
+    await screen.findByRole("heading", { name: "Confira a ordem" });
     expect(loadPlayerStats().games.timeline).toMatchObject({ played: 1, won: 0 });
     unmount();
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
-    await screen.findByRole("heading", { name: "Você desistiu" });
+    await screen.findByRole("heading", { name: "Confira a ordem" });
     expect(loadPlayerStats().games.timeline).toMatchObject({ played: 1, won: 0 });
   });
 
@@ -300,7 +300,7 @@ describe("TimelineGame", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: locale === "pt-BR" ? "Desistir" : "Give up" }));
     fireEvent.click(screen.getByRole("button", { name: locale === "pt-BR" ? "Sim, desistir" : "Yes, give up" }));
-    const heading = locale === "pt-BR" ? "Você desistiu" : "You gave up";
+    const heading = locale === "pt-BR" ? "Confira a ordem" : "See the right order";
     await screen.findByRole("heading", { name: heading });
     expect(screen.getByTestId("result-card-score")).toHaveTextContent("5/5");
     expect(loadPlayerStats().games.timeline).toMatchObject({ played: 1, won: 0 });
@@ -318,7 +318,7 @@ describe("TimelineGame", () => {
     expect((await axe.run(container)).violations).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect((await axe.run(container)).violations).toEqual([]);
   });
 });
@@ -338,7 +338,7 @@ describe("Timeline board from an earlier day", () => {
   async function playLoadedBoard() {
     render(<TimelineGame locale="pt-BR" />);
     fireEvent.click(await screen.findByRole("button", { name: "Verificar ordem" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
   }
 
   it("shows the board's date and counts no daily match when today's is not out", async () => {
@@ -367,7 +367,7 @@ describe("Timeline board from an earlier day", () => {
     expect(titles()).toEqual(built);
     expect(screen.getByTestId("stale-daily-notice")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
-    await screen.findByRole("heading", { name: "Fim da partida" });
+    await screen.findByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ });
     expect(loadPlayerStats().games["timeline"]?.played ?? 0).toBe(0);
   });
 

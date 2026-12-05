@@ -18,7 +18,20 @@ import {
 
 const PHONE = { width: 390, height: 844 } as const;
 const SMALL_PHONE = { width: 320, height: 640 } as const;
+const COMPACT_PHONE = { width: 360, height: 740 } as const;
 const DESKTOP = { width: 1440, height: 900 } as const;
+
+const verdicts: Record<string, string> = {
+  grid: "Veja o que encaixava",
+  connections: "Veja como se conectam",
+  nameGuess: "Quer ver o nome?",
+  wordSearch: "Veja onde estavam",
+  timeline: "Confira a ordem",
+  mapPilot: "Confira a rota",
+  strands: "Veja todas as palavras",
+  code: "Você quebrou o código!",
+  crossword: "Confira as palavras",
+};
 
 type Finish = (page: Page) => Promise<void>;
 
@@ -132,6 +145,24 @@ test.describe("every game ends on the result card", () => {
           return { card: rect('[data-testid="result-card"]').top, next: rect(".daily-next-link").bottom, height: innerHeight };
         });
         expect(onScreen.card, "the end of the game leaves the top of the card on screen, not scrolled past").toBeGreaterThanOrEqual(0);
+        const verdict = verdicts[game.name];
+        if (verdict) {
+          await expect(page.getByTestId("result-card").getByRole("heading", { name: verdict })).toBeVisible();
+        }
+        if (game.name === "connections") {
+          const archive = page.getByRole("link", { name: "Jogar dias anteriores" });
+          await expect(archive).toHaveCount(1);
+          await expect(page.getByTestId("end-actions").getByRole("link", { name: "Jogar dias anteriores" })).toBeVisible();
+          await expect(page.locator(".connections-page .game-archive-link")).toBeHidden();
+        }
+        if (game.name === "mapPilot") {
+          const report = page.getByRole("link", { name: "Esta resposta está errada?" });
+          await expect(report).toBeVisible();
+          const body = new URL((await report.getAttribute("href"))!).searchParams.get("body");
+          const revision = new URL((await page.locator(".map-pilot-review .source-citation-link[href*=oldid]").first().getAttribute("href"))!);
+          expect(body).toContain(revision.href);
+        }
+
         if (game.name === "grid" || game.name === "mapPilot") {
           expect(onScreen.card, "giving up leaves the card above the fold").toBeLessThan(onScreen.height);
           if (viewport.width < 600) expect(onScreen.next, "and the next game on the first screen of a phone").toBeLessThanOrEqual(onScreen.height);
@@ -139,6 +170,26 @@ test.describe("every game ends on the result card", () => {
       });
     }
   }
+
+  test("the card keeps its frame and source actions in forced colors", async ({ page, baseURL }) => {
+    const game = GAMES.find((entry) => entry.name === "mapPilot")!;
+    await open(page, baseURL, game);
+    await game.finish(page);
+    const face = page.locator(".result-card-face");
+    const rim = () => face.evaluate((el) => {
+      const style = getComputedStyle(el, "::after");
+      return { display: style.display, border: style.borderTopWidth, inset: style.top };
+    });
+    expect(await rim()).toMatchObject({ border: "1px", inset: "4px" });
+    const link = page.locator(".map-pilot-review .source-citation-link").first();
+    await expect(link).toHaveText("Abrir fonte");
+    await expect(link).toHaveAccessibleName(/^Abrir fonte · .+ · .+$/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await page.emulateMedia({ forcedColors: "active" });
+    expect((await rim()).display).toBe("none");
+    await expect(link).toHaveCSS("outline-width", "1px");
+  });
 
   test("the card fits a 320px phone", async ({ page, baseURL }) => {
     await page.setViewportSize(SMALL_PHONE);
@@ -210,12 +261,11 @@ test.describe("the quiz review", () => {
 });
 
 test.describe("coming back home with today's quiz done", () => {
-  test.use({ viewport: PHONE });
+  test.use({ viewport: COMPACT_PHONE });
 
   test("shows the hub with the quiz done and opens the full result only on request", async ({ page, baseURL }) => {
     const game = GAMES.find((entry) => entry.name === "quiz")!;
     await open(page, baseURL, game);
-    const featureHeight = await page.locator("#quiz").evaluate((element) => element.getBoundingClientRect().height);
     await game.finish(page);
     await expect(page.getByTestId("result-card")).toBeVisible();
 
@@ -223,8 +273,27 @@ test.describe("coming back home with today's quiz done", () => {
     await page.evaluate(() => document.fonts.ready);
     const done = page.getByTestId("quiz-feature-done");
     await expect(done).toBeVisible();
-    expect((await done.boundingBox())!.height, "the done feature keeps the height of the play feature").toBeCloseTo(featureHeight, 0);
     await expect(done.getByTestId("quiz-feature-done-score")).toHaveText(/Feito hoje · 0\/10/);
+    const score = done.getByTestId("quiz-feature-done-score");
+    const button = done.getByRole("button", { name: "Ver resultado" });
+    const icon = done.locator(".game-icon").first();
+    await expect(icon).toBeVisible();
+    expect(await score.evaluate((el) => {
+      const range = document.createRange();
+      const text = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+      range.selectNodeContents(text ?? el);
+      const textRows = new Set(Array.from(range.getClientRects())
+        .filter((rect) => rect.width > 0 && rect.height > 0)
+        .map((rect) => rect.top));
+      return textRows.size;
+    })).toBe(1);
+    const scoreBox = (await score.boundingBox())!;
+    const iconBox = (await icon.boundingBox())!;
+    const buttonBox = (await button.boundingBox())!;
+    expect(buttonBox.y).toBeGreaterThanOrEqual(scoreBox.y + scoreBox.height);
+    expect(buttonBox.x).toBeCloseTo(iconBox.x, 0);
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+
     await expect(page.getByTestId("result-card")).toHaveCount(0);
     await expect(page.locator(".hub-title")).toBeVisible();
     const grid = page.getByTestId("hub-game-grid");

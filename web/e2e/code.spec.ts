@@ -55,13 +55,13 @@ test("rejects input errors, returns aggregate displacement, then wins", async ({
   await expect(page.locator(".code-history li").nth(1)).toContainText("0 exatos · 2 deslocados");
   await choose(page,secret);
   await submit.click();
-  await expect(page.locator(".game-result")).toContainText("Código descoberto!");
+  await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
   await expect(submit).toBeDisabled();
   await expect(page.locator(".game-result li a")).toHaveCount(6);
   // The form closes on the win itself, the same way a reload shows it.
   await expectFinishedLayout(page);
   await reloadPersisted(page);
-  await expect(page.locator(".game-result")).toContainText("Código descoberto!");
+  await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
   await expectFinishedLayout(page);
 });
 
@@ -112,7 +112,7 @@ test("ten failed guesses reveal the code and lock input", async ({ page, baseURL
     await page.getByRole("button",{name:"Enviar palpite"}).click();
   }
   await expect(page.locator(".code-history li")).toHaveCount(10);
-  await expect(page.locator(".game-result")).toContainText("Tentativas esgotadas");
+  await expect(page.locator(".game-result")).toContainText("Código difícil hoje");
   await expectFinishedLayout(page);
   // The result shows near the top, not after ten rows of history.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -138,7 +138,7 @@ test("progress resumes after a reload and does not replay stats", async ({ page,
   await expect(page.locator(".code-history li")).toHaveCount(1);
   await choose(page,secret);
   await page.getByRole("button",{name:"Enviar palpite"}).click();
-  await expect(page.locator(".game-result")).toContainText("Código descoberto!");
+  await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
 });
 
 test("a day without the artifact offers working retry", async ({page,baseURL}) => {
@@ -151,7 +151,7 @@ test("a day without the artifact offers working retry", async ({page,baseURL}) =
   await expect(page.locator("#code-groups")).toBeVisible();
   await choose(page,secret);
   await page.getByRole("button",{name:"Enviar palpite"}).click();
-  await expect(page.locator(".game-result")).toContainText("Código descoberto!");
+  await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
 });
 
 test("English route and keyboard selection complete the same sample", async ({ page, baseURL }) => {
@@ -162,7 +162,7 @@ test("English route and keyboard selection complete the same sample", async ({ p
   await choose(page,secret,true);
   await page.getByRole("button",{name:"Submit guess"}).focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".game-result")).toContainText("Code solved!");
+  await expect(page.locator(".game-result")).toContainText("You cracked the code!");
   await expect(page.locator(".game-result")).toBeFocused();
 });
 
@@ -178,7 +178,7 @@ test.describe("touch", () => {
     await open(page,baseURL);
     await choose(page,secret);
     await page.getByRole("button",{name:"Enviar palpite"}).tap();
-    await expect(page.locator(".game-result")).toContainText("Código descoberto!");
+    await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");
     await expect(page.locator(".code-slot").first()).toBeDisabled();
     await expect(page.locator(".code-chip").first()).toBeDisabled();
   });

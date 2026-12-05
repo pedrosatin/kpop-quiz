@@ -110,7 +110,7 @@ export function WordSearchResult({
         referenceDate={daily || archive ? puzzle.reference_date : undefined}
         score={found}
         total={total}
-        title={gaveUp ? messages.resultTitle : t.congratulations}
+        title={messages.photocardVerdict.wordSearch[gaveUp ? "giveUp" : "win"]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass="game-actions-title word-search-result-title"
@@ -142,7 +142,7 @@ export function WordSearchResult({
               aria-controls={sourceId}
               onClick={() => setSourceOpen((open) => !open)}
             >
-              {sourceOpen ? messages.hideSource : messages.showSource}
+              {sourceOpen ? messages.hideSource : messages.viewSource}
             </button>
             {daily || archive ? end.archiveLink : null}
           </>
@@ -152,7 +152,7 @@ export function WordSearchResult({
         onShareFailed={onShareFailed}
       />
 
-      <div ref={source} id={sourceId} class="word-search-source source-panel" hidden={!sourceOpen}>
+      <div ref={source} id={sourceId} class="word-search-source source-panel result-review" hidden={!sourceOpen}>
         {puzzle.words.map((word) => {
           const clue = word.clue?.[locale] || word.clue?.en;
           return (
@@ -173,7 +173,7 @@ export function WordSearchResult({
                 {wordSources(puzzle, word.id).map((line) => (
                   <li key={line.key}>
                     <SourceCitation
-                      url={line.url}
+                      url={line.url} entity={displayNames.get(word.id) ?? word.canonical_name}
                       revision={line.revision}
                       revisionTimestamp={line.revisionTimestamp}
                       locator={line.locator}

@@ -37,7 +37,7 @@ describe("TimelineResults", () => {
     const { unmount } = render(
       <TimelineResults score={3} totalEvents={5} canonicalEvents={customEvents} results={[true, false]} shareText={sampleShareText} locale="pt-BR" />
     );
-    expect(screen.getByRole("heading", { name: "Fim da partida" })).toHaveAttribute("data-feedback", "result");
+    expect(screen.getByRole("heading", { name: /^(Tudo na ordem!|Parte na ordem certa!|A ordem era difícil)$/ })).toHaveAttribute("data-feedback", "result");
     expect(screen.getByTestId("result-card-score")).toHaveTextContent("3/5");
     expect(within(document.querySelector<HTMLElement>(".timeline-results-list")!).getByText(customEvents[0]!.entity_name)).toBeInTheDocument();
     expect(document.querySelector<HTMLElement>(".timeline-results-list")).toHaveAttribute("role", "list");
@@ -76,8 +76,8 @@ describe("TimelineResults", () => {
 
   it("renders accuracy indicators per position", () => {
     render(<TimelineResults score={3} totalEvents={5} canonicalEvents={canonicalEvents} results={[true, false, true, false, true]} shareText={sampleShareText} locale="pt-BR" />);
-    expect(screen.getAllByText("✓")).toHaveLength(3);
-    expect(screen.getAllByText("✗")).toHaveLength(2);
+    expect(screen.getAllByRole("img", { name: /Posição correta/ })).toHaveLength(3);
+    expect(screen.getAllByRole("img", { name: /Posição incorreta/ })).toHaveLength(2);
     expect(document.querySelector(".timeline-results-list")?.textContent).not.toMatch(/🟩|🟥/u);
     expect(screen.getAllByLabelText(/Posição correta/)).toHaveLength(3);
     expect(screen.getAllByLabelText(/Posição incorreta/)).toHaveLength(2);
@@ -120,7 +120,7 @@ describe("TimelineResults", () => {
       ],
     };
     render(<TimelineResults score={3} totalEvents={5} canonicalEvents={[eventWithInvalidUrl]} results={[true]} shareText={sampleShareText} locale="pt-BR" />);
-    expect(screen.getByRole("link", { name: "Abrir a fonte em example.com" })).toHaveAttribute("href", "https://example.com/");
+    expect(screen.getByRole("link", { name: /^Abrir fonte · example.com · / })).toHaveAttribute("href", "https://example.com/");
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
     expect(screen.getByText("unsafe, no trecho citado.")).toBeInTheDocument();
   });

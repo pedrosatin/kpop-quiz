@@ -83,7 +83,7 @@ const games: GiveUpGame[] = [
     async mount(locale) {
       render(<ConnectionsGame locale={locale} puzzle={connectionsJson as unknown as ConnectionsPuzzle} messages={getMessages(locale)} />);
     },
-    resultTitle: (locale) => getMessages(locale).connectionsGameOverLost,
+    resultTitle: (locale) => getMessages(locale).photocardVerdict.connections.giveUp,
   },
   {
     name: "Grid",
@@ -94,7 +94,7 @@ const games: GiveUpGame[] = [
       render(<IntersectionGrid locale={locale} messages={getMessages(locale)} />);
       await screen.findByRole("grid");
     },
-    resultTitle: (locale) => getMessages(locale).resultTitle,
+    resultTitle: (locale) => getMessages(locale).photocardVerdict.grid.giveUp,
   },
   {
     name: "Name Guess",
@@ -102,7 +102,7 @@ const games: GiveUpGame[] = [
     async mount(locale) {
       render(<NameGuessGame locale={locale} puzzle={nameGuessJson as unknown as NameGuessPuzzle} />);
     },
-    resultTitle: (locale) => getMessages(locale).nameGuess.lostTitle,
+    resultTitle: (locale) => getMessages(locale).photocardVerdict.nameGuess.giveUp,
   },
   {
     name: "Timeline",
@@ -110,7 +110,7 @@ const games: GiveUpGame[] = [
     async mount(locale) {
       render(<TimelineGame locale={locale} puzzle={timelineJson as unknown as TimelinePuzzle} />);
     },
-    resultTitle: (locale) => (locale === "pt-BR" ? "Você desistiu" : "You gave up"),
+    resultTitle: (locale) => getMessages(locale).photocardVerdict.timeline.giveUp,
   },
   {
     name: "Quiz",
@@ -132,7 +132,7 @@ const games: GiveUpGame[] = [
     async mount(locale) {
       render(<WordSearchGame locale={locale} puzzle={wordSearchJson as unknown as WordSearchPuzzle} />);
     },
-    resultTitle: (locale) => getMessages(locale).resultTitle,
+    resultTitle: (locale) => getMessages(locale).photocardVerdict.wordSearch.giveUp,
   },
 ];
 

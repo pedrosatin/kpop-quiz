@@ -1,3 +1,5 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
+import { photocardOutcome } from "../Results/photocard-outcome";
 import type { Ref } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import type { MapPilotCountry, MapPilotEvent } from "../../data/map-pilot";
@@ -6,16 +8,14 @@ import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
-import { useGameShareAction } from "../Results/use-game-share-action";
 import { useResultActionGuard } from "../Results/use-result-action-guard";
-import { DailyNext } from "../Results/DailyNext";
+import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { SourceLink } from "../Source/SourceCitation";
 import { countRightAnswers, isRightAnswer } from "./map-pilot-turn";
 import { ResultCard } from "../Results/ResultCard";
 export { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 
 interface ResultCopy {
-  complete: string;
   summary: (correct: number, total: number) => string;
   shareLine: (correct: number, total: number) => string;
   reviewTitle: string;
@@ -24,10 +24,8 @@ interface ResultCopy {
   answerWas: string;
   yourAnswer: string;
   scheduleSource: string;
-  openSchedule: string;
   locator: string;
   musicBrainzEvent: string;
-  openMusicBrainz: string;
   wikidataCheck: (qid: string) => string;
   checkedAt: (date: string) => string;
   scheduleNote: string;
@@ -35,7 +33,6 @@ interface ResultCopy {
 
 const COPY: Record<Locale, ResultCopy> = {
   "pt-BR": {
-    complete: "Rodada concluída",
     summary: (correct, total) => `${correct} de ${total} certas.`,
     shareLine: (correct, total) => `${correct}/${total} datas certas`,
     reviewTitle: "Datas da rodada",
@@ -44,16 +41,13 @@ const COPY: Record<Locale, ResultCopy> = {
     answerWas: "País correto",
     yourAnswer: "Sua resposta",
     scheduleSource: "Agenda oficial da YG.",
-    openSchedule: "Abrir a agenda",
     locator: "Local na fonte:",
     musicBrainzEvent: "Evento no MusicBrainz.",
-    openMusicBrainz: "Abrir o evento",
     wikidataCheck: (qid) => `País do local do show no Wikidata (${qid}).`,
     checkedAt: (date) => `Agenda conferida em ${date}.`,
     scheduleNote: "Estar na agenda oficial não confirma que o show aconteceu.",
   },
   en: {
-    complete: "Round complete",
     summary: (correct, total) => `${correct} of ${total} right.`,
     shareLine: (correct, total) => `${correct}/${total} dates right`,
     reviewTitle: "Dates in this round",
@@ -62,10 +56,8 @@ const COPY: Record<Locale, ResultCopy> = {
     answerWas: "Correct country",
     yourAnswer: "Your answer",
     scheduleSource: "YG official schedule.",
-    openSchedule: "Open the schedule",
     locator: "Location in source:",
     musicBrainzEvent: "MusicBrainz event.",
-    openMusicBrainz: "Open the event",
     wikidataCheck: (qid) => `Country of the show's location on Wikidata (${qid}).`,
     checkedAt: (date) => `Schedule checked on ${date}.`,
     scheduleNote: "Being on the official schedule does not confirm the show took place.",
@@ -134,14 +126,15 @@ function MapPilotReviewItem({
   const copy = COPY[locale];
   const messages = getMessages(locale);
   const isRight = isRightAnswer(event, answer);
+  const entity = formatMapDate(event.event_date, locale);
   return (
     <li class={`review-item ${isRight ? "is-correct" : "is-wrong"}`}>
       <div class="review-item-header">
         <span class={`badge ${isRight ? "badge-success" : "badge-failure"}`}>
-          {isRight ? copy.right : copy.wrong}
+          <ResultMarkIcon correct={isRight} />{isRight ? copy.right : copy.wrong}
         </span>
       </div>
-      <h4 class="review-item-title">{formatMapDate(event.event_date, locale)}</h4>
+      <h4 class="review-item-title">{entity}</h4>
       <p>
         <span class="review-label">{copy.answerWas}: </span>
         <strong>{answerLabel(event.map_feature_id, countryByFeature, locale)}</strong>
@@ -153,20 +146,21 @@ function MapPilotReviewItem({
       <ul class="map-pilot-review-sources">
         <li>
           {copy.scheduleSource}{" "}
-          <a href={event.source_url} target="_blank" rel="noreferrer">{copy.openSchedule}</a>
+          <SourceLink url={event.source_url} messages={messages} entity={entity} />
           <span class="map-pilot-source-locator" title={event.source_locator}>
             {copy.locator} {readableScheduleLocator(event.source_locator, event.event_date)}
           </span>
         </li>
         <li>
           {copy.musicBrainzEvent}{" "}
-          <a href={event.musicbrainz_event_url} target="_blank" rel="noreferrer">{copy.openMusicBrainz}</a>
+          <SourceLink url={event.musicbrainz_event_url} messages={messages} entity={entity} />
         </li>
         <li>
           {copy.wikidataCheck(event.country_check_wikidata_id)}{" "}
           <SourceLink
             url={wikidataRevisionUrl(event)}
             revision={event.country_check_wikidata_revid}
+            entity={answerLabel(event.map_feature_id, countryByFeature, locale)}
             messages={messages}
           />
         </li>
@@ -213,10 +207,8 @@ export function MapPilotResult({
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
-  const shareFailedId = useId();
   const source = useRef<HTMLDivElement>(null);
   const { guarded, ignoreRepeat } = useResultActionGuard();
-  const { copied, shareFailed, handleShare } = useGameShareAction({ onCopied, onShareFailed, analytics: { game: "map", locale, daily: "yes" } });
 
   const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
@@ -240,7 +232,7 @@ export function MapPilotResult({
         referenceDate={roundDate}
         score={correct}
         total={round.length}
-        title={copy.complete}
+        title={messages.photocardVerdict.mapPilot[photocardOutcome(correct, round.length, gaveUp)]}
         titleId={titleId}
         titleRef={titleRef}
         titleClass="game-actions-title map-pilot-result-title"
@@ -251,43 +243,38 @@ export function MapPilotResult({
         <p id={summaryId} class="map-pilot-result-summary">{copy.summary(correct, round.length)}</p>
       </ResultCard>
 
-      <div class="map-pilot-result-buttons">
-        <button type="button" class="btn btn-primary" onKeyDown={ignoreRepeat} onClick={guarded(() => { void handleShare(shareText); })}>
-          {copied ? messages.copiedToClipboard : messages.share}
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          aria-expanded={sourceOpen}
-          aria-controls={sourceId}
-          onKeyDown={ignoreRepeat}
-          onClick={guarded(() => setSourceOpen((open) => !open))}
-        >
-          {sourceOpen ? messages.hideSource : messages.showSource}
-        </button>
-      </div>
-
-      <DailyNext game="mapPilot" locale={locale} shareText={shareText} referenceDate={roundDate} />
-
-      {shareFailed && (
-        <div class="map-pilot-share-fallback">
-          <p id={shareFailedId}>{messages.shareFailed}</p>
-          <textarea
-            class="share-preview"
-            readOnly
-            rows={3}
-            value={shareText}
-            aria-label={messages.shareTextLabel}
-            aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-          />
-        </div>
-      )}
+      <EndActions
+        locale={locale}
+        messages={messages}
+        shareText={shareText}
+        analytics={{ game: "map", locale, daily: "yes" }}
+        daily={{ game: "mapPilot", referenceDate: roundDate }}
+        report={{
+          game: "mapPilot",
+          referenceDate: roundDate,
+          sources: round.flatMap((event) => [event.source_url, event.musicbrainz_event_url, wikidataRevisionUrl(event)]),
+        }}
+        guard
+        fallbackRows={3}
+        onCopied={onCopied}
+        onShareFailed={onShareFailed}
+        links={
+          <button
+            type="button"
+            class={END_ACTION_LINK}
+            aria-expanded={sourceOpen}
+            aria-controls={sourceId}
+            onKeyDown={ignoreRepeat}
+            onClick={guarded(() => setSourceOpen((open) => !open))}
+          >
+            {sourceOpen ? messages.hideSource : messages.viewSource}
+          </button>
+        }
+      />
 
       <div ref={source} id={sourceId} class="map-pilot-source source-panel" hidden={!sourceOpen}>
         {sourceOpen && (
-          <section class="review-section map-pilot-review" aria-labelledby={`${sourceId}-title`}>
+          <section class="review-section map-pilot-review result-review" aria-labelledby={`${sourceId}-title`}>
             <h3 id={`${sourceId}-title`} class="review-section-title">{copy.reviewTitle}</h3>
             <p class="map-pilot-review-note">{copy.scheduleNote}</p>
             <ol class="review-list">

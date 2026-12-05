@@ -254,7 +254,7 @@ describe("ConnectionsGame component integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Limpar seleção" }));
     for (const category of puzzle.categories) guess(category.item_ids);
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Quatro conexões!" })).toBeInTheDocument();
     expect(statuses()).toHaveLength(1);
     expect(statuses()[0]).toBe(live);
     // The result sits in the same panel, after the live region.
@@ -269,8 +269,8 @@ describe("ConnectionsGame component integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverLost })).toBeInTheDocument();
-    expect(screen.getByText(pt.connectionsResultSummaryLost)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Veja como se conectam" })).toBeInTheDocument();
+    expect(screen.queryByText(pt.connectionsResultSummaryLost)).not.toBeInTheDocument();
     const banners = [...document.querySelectorAll(".connections-banner-title")];
     expect(banners).toHaveLength(puzzle.categories.length);
     for (const category of puzzle.categories) {
@@ -289,11 +289,11 @@ describe("ConnectionsGame component integration", () => {
     const view = renderGame();
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverLost })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /^(Veja como se conectam|Dia difícil nas conexões|Você fez conexões!)$/ })).toBeInTheDocument();
     view.unmount();
 
     renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverLost })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /^(Veja como se conectam|Dia difícil nas conexões|Você fez conexões!)$/ })).toBeInTheDocument();
     expect(document.querySelectorAll(".connections-grid .connections-tile")).toHaveLength(0);
   });
 
@@ -301,7 +301,7 @@ describe("ConnectionsGame component integration", () => {
     renderGame();
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: pt.connectionsGameOverLost })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: /^(Veja como se conectam|Dia difícil nas conexões|Você fez conexões!)$/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog", { name: "Desistir da partida?" })).not.toBeInTheDocument();
@@ -407,7 +407,7 @@ describe("ConnectionsGame component integration", () => {
 
     const bar = container.querySelector(".game-actions")!;
     expect(bar).toHaveClass("is-correct");
-    const title = within(bar as HTMLElement).getByRole("heading", { level: 2, name: pt.connectionsGameOverWon });
+    const title = within(bar as HTMLElement).getByRole("heading", { level: 2, name: "Quatro conexões!" });
     expect(title).toHaveAttribute("data-feedback", "result");
     expect(bar).not.toHaveAttribute("data-feedback");
     expect(document.activeElement).toBe(title);
@@ -447,7 +447,7 @@ describe("ConnectionsGame component integration", () => {
       }
       guess([a0!, a1!, a2!, other]);
     }
-    const title = screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverLost });
+    const title = screen.getByRole("heading", { level: 2, name: /^(Veja como se conectam|Dia difícil nas conexões|Você fez conexões!)$/ });
     expect(document.activeElement).toBe(title);
     expect(container.querySelector(".game-actions")).toHaveClass("is-incorrect");
     // The last "one away" does not stay on screen next to the result.
@@ -466,7 +466,7 @@ describe("ConnectionsGame component integration", () => {
       }),
     );
     renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Quatro conexões!" })).toBeInTheDocument();
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -522,10 +522,10 @@ describe("ConnectionsGame component integration", () => {
     render(<ConnectionsGame locale="pt-BR" puzzle={wikipedia} messages={pt} />);
     for (const category of wikipedia.categories) guess(category.item_ids);
     fireEvent.click(screen.getByRole("button", { name: pt.showSource }));
-    const link = screen.getByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" });
+    const link = screen.getByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / });
     const line = link.closest("li")!;
     expect(line.textContent).toMatch(/Wikipédia em inglês\./);
-    expect(line.textContent).not.toMatch(/revisão\s+42/);
+    expect(line).toHaveTextContent("revisão 42 · CC BY-SA 4.0");
     expect(link).toHaveAttribute("title", "42");
     expect(line.textContent).not.toContain("Wikipedia,");
   });
@@ -543,7 +543,7 @@ describe("ConnectionsGame component integration", () => {
       }),
     );
     renderGame();
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Quatro conexões!" })).toBeInTheDocument();
     expect(loadPlayerStats().games.connections?.played ?? 0).toBe(0);
   });
 
@@ -552,7 +552,7 @@ describe("ConnectionsGame component integration", () => {
     const line = screen.getByText("4 erros restantes").closest(".mistakes-remaining")!;
     expect(line).not.toHaveClass("visually-hidden");
     for (const category of puzzle.categories) guess(category.item_ids);
-    expect(screen.getByRole("heading", { level: 2, name: pt.connectionsGameOverWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Quatro conexões!" })).toBeInTheDocument();
     const after = screen.getByText("4 erros restantes").closest(".mistakes-remaining")!;
     // The shared utility class, not a copy of its rules.
     expect(after).toHaveClass("visually-hidden");

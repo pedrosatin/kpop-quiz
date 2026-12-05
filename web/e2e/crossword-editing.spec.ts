@@ -116,9 +116,9 @@ for (const row of crosswordMatrix) {
         }
         const check = locale === 'pt' ? 'Verificar respostas' : 'Check answers';
         await board.getByRole('button', { name: check, exact: true }).click();
-        await expect(board.getByRole('heading', { name: locale === 'pt' ? 'Cruzadinha concluída!' : 'Crossword completed!' })).toBeFocused();
+        await expect(board.getByRole('heading', { name: locale === 'pt' ? 'Preencheu tudo!' : 'You filled it all!' })).toBeFocused();
         await expect(board.locator('input:enabled')).toHaveCount(0);
-        await board.getByRole('button', { name: locale === 'pt' ? 'Ver fonte' : 'Show source', exact: true }).click();
+        await board.getByRole('button', { name: locale === 'pt' ? 'Ver fonte' : 'View source', exact: true }).click();
         await expect(board.locator('.crossword-source a[href*="oldid="]')).toHaveCount(puzzle.entries.flatMap((e: { sources: unknown[] }) => e.sources).length);
         for (const entry of puzzle.entries) await expect(board.locator('.crossword-source')).toContainText(entry.sources[0].snippet);
         // Read source URLs without visiting any third party.
@@ -129,7 +129,7 @@ for (const row of crosswordMatrix) {
         );
         await expect(board.locator('.share-preview')).toHaveValue(/\?s=crossword/);
         await reloadPersisted(page);
-        await expect(board.getByRole('heading', { name: locale === 'pt' ? 'Cruzadinha concluída!' : 'Crossword completed!' })).toBeVisible();
+        await expect(board.getByRole('heading', { name: locale === 'pt' ? 'Preencheu tudo!' : 'You filled it all!' })).toBeVisible();
         await context.close();
       });
 }
@@ -210,7 +210,7 @@ for (const [locale, t] of Object.entries(locales)) {
     if (await page.locator('.consent-banner').isVisible()) await page.getByRole('button', { name: t.reject, exact: true }).click();
     await board.getByRole('button', { name: locale === 'pt' ? 'Revelar respostas' : 'Reveal answers', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: locale === 'pt' ? 'Sim, revelar' : 'Yes, reveal', exact: true }).click();
-    const title = locale === 'pt' ? 'Respostas reveladas' : 'Answers revealed';
+    const title = locale === 'pt' ? 'Confira as palavras' : 'See the answers';
     await expect(board.getByRole('heading', { name: title })).toBeFocused();
     await expect(board.locator('input:enabled')).toHaveCount(0);
     for (let i = 0; i < puzzle.cells.length; i++) await expect(board.locator('input').nth(i)).toHaveValue(puzzle.cells[i].answer);

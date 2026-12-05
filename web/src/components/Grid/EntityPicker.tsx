@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
 import type { CandidateEntity, Locale } from "../../lib/quiz-types";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
@@ -129,7 +130,7 @@ export function EntityPicker({
             onClick={onClose}
             aria-label={messages.gridClosePicker}
           >
-            ✕
+            <ResultMarkIcon correct={false} />
           </button>
         </div>
 

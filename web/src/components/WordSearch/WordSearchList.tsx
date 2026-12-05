@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { useId } from "preact/hooks";
 import type { WordSearchPuzzle, WordSearchWord } from "../../lib/word-search-types";
 import { getMessages } from "../../i18n/registry";
@@ -45,7 +46,7 @@ function WordSearchChip({ t, word, index, name, clue, found, showName }: WordSea
       class={`word-search-item${found ? ` is-found color-${index % 6}` : ""}`}
       data-word-id={word.id}
     >
-      {found && <span class="found-check" aria-hidden="true">✓</span>}
+      {found && <span class="found-check" aria-hidden="true"><ResultMarkIcon correct /></span>}
       <span class={found ? "text-found" : "text-pending"}>{found || showName ? name : pendingHint}</span>
       {found && <span class="visually-hidden">{`, ${t.foundState}`}</span>}
     </li>

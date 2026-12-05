@@ -210,7 +210,7 @@ const original = {
 /** Presses Share, whose label reads "copied" after a copy. */
 async function pressShare() {
   advanceClock();
-  const button = document.querySelector<HTMLButtonElement>(".map-pilot-result-buttons .btn-primary")!;
+  const button = document.querySelector<HTMLButtonElement>(".map-pilot-result .end-actions-share")!;
   button.focus();
   await act(async () => {
     fireEvent.click(button);
@@ -333,7 +333,7 @@ describe("map characterization", () => {
     expect(capture(container)).toMatchSnapshot("16 share failed");
 
     advanceClock();
-    pressNamed(messages.showSource);
+    pressNamed(messages.viewSource);
     expect(capture(container)).toMatchSnapshot("17 sources open");
 
     advanceClock();

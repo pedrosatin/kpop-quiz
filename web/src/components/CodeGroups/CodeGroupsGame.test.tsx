@@ -163,17 +163,17 @@ describe("CodeGroupsGame", () => {
     await findCodeSlots();
     guess(puzzle.secret as string[]);
 
-    expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toHaveAttribute("data-feedback", "result");
+    expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toHaveAttribute("data-feedback", "result");
     expect(document.activeElement).toBe(screen.getByTestId("game-result"));
     // The result replaces the attempts counter.
     expect(screen.queryByTestId("code-remaining")).toBeNull();
-    expect(screen.getAllByRole("link", { name: /· Wikidata$/ })).toHaveLength(6);
+    expect(screen.getAllByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveLength(6);
     expect(loadPlayerStats().games.code?.played).toBe(1);
 
     // A reload of the finished game must not replay the stats.
     cleanup();
     renderGame();
-    await screen.findByRole("heading", { level: 2, name: pt.codeResultWon });
+    await screen.findByRole("heading", { level: 2, name: "Você quebrou o código!" });
     await settle();
     expect(loadPlayerStats().games.code?.played).toBe(1);
     // A restored result does not move focus.
@@ -275,7 +275,7 @@ describe("CodeGroupsGame", () => {
     expect(screen.getByRole("status")).toHaveTextContent(pt.codeAlreadyGuessed);
     expect(document.querySelectorAll(".code-history li")).toHaveLength(2);
     guess(puzzle.secret as string[]);
-    expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toBeInTheDocument();
   });
 
   it("offers a working retry when the artifact is missing or invalid", async () => {
@@ -311,7 +311,7 @@ describe("CodeGroupsGame", () => {
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("9");
     // The resumed board is playable and finishing it works.
     guess(puzzle.secret as string[]);
-    expect(screen.getByRole("heading", { level: 2, name: pt.codeResultWon })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toBeInTheDocument();
   });
 
   it("drops a save with a group outside the symbols or an impossible shape", async () => {
@@ -333,13 +333,13 @@ describe("CodeGroupsGame", () => {
     );
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
-    await screen.findByRole("heading", { level: 2, name: pt.codeResultWon });
+    await screen.findByRole("heading", { level: 2, name: "Você quebrou o código!" });
     await settle();
     expect(loadPlayerStats().games.code?.played).toBe(1);
 
     cleanup();
     renderGame();
-    await screen.findByRole("heading", { level: 2, name: pt.codeResultWon });
+    await screen.findByRole("heading", { level: 2, name: "Você quebrou o código!" });
     await settle();
     expect(loadPlayerStats().games.code?.played).toBe(1);
   });
@@ -352,7 +352,7 @@ describe("CodeGroupsGame", () => {
     );
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
-    await screen.findByRole("heading", { level: 2, name: pt.codeResultWon });
+    await screen.findByRole("heading", { level: 2, name: "Você quebrou o código!" });
     await settle();
     expect(loadPlayerStats().games.code?.played).toBe(0);
   });

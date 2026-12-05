@@ -14,6 +14,7 @@ export interface SourceCitationProps {
   /** Shown as the site when the URL cannot be linked. */
   fallbackSite?: string | undefined;
   messages: Messages;
+  entity?: string | undefined;
   locale?: Locale;
   /** Extra text between the citation and the link, such as a cited reference. */
   children?: ComponentChildren;
@@ -72,10 +73,12 @@ export function SourceLink({
   locator,
   revision,
   messages,
+  entity,
 }: {
   url: string;
   locator?: string | undefined;
   revision?: number | string | null | undefined;
+  entity?: string | undefined;
   messages: Messages;
 }) {
   const target = sourceTarget(url);
@@ -83,10 +86,23 @@ export function SourceLink({
   const title = revision !== null && revision !== undefined && revision !== ""
     ? String(revision)
     : locator;
+  const license = target.site.kind === "wikipedia" ? "CC BY-SA 4.0" : target.site.kind === "wikidata" ? "CC0" : null;
+  const revisionLabel = typeof revision === "number" ? messages.source.revision(revision) : revision;
+  const metadata = [revisionLabel, license].filter(Boolean).join(" · ");
   return (
-    <a class="source-citation-link" href={target.href} target="_blank" rel="noopener noreferrer" title={title}>
-      {messages.source.open(target.site)}
-    </a>
+    <>
+      {entity && metadata && <span class="source-citation-text source-link-metadata">{metadata} </span>}
+      <a
+        class="source-citation-link"
+        href={target.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={title}
+        aria-label={entity ? messages.openSourceNamed(messages.source.site(target.site), entity) : undefined}
+      >
+        {entity ? messages.openSource : messages.source.open(target.site)}
+      </a>
+    </>
   );
 }
 
@@ -97,14 +113,14 @@ export function SourceLink({
  * stays in `data-locator`. An unsafe URL is not linked.
  */
 export function SourceCitation(props: SourceCitationProps) {
-  const { url, locator, revision, messages, children } = props;
+  const { url, locator, revision, messages, entity, children } = props;
   const linked = sourceTarget(url) !== null;
   return (
     <span class="source-citation" data-locator={locator}>
       <span class="source-citation-text" title={linked ? undefined : locator}>{citationText(props)}</span>
       {children}
       {linked && " "}
-      <SourceLink url={url} locator={locator} revision={revision} messages={messages} />
+      <SourceLink url={url} locator={locator} revision={revision} messages={messages} entity={entity} />
     </span>
   );
 }

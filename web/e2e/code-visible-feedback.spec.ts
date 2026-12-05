@@ -173,7 +173,7 @@ for (const row of feedbackMatrix) {
         expect(await codeScrolls(page)).toEqual([]);
         await choose(page, secret);
         await submit.click();
-        await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Código descoberto!" : "Code solved!");
+        await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Você quebrou o código!" : "You cracked the code!");
         await expect(page.locator(".code-result")).toBeFocused();
         await visibleAboveBanner(page, ".code-result h2");
         await reloadPersisted(page);
@@ -201,7 +201,7 @@ for (const row of feedbackMatrix) {
         await submit.click();
         // The result takes the counter's place.
         await expect(page.locator(".code-hud")).toHaveCount(0);
-        await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Tentativas esgotadas" : "Attempts exhausted");
+        await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Código difícil hoje" : "Tough code today");
         await expect(page.locator(".code-result")).toBeFocused();
         await visibleAboveBanner(page, ".code-result h2");
         await reloadPersisted(page);

@@ -1,3 +1,4 @@
+import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
@@ -133,7 +134,7 @@ export function StatsModal({
             aria-label={messages.statsClose}
             ref={closeBtnRef}
           >
-            ✕
+            <ResultMarkIcon correct={false} />
           </button>
         </header>
 

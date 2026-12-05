@@ -507,10 +507,6 @@
   font-size: 1rem;
 }
 
-.grid-review .review-item {
-  padding: var(--space-3);
-}
-
 .grid-sources ul {
   margin: var(--space-1) 0 0;
   padding-left: var(--space-5);
@@ -524,6 +520,7 @@
   display: block;
   color: var(--color-text-muted);
   font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 @media (min-width: 60rem) {

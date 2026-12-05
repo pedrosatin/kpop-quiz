@@ -154,6 +154,20 @@ export interface StrandsMessages {
 }
 
 export interface Messages {
+  viewSource: string;
+  openSource: string;
+  openSourceNamed: (site: string, entity: string) => string;
+  photocardVerdict: {
+    grid: { win: string; partial: string; loss: string; giveUp: string; };
+    connections: { win: string; partial: string; loss: string; giveUp: string; };
+    nameGuess: { win: string; loss: string; giveUp: string; };
+    wordSearch: { win: string; giveUp: string; };
+    mapPilot: { win: string; partial: string; loss: string; giveUp: string; };
+    timeline: { win: string; partial: string; loss: string; giveUp: string; };
+    code: { win: string; loss: string; };
+    crossword: { win: string; giveUp: string; };
+    strands: { win: string; giveUp: string; };
+  };
   meta: Record<SeoRouteKey, SeoMeta>;
   /** Static copy under each game page (How to play, data sources, FAQ). */
   about: GameAboutMessages;

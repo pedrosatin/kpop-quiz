@@ -143,7 +143,7 @@ describe("NameGuessGame component", () => {
     fireEvent.click(screen.getByRole("button", { name: tPt.backspace }));
     typeGuess("TWICE");
     expect(liveMessage()).toBe(live);
-    const title = screen.getByRole("heading", { level: 2, name: tPt.wonTitle });
+    const title = screen.getByRole("heading", { level: 2, name: "Você acertou!" });
     const result = title.closest(".name-guess-result")!;
     // The result takes the keyboard's place in the same bar, after the live region.
     expect(result.parentElement).toBe(live.parentElement);
@@ -266,7 +266,7 @@ describe("NameGuessGame component", () => {
 
     typeGuess("TWICE");
 
-    expect(screen.getByText(tPt.wonTitle)).toBeInTheDocument();
+    expect(screen.getByText("Você acertou!")).toBeInTheDocument();
 
     // The description, the stats and the source open from the result bar.
     const details = screen.getByRole("button", { name: tPt.showSource });
@@ -278,12 +278,12 @@ describe("NameGuessGame component", () => {
     expect(hints).toBeVisible();
     expect(within(hints!).getAllByText(/JYP Entertainment/).length).toBeGreaterThanOrEqual(1);
     expect(within(hints!).getAllByText(/2015/).length).toBeGreaterThanOrEqual(1);
-    expect(within(hints!).getByRole("link", { name: "Abrir esta revisão no Wikidata" })).toHaveAttribute(
+    expect(within(hints!).getByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveAttribute(
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
     expect(hints).toHaveTextContent("Wikidata, na declaração \"data de criação\".");
-    expect(hints!.textContent).not.toMatch(/revisão\s+1234567/);
+    expect(hints).toHaveTextContent("revisão 1234567 · CC0");
 
     // Click copy results
     advanceClock();
@@ -305,7 +305,7 @@ describe("NameGuessGame component", () => {
     fireEvent.click(toggle);
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(panel).toBeVisible();
-    expect(within(panel).getByRole("link", { name: "Abrir esta revisão no Wikidata" })).toHaveAttribute(
+    expect(within(panel).getByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveAttribute(
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
@@ -364,7 +364,7 @@ describe("NameGuessGame component", () => {
     expect(screen.queryByRole("button", { name: tPt.requestHint })).not.toBeInTheDocument();
 
     typeGuess("TWICE");
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeVisible();
     expect(screen.getByText("2 pistas usadas")).toBeVisible();
     const writeText = vi.fn().mockResolvedValue(undefined);
     const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -383,7 +383,7 @@ describe("NameGuessGame component", () => {
     const key = `kpop_guess_state_${puzzle.puzzle_id}`;
     localStorage.setItem(key, JSON.stringify({ guesses: ["AESPA"], feedbacks: [["absent", "absent", "absent", "absent", "absent"]], status: "lost" }));
     const html = renderToString(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
-    expect(html).toContain(tPt.lostTitle);
+    expect(html).toContain("Quer ver o nome?");
     expect(html).not.toContain("virtual-keyboard");
   });
 
@@ -394,7 +394,7 @@ describe("NameGuessGame component", () => {
 
     expect(screen.queryByRole("button", { name: tPt.requestHint })).not.toBeInTheDocument();
     typeGuess("TWICE");
-    expect(screen.getByText(tPt.wonTitle)).toBeVisible();
+    expect(screen.getByText("Você acertou!")).toBeVisible();
     expect(screen.queryByText(/pistas? usadas?/)).not.toBeInTheDocument();
     await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).hintsUsed).toBe(0));
   });
@@ -443,12 +443,12 @@ describe("NameGuessGame component", () => {
     const toggle = screen.getByRole("button", { name: getMessages(locale).nameGuess.showSource });
     fireEvent.click(toggle);
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    const link = within(panel).getByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" });
+    const link = within(panel).getByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / });
     expect(link).toHaveAttribute("href", url);
     expect(link).toHaveAttribute("title", "1382324617");
     expect(link.closest(".source-citation")).toHaveAttribute("data-locator", locator);
     expect(panel).toHaveTextContent("Wikipédia em inglês, no resumo do artigo.");
-    expect(panel.textContent).not.toMatch(/revisão\s+1382324617/);
+    expect(panel).toHaveTextContent("revisão 1382324617 · CC BY-SA 4.0");
     expect(panel.textContent).not.toContain("Wikidata");
   });
 
@@ -458,7 +458,7 @@ describe("NameGuessGame component", () => {
 
     typeGuess("TWICE");
 
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: tPt.showSource })).not.toBeInTheDocument();
   });
 
@@ -487,11 +487,11 @@ describe("NameGuessGame component", () => {
 
     typeGuess("TWICE");
     advanceClock();
-    const title = screen.getByRole("heading", { name: tPt.wonTitle });
+    const title = screen.getByRole("heading", { name: "Você acertou!" });
     expect(document.activeElement).toBe(title);
     fireEvent.keyDown(window, { key: "Enter" });
 
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
     expect(screen.getByText(`${tPt.attemptsLeft}: 5/6`)).toBeInTheDocument();
 
     const share = screen.getByRole("button", { name: getMessages("pt-BR").copyResult });
@@ -499,7 +499,7 @@ describe("NameGuessGame component", () => {
     fireEvent.keyDown(window, { key: "Enter" });
     fireEvent.keyDown(share, { key: "Enter" });
 
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
     expect(screen.getByText(`${tPt.attemptsLeft}: 5/6`)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: tPt.keyboardAria })).not.toBeInTheDocument();
   });
@@ -509,12 +509,12 @@ describe("NameGuessGame component", () => {
 
     typeGuess("TWICE");
 
-    const title = screen.getByRole("heading", { name: tPt.wonTitle });
+    const title = screen.getByRole("heading", { name: "Você acertou!" });
     expect(document.activeElement).toBe(title);
     expect(title).toHaveAttribute("tabindex", "-1");
     expect(screen.queryByRole("group", { name: tPt.keyboardAria })).not.toBeInTheDocument();
 
-    const result = screen.getByRole("region", { name: tPt.wonTitle });
+    const result = screen.getByRole("region", { name: "Você acertou!" });
     expect(result.closest(".game-actions")).not.toBeNull();
     expect(result.closest(".game-actions")).toHaveClass("is-correct");
     expect(within(result).getByRole("button", { name: getMessages("pt-BR").copyResult })).toBeInTheDocument();
@@ -529,7 +529,7 @@ describe("NameGuessGame component", () => {
       typeGuess(guess);
     }
 
-    const title = screen.getByRole("heading", { name: tPt.lostTitle });
+    const title = screen.getByRole("heading", { name: /^(Fica pra próxima|Quer ver o nome\?)$/ });
     expect(document.activeElement).toBe(title);
     expect(title.closest(".game-actions")).toHaveClass("is-incorrect");
   });
@@ -560,7 +560,7 @@ describe("NameGuessGame component", () => {
 
       finishTurn();
 
-      const title = await screen.findByRole("heading", { name: tPt.wonTitle });
+      const title = await screen.findByRole("heading", { name: "Você acertou!" });
       expect(title).toHaveAttribute("data-feedback", "result");
       await waitFor(() => expect(document.activeElement).toBe(title));
       expect(title.closest(".game-actions")).toHaveClass("is-correct");
@@ -590,7 +590,7 @@ describe("NameGuessGame component", () => {
 
       render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
-      const title = screen.getByRole("heading", { name: tPt.wonTitle });
+      const title = screen.getByRole("heading", { name: "Você acertou!" });
       expect(title).not.toHaveAttribute("data-feedback");
       expect(document.querySelectorAll("[data-reveal]")).toHaveLength(0);
       expect(vibrate).not.toHaveBeenCalled();
@@ -620,7 +620,7 @@ describe("NameGuessGame component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     fireEvent.click(screen.getByRole("button", { name: "Sim, desistir" }));
 
-    const title = screen.getByRole("heading", { name: tPt.lostTitle });
+    const title = screen.getByRole("heading", { name: /^(Fica pra próxima|Quer ver o nome\?)$/ });
     expect(document.activeElement).toBe(title);
     expect(screen.getByText(tPt.targetWas)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: tPt.keyboardAria })).not.toBeInTheDocument();
@@ -644,7 +644,7 @@ describe("NameGuessGame component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     expect(screen.getByRole("dialog", { name: "Desistir da partida?" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: tPt.lostTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(Fica pra próxima|Quer ver o nome\?)$/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog", { name: "Desistir da partida?" })).not.toBeInTheDocument();
@@ -695,7 +695,7 @@ describe("NameGuessGame component", () => {
 
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -751,7 +751,7 @@ describe("NameGuessGame component", () => {
     }
 
     await waitFor(() => {
-      expect(screen.getByText(tPt.wonTitle)).toBeInTheDocument();
+      expect(screen.getByText("Você acertou!")).toBeInTheDocument();
     });
     expect(screen.queryByText(tPt.notEnoughLetters)).not.toBeInTheDocument();
   });
@@ -781,7 +781,7 @@ describe("NameGuessGame component", () => {
     pressOn(keyE, "Enter");
 
     await waitFor(() => {
-      expect(screen.getByText(tPt.wonTitle)).toBeInTheDocument();
+      expect(screen.getByText("Você acertou!")).toBeInTheDocument();
     });
     expect(screen.queryByText(tPt.notEnoughLetters)).not.toBeInTheDocument();
   });
@@ -918,7 +918,7 @@ describe("NameGuessGame component", () => {
     }
 
     await waitFor(() => {
-      expect(screen.getByText(tPt.wonTitle)).toBeInTheDocument();
+      expect(screen.getByText("Você acertou!")).toBeInTheDocument();
     });
   });
 
@@ -1146,7 +1146,7 @@ describe("NameGuess share", () => {
 
     // Typing in the field does not reach the game.
     fireEvent.keyDown(textarea, { key: "Enter" });
-    expect(screen.getByRole("heading", { name: tPt.wonTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeInTheDocument();
   });
 
   it("shows the text to copy by hand when there is no clipboard", async () => {
@@ -1245,7 +1245,7 @@ describe("NameGuess revealed answer label", () => {
     );
     render(<NameGuessGame locale="pt-BR" puzzle={published} />);
     expect(document.querySelector(".name-guess-target-name")?.textContent).toBe("Tahiti (banda)");
-    expect(screen.getByRole("heading", { name: tPt.lostTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^(Fica pra próxima|Quer ver o nome\?)$/ })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: tPt.keyboardAria })).not.toBeInTheDocument();
   });
 });

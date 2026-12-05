@@ -56,6 +56,56 @@ const ARCHIVE_OF_PT: Record<ArchiveGameKey, string> = {
 };
 
 export const messages: Messages = {
+  viewSource: "Ver fonte",
+  openSource: "Abrir fonte",
+  openSourceNamed: (site, entity) => `Abrir fonte · ${site} · ${entity}`,
+  photocardVerdict: {
+    grid: {
+      win: "Grade completa!",
+      partial: "Boa, você preencheu parte!",
+      loss: "Dia difícil na grade",
+      giveUp: "Veja o que encaixava",
+    },
+    connections: {
+      win: "Quatro conexões!",
+      partial: "Você fez conexões!",
+      loss: "Dia difícil nas conexões",
+      giveUp: "Veja como se conectam",
+    },
+    nameGuess: {
+      win: "Você acertou!",
+      loss: "Fica pra próxima",
+      giveUp: "Quer ver o nome?",
+    },
+    wordSearch: {
+      win: "Achou todas!",
+      giveUp: "Veja onde estavam",
+    },
+    mapPilot: {
+      win: "Acertou todos os países!",
+      partial: "Você acertou parte da rota!",
+      loss: "Rota difícil hoje",
+      giveUp: "Confira a rota",
+    },
+    timeline: {
+      win: "Tudo na ordem!",
+      partial: "Parte na ordem certa!",
+      loss: "A ordem era difícil",
+      giveUp: "Confira a ordem",
+    },
+    code: {
+      win: "Você quebrou o código!",
+      loss: "Código difícil hoje",
+    },
+    crossword: {
+      win: "Preencheu tudo!",
+      giveUp: "Confira as palavras",
+    },
+    strands: {
+      win: "Encontrou todas!",
+      giveUp: "Veja todas as palavras",
+    },
+  },
     meta: {
       quiz: {
         title: "Quiz de K-pop online grátis em português",

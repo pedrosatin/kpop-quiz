@@ -62,12 +62,28 @@ describe("GridResults component", () => {
   it("renders the title, described by the summary, without the intro kicker", () => {
     renderResults({ cellStates: sampleCellStates([[0, 0], [1, 1]]), guessesUsed: 5 });
 
-    const title = screen.getByRole("heading", { name: "Fim da partida" });
+    const title = screen.getByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(title).toHaveAttribute("data-feedback", "result");
     expect(title).toHaveAttribute("tabindex", "-1");
     expect(title).toHaveAccessibleDescription("2 de 9 casas certas com 5 palpites");
     expect(screen.queryByText(ptMessages.gridEyebrow)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copiar resultado" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["pt-BR", 9, false, "Grade completa!"],
+    ["pt-BR", 2, false, "Boa, você preencheu parte!"],
+    ["pt-BR", 0, false, "Dia difícil na grade"],
+    ["pt-BR", 2, true, "Veja o que encaixava"],
+    ["en", 9, false, "Full grid!"],
+    ["en", 2, false, "You filled some squares!"],
+    ["en", 0, false, "Tough grid today"],
+    ["en", 2, true, "See what fit"],
+  ] as const)("shows the %s verdict with %d correct and give-up %s", (locale, correct, gaveUp, title) => {
+    const solved = Array.from({ length: correct }, (_, index): [number, number] => [Math.floor(index / 3), index % 3]);
+    renderResults({ cellStates: sampleCellStates(solved), locale, messages: getMessages(locale), gaveUp });
+
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
   });
 
   it("builds the share text with colored or high-contrast squares", () => {
@@ -183,7 +199,7 @@ describe("GridResults component", () => {
     for (const link of evidenceLinks) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expect(link).toHaveAccessibleName("Abrir esta revisão no Wikidata");
+      expect(link).toHaveAccessibleName(/^Abrir fonte · Wikidata · /);
     }
     expect(within(panel).getAllByText(/^Wikidata\.$/).length).toBeGreaterThan(0);
     expect(panel.querySelector(".grid-source-locator")).toHaveTextContent("Local na fonte: declaração P264 e sua referência");
@@ -199,9 +215,9 @@ describe("GridResults component", () => {
     const cells = [{ ...first!, evidence: first!.evidence.map((e) => ({ ...e, revision_id: 77, source_url: url })) }, ...rest];
     renderResults({ grid: { ...validGrid, cells } });
     fireEvent.click(screen.getByRole("button", { name: "Ver fonte" }));
-    const link = screen.getAllByRole("link", { name: "Abrir esta revisão na Wikipédia em inglês" })[0]!;
+    const link = screen.getAllByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / })[0]!;
     expect(link.closest("li")!.textContent).toMatch(/^Wikipédia em inglês\./);
-    expect(link.closest("li")!.textContent).not.toMatch(/revisão\s+77/);
+    expect(link.closest("li")).toHaveTextContent("revisão 77 · CC BY-SA 4.0");
     expect(link).toHaveAttribute("title", "77");
   });
 
@@ -234,7 +250,7 @@ describe("GridResults component", () => {
   it("puts the verdict of the last guess before the summary", () => {
     renderResults({ guessesUsed: 9, verdict: "Não aceita: SHINee." });
 
-    const title = screen.getByRole("heading", { name: "Fim da partida" });
+    const title = screen.getByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(title).toHaveAccessibleDescription("Não aceita: SHINee. 1 de 9 casas certas com 9 palpites");
   });
 

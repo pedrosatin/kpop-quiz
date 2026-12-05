@@ -33,7 +33,7 @@ const phones = [
 
 const viewports = [...phones, { width: 1280, height: 800 }] as const;
 
-const LINK_NAME = /^Abrir esta revisão (na Wikipédia em [a-zà-ú]+|no Wikidata)$/;
+const LINK_NAME = /^Abrir esta revisão (na Wikipédia em [a-zà-ú]+|no Wikidata)$|^Abrir fonte · (Wikipédia em [a-zà-ú]+|Wikidata) · .+$/;
 // Language editions (ko, en, …) match LINK_NAME / CITATION; Wikidata uses the same revision form.
 const REVISION_HREF = /^https:\/\/([a-z]{2,3}(?:-[a-z]+)?\.wikipedia\.org|www\.wikidata\.org)\/w\/index\.php\?.*oldid=\d+/;
 const CITATION = /(Wikipédia em [a-zà-ú]+|Wikidata)( \(versão de [^)]+\))?, (no resumo do artigo|na caixa de informações do artigo|na declaração "[^"]+"|no trecho citado)\./;
@@ -219,20 +219,20 @@ async function expectNoInnerScroll(panel: Locator): Promise<void> {
   }
 }
 
-async function expectReadableLinks(panel: Locator, { locator = true } = {}): Promise<void> {
-  const links = panel.locator("a.source-citation-link");
+async function expectReadableLinks(panel: Locator, { locator = true, versionedOnly = false } = {}): Promise<void> {
+  const links = panel.locator(versionedOnly ? "a.source-citation-link[href*=oldid]" : "a.source-citation-link");
   const count = await links.count();
   expect(count, "at least one revision link").toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
     const link = links.nth(i);
-    await expect(link).toHaveText(LINK_NAME);
+    await expect(link).toHaveAccessibleName(LINK_NAME);
     await expect(link).toHaveAttribute("href", REVISION_HREF);
     if (locator) {
       await expect(link).toHaveAttribute("title", /^\d+$/);
       await expect(link.locator("xpath=ancestor::*[@data-locator][1]")).toHaveAttribute("data-locator", LOCATOR);
     }
     const href = (await link.getAttribute("href"))!;
-    const name = (await link.textContent())!;
+    const name = (await link.getAttribute("aria-label")) ?? (await link.textContent())!;
     expect(name.includes("Wikidata"), `${name} leads to ${href}`).toBe(href.includes("wikidata.org"));
   }
 }
@@ -263,7 +263,7 @@ for (const viewport of viewports) {
         expect(text, "no English site name in the Portuguese page").not.toMatch(/\bWikipedia\b/);
         expect(text, "no raw locator on screen").not.toMatch(/pageid=|revid=|#extract\[|#wikitext\[|claims\//);
         await expectNoInnerScroll(panel);
-        await expectReadableLinks(panel, { locator: false });
+        await expectReadableLinks(panel, { locator: false, versionedOnly: game.name === "map" });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       });
     }
