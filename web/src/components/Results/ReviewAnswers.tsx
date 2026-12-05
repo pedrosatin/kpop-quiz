@@ -107,7 +107,8 @@ export function ReviewAnswers({ items, messages, locale = "pt-BR", report }: Rev
                     {displayedEvidence.map((ev) => (
                       <p key={`${ev.source_url}-${ev.revision_id}-${ev.locator}`}>
                         <SourceCitation
-                          url={ev.source_url} entity={item.question.prompt}
+                          url={ev.source_url}
+                          entity={correctOption?.label ?? item.question.prompt}
                           revision={ev.revision_id}
                           revisionTimestamp={ev.revision_timestamp}
                           locator={ev.locator}

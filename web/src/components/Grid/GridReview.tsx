@@ -153,7 +153,7 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
 
               <p>
                 <span class="review-label">{messages.gridAcceptedAnswers} </span>
-                <span>{acceptedNames}</span>
+                <strong>{acceptedNames}</strong>
               </p>
 
               {lineCount > 0 && (
