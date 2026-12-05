@@ -146,6 +146,7 @@ describe("ReviewAnswers", () => {
     const details = within(second).getByText("Ver fonte").closest("details")!;
     expect(details).not.toHaveAttribute("open");
     expect(within(details).getByText("Red Velvet estreou em agosto de 2014.")).toBeInTheDocument();
+    expect(details).toHaveTextContent("CC BY-SA 4.0");
     const wikipediaLink = within(details).getByRole("link", { name: /^Abrir fonte · Wikipédia em português · / });
     expect(wikipediaLink).toHaveAttribute("href", "https://pt.wikipedia.org/wiki/Red_Velvet");
     expect(wikipediaLink).toHaveAttribute("rel", "noopener noreferrer");
@@ -199,7 +200,7 @@ describe("ReviewAnswers", () => {
       "wikipedia:en:pageid=1:revid=8#wikitext[0:4]",
     );
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(document.body).toHaveTextContent("revisão 8 · CC0");
+    expect(document.body.textContent).not.toMatch(/revisão\s+8/);
   });
 
   it("renders properly with English labels", () => {
