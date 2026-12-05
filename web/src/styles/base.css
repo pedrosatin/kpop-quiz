@@ -18,20 +18,20 @@
   font-family: "DM Sans Fallback Arial";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   font-weight: 100 549;
-  ascent-override: 94.9001%;
-  descent-override: 29.6563%;
+  ascent-override: 95.7557%;
+  descent-override: 29.9237%;
   line-gap-override: 0%;
-  size-adjust: 104.5310%;
+  size-adjust: 103.5970%;
 }
 
 @font-face {
   font-family: "DM Sans Fallback Arial";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 550 900;
-  ascent-override: 96.5802%;
-  descent-override: 30.1813%;
+  ascent-override: 97.3856%;
+  descent-override: 30.4330%;
   line-gap-override: 0%;
-  size-adjust: 102.7125%;
+  size-adjust: 101.8630%;
 }
 
 @font-face {
@@ -68,10 +68,10 @@
   font-family: "Bricolage Grotesque Fallback Arial";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 550 900;
-  ascent-override: 91.2846%;
-  descent-override: 26.5020%;
+  ascent-override: 92.4664%;
+  descent-override: 26.8451%;
   line-gap-override: 0%;
-  size-adjust: 101.8791%;
+  size-adjust: 100.5770%;
 }
 
 @font-face {
