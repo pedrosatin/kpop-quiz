@@ -80,7 +80,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   );
   useQuizProgressAutosave(match, persistProgress);
 
-  const featureDone = layout === "feature" && !resultOpen && restoredDailyDate(match, settings) !== undefined;
+  const featureDone = layout === "feature" && setupView === "feature" && !resultOpen && restoredDailyDate(match, settings) !== undefined;
   const stage: QuizStage = match.state === "question.ready" || match.state === "question.answered"
     ? "play"
     : featureDone ? "hub"

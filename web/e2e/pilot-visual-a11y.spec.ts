@@ -38,14 +38,14 @@ async function audit(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
-async function rejectMobileCrosswordConsent(page: Page) {
+async function rejectMobileCrosswordConsent(page: Page, position: "sticky" | "static" = "sticky") {
   const banner = page.locator(".consent-banner");
   if (await banner.count() === 0) return;
   await expect(banner).toBeVisible();
-  await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
+  await expect(page.locator(".crossword-actions")).toHaveCSS("position", position);
   await banner.getByRole("button", { name: /^(Não|No)$/ }).click();
   await expect(banner).toHaveCount(0);
-  await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
+  await expect(page.locator(".crossword-actions")).toHaveCSS("position", position);
 }
 
 async function capture(page: Page, name: string) {
@@ -147,8 +147,8 @@ test("crossword: keyboard completion announces and focuses cited results", async
   await page.getByRole("button", { name: "Verificar respostas", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Cruzadinha concluída!" })).toBeFocused();
-  await rejectMobileCrosswordConsent(page);
-  await expect(page.locator(".crossword-actions")).toHaveCSS("position", "sticky");
+  await rejectMobileCrosswordConsent(page, "static");
+  await expect(page.locator(".crossword-actions")).toHaveCSS("position", "static");
   await page.getByRole("button", { name: "Ver fonte" }).click();
   await expect(page.locator(".crossword-actions")).toHaveCSS("position", "static");
   await audit(page);

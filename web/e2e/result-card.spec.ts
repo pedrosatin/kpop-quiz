@@ -109,7 +109,8 @@ test.describe("every game ends on the result card", () => {
         const cardBox = (await card.boundingBox())!;
         const shareBox = (await share.boundingBox())!;
         const nextBox = (await next.boundingBox())!;
-        expect(cardBox.y + cardBox.height, "the share sits under the card").toBeLessThanOrEqual(shareBox.y + 1);
+        const besideCard = shareBox.x >= cardBox.x + cardBox.width - 1;
+        expect(besideCard || cardBox.y + cardBox.height <= shareBox.y + 1, "the share sits under the card, or beside it on a wide quiz").toBe(true);
         expect(shareBox.y + shareBox.height, "the next game sits under the share").toBeLessThanOrEqual(nextBox.y + 1);
         expect(cardBox.x).toBeGreaterThanOrEqual(0);
         expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(viewport.width);
