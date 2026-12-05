@@ -1,11 +1,12 @@
 name: Generate and publish daily K-pop puzzles
 
 on:
-  # 15:00 UTC is noon in Sao Paulo. GitHub has been starting scheduled runs
-  # about 5 hours late, so the next day's set still lands before midnight.
-  # Provisional: the hour moves to the lowest Wikidata lag window once
-  # wikidata-lag.yml has measured it for a few days; refresh-retry.yml
-  # holds the second schedule and moves with it.
+  # 15:00 UTC is noon in Sao Paulo. GitHub starts scheduled runs hours late:
+  # from 2026-11-29 to 2026-12-04 they began between 05:33 and 22:22 UTC,
+  # 28 to 32 hours apart, so a day can pass with no scheduled run. Readings
+  # of the Wikidata lag found no hour that stays low (22h UTC read 0.4 s and
+  # 16.7 s eleven minutes apart), so the hour stays; the lag check
+  # (--lag-limit) and refresh-retry.yml cover a lagged start.
   schedule:
     - cron: '0 15 * * *'
   workflow_dispatch:
