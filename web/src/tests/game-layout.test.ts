@@ -53,10 +53,10 @@ function reorderingRules(css: string, allowed: string[] = []) {
   );
 }
 
-// The name guess from 60rem: the keyboard goes under the board and the
-// panel keeps the HUD, the result and the option. Only the HUD and its toast,
-// which take no focus, show before the keyboard while coming after it in
-// the DOM; Tab still goes from the keys to the result and the option.
+// The name guess from 60rem: the keyboard goes under the board, the panel
+// keeps the HUD and the options, and the result takes the full row under
+// both, where every game shows its card. Only the HUD and its toast, which
+// take no focus, show before the keyboard while coming after it in the DOM.
 const NAME_GUESS_AREAS = [
   ".name-guess .game-layout",
   ".name-guess-play",
@@ -106,10 +106,11 @@ describe("board and side panel layout", () => {
     // The keys take the left column right under the board.
     const keysRow = rows.findIndex((row) => row[0] === "keys");
     expect(rows[keysRow - 1]![0]).toBe("board");
-    expect(keysRow).toBe(rows.length - 1);
-    // The HUD, the result and the option stay in the right column, in DOM order.
-    const right = rows.map((row) => row[1]).filter((name) => name && name !== ".");
-    expect(right).toEqual(["hud", "result", "options"]);
+    expect(rows.at(-1)).toEqual(["result", "result"]);
+    expect(keysRow).toBe(rows.length - 2);
+    // The HUD and the options stay in the right column, in DOM order.
+    const right = rows.slice(0, -1).map((row) => row[1]).filter((name) => name && name !== ".");
+    expect(right).toEqual(["hud", "options"]);
     expect(area(".name-guess-hud")).toBe("hud");
     expect(area(".name-guess-toast")).toBe("hud");
     expect(area(".name-guess-result")).toBe("result");
@@ -121,9 +122,11 @@ describe("board and side panel layout", () => {
   });
 
   it("puts the panel beside the board from 60rem and stacks them below", () => {
-    const layout = rules(read("components.css")).filter(({ selector }) => selector === ".game-layout");
-    const narrow = layout.find(({ media }) => media === "");
-    const wide = layout.find(({ media }) => media.includes("min-width: 60rem"));
+    const css = rules(read("components.css"));
+    const narrow = css.find(({ selector, media }) => selector === ".game-layout" && media === "");
+    const wide = css.find(
+      ({ selector, media }) => selector === ".game-layout:has(> .game-layout-side)" && media.includes("min-width: 60rem"),
+    );
     expect(narrow?.body).toMatch(/flex-direction:\s*column/);
     expect(wide?.body).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) var\(--game-side-width/);
     // Below 60rem the wrapper leaves no box, so the bar inside stays sticky.
@@ -147,12 +150,13 @@ describe("board and side panel layout", () => {
     expect(phone.map((rule) => rule.body).join("")).not.toMatch(/overflow(-x)?:\s*(hidden|clip)/);
   });
 
-  it("drops the sticky bar only beside the board", () => {
-    const panel = rules(read("components.css")).filter(({ selector }) =>
-      selector.includes(".game-layout > .game-actions,"),
-    );
-    expect(panel).toHaveLength(1);
-    expect(panel[0]!.media).toContain("min-width: 60rem");
-    expect(panel[0]!.body).toMatch(/position:\s*relative/);
+  it("keeps the action bar sticky under the board and the panel from 60rem", () => {
+    const css = rules(read("components.css"));
+    const bar = css.filter(({ selector }) => /game-layout(-side)?\s*>\s*\.game-actions/.test(selector));
+    expect(bar.map(({ selector }) => selector)).toEqual([".game-layout > .game-actions"]);
+    expect(bar[0]!.media).toContain("min-width: 60rem");
+    expect(bar[0]!.body).toMatch(/grid-column:\s*1\s*\/\s*-1/);
+    expect(bar[0]!.body).not.toMatch(/position\s*:/);
+    for (const sheet of SHEETS) expect(read(sheet), sheet).not.toMatch(/game-layout-side\s*>\s*\.[\w-]*actions/);
   });
 });

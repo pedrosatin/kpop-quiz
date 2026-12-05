@@ -164,7 +164,7 @@ export interface Messages {
     wordSearch: { win: string; giveUp: string; };
     mapPilot: { win: string; partial: string; loss: string; giveUp: string; };
     timeline: { win: string; partial: string; loss: string; giveUp: string; };
-    code: { win: string; loss: string; };
+    code: { win: string; loss: string; giveUp: string; };
     crossword: { win: string; giveUp: string; };
     strands: { win: string; giveUp: string; };
   };
@@ -570,6 +570,7 @@ export interface Messages {
   codeShareHeader: (date: string) => string;
   codeShareWon: (attempts: number) => string;
   codeShareLost: string;
+  codeShareGaveUp: string;
   codeShareAttemptsLine: (attempts: number) => string;
   /** The daily artifact follows a partial publish: the day may ship without it. */
   codeArtifactMissing: string;

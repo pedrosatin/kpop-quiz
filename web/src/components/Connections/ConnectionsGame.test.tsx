@@ -204,13 +204,13 @@ describe("ConnectionsGame component integration", () => {
     expect(twiceBtn).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("keeps Shuffle, Clear, Submit and Desistir in the action bar, Submit primary", () => {
+  it("keeps Submit first and primary in the action bar, then Shuffle, Clear and Desistir", () => {
     const { container } = renderGame();
     const bar = container.querySelector(".game-actions")!;
     expect(bar).not.toBeNull();
     const buttons = within(bar as HTMLElement).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Embaralhar", "Limpar seleção", "Enviar", "Desistir"]);
-    expect(buttons[2]).toHaveClass("btn-primary");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Enviar", "Embaralhar", "Limpar seleção", "Desistir"]);
+    expect(buttons.map((b) => b.className)).toEqual(["btn btn-primary", "btn btn-secondary", "btn btn-secondary", "btn btn-tertiary"]);
     // The live region is mounted before the first guess and holds no button.
     const live = bar.querySelector(".game-actions-message")!;
     expect(live).toHaveAttribute("role", "status");
@@ -219,12 +219,12 @@ describe("ConnectionsGame component integration", () => {
     expect(live).toHaveTextContent(pt.connectionsHint);
   });
 
-  it("puts the mistakes, the verdict and the controls in a side panel after the board", () => {
+  it("puts the mistakes, the verdict and the controls in the action bar under the board", () => {
     const { container } = renderGame();
     const card = container.querySelector("#connections")!;
     expect(card).toHaveClass("game-card--wide");
     const layout = card.querySelector(".game-layout")!;
-    // Board first, then the panel: reading and Tab order follow the columns.
+    // Board first, then the bar: reading and Tab order follow the screen.
     const [board, panel, ...rest] = [...layout.children];
     expect(rest).toEqual([]);
     expect(board).toHaveClass("connections-board");

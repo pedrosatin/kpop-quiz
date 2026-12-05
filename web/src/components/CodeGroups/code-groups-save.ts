@@ -11,12 +11,14 @@ import { getLocalStorageItem, listLocalStorageKeys, removeLocalStorageItem, setL
  * recomputed from the secret, so a save never shows a count play did not
  * produce. A save for another date is pruned on daily loads, and one for
  * another board of the same date (a republished day, or a save from before
- * the id was kept) is dropped instead of resumed.
+ * the id was kept) is dropped instead of resumed. `gave_up` is kept only when
+ * the player gave up, which ends the round with an empty selection.
  */
 export interface CodeGroupsSave {
   puzzle_id: string;
   history: string[][];
   selection: string[];
+  gave_up?: true;
 }
 
 export function codeGroupsStorageKey(roundDate: string, archive = false): string {
@@ -48,9 +50,9 @@ function isSavedHistory(history: unknown, puzzle: CodeGroupsPuzzle): history is 
   return history.every((ids) => isSavedGuess(ids, puzzle));
 }
 
-function isSavedSelection(selection: unknown, history: readonly string[][], puzzle: CodeGroupsPuzzle): selection is string[] {
+function isSavedSelection(selection: unknown, history: readonly string[][], puzzle: CodeGroupsPuzzle, gaveUp: boolean): selection is string[] {
   if (!Array.isArray(selection) || selection.length !== 4) return false;
-  if (history.length === puzzle.max_attempts && selection.some((id) => id !== "")) return false;
+  if ((gaveUp || history.length === puzzle.max_attempts) && selection.some((id) => id !== "")) return false;
   return selection.every((id) => id === "" || isSymbolId(id, puzzle));
 }
 
@@ -75,11 +77,13 @@ export function loadCodeGroupsSave(puzzle: CodeGroupsPuzzle, archive = false): C
   if (!raw) return null;
   const saved = parseSave(raw);
   if (!isRecord(saved)) return null;
-  const { puzzle_id, history, selection } = saved as Partial<CodeGroupsSave>;
+  const { puzzle_id, history, selection, gave_up } = saved as Partial<CodeGroupsSave>;
   if (puzzle_id !== puzzle.puzzle_id) return null;
+  if (gave_up !== undefined && gave_up !== true) return null;
   if (!isSavedHistory(history, puzzle)) return null;
-  if (!isSavedSelection(selection, history, puzzle)) return null;
-  return { puzzle_id, history: history.map((ids) => [...ids]), selection: [...selection] };
+  const gaveUp = gave_up === true;
+  if (!isSavedSelection(selection, history, puzzle, gaveUp)) return null;
+  return { puzzle_id, history: history.map((ids) => [...ids]), selection: [...selection], ...(gaveUp ? { gave_up: true as const } : {}) };
 }
 
 export function storeCodeGroupsSave(

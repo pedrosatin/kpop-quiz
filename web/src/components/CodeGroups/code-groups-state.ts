@@ -24,19 +24,20 @@ export function isRoundWon(history: readonly CodeGroupsGuess[]): boolean {
   return history.at(-1)?.exact === 4;
 }
 
-/** The round ends with the code or out of attempts; it has no give-up. */
-export function isRoundFinished(puzzle: CodeGroupsPuzzle, history: readonly CodeGroupsGuess[]): boolean {
-  return isRoundWon(history) || history.length === puzzle.max_attempts;
+/** The round ends with the code, out of attempts or when the player gives up. */
+export function isRoundFinished(puzzle: CodeGroupsPuzzle, history: readonly CodeGroupsGuess[], gaveUp = false): boolean {
+  return gaveUp || isRoundWon(history) || history.length === puzzle.max_attempts;
 }
 
-export function roundOutcome(won: boolean, finished: boolean): GameOutcome | null {
+export function roundOutcome(won: boolean, finished: boolean, gaveUp = false): GameOutcome | null {
   if (!finished) return null;
-  return won ? "win" : "loss";
+  if (won) return "win";
+  return gaveUp ? "give_up" : "loss";
 }
 
-/** Whether the round has anything to save: a guess sent or a slot picked. */
-export function hasRoundProgress(history: readonly CodeGroupsGuess[], selection: readonly string[]): boolean {
-  return history.length > 0 || selection.some((id) => id !== "");
+/** Whether the round has anything to save: a guess sent, a slot picked or a give-up. */
+export function hasRoundProgress(history: readonly CodeGroupsGuess[], selection: readonly string[], gaveUp = false): boolean {
+  return gaveUp || history.length > 0 || selection.some((id) => id !== "");
 }
 
 /** `selection` with slot `index` holding `qid`. */

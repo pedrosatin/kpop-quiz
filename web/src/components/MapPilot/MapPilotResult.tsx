@@ -204,21 +204,15 @@ export function MapPilotResult({
 }: MapPilotResultProps) {
   const copy = COPY[locale];
   const messages = getMessages(locale);
-  const [sourceOpen, setSourceOpen] = useState(gaveUp);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
   const source = useRef<HTMLDivElement>(null);
   const { guarded, ignoreRepeat } = useResultActionGuard();
 
-  const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
-    if (!sourceOpen) return;
-    if (openedByDefault.current) {
-      openedByDefault.current = false;
-      return;
-    }
-    source.current?.scrollIntoView?.({ block: "nearest" });
+    if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
   }, [sourceOpen]);
 
   const correct = countRightAnswers(round, answers);

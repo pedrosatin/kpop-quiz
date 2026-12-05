@@ -100,6 +100,10 @@ async function choose(page: Page, ids: string[]) {
 }
 
 async function visibleAboveBanner(page: Page, selector: string) {
+  await expect(async () => expectVisibleAboveBanner(page, selector)).toPass({ timeout: 3000 });
+}
+
+async function expectVisibleAboveBanner(page: Page, selector: string) {
   const geometry = await page.locator(selector).evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const banner = document.querySelector(".consent-banner")?.getBoundingClientRect();
@@ -135,16 +139,15 @@ for (const row of feedbackMatrix) {
         await openFixture(page, baseURL!, path, locale, consent);
 
         const submit = page.getByRole("button", { name: submitLabel });
-        await submit.click();
-        await expect(page.locator(".code-feedback")).toContainText(locale === "pt" ? "Escolha os quatro grupos" : "Choose all four groups");
+        await expect(submit).toBeDisabled();
+        await expect(submit).toHaveClass(/btn-primary/);
         await visibleAboveBanner(page, ".code-feedback");
-        await expect(submit).toBeFocused();
         await expect(page.locator(".code-feedback")).toHaveAttribute("role", "status");
         await expect(page.locator(".code-feedback")).toHaveAttribute("aria-live", "polite");
         await expect(page.locator(".code-feedback")).toHaveAttribute("aria-atomic", "true");
         await expect(page.locator(".code-history li")).toHaveCount(0);
         await choose(page, [secret[0]!, secret[1]!, secret[2]!, ""]);
-        await submit.click();
+        await expect(submit).toBeDisabled();
         await expect(page.locator(".code-history li")).toHaveCount(0);
         await visibleAboveBanner(page, ".code-feedback");
         await choose(page, [secret[0]!, secret[1]!, secret[2]!, unused[0]!]);
@@ -174,11 +177,11 @@ for (const row of feedbackMatrix) {
         await choose(page, secret);
         await submit.click();
         await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Você quebrou o código!" : "You cracked the code!");
-        await expect(page.locator(".code-result")).toBeFocused();
+        await expect(page.locator("#code-result-title")).toBeFocused();
         await visibleAboveBanner(page, ".code-result h2");
         await reloadPersisted(page);
         await expect(page.locator(".code-result h2")).toBeVisible();
-        await expect(page.locator(".code-result")).not.toBeFocused();
+        await expect(page.locator("#code-result-title")).not.toBeFocused();
         expect(await codeScrolls(page)).toEqual([]);
       });
 
@@ -202,11 +205,11 @@ for (const row of feedbackMatrix) {
         // The result takes the counter's place.
         await expect(page.locator(".code-hud")).toHaveCount(0);
         await expect(page.locator(".code-result h2")).toContainText(locale === "pt" ? "Código difícil hoje" : "Tough code today");
-        await expect(page.locator(".code-result")).toBeFocused();
+        await expect(page.locator("#code-result-title")).toBeFocused();
         await visibleAboveBanner(page, ".code-result h2");
         await reloadPersisted(page);
         await expect(page.locator(".code-result h2")).toBeVisible();
-        await expect(page.locator(".code-result")).not.toBeFocused();
+        await expect(page.locator("#code-result-title")).not.toBeFocused();
         expect(await codeScrolls(page)).toEqual([]);
       });
 }
@@ -222,7 +225,7 @@ for (const locale of ["pt", "en"] as const) {
     await chooseCode(page, secret, true);
     await submit.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".code-result")).toBeFocused();
+    await expect(page.locator("#code-result-title")).toBeFocused();
     await visibleAboveBanner(page, ".code-result h2");
     await page.waitForTimeout(350);
     await page.getByTestId("end-actions-share").click();

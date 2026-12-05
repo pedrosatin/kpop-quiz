@@ -3,9 +3,9 @@
  *
  * On phones the bar is sticky at the foot of the screen, above the consent
  * banner, and covers the end of the card while the card is taller than the
- * screen. The .game-layout games (grid, connections, name guess,
- * crossword) drop the sticky bar from 60rem; the others keep it at every
- * width. The bar's height changes with its message, so no fixed budget fits
+ * screen. Every game keeps the bar sticky at every width while it is being
+ * played; the bar turns static once the result card is in it. The bar's
+ * height changes with its message, so no fixed budget fits
  * every state. This module measures the bar while it is sticky and:
  *
  * - publishes its height as --game-actions-height on the root. components.css
@@ -17,7 +17,7 @@
  * - scrolls a focused element that sits behind the bar or the banner into
  *   view, also after a tap, which does not scroll by itself.
  *
- * A bar that is not sticky (side panel from 60rem, an open source panel)
+ * A bar that is not sticky (with the result card, an open source panel)
  * publishes nothing and is left alone.
  *
  * Only what can change the bar is watched: bars mounting or unmounting,

@@ -12,7 +12,7 @@ export function useCodeGroupsFeedbackScroll(
   feedback: CodeGroupsFeedback,
   finished: boolean,
   playedHere: MutableRef<boolean>,
-  feedbackRef: MutableRef<HTMLParagraphElement | null>,
+  feedbackRef: MutableRef<HTMLElement | null>,
 ): void {
   useLayoutEffect(() => {
     if (!feedback || !playedHere.current || finished) return;

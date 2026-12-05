@@ -80,7 +80,7 @@ export function GridResults({
   enter = true,
 }: GridResultsProps) {
   const [monochrome, setMonochrome] = useState(false);
-  const [sourceOpen, setSourceOpen] = useState(gaveUp);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const titleId = useId();
   const summaryId = useId();
   const sourceId = useId();
@@ -88,14 +88,8 @@ export function GridResults({
   const { guarded, ignoreRepeat } = useResultActionGuard();
   const end = archiveEndActions("grid", challengeDate, locale, archive);
 
-  const openedByDefault = useRef(sourceOpen);
   useEffect(() => {
-    if (!sourceOpen) return;
-    if (openedByDefault.current) {
-      openedByDefault.current = false;
-      return;
-    }
-    source.current?.scrollIntoView?.({ block: "nearest" });
+    if (sourceOpen) source.current?.scrollIntoView?.({ block: "nearest" });
   }, [sourceOpen]);
 
   const correctCount = useMemo(

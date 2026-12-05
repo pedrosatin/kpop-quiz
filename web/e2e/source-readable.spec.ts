@@ -1,3 +1,5 @@
+import { RESULT_GUARD_MS } from "../src/components/Results/use-result-action-guard";
+import { crossGuard } from "./helpers/guard-clock";
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -143,7 +145,10 @@ async function openTimeline(page: Page, baseURL: string): Promise<Locator> {
 /** Opens the result's source panel; giving up may have opened it already. */
 async function openResultSource(page: Page): Promise<void> {
   const toggle = page.getByTestId("game-result").getByRole("button", { name: /^(Ver|Ocultar) fonte$/ });
-  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  if (await toggle.getAttribute("aria-expanded") !== "true") {
+    await crossGuard(page, RESULT_GUARD_MS + 50);
+    await toggle.click();
+  }
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 

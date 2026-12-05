@@ -163,10 +163,16 @@ describe("CodeGroupsGame", () => {
     await findCodeSlots();
     guess(puzzle.secret as string[]);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toHaveAttribute("data-feedback", "result");
-    expect(document.activeElement).toBe(screen.getByTestId("game-result"));
-    // The result replaces the attempts counter.
+    const title = screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" });
+    expect(title).toHaveAttribute("data-feedback", "result");
+    expect(title).toHaveAttribute("id", "code-result-title");
+    expect(document.activeElement).toBe(title);
+    // The result replaces the attempts counter and sits in the action bar, without a panel of its own.
     expect(screen.queryByTestId("code-remaining")).toBeNull();
+    expect(screen.getByTestId("game-result").closest(".game-actions")).not.toBeNull();
+    // The cited groups stay behind "Ver fonte", as in the other games.
+    expect(screen.queryAllByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: pt.viewSource }));
     expect(screen.getAllByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveLength(6);
     expect(loadPlayerStats().games.code?.played).toBe(1);
 
@@ -197,11 +203,18 @@ describe("CodeGroupsGame", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
     await findCodeSlots();
-    fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: pt.codeSubmit });
+    expect(submit).toHaveClass("btn-primary");
+    expect(submit).toBeDisabled();
+    chooseCode([puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[2]!]);
+    expect(submit).toHaveClass("btn-primary");
+    expect(submit).toBeDisabled();
+    expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
+    fireEvent.submit(submit.form!);
     expect(screen.getByText(pt.codeChooseAll)).toBeInTheDocument();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("10");
-    guess([puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[2]!, ""]);
-    expect(screen.getByText(pt.codeChooseAll)).toBeInTheDocument();
+    fireEvent.click(codeChip(puzzle.secret[3]!));
+    expect(submit).toBeEnabled();
 
     cleanup();
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -251,14 +264,66 @@ describe("CodeGroupsGame", () => {
     await findCodeSlots();
     for (const ids of guesses()) guess(ids);
     const finishedHere = finishedLayout();
-    expect(finishedHere.locked).toEqual(Array(11).fill(true));
-    expect(finishedHere.order).toEqual(["result", "form", "history"]);
+    expect(finishedHere.locked).toEqual(Array(10).fill(true));
+    expect(finishedHere.order).toEqual(["form", "history", "result"]);
+    expect(screen.queryByRole("button", { name: pt.codeSubmit })).toBeNull();
+    expect(screen.queryByRole("button", { name: pt.giveUp })).toBeNull();
     expect(finishedHere.counter).toBe(false);
 
     cleanup();
     renderGame();
     await screen.findByTestId("game-result");
     expect(finishedLayout()).toEqual(finishedHere);
+  });
+
+  it("shows the guess history heading only after the first guess", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    expect(screen.queryByRole("heading", { name: pt.codeHistoryHeading })).toBeNull();
+    guess(wrongGuesses(1)[0]!);
+    expect(screen.getByRole("heading", { name: pt.codeHistoryHeading })).toBeInTheDocument();
+  });
+
+  it("puts send first and give up after it in the action bar, in tab order", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    const bar = screen.getByTestId("game-board").querySelector(".game-actions")!;
+    expect([...bar.querySelectorAll("button")].map((button) => button.className)).toEqual([
+      "btn btn-primary",
+      "btn btn-tertiary",
+    ]);
+    expect(bar.querySelector(".btn-primary")).toHaveTextContent(pt.codeSubmit);
+  });
+
+  it("gives up through the confirm dialog, saves the give-up and shares it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
+    renderGame();
+    await findCodeSlots();
+    guess(wrongGuesses(1)[0]!);
+    fireEvent.click(screen.getByRole("button", { name: pt.giveUp }));
+    expect(screen.getByRole("dialog", { name: pt.giveUpConfirmTitle })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: pt.cancel }));
+    expect(screen.queryByTestId("game-result")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: pt.giveUp }));
+    fireEvent.click(screen.getByRole("button", { name: pt.giveUpConfirmAction }));
+    const title = await screen.findByRole("heading", { level: 2, name: pt.photocardVerdict.code.giveUp });
+    expect(document.activeElement).toBe(title);
+    expect(screen.getByTestId("game-result")).toHaveTextContent(pt.codeSecretLabel);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ gave_up: true, selection: ["", "", "", ""] });
+    expect(loadPlayerStats().games.code).toMatchObject({ played: 1, won: 0 });
+    const shared = generateShareText(puzzle, [{ ids: wrongGuesses(1)[0]!, exact: 0, misplaced: 0 }], "pt-BR", undefined, true);
+    expect(shared.split("\n")[1]).toBe(pt.codeShareGaveUp);
+
+    cleanup();
+    renderGame();
+    await screen.findByRole("heading", { level: 2, name: pt.photocardVerdict.code.giveUp });
+    await settle();
+    expect(loadPlayerStats().games.code?.played).toBe(1);
+    expect(screen.queryByRole("button", { name: pt.giveUp })).toBeNull();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("resumes a save that holds the same guess twice, from before repeats were refused", async () => {

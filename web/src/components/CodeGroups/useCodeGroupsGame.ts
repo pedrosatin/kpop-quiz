@@ -31,12 +31,14 @@ export interface UseCodeGroupsGame {
   /** Whether every slot holds a distinct symbol. */
   selectionComplete: boolean;
   won: boolean;
+  gaveUp: boolean;
   finished: boolean;
   selectValue: (index: number, qid: string) => void;
   pickGroup: (qid: string) => void;
   clearSlot: (index: number) => void;
   lastPick: { kind: "placed" | "removed"; qid: string; index: number; n: number } | null;
   submit: () => void;
+  giveUp: () => void;
   restart: () => void;
   /** String keys or composed messages for the live region; set on rejections and guesses. */
   feedback: CodeGroupsFeedback;
@@ -49,6 +51,7 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
   const [history, setHistory] = useState<CodeGroupsGuess[]>(
     () => startingHistory(puzzle, initialSave.current?.history),
   );
+  const [gaveUp, setGaveUp] = useState(() => initialSave.current?.gave_up === true);
   const [feedback, setFeedback] = useState<CodeGroupsFeedback>(null);
   const [lastPick, setLastPick] = useState<UseCodeGroupsGame["lastPick"]>(null);
   const picks = useRef(0);
@@ -57,22 +60,26 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
   useEffect(() => { submitLocked.current = false; }, [history, selection]);
 
   const won = isRoundWon(history);
-  const finished = isRoundFinished(puzzle, history);
+  const finished = isRoundFinished(puzzle, history, gaveUp);
   const analytics = useGameAnalytics(
     {
       game: "code",
       locale,
       isDaily: () => !archive && isDailyBoardRound("code", puzzle, codeGroupsMatchId(puzzle)),
-      outcome: roundOutcome(won, finished),
+      outcome: roundOutcome(won, finished, gaveUp),
     },
     finished,
     history.length > 0,
   );
 
   useEffect(() => {
-    if (!hasRoundProgress(history, selection)) return;
-    storeCodeGroupsSave(puzzle, { history: history.map((guess) => guess.ids), selection }, archive);
-  }, [puzzle, history, selection, archive]);
+    if (!hasRoundProgress(history, selection, gaveUp)) return;
+    storeCodeGroupsSave(
+      puzzle,
+      { history: history.map((guess) => guess.ids), selection, ...(gaveUp ? { gave_up: true as const } : {}) },
+      archive,
+    );
+  }, [puzzle, history, selection, gaveUp, archive]);
 
   const selectValue = useCallback(
     (index: number, qid: string) => {
@@ -126,11 +133,20 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
     if (guessEndsRound(puzzle, guess, history.length)) setSelection([...EMPTY_SELECTION]);
   }, [finished, history, puzzle, selection]);
 
+  const giveUp = useCallback(() => {
+    if (finished) return;
+    analytics.start();
+    setFeedback(null);
+    setSelection([...EMPTY_SELECTION]);
+    setGaveUp(true);
+  }, [finished]);
+
   const restart = useCallback(() => {
     submitLocked.current = false;
     analytics.reset();
     clearCodeGroupsSave(puzzle, archive);
     setHistory([]);
+    setGaveUp(false);
     setSelection([...EMPTY_SELECTION]);
     setFeedback(null);
   }, [puzzle, archive]);
@@ -140,12 +156,14 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
     history,
     selectionComplete: isSelectionComplete(selection),
     won,
+    gaveUp,
     finished,
     selectValue,
     pickGroup,
     clearSlot,
     lastPick,
     submit,
+    giveUp,
     restart,
     feedback,
   };

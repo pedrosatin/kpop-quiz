@@ -104,6 +104,12 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **Quando o jogador monta uma sequência a partir de poucas opções (Código), as opções são fichas tocáveis e as posições são botões. `<select>` nativo não.**
   Why: quatro listas nativas pediam oito toques por palpite e escondiam as opções.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 4; spec, Problem Statement: "Código é um formulário com 4 <select> nativos" -->
+- **Nos dez jogos, a barra de ações (`.game-actions`) fica embaixo do tabuleiro em toda largura, sticky durante a partida. A coluna lateral (`.game-layout-side`, a partir de 60rem) guarda só status e informação, e a barra ocupa a linha inteira embaixo dela. A carta de fim fica centralizada, com "Copiar resultado" e o resto de `EndActions` em até 24rem.** Check: `e2e/game-shell.spec.ts`, `src/tests/game-layout.test.ts`.
+  Why: a barra no alto da coluna lateral em quatro jogos e no rodapé nos outros punha a ação principal e a carta em quatro lugares diferentes a 1440 px (x de 317 a 908).
+  <!-- 2026-12-05: polimento pós-redesign, ticket 03 (CO-03); decisão 1 do operador por Q&A; ADR 060 -->
+- **No celular (até 30rem), o primário é o primeiro botão da barra e ocupa a largura toda; os secundários dividem a linha seguinte e o terciário não estica. A ordem vem do DOM, nunca de `order` no CSS.** Check: `e2e/game-shell.spec.ts`.
+  Why: o primário era a 3ª célula de uma grade 2x2 nas Conexões, ficava à direita do select no Mapa e mudava de lado no Quiz depois de responder; com `order`, a ordem de tabulação deixaria de seguir a tela (WCAG 2.4.3).
+  <!-- 2026-12-05: polimento pós-redesign, ticket 03 (CO-05, CO-15) -->
 - **Em página com mais de um jogo (página de grupo), as barras de ações dos jogos embutidos ficam no fluxo, sem `position: sticky`.**
   Why: a barra do caça-palavras grudava no rodapé quando só o topo do cartão aparecia, cobria o outro jogo e ficava 30 px sob o aviso de consentimento.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 6: relato de sobreposição das barras fixas, medido em 390x844 com o aviso aberto -->

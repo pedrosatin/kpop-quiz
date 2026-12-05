@@ -1,3 +1,4 @@
+import { RESULT_GUARD_MS } from "../Results/use-result-action-guard";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CELL_GUARD_MS, IntersectionGrid, nextCellAfterGuess } from "./IntersectionGrid";
@@ -131,22 +132,21 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(status()).not.toHaveTextContent("9 palpites restantes");
   });
 
-  it("puts the verdict and the counters in a side panel after the board", async () => {
+  it("puts the action bar under the board, with no side column when nothing needs one", async () => {
     await renderReady();
 
     const card = document.querySelector("#grid")!;
     expect(card).toHaveClass("game-card--wide");
     const layout = card.querySelector(".game-layout")!;
-    // Board first, then the side column (actions inside): reading and Tab order follow the columns.
-    const [board, side, ...rest] = [...layout.children];
+    // Board first, then the action bar: reading and Tab order follow the screen.
+    const [board, panel, ...rest] = [...layout.children];
     expect(rest).toEqual([]);
     expect(board).toHaveClass("grid-board-wrapper");
     expect(board!.contains(screen.getByRole("grid"))).toBe(true);
-    expect(side).toHaveClass("game-layout-side");
-    const panel = side!.querySelector(".game-actions")!;
+    expect(card.querySelector(".game-layout-side")).toBeNull();
     expect(panel).toHaveClass("game-actions");
     // The live message, then the counters and the give-up button, in the DOM as on screen.
-    expect([...panel.children].map((child) => child.className.split(" ")[0])).toEqual([
+    expect([...panel!.children].map((child) => child.className.split(" ")[0])).toEqual([
       "game-actions-message",
       "grid-progress",
       "btn",
@@ -154,7 +154,7 @@ describe("IntersectionGrid orchestrator component", () => {
     expect(within(panel as HTMLElement).getByRole("button", { name: "Desistir" })).toBeInTheDocument();
   });
 
-  it("keeps the correction notice in the side column with Give up", async () => {
+  it("keeps the correction notice in the side column and the action bar under the board", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${validGridJson.reference_date}T15:00:00Z`));
     vi.stubGlobal(
@@ -179,8 +179,10 @@ describe("IntersectionGrid orchestrator component", () => {
     const notice = screen.getByTestId("grid-correction");
     const side = document.querySelector(".game-layout-side")!;
     expect(side.contains(notice)).toBe(true);
-    expect(side.querySelector(".game-actions")).not.toBeNull();
-    expect(within(side as HTMLElement).getByRole("button", { name: "Desistir" })).toBeInTheDocument();
+    expect(side.querySelector(".game-actions")).toBeNull();
+    const bar = side.nextElementSibling as HTMLElement;
+    expect(bar).toHaveClass("game-actions");
+    expect(within(bar).getByRole("button", { name: "Desistir" })).toBeInTheDocument();
   });
 
   it("keeps one live region, the same node from the first guess to the result", async () => {
@@ -810,7 +812,10 @@ describe("IntersectionGrid orchestrator component", () => {
     const title = await screen.findByRole("heading", { name: /^(Grade completa!|Boa, você preencheu parte!|Dia difícil na grade|Veja o que encaixava)$/ });
     expect(title).toHaveAccessibleDescription("1 de 9 casas certas com 1 palpites");
     await waitFor(() => expect(title).toHaveFocus());
-    // Give-up opens the answers directly: no extra click needed.
+    // The answers stay behind "Ver fonte", as in the other games.
+    expect(screen.queryByText(ptMessages.gridReviewTitle)).toBeNull();
+    clock += RESULT_GUARD_MS + 1;
+    fireEvent.click(screen.getByRole("button", { name: ptMessages.viewSource }));
     expect(screen.getByText(ptMessages.gridReviewTitle)).toBeInTheDocument();
     expect(screen.getAllByText(/Respostas aceitas:/)).toHaveLength(9);
     // The board itself names an accepted answer in every unsolved cell.
