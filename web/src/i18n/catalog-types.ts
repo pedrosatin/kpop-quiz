@@ -556,6 +556,7 @@ export interface Messages {
   codePlaced: (name: string, position: number) => string;
   codeRemoved: (name: string, position: number) => string;
   codeSubmit: string;
+  codeSubmitNeedsAll: string;
   codeChooseAll: string;
   codeChooseDistinct: string;
   codeAlreadyGuessed: string;

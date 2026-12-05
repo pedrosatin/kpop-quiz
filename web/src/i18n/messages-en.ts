@@ -530,6 +530,7 @@ export const messages: Messages = {
     codePlaced: (name, position) => `${name} in position ${position}.`,
     codeRemoved: (name, position) => `${name} left position ${position}.`,
     codeSubmit: "Submit guess",
+    codeSubmitNeedsAll: "Choose all four groups to submit.",
     codeChooseAll: "Choose all four groups. No attempt used.",
     codeChooseDistinct: "Choose four different groups. No attempt used.",
     codeAlreadyGuessed: "You already tried that guess. No attempt used.",

@@ -542,6 +542,7 @@ export const messages: Messages = {
     codePlaced: (name, position) => `${name} na posição ${position}.`,
     codeRemoved: (name, position) => `${name} saiu da posição ${position}.`,
     codeSubmit: "Enviar palpite",
+    codeSubmitNeedsAll: "Escolha os quatro grupos para enviar.",
     codeChooseAll: "Escolha os quatro grupos. Nenhuma tentativa usada.",
     codeChooseDistinct: "Escolha quatro grupos diferentes. Nenhuma tentativa usada.",
     codeAlreadyGuessed: "Você já tentou esse palpite. Nenhuma tentativa usada.",
