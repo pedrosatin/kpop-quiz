@@ -1,14 +1,29 @@
-const inFlight = new Map<string, Promise<Response>>();
+import { dailyReferenceDate } from "./daily-artifact";
+
+const shared = new WeakMap<typeof fetch, Map<string, Promise<Response>>>();
+
+function requestsOf(fetcher: typeof fetch): Map<string, Promise<Response>> {
+  let requests = shared.get(fetcher);
+  if (!requests) {
+    requests = new Map();
+    shared.set(fetcher, requests);
+  }
+  return requests;
+}
 
 export function fetchShared(url: string): Promise<Response> {
-  let request = inFlight.get(url);
+  const requests = requestsOf(globalThis.fetch);
+  const key = `${dailyReferenceDate()} ${url}`;
+  let request = requests.get(key);
   if (!request) {
-    request = fetch(url);
-    inFlight.set(url, request);
-    const settled = () => {
-      if (inFlight.get(url) === request) inFlight.delete(url);
+    request = globalThis.fetch(url);
+    requests.set(key, request);
+    const drop = () => {
+      if (requests.get(key) === request) requests.delete(key);
     };
-    request.then(settled, settled);
+    request.then((response) => {
+      if (!response.ok) drop();
+    }, drop);
   }
   return request.then((response) => response.clone());
 }
