@@ -57,6 +57,29 @@ describe("GamesMenu", () => {
     expect(button).toHaveFocus();
   });
 
+  it("grows the desktop popover from the center of the Jogos button", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 48rem)" }));
+    render(<GamesMenu games={games} locale="pt-BR" />);
+    const button = screen.getByTestId("games-menu-button");
+    const panel = screen.getByTestId("games-panel");
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 920, y: 8, width: 104, height: 40 }));
+    vi.spyOn(panel, "offsetLeft", "get").mockReturnValue(900);
+    vi.spyOn(panel, "offsetWidth", "get").mockReturnValue(384);
+
+    fireEvent.click(button);
+    expect(panel.style.transformOrigin).toBe("72px 0px");
+  });
+
+  it("keeps the phone sheet without a measured origin", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<GamesMenu games={games} locale="pt-BR" />);
+    const panel = screen.getByTestId("games-panel");
+    panel.style.transformOrigin = "10px 0px";
+
+    fireEvent.click(screen.getByTestId("games-menu-button"));
+    expect(panel.style.transformOrigin).toBe("");
+  });
+
   it("shows done, in progress and the count of today's published games", () => {
     const today = dailyReferenceDate();
     recordGameFinish("connections", false, today);

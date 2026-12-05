@@ -71,6 +71,18 @@ function cellMotion(cells: Locator) {
   }));
 }
 
+function pieceEdge(cells: Locator, fraction?: number) {
+  return cells.evaluateAll((elements, at) => elements.map((el) => {
+    if (at !== undefined) {
+      const delay = parseFloat(getComputedStyle(el).animationDelay) * 1000;
+      const flip = parseFloat(getComputedStyle(el).animationDuration) * 1000;
+      for (const animation of el.getAnimations()) animation.currentTime = delay + flip * at;
+    }
+    const style = getComputedStyle(el);
+    return { shadow: style.boxShadow, width: style.borderTopWidth, color: style.borderTopColor };
+  }), fraction);
+}
+
 test.describe("name guess reveal", () => {
   test("a saved row stays still after a reload", async ({ page, baseURL }) => {
     await openBoard(page, baseURL!);
@@ -106,6 +118,25 @@ test.describe("name guess reveal", () => {
 
     await releaseMotion(cdp);
     await expect(key(page, "T")).toHaveAttribute("data-status", "present");
+    await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
+  });
+
+  test("each letter keeps the typed ring and shadow until the middle of its turn", async ({ page, baseURL }) => {
+    await openBoard(page, baseURL!);
+    await typeLetters(page, NEXT);
+    const typed = await pieceEdge(rowCells(page, 1));
+    expect(new Set(typed.map((edge) => JSON.stringify(edge))).size).toBe(1);
+    const cdp = await holdMotion(page);
+
+    await key(page, "ENTER").click();
+    await expect(rowCells(page, 1).first()).toHaveAttribute("data-reveal", "");
+
+    expect(await pieceEdge(rowCells(page, 1), 0)).toEqual(typed);
+    expect(await pieceEdge(rowCells(page, 1), 0.49)).toEqual(typed);
+    const turned = await pieceEdge(rowCells(page, 1), 0.51);
+    expect(turned.every((edge) => edge.shadow !== typed[0]!.shadow && edge.color !== typed[0]!.color)).toBe(true);
+
+    await releaseMotion(cdp);
     await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
   });
 
@@ -145,6 +176,30 @@ test.describe("name guess reveal", () => {
 
       await releaseMotion(cdp);
       await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
+    });
+
+    test("the row fades from the typed ring and shadow", async ({ page, baseURL }) => {
+      await openBoard(page, baseURL!);
+      await typeLetters(page, NEXT);
+      const typed = await pieceEdge(rowCells(page, 1));
+      const cdp = await holdMotion(page);
+
+      await key(page, "ENTER").click();
+      await expect(rowCells(page, 1).first()).toHaveAttribute("data-reveal", "");
+      expect(await pieceEdge(rowCells(page, 1), 0)).toEqual(typed);
+
+      await releaseMotion(cdp);
+      await expect(board(page).locator("[data-reveal]")).toHaveCount(0);
+    });
+  });
+
+  test.describe("with forced colors", () => {
+    test.use({ forcedColors: "active" });
+
+    test("the typed piece keeps a 2px border", async ({ page, baseURL }) => {
+      await openBoard(page, baseURL!);
+      await typeLetters(page, NEXT.slice(0, 1));
+      await expect(rowCells(page, 1).first()).toHaveCSS("border-top-width", "2px");
     });
   });
 });

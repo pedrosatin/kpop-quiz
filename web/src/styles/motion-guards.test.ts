@@ -3,10 +3,12 @@ import { join } from "node:path";
 import { parse, type AtRule, type Node, type Root, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 
-const styles = globSync("**/*.css", { cwd: __dirname }).sort().map((file) => {
-  const from = join(__dirname, file);
-  return parse(readFileSync(from, "utf8"), { from });
-});
+const componentsDir = join(__dirname, "../components");
+const styles = [
+  ...globSync("**/*.css", { cwd: __dirname }).map((file) => join(__dirname, file)),
+  ...globSync("**/*.css", { cwd: componentsDir }).map((file) => join(componentsDir, file)),
+].sort().map((from) => parse(readFileSync(from, "utf8"), { from }));
+const codeGroupsSheet = "components/CodeGroups/code-groups.css";
 const runtimeTokens = [
   "--consent-banner-height",
   "--crossword-cols",
@@ -57,7 +59,15 @@ function customProperties(sheet: Root): Record<string, string> {
 describe("shared CSS contracts", () => {
   it("requires a fine hover-capable pointer for every hover selector", () => {
     expect(styles.length).toBeGreaterThan(0);
+    expect(styles.some((sheet) => sheet.source?.input.file?.endsWith(codeGroupsSheet))).toBe(true);
     expect(styles.flatMap(ungatedHoverSelectors)).toEqual([]);
+  });
+
+  it("flags an ungated hover added to a component stylesheet", () => {
+    const sheet = styles.find((entry) => entry.source?.input.file?.endsWith(codeGroupsSheet))!;
+    const from = sheet.source!.input.file!;
+    const broken = parse(`${readFileSync(from, "utf8")}\n.code-chip:hover { color: red; }`, { from });
+    expect(ungatedHoverSelectors(broken)).toEqual([expect.stringContaining(`${codeGroupsSheet}: `)]);
   });
 
   it.each([

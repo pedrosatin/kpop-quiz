@@ -44,6 +44,10 @@
   }
 }
 
+.game-archive-list a:active {
+  background: color-mix(in srgb, var(--color-action) 12%, var(--color-piece));
+}
+
 @media (forced-colors: active) {
   .game-archive-list a {
     border-color: LinkText;
