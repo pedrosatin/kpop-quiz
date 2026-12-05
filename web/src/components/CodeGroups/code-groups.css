@@ -232,18 +232,18 @@
 }
 
 .state.code-groups-loading {
-  min-height: 29.8375rem;
+  min-height: 31.4375rem;
 }
 
 @media (min-width: 30rem) {
   .state.code-groups-loading {
-    min-height: 26.3375rem;
+    min-height: 27.9375rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.code-groups-loading {
-    min-height: 30.985rem;
+    min-height: 32.585rem;
   }
 }
 
