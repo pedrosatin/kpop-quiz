@@ -135,7 +135,7 @@
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--duration-press) var(--ease-out);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 .grid-cell-btn:active:not([aria-disabled="true"]) {

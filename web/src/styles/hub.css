@@ -72,12 +72,6 @@
   transition: opacity var(--duration-ui) var(--ease-out), transform var(--duration-ui) var(--ease-out);
 }
 
-@starting-style {
-  .games-panel.modal-enter {
-    transform: scale(0.96);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .games-panel.modal-enter {
     transition-property: opacity;
@@ -120,8 +114,10 @@
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   }
 
-  .games-panel.modal-enter {
-    transform-origin: bottom center;
+  @starting-style {
+    .games-panel.modal-enter {
+      transform: translateY(1rem);
+    }
   }
 }
 
@@ -139,6 +135,12 @@
 
   .games-panel.modal-enter {
     transform-origin: top right;
+  }
+
+  @starting-style {
+    .games-panel.modal-enter {
+      transform: scale(0.96);
+    }
   }
 }
 

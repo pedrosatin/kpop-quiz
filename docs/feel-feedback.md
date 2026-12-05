@@ -44,13 +44,15 @@ Em Conexões, só a faixa que entra durante a visita recebe `data-enter`. A faix
 
 Os modais de desistir e de estatísticas usam a classe `modal-enter`. Pelo `@starting-style`, o cartão entra de `scale(0.96)` e opacidade 0, a partir do centro, e o fundo entra só com opacidade, os dois em `--duration-ui`. Fechar desmonta o modal na hora, e o foco segue as regras da ADR 048. O seletor da Grade não usa a classe, porque abre várias vezes por partida e acompanha o `visualViewport`. Navegador sem `@starting-style` abre os modais sem animação.
 
-Com movimento reduzido, faixas e modais mudam só a opacidade, em `--duration-fade` e sem atraso.
+O painel "Jogos" do cabeçalho usa `modal-enter` e `data-reduced-motion="fade"` no fundo e no painel, mas parte da borda onde fica preso (`web/src/styles/hub.css`). No celular, a folha presa embaixo sobe de `translateY(1rem)` com opacidade. A partir de 48rem, o popover cresce de `scale(0.96)` a partir do botão "Jogos": ao abrir, `GameNav.tsx` grava no painel o `transform-origin` com o centro do botão, e `top right` fica de reserva antes da hidratação. Os dois usam `--duration-ui` e `--ease-out`. O painel anima porque abre por toque deliberado, poucas vezes por dia; a troca de jogo, que vem depois, não anima, e a busca da Grade também não. Fechar (Esc, ✕, toque fora ou escolha de um jogo) esconde o painel na hora.
+
+Com movimento reduzido, faixas, modais e o painel "Jogos" mudam só a opacidade, em `--duration-fade` e sem atraso.
 
 ## Hover e foco
 
 Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
 
-O Vitest verifica todas as folhas em `web/src/styles/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
+O Vitest verifica todas as folhas em `web/src/styles/` e `web/src/components/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
 
 ## Reordenação da Linha do Tempo
 
@@ -90,6 +92,8 @@ Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15
 
 A carta (`ResultCard`) entra uma vez, de `scale(0.96)` e opacidade 0, em `--duration-feedback-result` com `--ease-out`, quando a partida termina nesta visita (`enter`). O título dentro dela mantém `data-feedback="result"`, mas não anima por conta própria, para a entrada ser única. Restaurar um resultado salvo mostra a carta parada, sem o atributo. Com movimento reduzido, a carta usa `data-reduced-motion="fade"` e só muda a opacidade (`result-card-fade`, `--duration-fade`). A leve inclinação da carta é estática.
 
+Em Conexões, no Caça-palavras e em Palavras conectadas, a carta entra junto com a última faixa (ou a onda das faixas reveladas) ou com o flash da última palavra, sem esperar. É exceção à regra de esperar a animação em curso: esperar levaria a sequência a 400–520 ms, acima do teto de 300 ms, e a carta nasce abaixo do tabuleiro, então as duas entradas leem como um só momento.
+
 Quando a carta entra fora da tela, ou deixa "Copiar resultado" abaixo da dobra, a página rola o mínimo para mostrar os dois (`revealResult`, em `web/src/components/Results/reveal-result.ts`): a linha de compartilhar vai para o pé da tela, ou o topo da carta vai para o topo quando os dois não cabem juntos. A rolagem é suave e vira salto (`behavior: "auto"`) com movimento reduzido. É o único ponto que rola no fim de partida, nos 10 jogos.
 
 ## Set do dia
@@ -102,7 +106,7 @@ O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acont
 
 - **Só a linha recém-enviada gira.** No envio, as células da linha ganham `data-reveal` e `data-reduced-motion="fade"`, e perdem os dois quando o giro termina. O render inicial e a retomada do `localStorage` nunca recebem o marcador, então recarregar mostra as linhas salvas paradas. As classes `is-correct`, `is-present` e `is-absent` dão só a cor final, sem transição.
 - **Tempos.** Cada letra gira 250 ms (`--ng-flip`) com `--ease-in-out`, porque a peça se transforma no lugar. O atraso de cada letra vem em `--ng-reveal-delay`, gravado na célula: 0, 70, 130, 180 e 220 ms para 5 letras, ou seja, intervalos que encolhem. Em outros comprimentos o intervalo segue encolhendo 10 ms por letra até o piso de 30 ms (370 ms na décima letra). Com 5 letras, a linha termina em 470 ms.
-- **Cor no meio do giro.** A keyframe `name-guess-flip-color` mantém a cor de digitação até 50% e troca com `step-start` quando a peça está de lado. Não há transição de cor partindo do início do giro.
+- **Cor no meio do giro.** A keyframe `name-guess-flip-color` mantém o visual de digitação (fundo, cor, borda escura e sombra) até 50% e troca com `step-start` quando a peça está de lado. Não há transição de cor partindo do início do giro. O anel de 2 px da peça digitada é borda de 1 px mais sombra interna de 1 px, porque a largura da borda é propriedade de layout e não entra na keyframe; com `forced-colors`, que descarta sombras, a peça digitada volta à borda de 2 px.
 - **Teclado e resultado depois da linha.** O teclado virtual muda de cor quando todas as animações da linha terminam (`getAnimations()` e `finished`). Na jogada final, o resultado e a cor da barra também esperam a linha. Digitar o próximo palpite durante o giro continua possível, e um envio no meio do giro não reinicia a linha anterior.
 - **Fim de partida.** Quando a partida termina nesta visita, o título ganha `data-feedback="result"`, o foco vai para ele e `vibrateOnSuccess()` vibra uma vez. Reabrir uma partida concluída não vibra nem anima o título. A barra não ganha `data-feedback`, para o título não animar duas vezes.
 - **Movimento reduzido.** Sem giro e sem atraso: as letras da linha trocam de cor juntas num fade de `--duration-fade` (keyframe `name-guess-fade`), pelo opt-in `data-reduced-motion="fade"`. O teclado e o resultado mudam na hora.
@@ -111,5 +115,5 @@ O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acont
 ## Testes
 
 - Vitest verifica os atributos nos componentes, a vibração por acerto e por fim, a ausência de vibração ao restaurar e as proteções do helper.
-- O Playwright verifica nomes e durações das animações no navegador, botões estáticos, a retirada do flash e os atrasos do set. Com movimento reduzido, a duração efetiva das barras e dos títulos fica abaixo de 20 ms.
-- `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.
+- O Playwright verifica nomes e durações das animações no navegador, botões estáticos, a retirada do flash e os atrasos do set. `e2e/modal-entrance.spec.ts` mede o primeiro quadro dos modais e do painel "Jogos" a 390 e 1440 px, e `e2e/result-card.spec.ts` confere que a carta usa `result-card-enter` em 220 ms com o título parado. Com movimento reduzido, a duração efetiva das barras e dos títulos fica abaixo de 20 ms.
+- `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, sombra e borda de digitação até o meio do giro de cada letra, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.

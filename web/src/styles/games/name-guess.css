@@ -92,8 +92,8 @@
 }
 
 .name-guess-cell.is-active {
-  border-width: 2px;
   border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text), var(--shadow-piece);
 }
 
 .name-guess-cell[data-reveal] {
@@ -198,7 +198,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--duration-press) var(--ease-out);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast), transform var(--duration-press) var(--ease-out);
 }
 
 .keyboard-key.key-action {
@@ -490,16 +490,18 @@
 
 @keyframes name-guess-flip-color {
   0%, 50% {
-    border-color: var(--color-border);
+    border-color: var(--color-text);
     background-color: var(--color-piece);
+    box-shadow: inset 0 0 0 1px var(--color-text), var(--shadow-piece);
     color: var(--color-text);
   }
 }
 
 @keyframes name-guess-fade {
   from {
-    border-color: var(--color-border);
+    border-color: var(--color-text);
     background-color: var(--color-piece);
+    box-shadow: inset 0 0 0 1px var(--color-text), var(--shadow-piece);
     color: var(--color-text);
   }
 }
@@ -510,6 +512,7 @@
   }
 
   .name-guess-cell.is-active {
+    border-width: 2px;
     border-color: Highlight;
   }
 

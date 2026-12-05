@@ -82,6 +82,17 @@ export function GamesMenu({ games, locale }: { games: GameNavItem[]; locale: Loc
 
   useLayoutEffect(() => {
     if (!open) return;
+    const panel = panelRef.current;
+    const trigger = triggerRef.current;
+    if (panel && trigger) {
+      if (window.matchMedia?.("(min-width: 48rem)").matches) {
+        const triggerBox = trigger.getBoundingClientRect();
+        const x = Math.round(triggerBox.left + triggerBox.width / 2 - panel.offsetLeft);
+        panel.style.transformOrigin = `${Math.min(Math.max(x, 0), panel.offsetWidth)}px 0px`;
+      } else {
+        panel.style.removeProperty("transform-origin");
+      }
+    }
     closeRef.current?.focus({ preventScroll: true });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

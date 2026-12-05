@@ -193,14 +193,19 @@ function rulesIn(css: string): Rule[] {
 }
 
 function styleSheets(): { file: string; css: string }[] {
-  const root = path.resolve(__dirname);
-  return fs
-    .readdirSync(root, { recursive: true, encoding: "utf-8" })
-    .filter((entry) => entry.endsWith(".css"))
-    .map((entry) => ({
-      file: entry.split(path.sep).join("/"),
-      css: fs.readFileSync(path.join(root, entry), "utf-8"),
-    }));
+  const roots: { dir: string; prefix: string }[] = [
+    { dir: path.resolve(__dirname), prefix: "" },
+    { dir: path.resolve(__dirname, "../components"), prefix: "components/" },
+  ];
+  return roots.flatMap(({ dir, prefix }) =>
+    fs
+      .readdirSync(dir, { recursive: true, encoding: "utf-8" })
+      .filter((entry) => entry.endsWith(".css"))
+      .map((entry) => ({
+        file: `${prefix}${entry.split(path.sep).join("/")}`,
+        css: fs.readFileSync(path.join(dir, entry), "utf-8"),
+      })),
+  );
 }
 
 function key(violation: Violation): string {
@@ -208,11 +213,12 @@ function key(violation: Violation): string {
 }
 
 describe("motion rules (DESIGN.md)", () => {
-  it("reads every stylesheet under src/styles", () => {
+  it("reads every stylesheet under src/styles and src/components", () => {
     const files = styleSheets().map((sheet) => sheet.file);
     expect(files).toContain("tokens.css");
     expect(files).toContain("components.css");
     expect(files).toContain("games/quiz.css");
+    expect(files).toContain("components/CodeGroups/code-groups.css");
   });
 
   it("flags every violation of a rule, without false positives", () => {
@@ -290,5 +296,18 @@ describe("motion rules (DESIGN.md)", () => {
         .map((violation) => violation.rule),
     );
     expect([...rules].sort()).toEqual(["duration-over-300", "ease-in", "scale-zero", "transition-all"]);
+  });
+
+  it("flags a violation added to a component stylesheet", () => {
+    const sheet = styleSheets().find((entry) => entry.file === "components/CodeGroups/code-groups.css")!;
+    const broken = `${sheet.css}\n.code-chip { transition: all 400ms ease-in; transform: scale(0); }`;
+    const fresh = findViolations(sheet.file, broken).filter((violation) => !KNOWN_VIOLATIONS.has(key(violation)));
+    expect(new Set(fresh.map((violation) => violation.file))).toEqual(new Set([sheet.file]));
+    expect([...new Set(fresh.map((violation) => violation.rule))].sort()).toEqual([
+      "duration-over-300",
+      "ease-in",
+      "scale-zero",
+      "transition-all",
+    ]);
   });
 });

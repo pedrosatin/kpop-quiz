@@ -40,6 +40,9 @@ Regras de motion do cliente web (`web/`), com o porquê e a origem de cada uma. 
 - **Modais entram de `opacity: 0` e `scale(0.96)` em `--duration-ui`, com origem no centro, e saem sem animação. A regra é de cada componente, não uma regra geral de saída.**
   Why: quem fecha já decidiu.
   <!-- 2026-12-02: resposta do operador por Q&A ao item G5 (item 8 da #572): "quem fecha já decidiu"; regra por componente; texto da #569 -->
+- **O painel "Jogos" do cabeçalho anima a entrada, como os modais, mas parte da borda onde fica preso. No celular é uma folha presa embaixo e sobe de `translateY(1rem)` com opacidade; no desktop é um popover que cresce de `scale(0.96)` a partir do botão "Jogos". Os dois usam `--duration-ui` e `--ease-out`, e fechar esconde o painel na hora.**
+  Why: o painel abre por um toque deliberado no botão, poucas vezes por dia; a troca de jogo acontece depois, ao escolher um link, e essa não anima. A busca da Grade, que abre nove ou mais vezes por partida, continua sem animação. A folha sobe da borda em vez de encolher nas laterais, e o popover cresce de onde o jogador tocou.
+  <!-- 2026-12-05: auditoria de motion pós-redesign (MO-03, MO-04); spec do polimento, decisões técnicas: "no celular o painel 'Jogos' é uma folha presa embaixo; entra por translateY curto (cerca de 16 px) com opacidade, não por scale. No desktop, popover que cresce do botão 'Jogos'" -->
 - **O Adivinhe só gira a linha recém-enviada, nunca as linhas que voltam ao recarregar.**
   Why: o giro é o resultado daquela jogada, e repeti-lo ao recarregar mostra de novo um resultado antigo.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K3 da #572: "o giro é o resultado daquela jogada, e repeti-lo ao recarregar mostra de novo um resultado antigo" -->
@@ -48,6 +51,9 @@ Regras de motion do cliente web (`web/`), com o porquê e a origem de cada uma. 
   <!-- 2026-12-02: resposta do operador por Q&A ao item K4 da #572: "a 50% a peça está de lado, e a cor nova só aparece quando ela vira" -->
 - **Em todo jogo, o efeito que repete o resultado de uma animação em curso espera ela terminar: teclado colorido, título do resultado, vibração do fim.**
   <!-- 2026-12-02: resposta do operador por Q&A ao item K5 da #572: regra de classe, para todos os jogos; spec do polimento, ticket 03: "causa e efeito" -->
+- **Em Conexões, no Caça-palavras e em Palavras conectadas, a carta de resultado entra junto com a última faixa ou com o flash da última palavra, sem esperar.**
+  Why: esperar levaria a sequência a 400–520 ms, acima do teto de 300 ms; a carta nasce abaixo do tabuleiro, e as duas entradas leem como um só momento.
+  <!-- 2026-12-05: auditoria de motion pós-redesign (MO-07); decisão do operador: opção A -->
 - **A celebração do set do dia é modesta, sem confete.**
   Why: o resultado e o compartilhamento já dão o retorno.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K11 da #572: "o resultado e o compartilhamento já dão o retorno"; DECISOES.md, kpop-quiz: "modesta" -->

@@ -116,6 +116,9 @@ test.describe("every game ends on the result card", () => {
         await expect(card.getByTestId("result-card-score")).toHaveText(/^(\d+|X)\/\d+/);
         const title = card.getByRole("heading", { level: 2 });
         await expect(title).toHaveAttribute("data-feedback", "result");
+        await expect(card).toHaveCSS("animation-name", "result-card-enter");
+        await expect(card).toHaveCSS("animation-duration", "0.22s");
+        await expect(title).toHaveCSS("animation-name", "none");
         const marks = card.getByTestId("result-card-marks").locator("li");
         if (await marks.count()) {
           const spread = await marks.evaluateAll((items) => {

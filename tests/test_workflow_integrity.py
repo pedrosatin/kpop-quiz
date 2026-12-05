@@ -1346,7 +1346,6 @@ def with_block(step: str) -> str:
 
 class RefreshScheduleTests(unittest.TestCase):
     RETRY = WORKFLOWS / "refresh-retry.yml"
-    LAG = WORKFLOWS / "wikidata-lag.yml"
     REBUILD = "Rebuild database from Wikipedia and Wikidata"
     SKIP = " --skip-when-refreshed-within 12"
 
@@ -1403,23 +1402,6 @@ class RefreshScheduleTests(unittest.TestCase):
     def test_retry_shares_the_cron_concurrency_group(self):
         self.assertEqual(workflow_concurrency(self.RETRY), workflow_concurrency(CRON))
         self.assertEqual(workflow_concurrency(CRON)["cancel-in-progress"], "false")
-
-    def test_lag_measurement_is_hourly_light_and_writes_nothing_to_the_repository(self):
-        text = self.LAG.read_text(encoding="utf-8")
-        cron = schedules(self.LAG)
-        self.assertEqual(len(cron), 1)
-        self.assertRegex(cron[0], r"^\d{1,2} \* \* \* \*$")
-        self.assertIn("permissions:\n  contents: read\n", text)
-        self.assertNotIn("contents: write", text)
-        self.assertNotIn("git push", text)
-        self.assertNotEqual(workflow_concurrency(self.LAG)["group"], workflow_concurrency(CRON)["group"])
-        script = step_script(self.LAG, "measure", "Read the lag once")
-        self.assertEqual(script.count("python3 -m kpop_scraping.wikidata_lag"), 1)
-        self.assertIn('>>"$GITHUB_STEP_SUMMARY"', script)
-        upload = dict(job_steps(text, "measure"))["Upload the reading"]
-        self.assertIn("actions/upload-artifact@", upload)
-        self.assertIn("path: ${{ runner.temp }}/wikidata-lag.txt", upload)
-        self.assertRegex(text, r"\n    timeout-minutes: \d\n")
 
 
 def trigger_block(path: Path, event: str) -> str:

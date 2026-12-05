@@ -370,7 +370,7 @@ The budget fits the attempt and the night:
 
 - One attempt gives up on `maxlag` after 15 minutes of pauses plus the work, which takes about 2 minutes. That is half of the 30-minute attempt timeout, so a persistent lag ends in `75` and gets another attempt. An attempt stopped by its timeout exits `124` and is not repeated. `tests/test_rebuild_database.py` fails when the default budget exceeds half the attempt timeout.
 - With the 45-minute refresh budget, two attempts fit: the second one gets about 17 minutes after the 10-minute wait. The rebuild falls back to the cache when the lag lasts for about 45 minutes. Before the budget ([ADR 043](docs/decisions/043-rebuild-incremental-e-orcamento-do-refresh.md)) it took about 70 minutes of lag and 66 minutes of the step, and before the maxlag budget about 20.
-- The schedule asks for 15:00 UTC and GitHub has been starting the job between 19:00 and 24:00 UTC. Midnight in Sao Paulo is 03:00 UTC. A run that starts at 24:00 UTC and spends the whole refresh budget finishes the rebuild at about 00:46 UTC, with time left for generation and publication.
+- The schedule asks for 15:00 UTC, but GitHub starts the job hours late: from 2026-11-29 to 2026-12-04 the scheduled runs began between 05:33 and 22:22 UTC, and one day had none. Midnight in Sao Paulo is 03:00 UTC. A run that starts at 24:00 UTC and spends the whole refresh budget finishes the rebuild at about 00:46 UTC, with time left for generation and publication.
 
 The workflow does not set `MAXLAG_BUDGET_SECONDS`, and a test fails if it does. `python -m kpop_scraping.map_pilot_refresh` builds its Wikidata client with a 5-minute budget, because its workflow runs it up to 4 times, 15 minutes apart, inside a 90-minute step. [ADR 033](docs/decisions/033-espera-por-maxlag-e-versao-das-regras.md) records the decision.
 
@@ -382,7 +382,7 @@ The rebuild step passes `--lag-limit 10`. After the backup is in place and befor
 
 The same workflow runs on a push to `master` that touches `kpop_scraping/storage.py` or `kpop_scraping/rebuild_cache.py`, the files that decide the schema hash. The Pages build makes the quiz catalog only from a cache with the schema of the deployed commit, so after a migration the site ships without the catalog until a refresh with the new schema completes. When the restored cache already has the commit's schema, the push run ends without a request. Otherwise it rebuilds with the same command, and once the cache is saved its `redeploy` job dispatches `pages.yml` on `master`, which deploys the catalog again without publishing puzzles. A lag above the limit, or any other failed refresh, deploys nothing: the job summary says why, and the next schedule rebuilds the cache.
 
-`.github/workflows/wikidata-lag.yml` reads the lag once an hour and writes it to the job summary and the `wikidata-lag` artifact. Both schedules are provisional until those readings show the hour with the lowest lag.
+`python -m kpop_scraping.wikidata_lag` prints one reading as `key=value` lines for a manual check. From 2026-11-29 to 2026-12-05, 24 readings (21 in the logs of the Actions runs, 3 from local probes) at 14 different hours UTC found no hour with a reliably low lag (22h read 0.4 s and 16.7 s eleven minutes apart), and GitHub's delay decides when a scheduled run starts, so both schedules keep their hours. Each refresh logs the lag it read before the first attempt.
 
 #### Evidence rules version
 

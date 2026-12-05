@@ -48,6 +48,56 @@ async function expectAtRest(card: Locator): Promise<void> {
   await expect.poll(() => card.evaluate((el) => getComputedStyle(el.parentElement!).opacity)).toBe("1");
 }
 
+type PanelFrame = FirstFrame & {
+  cardOrigin: string;
+  panelLeft: number;
+  panelWidth: number;
+  triggerCenter: number;
+};
+
+async function watchPanelOpen(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = window as unknown as { __firstFrame: unknown };
+    state.__firstFrame = null;
+    const panel = document.querySelector<HTMLElement>(".games-panel")!;
+    const backdrop = panel.parentElement!;
+    const trigger = document.querySelector<HTMLElement>('[data-testid="games-menu-button"]')!;
+    const observer = new MutationObserver(() => {
+      if (backdrop.hidden) return;
+      observer.disconnect();
+      const cardStyle = getComputedStyle(panel);
+      const backdropStyle = getComputedStyle(backdrop);
+      const triggerBox = trigger.getBoundingClientRect();
+      state.__firstFrame = {
+        cardOpacity: Number(cardStyle.opacity),
+        cardTransform: cardStyle.transform,
+        cardOrigin: cardStyle.transformOrigin,
+        panelLeft: panel.offsetLeft,
+        panelWidth: panel.offsetWidth,
+        triggerCenter: triggerBox.left + triggerBox.width / 2,
+        backdropOpacity: Number(backdropStyle.opacity),
+        backdropTransform: backdropStyle.transform,
+        transitions: [...panel.getAnimations(), ...backdrop.getAnimations()].map((animation) => ({
+          property: (animation as CSSTransition).transitionProperty,
+          duration: Number((animation.effect as KeyframeEffect).getTiming().duration),
+        })),
+      };
+    });
+    observer.observe(backdrop, { attributes: true, attributeFilter: ["hidden"] });
+  });
+}
+
+async function openGamesPanel(page: Page, baseURL: string, viewport: { width: number; height: number }): Promise<PanelFrame> {
+  await page.setViewportSize(viewport);
+  await page.goto(joinBaseUrl(baseURL, "/pt-br/"));
+  const button = page.getByTestId("games-menu-button");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await watchPanelOpen(page);
+  await button.click();
+  await expect(page.getByTestId("games-panel")).toBeVisible();
+  return (await firstFrame(page)) as PanelFrame;
+}
+
 async function waitForStatsTrigger(page: Page): Promise<Locator> {
   const island = page.locator('astro-island[component-url*="StatsNavTrigger"]');
   await expect(island).toBeAttached();
@@ -116,6 +166,60 @@ test.describe("modal entrance", () => {
       await expectAtRest(page.locator(card));
       await page.keyboard.press("Escape");
       await expect(page.locator(".modal-backdrop")).toHaveCount(0);
+    }
+  });
+
+  test("the games panel rises as a sheet from the bottom edge on the phone and closes at once", async ({ page, baseURL }) => {
+    const frame = await openGamesPanel(page, baseURL!, { width: 390, height: 844 });
+    expect(frame.cardOpacity).toBeLessThan(1);
+    expect(frame.cardTransform).toBe("matrix(1, 0, 0, 1, 0, 16)");
+    expect(frame.backdropOpacity).toBeLessThan(1);
+    expect(frame.backdropTransform).toBe("none");
+    expect(frame.transitions).toEqual(expect.arrayContaining([
+      { property: "opacity", duration: 200 },
+      { property: "transform", duration: 200 },
+    ]));
+    const panel = page.getByTestId("games-panel");
+    await expectAtRest(panel);
+    const rest = (await panel.boundingBox())!;
+    expect(rest.y + rest.height).toBeCloseTo(844, 0);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  });
+
+  test("the games panel grows from the Jogos button on the desktop and closes at once", async ({ page, baseURL }) => {
+    const frame = await openGamesPanel(page, baseURL!, { width: 1440, height: 900 });
+    expect(frame.cardOpacity).toBeLessThan(1);
+    expect(frame.cardTransform).toBe("matrix(0.96, 0, 0, 0.96, 0, 0)");
+    expect(frame.backdropTransform).toBe("none");
+    expect(frame.transitions).toEqual(expect.arrayContaining([
+      { property: "opacity", duration: 200 },
+      { property: "transform", duration: 200 },
+    ]));
+    const [x, y] = frame.cardOrigin.split(" ").map(parseFloat);
+    expect(y).toBe(0);
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(frame.panelWidth);
+    expect(Math.abs(x! - (frame.triggerCenter - frame.panelLeft))).toBeLessThanOrEqual(1);
+    const panel = page.getByTestId("games-panel");
+    await expectAtRest(panel);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  });
+
+  test("with reduced motion the games panel only fades, at both widths", async ({ page, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const frame = await openGamesPanel(page, baseURL!, viewport);
+      expect(frame.cardOpacity).toBeLessThan(1);
+      expect(frame.cardTransform).toBe("none");
+      expect(frame.transitions).toEqual([
+        { property: "opacity", duration: 150 },
+        { property: "opacity", duration: 150 },
+      ]);
+      await expectAtRest(page.getByTestId("games-panel"));
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("games-panel")).toBeHidden();
     }
   });
 
