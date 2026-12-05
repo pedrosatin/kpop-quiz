@@ -160,3 +160,7 @@
     min-height: 33.5rem;
   }
 }
+
+[data-daily-done="map"] .map-pilot-loading {
+  min-height: 100lvh;
+}

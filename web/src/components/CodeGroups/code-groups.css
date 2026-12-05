@@ -245,3 +245,7 @@
     min-height: 30.985rem;
   }
 }
+
+[data-daily-done="code"] .state.code-groups-loading {
+  min-height: 100lvh;
+}

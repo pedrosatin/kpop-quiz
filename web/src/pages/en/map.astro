@@ -3,6 +3,7 @@ import { MapPilotGame } from "../../components/MapPilot/MapPilotGame.en";
 import GameAbout from "../../components/GameAbout.astro";
 import GameIntro from "../../components/GameIntro.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import DailyDoneProbe from "../../components/Results/DailyDoneProbe.astro";
 import { getMessages } from "../../i18n/catalog";
 
 const messages = getMessages("en");
@@ -17,6 +18,7 @@ const messages = getMessages("en");
       howToPlaySteps={messages.mapHowToPlay}
       intro={messages.mapIntro}
     />
+    <DailyDoneProbe game="map" />
     <MapPilotGame locale="en" client:load />
     <GameAbout locale="en" game="mapPilot" />
   </div>

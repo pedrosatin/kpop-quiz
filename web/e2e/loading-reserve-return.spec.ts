@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
+import { chooseCode } from "./helpers/code-picks";
+import { fixedCodeGroups, serveFixedCode, serveFixedGrid, serveFixedMap } from "./helpers/fixed-daily";
 import { listArchiveDates } from "../src/data/archive-dates";
 import { nameGuessArchiveReserve } from "../src/data/name-guess-reserve";
 
@@ -51,3 +53,60 @@ test("Conexões reserva o resultado de quem já terminou a partida de hoje", asy
   await page.goto(`${baseURL}/pt-br/conexoes/arquivo/${listArchiveDates("connections")[0]}/`, { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).not.toHaveAttribute("data-daily-done");
 });
+
+async function giveUp(page: Page) {
+  await page.getByTestId("game-board").getByRole("button", { name: "Desistir", exact: true }).click();
+  await page.getByRole("button", { name: "Sim, desistir" }).click();
+}
+
+const DONE_TODAY = [
+  { id: "grid", paths: { "pt-br": "/pt-br/grid/", en: "/en/grid/" }, serve: serveFixedGrid, finish: giveUp },
+  { id: "map", paths: { "pt-br": "/pt-br/mapa/", en: "/en/map/" }, serve: serveFixedMap, finish: giveUp },
+  {
+    id: "code",
+    paths: { "pt-br": "/pt-br/codigo/", en: "/en/code/" },
+    serve: serveFixedCode,
+    finish: async (page: Page) => {
+      await chooseCode(page, fixedCodeGroups.secret);
+      await page.getByRole("button", { name: "Enviar palpite" }).click();
+    },
+  },
+] as const;
+
+for (const game of DONE_TODAY) {
+  for (const locale of ["pt-br", "en"] as const) {
+    test(`${game.id} (${locale}) reserva o resultado de quem volta com a partida de hoje feita`, async ({ page, baseURL }) => {
+      await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await game.serve(page);
+      await page.goto(`${baseURL}${game.paths["pt-br"]}`);
+      await game.finish(page);
+      await expect(page.getByTestId("result-card")).toBeVisible();
+
+      await page.addInitScript(() => {
+        Object.assign(window, { __cls: 0 });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as unknown as { value: number; hadRecentInput: boolean };
+            if (!shift.hadRecentInput) (window as unknown as { __cls: number }).__cls += shift.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/data/**", async (route) => {
+        await held;
+        await route.fallback();
+      });
+      await page.goto(`${baseURL}${game.paths[locale]}`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("html")).toHaveAttribute("data-daily-done", game.id);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      release();
+      await expect(page.getByTestId("result-card")).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.02);
+    });
+  }
+}
+

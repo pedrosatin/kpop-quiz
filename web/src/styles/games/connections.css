@@ -476,7 +476,7 @@
 
 @media (min-width: 60rem) {
   .state.connections-loading {
-    min-height: 29.5rem;
+    min-height: calc(29.5rem + var(--daily-done-extra, 0rem));
   }
 }
 
@@ -493,6 +493,12 @@
 @media (min-width: 48rem) {
   [data-daily-done="connections"] {
     --daily-done-extra: 9rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  [data-daily-done="connections"] {
+    --daily-done-extra: 9.0625rem;
   }
 }
 
