@@ -199,6 +199,49 @@ describe("CodeGroupsGame", () => {
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("8");
   });
 
+  it("marks each guess and each refusal on the feedback line, remounting its text, and nothing on a resumed board", async () => {
+    const played = [puzzle.secret[1]!, puzzle.secret[0]!, puzzle.secret[2]!, puzzle.secret[3]!];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ puzzle_id: puzzle.puzzle_id, history: [played], selection: played }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    const line = document.querySelector(".code-feedback")!;
+    expect(line).not.toHaveAttribute("data-feedback");
+    expect(line.querySelector("p")).toBeNull();
+
+    const send = () => fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
+    send();
+    expect(line).toHaveAttribute("data-feedback", "incorrect");
+    const refused = line.querySelector("p")!;
+    expect(refused).toHaveTextContent(pt.codeAlreadyGuessed);
+    expect(refused).not.toHaveAttribute("data-reduced-motion");
+    send();
+    expect(line.querySelector("p")).toHaveTextContent(pt.codeAlreadyGuessed);
+    expect(line.querySelector("p")).not.toBe(refused);
+
+    guess([puzzle.secret[0]!, puzzle.secret[2]!, puzzle.secret[1]!, puzzle.secret[3]!]);
+    expect(line).toHaveAttribute("data-feedback", "attempt");
+    const attempt = line.querySelector("p")!;
+    expect(attempt).toHaveAttribute("data-reduced-motion", "fade");
+    send();
+    expect(line).toHaveAttribute("data-feedback", "incorrect");
+    guess([puzzle.secret[2]!, puzzle.secret[0]!, puzzle.secret[1]!, puzzle.secret[3]!]);
+    expect(line).toHaveAttribute("data-feedback", "attempt");
+    expect(line.querySelector("p")).not.toBe(attempt);
+  });
+
+  it("explains a tap on a group with every position full without shaking the line", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
+    renderGame();
+    await findCodeSlots();
+    chooseCode(puzzle.secret);
+    const unused = puzzle.symbols.map((s) => s.qid).find((id) => !puzzle.secret.includes(id))!;
+    fireEvent.click(codeChip(unused));
+    const line = document.querySelector(".code-feedback")!;
+    expect(line).toHaveTextContent(pt.codeSlotsFull);
+    expect(line).not.toHaveAttribute("data-feedback");
+  });
+
   it("rejects an incomplete selection, or a repeated one from an old save, without spending an attempt", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();

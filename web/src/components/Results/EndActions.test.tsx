@@ -106,6 +106,7 @@ describe("EndActions", () => {
       fireEvent.click(screen.getByRole("button", { name: pt.share }));
     });
     expect(share).toHaveBeenCalledWith({ text: TEXT });
+    expect(screen.getByTestId("end-actions-share").querySelector(".share-label")).toBeNull();
   });
 
   it("copies, swaps the label and announces it when asked to", async () => {
@@ -120,6 +121,10 @@ describe("EndActions", () => {
     expect(onCopied).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId("end-actions-share")).toHaveTextContent(pt.copiedToClipboard));
     expect(screen.getByRole("status")).toHaveTextContent(pt.copiedToClipboard);
+    const label = screen.getByTestId("end-actions-share").querySelector(".share-label");
+    expect(label).toHaveAttribute("data-copied", "");
+    expect(label).toHaveAttribute("data-reduced-motion", "fade");
+    expect(label).toHaveTextContent(pt.copiedToClipboard);
   });
 
   it("leaves announcing to the game when announce is off", async () => {

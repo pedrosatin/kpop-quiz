@@ -46,7 +46,15 @@ Os modais de desistir e de estatísticas usam a classe `modal-enter`. Pelo `@sta
 
 O painel "Jogos" do cabeçalho usa `modal-enter` e `data-reduced-motion="fade"` no fundo e no painel, mas parte da borda onde fica preso (`web/src/styles/hub.css`). No celular, a folha presa embaixo sobe de `translateY(1rem)` com opacidade. A partir de 48rem, o popover cresce de `scale(0.96)` a partir do botão "Jogos": ao abrir, `GameNav.tsx` grava no painel o `transform-origin` com o centro do botão, e `top right` fica de reserva antes da hidratação. Os dois usam `--duration-ui` e `--ease-out`. O painel anima porque abre por toque deliberado, poucas vezes por dia; a troca de jogo, que vem depois, não anima, e a busca da Grade também não. Fechar (Esc, ✕, toque fora ou escolha de um jogo) esconde o painel na hora.
 
-Com movimento reduzido, faixas, modais e o painel "Jogos" mudam só a opacidade, em `--duration-fade` e sem atraso.
+O painel "Como jogar" da introdução cresce a partir do botão que o abre: `scale(0.97)` e opacidade 0, com `transform-origin: top right`, em `--duration-ui` e `--ease-out` (`how-to-play-enter`, em `web/src/styles/base.css`). Ele continua no fluxo e empurra o jogo para baixo no mesmo quadro, porque a altura não anima. Fechar é instantâneo.
+
+Com movimento reduzido, faixas, modais, o painel "Jogos" e o "Como jogar" mudam só a opacidade, em `--duration-fade` e sem atraso.
+
+## Entrada do Quiz
+
+Quando o jogador toca "Jogar" e a partida do Quiz começa nesta visita, a pergunta 1 entra: o tabuleiro (`.quiz-round[data-enter]`) faz fade de opacidade e o cabeçalho da pergunta (progresso e enunciado) entra de `scale(0.96)` e opacidade 0, os dois em `--duration-ui` com `--ease-out`. As opções só acompanham a opacidade do tabuleiro, porque escala em elemento clicável atrasa o clique. Retomar uma partida salva, recarregar, jogar de novo pela carta e as perguntas 2 a 10 não animam. Com movimento reduzido, só o fade do tabuleiro fica, em `--duration-fade`.
+
+É exceção à regra "nada anima em navegação entre jogos": começar uma partida acontece uma vez, só na pergunta 1, e não é trocar de jogo.
 
 ## Hover e foco
 
@@ -73,12 +81,16 @@ A animação é **opt-in**: só anima quem define `data-feedback`. Classes de co
 | Acerto | `data-feedback="correct"` em `.game-actions` | `@keyframes feedback-correct` no título / `.feedback-mark` (`display: inline-block` só neste seletor) |
 | Erro | `data-feedback="incorrect"` em `.game-actions` | `@keyframes feedback-incorrect` |
 | Fim de partida | `data-feedback="result"` no título e `.result-card--enter` na carta, só quando a partida termina nesta visita | `@keyframes result-card-enter` na carta; o título dentro da carta não anima |
+| Palpite do Código | `data-feedback="attempt"` na mensagem da barra (`.code-feedback`), só com o resultado de um palpite enviado nesta visita | `@keyframes feedback-result` no parágrafo da mensagem, que remonta a cada palpite; com movimento reduzido, `feedback-fade` |
+| Recusa do Código | `data-feedback="incorrect"` na mensagem da barra (`.code-feedback`): posições vazias, grupo repetido, palpite repetido ou posições cheias | `@keyframes feedback-incorrect` no parágrafo da mensagem; com movimento reduzido, não move |
 
 O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback não depende só de cor: o Quiz anuncia o veredito em `aria-live` e mostra um `.feedback-mark` decorativo (✓ / ✗ / ⏱︎) ao lado do título.
 
 ## Como outro jogo adota
 
 Na barra, derive o atributo e a cor do mesmo veredito. Nas barras que já retornam a classe de cor, `actionBarFeedback` traduz `is-correct` e `is-incorrect` para o atributo durante a partida. Cada aviso novo remonta seu texto, o que permite repetir a animação em jogadas consecutivas. No resultado, a barra pode manter a cor e o título usa `data-feedback="result"` por conta própria.
+
+No Código, a mensagem da barra (`.code-feedback`) leva o atributo, e não a barra: `attempt` para o resultado do palpite e `incorrect` para a recusa. O valor `result` fica reservado ao fim de partida, porque `[data-feedback="result"]` é seletor global. Recarregar a página não mostra mensagem nem anima.
 
 Mantenha o texto do veredito no aviso de status e os botões da barra disponíveis durante a animação. As regras e keyframes das barras e títulos ficam em `web/src/styles/components.css`. O aviso de erro do Adivinhe usa `feedback-incorrect` em `--duration-feedback`. Letras digitadas no Adivinhe, a letra inicial marcada no Caça-palavras e as barras de estatística não animam: digitação é ação de teclado, a letra inicial fica na tela enquanto o jogador procura e as barras mostram dado. A barra de progresso do Quiz anda por `transform: scaleX()`, sem mudar a largura.
 
@@ -87,6 +99,10 @@ Mantenha o texto do veredito no aviso de status e os botões da barra disponíve
 O Caça-palavras e Palavras conectadas marcam as células da palavra recém-aceita com `is-just-accepted` por 180 ms. A folha `word-search.css`, carregada pelos dois jogos, aplica o flash com `--ease-out`.
 
 Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15 ms no acerto, quando o navegador oferece a API e a preferência de movimento reduzido está desativada. O fim da partida também vibra em vitória ou derrota se a transição ocorreu nesta visita. Restaurar o resultado salvo mantém o dispositivo em silêncio.
+
+## Compartilhar
+
+Quando o resultado vai para a área de transferência, o rótulo "Resultado copiado." entra num `span` dentro do botão (`.share-label[data-copied]`), de `scale(0.96)` e opacidade 0, em `--duration-feedback` com `--ease-out`, na carta (`EndActions`) e no set do dia (`DailyNext`). O botão fica parado. Na carta ele mantém a largura; no set do dia, "Compartilhar o dia" tem a largura do texto e acompanha a troca. A volta ao rótulo original, 3 s depois, é instantânea. O compartilhamento nativo não anima, porque a folha do sistema já é o retorno. Com movimento reduzido, o rótulo só muda de opacidade (`feedback-fade`, `--duration-fade`).
 
 ## Carta de resultado
 

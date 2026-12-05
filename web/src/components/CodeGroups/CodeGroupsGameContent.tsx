@@ -63,6 +63,9 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
   const attemptsLeft = puzzle.max_attempts - history.length;
 
   const feedbackText = feedbackMessage(feedback, history, attemptsLeft, messages);
+  const feedbackSeen = useRef({ feedback, n: 0 });
+  if (feedbackSeen.current.feedback !== feedback) feedbackSeen.current = { feedback, n: feedbackSeen.current.n + 1 };
+  const feedbackMotion = !feedback || finished || feedback.kind === "slotsFull" ? undefined : feedback.kind === "attempt" ? "attempt" : "incorrect";
   const pickStatus = lastPick
     ? (lastPick.kind === "placed" ? messages.codePlaced : messages.codeRemoved)(label(lastPick.qid), lastPick.index + 1)
     : "";
@@ -96,8 +99,13 @@ export function CodeGroupsGameContent({ puzzle, locale, messages, archive = fals
           role="status"
           aria-live="polite"
           aria-atomic="true"
+          data-feedback={feedbackMotion}
         >
-          {feedbackText && <p>{feedbackText}</p>}
+          {feedbackText && (
+            <p key={feedbackSeen.current.n} {...(feedbackMotion === "attempt" ? { "data-reduced-motion": "fade" } : {})}>
+              {feedbackText}
+            </p>
+          )}
         </div>
         {finished ? (
           <CodeGroupsResult

@@ -377,6 +377,41 @@ describe("Quiz flows", () => {
 
   });
 
+  describe("question 1 entrance", () => {
+    const board = () => screen.getByTestId("game-board");
+
+    it("marks the board only on question 1 of a round started in this visit", async () => {
+      await renderSetup();
+      startRound();
+      await waitForQuestion();
+      expect(board()).toHaveAttribute("data-enter", "");
+      expect(board()).toHaveAttribute("data-reduced-motion", "fade");
+
+      fireEvent.click(screen.getAllByRole("radio")[0]!);
+      fireEvent.click(screen.getByRole("button", { name: "Responder" }));
+      expect(board()).toHaveAttribute("data-enter", "");
+      now += NEXT_GUARD_MS;
+      fireEvent.click(screen.getByRole("button", { name: "Próxima pergunta" }));
+      await waitFor(() => expect(board()).not.toHaveAttribute("data-enter"));
+      expect(board()).not.toHaveAttribute("data-reduced-motion");
+
+      await playToResults(9);
+      restart();
+      await waitForQuestion();
+      expect(board()).not.toHaveAttribute("data-enter");
+    });
+
+    it("leaves a resumed question 1 still", async () => {
+      const round = await drawCatalogRound();
+      saveQuizProgress(roundSave(round.session, "catalog", { replayNotice: "ok" }));
+
+      render(<Quiz locale="pt-BR" />);
+
+      expect(await screen.findByRole("heading", { name: round.session.questions[0]!.prompt })).toBeInTheDocument();
+      expect(board()).not.toHaveAttribute("data-enter");
+    });
+  });
+
   describe("resume", () => {
     it("restores a saved catalog round without drawing another", async () => {
       const round = await drawCatalogRound();

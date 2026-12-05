@@ -45,6 +45,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   const [hydrated, setHydrated] = useState(false);
   const [setupView, setSetupView] = useState<"feature" | "full" | "custom">("feature");
   const [resultOpen, setResultOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
   const leaveFeature = () => setSetupView((view) => (view === "feature" ? "full" : view));
   const analytics = useQuizAnalytics(locale, settings, match);
   const persistProgress = useQuizProgressWriter(locale, settings, match);
@@ -86,6 +87,8 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
     : featureDone ? "hub"
       : match.state === "results" || countedDailyDate(match, settings) !== undefined ? "after" : "hub";
   useEffect(() => onStageChange?.(stage), [stage, onStageChange]);
+  const enter = starting && stage === "play" && match.questionIndex === 0;
+  useEffect(() => { if (starting && !enter) setStarting(false); }, [starting, enter]);
 
   useEffect(() => {
     if (resultOpen) document.getElementById("result-heading")?.focus();
@@ -115,10 +118,11 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
       feature={layout === "feature" && setupView === "feature"}
       featureDone={featureDone}
       customizeOpen={setupView === "custom"}
+      enter={enter}
       actions={{
         load,
         retryUnavailable: () => { if (!settings.clearDecadeFilter()) load(); },
-        start: () => startRound(play),
+        start: () => { setStarting(true); startRound(play); },
         restart: () => restartRound(loading),
         submit: () => submitAnswer(play),
         advance: () => advanceRound(play),

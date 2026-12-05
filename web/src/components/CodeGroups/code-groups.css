@@ -184,6 +184,17 @@
   min-height: 3.1em;
   min-height: 2lh;
 }
+.code-feedback[data-feedback="attempt"] > p {
+  animation: feedback-result var(--duration-feedback) var(--ease-out) both;
+}
+.code-feedback[data-feedback="incorrect"] > p {
+  animation: feedback-incorrect var(--duration-feedback) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-feedback[data-feedback="attempt"] > p {
+    animation: feedback-fade var(--duration-fade) var(--ease-out) both;
+  }
+}
 .code-history {
   padding-left: 1.6rem;
 }
