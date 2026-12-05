@@ -90,6 +90,8 @@ Quiz, Grade, Conexões, Caça-palavras, Palavras conectadas e Mapa vibram por 15
 
 A carta (`ResultCard`) entra uma vez, de `scale(0.96)` e opacidade 0, em `--duration-feedback-result` com `--ease-out`, quando a partida termina nesta visita (`enter`). O título dentro dela mantém `data-feedback="result"`, mas não anima por conta própria, para a entrada ser única. Restaurar um resultado salvo mostra a carta parada, sem o atributo. Com movimento reduzido, a carta usa `data-reduced-motion="fade"` e só muda a opacidade (`result-card-fade`, `--duration-fade`). A leve inclinação da carta é estática.
 
+Quando a carta entra fora da tela, ou deixa "Copiar resultado" abaixo da dobra, a página rola o mínimo para mostrar os dois (`revealResult`, em `web/src/components/Results/reveal-result.ts`): a linha de compartilhar vai para o pé da tela, ou o topo da carta vai para o topo quando os dois não cabem juntos. A rolagem é suave e vira salto (`behavior: "auto"`) com movimento reduzido. É o único ponto que rola no fim de partida, nos 10 jogos.
+
 ## Set do dia
 
 Quando o último jogo publicado conclui o set, `DailyNext` grava o progresso e dispara uma vibração. O título do jogo entra de imediato. O título do set começa após 80 ms, o texto após 140 ms e o compartilhamento após 180 ms. Texto e compartilhamento entram com opacidade e deslocamento de 4 px durante 180 ms, com `--ease-out`. A sequência termina em 360 ms. Ao reabrir o dia, o resumo aparece estático. Com movimento reduzido, a sequência também aparece estática.
