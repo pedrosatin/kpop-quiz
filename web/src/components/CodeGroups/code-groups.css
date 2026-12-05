@@ -221,10 +221,6 @@
 .code-source li {
   overflow-wrap: anywhere;
 }
-.code-actions:has(.code-source:not([hidden])) {
-  position: static;
-}
-
 .state.code-groups-loading {
   min-height: 33.6426rem;
 }

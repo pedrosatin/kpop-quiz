@@ -29,4 +29,6 @@ Depois do redesign Photocard (ADR 058), cada jogo punha a ação principal e a c
 - No desktop, as barras de Grade, Conexões e Cruzadinha passam a ficar presas ao pé da tela durante a partida, e o tabuleiro dessas três ganha a largura que era da coluna lateral, ou parte dela.
 - A barra das Conexões, do Mapa e de Palavras conectadas ganha uma linha no celular (o primário sozinho). As reservas de altura (`--cx-actions`, `--ws-actions`) foram ajustadas por estimativa; a calibragem fina é do ticket 02 do polimento.
 - No desktop, a carta fica abaixo do tabuleiro em todos os jogos. Quando ela nasce fora da tela, `revealResult` rola até ela.
+- Palavras conectadas perde tabuleiro no celular com a linha a mais na barra: a 390x844 ele cai de 304 para 254 px (letras de 32 para 26 px). O ticket 02 do polimento decide se a barra desse jogo volta a uma linha.
+- O save do Código ganha `gave_up: true`. Se esta mudança for revertida, a versão anterior lê um save com desistência como partida não terminada, já contada nas estatísticas, e mostra o aviso de tabuleiro atualizado, que não é verdade.
 - `e2e/game-shell.spec.ts` confere a regra nos dez jogos, e `src/tests/game-layout.test.ts` falha se uma folha de estilo puser a barra de volta na coluna lateral.
