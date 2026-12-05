@@ -9,7 +9,7 @@ export function extractAstroStyleBlocks(source: string): string[] {
 }
 
 export function readAstroStyles(srcDir: string): { file: string; css: string }[] {
-  return globSync("**/*.astro", { cwd: srcDir }).flatMap((file) => {
+  return globSync("**/*.astro", { cwd: srcDir }).sort().flatMap((file) => {
     const source = readFileSync(join(srcDir, file), "utf8");
     return extractAstroStyleBlocks(source).map((css) => ({ file, css }));
   });

@@ -1,6 +1,6 @@
-@media (max-width: 22.5rem) {
+@media (max-width: 23.4375rem) {
   .map-pilot-shell .intro h1 {
-    font-size: 1.1875rem;
+    font-size: clamp(1rem, calc((100vw - 2rem) / 17.25), 1.25rem);
   }
 }
 

@@ -51,8 +51,8 @@ for (const locale of LOCALES) {
     await expect(links).toHaveCount(10);
     await expect(panel.locator('[aria-current="page"]')).toHaveAttribute("href", new RegExp(`${locale.path}$`));
     await expect.poll(async () => {
-      const box = (await panel.boundingBox())!;
-      return Math.round(box.y + box.height);
+      const box = await panel.boundingBox();
+      return box && Math.round(box.y + box.height);
     }, { message: "the sheet settles on the bottom edge" }).toBe(844);
     await page.keyboard.press("Shift+Tab");
     await expect(links.last()).toBeFocused();

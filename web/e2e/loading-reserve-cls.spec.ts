@@ -23,31 +23,36 @@ const GAMES = [
 
 test.use({ launchOptions: { args: ["--font-render-hinting=none"] } });
 
-test("the Map title keeps its height when Bricolage loads at 360px", { tag: LOCAL_BUILD_TAG }, async ({ browser, consentURL }) => {
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, serviceWorkers: "block" });
-  await context.route("**/*", (route) => new URL(route.request().url()).origin === consentURL
-    ? route.continue()
-    : route.abort());
-  const page = await context.newPage();
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/BricolageGrotesque-latin-wght.woff2", async (route) => {
-    await held;
-    await route.fallback();
+for (const width of [320, 350, 360, 361, 375]) {
+  test(`the Map title keeps its height when Bricolage loads at ${width}px`, { tag: LOCAL_BUILD_TAG }, async ({ browser, consentURL }) => {
+    const context = await browser.newContext({ viewport: { width, height: 740 }, isMobile: true, serviceWorkers: "block" });
+    await context.route("**/*", (route) => new URL(route.request().url()).origin === consentURL
+      ? route.continue()
+      : route.abort());
+    const page = await context.newPage();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/BricolageGrotesque-latin-wght.woff2", async (route) => {
+      await held;
+      await route.fallback();
+    });
+    try {
+      await page.goto(`${consentURL}/pt-br/mapa/`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".consent-banner")).toBeVisible();
+      const title = page.getByRole("heading", { level: 1 });
+      const fallback = (await title.boundingBox())!.height;
+      release();
+      await settleFrames(page);
+      expect(await page.evaluate(() => Array.from(document.fonts).some((font) =>
+        font.family.replaceAll('"', "") === "Bricolage Grotesque" && font.status === "loaded",
+      ))).toBe(true);
+      expect((await title.boundingBox())!.height).toBe(fallback);
+    } finally {
+      release();
+      await context.close();
+    }
   });
-  try {
-    await page.goto(`${consentURL}/pt-br/mapa/`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".consent-banner")).toBeVisible();
-    const title = page.getByRole("heading", { level: 1 });
-    const fallback = (await title.boundingBox())!.height;
-    release();
-    await settleFrames(page);
-    expect((await title.boundingBox())!.height).toBe(fallback);
-  } finally {
-    release();
-    await context.close();
-  }
-});
+}
 
 function below(page: Page) {
   return page.evaluate(() => {
