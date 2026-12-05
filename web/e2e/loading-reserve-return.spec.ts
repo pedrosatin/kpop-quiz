@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
 import { chooseCode } from "./helpers/code-picks";
-import { fixedCodeGroups, serveFixedCode, serveFixedGrid, serveFixedMap } from "./helpers/fixed-daily";
+import { routeCrosswordDaily } from "./helpers/crossword-daily";
+import { fixedCodeGroups, serveFixedCode, serveFixedConnections, serveFixedGrid, serveFixedMap, serveFixedNameGuess } from "./helpers/fixed-daily";
+import { observeLayoutShift, readLayoutShift, settleFrames } from "./helpers/layout-shift";
 import { listArchiveDates } from "../src/data/archive-dates";
 import { nameGuessArchiveReserve } from "../src/data/name-guess-reserve";
 
@@ -73,40 +75,57 @@ const DONE_TODAY = [
   },
 ] as const;
 
+const DONE_TODAY_DESKTOP = [
+  { id: "connections", paths: { "pt-br": "/pt-br/conexoes/", en: "/en/connections/" }, serve: serveFixedConnections, finish: giveUp },
+  { id: "name-guess", paths: { "pt-br": "/pt-br/adivinhe/", en: "/en/guess/" }, serve: serveFixedNameGuess, finish: giveUp },
+  {
+    id: "crossword",
+    paths: { "pt-br": "/pt-br/cruzadinha/", en: "/en/crossword/" },
+    serve: (page: Page) => routeCrosswordDaily(page),
+    finish: async (page: Page) => {
+      await page.getByTestId("game-board").getByRole("button", { name: "Revelar respostas", exact: true }).click();
+      await page.getByRole("button", { name: "Sim, revelar" }).click();
+    },
+  },
+] as const;
+
+type DoneGame = (typeof DONE_TODAY)[number] | (typeof DONE_TODAY_DESKTOP)[number];
+
+async function returnWithTodayDone(page: Page, baseURL: string | undefined, game: DoneGame, locale: "pt-br" | "en") {
+  await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
+  await game.serve(page);
+  await page.goto(`${baseURL}${game.paths["pt-br"]}`);
+  await game.finish(page);
+  await expect(page.getByTestId("result-card")).toBeVisible();
+
+  await observeLayoutShift(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/data/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`${baseURL}${game.paths[locale]}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-daily-done", game.id);
+  await settleFrames(page);
+  release();
+  await expect(page.getByTestId("result-card")).toBeVisible();
+  await settleFrames(page);
+  expect(await readLayoutShift(page)).toBeLessThan(0.02);
+}
+
 for (const game of DONE_TODAY) {
   for (const locale of ["pt-br", "en"] as const) {
     test(`${game.id} (${locale}) reserva o resultado de quem volta com a partida de hoje feita`, async ({ page, baseURL }) => {
-      await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
       await page.setViewportSize({ width: 390, height: 844 });
-      await game.serve(page);
-      await page.goto(`${baseURL}${game.paths["pt-br"]}`);
-      await game.finish(page);
-      await expect(page.getByTestId("result-card")).toBeVisible();
-
-      await page.addInitScript(() => {
-        Object.assign(window, { __cls: 0 });
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            const shift = entry as unknown as { value: number; hadRecentInput: boolean };
-            if (!shift.hadRecentInput) (window as unknown as { __cls: number }).__cls += shift.value;
-          }
-        }).observe({ type: "layout-shift", buffered: true });
-      });
-      let release!: () => void;
-      const held = new Promise<void>((resolve) => (release = resolve));
-      await page.route("**/data/**", async (route) => {
-        await held;
-        await route.fallback();
-      });
-      await page.goto(`${baseURL}${game.paths[locale]}`, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("html")).toHaveAttribute("data-daily-done", game.id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(500);
-      release();
-      await expect(page.getByTestId("result-card")).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.02);
+      await returnWithTodayDone(page, baseURL, game, locale);
     });
   }
 }
 
+for (const game of DONE_TODAY_DESKTOP) {
+  test(`${game.id} a 1440px reserva o resultado de quem volta com a partida de hoje feita`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await returnWithTodayDone(page, baseURL, game, "pt-br");
+  });
+}

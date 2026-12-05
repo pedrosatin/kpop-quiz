@@ -1,0 +1,105 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
+import { expect, test } from "./fixtures/consent-build";
+import { FIXED_REFERENCE_DATE, serveFixedQuiz } from "./helpers/fixed-daily";
+import { holdIslandsAndData, observeLayoutShift, readLayoutShift, resetLayoutShift, settleFrames } from "./helpers/layout-shift";
+import { LOCAL_BUILD_TAG } from "./target";
+
+const PUBLISHED_DAY = (JSON.parse(readFileSync(new URL("../public/data/daily-set.json", import.meta.url), "utf8")) as { reference_date: string }).reference_date;
+
+const GAMES = [
+  { id: "quiz", path: "/pt-br/", final: "[data-testid=game-start]:not([disabled])" },
+  { id: "grid", path: "/pt-br/grid/", final: "[data-testid=game-board]" },
+  { id: "connections", path: "/pt-br/conexoes/", final: "[data-testid=game-board]" },
+  { id: "nameGuess", path: "/pt-br/adivinhe/", final: "[data-testid=game-board]" },
+  { id: "wordSearch", path: "/pt-br/caca-palavras/", final: "[data-testid=game-board]" },
+  { id: "map", path: "/pt-br/mapa/", final: "[data-testid=game-board]" },
+  { id: "timeline", path: "/pt-br/linha-do-tempo/", final: "[data-testid=game-board]" },
+  { id: "strands", path: "/pt-br/palavras-conectadas/", final: "[data-testid=game-board]" },
+  { id: "crossword", path: "/pt-br/cruzadinha/", final: "[data-testid=game-board]" },
+  { id: "code", path: "/pt-br/codigo/", final: "[data-testid=game-board]" },
+] as const;
+
+function below(page: Page) {
+  return page.evaluate(() => {
+    const element = document.querySelector("[data-testid=game-about], .hub-games")!;
+    return element.getBoundingClientRect().top + scrollY;
+  });
+}
+
+async function coldLoad(page: Page, url: string, final: string) {
+  await page.clock.setFixedTime(new Date(`${PUBLISHED_DAY}T18:00:00.000Z`));
+  await observeLayoutShift(page);
+  const release = await holdIslandsAndData(page);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await settleFrames(page);
+  await resetLayoutShift(page);
+  const reserved = await below(page);
+  release();
+  await expect(page.locator(final).first()).toBeVisible();
+  await settleFrames(page);
+  return { reserved, final: await below(page), cls: await readLayoutShift(page) };
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  for (const game of GAMES) {
+    test(`${game.id} ${viewport.width}px, first visit with the consent banner: the reserve holds the board`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+      await page.setViewportSize(viewport);
+      const result = await coldLoad(page, `${consentURL}${game.path}`, game.final);
+      expect(result.cls).toBeLessThan(0.02);
+      expect(Math.abs(result.final - result.reserved), "what follows the game stays put").toBeLessThanOrEqual(2);
+    });
+  }
+}
+
+for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
+  for (const game of GAMES.filter((item) => ["connections", "map", "strands"].includes(item.id))) {
+    test(`${game.id} ${viewport.width}px: the reserve takes the consent banner off like the board does`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+      await page.setViewportSize(viewport);
+      const open = await coldLoad(page, `${consentURL}${game.path}`, game.final);
+      await expect(page.locator(".consent-banner")).toBeVisible();
+      expect(open.cls).toBeLessThan(0.02);
+      expect(Math.abs(open.final - open.reserved)).toBeLessThanOrEqual(2);
+    });
+  }
+}
+
+for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
+  for (const path of ["/pt-br/", "/en/"]) {
+    test(`hub ${path} ${viewport.width}px with today's Quiz done: the games list does not move while the day loads`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript(([key, record]) => {
+        localStorage.setItem(key, "rejected");
+        localStorage.setItem(record, "1");
+      }, [CONSENT_STORAGE_KEY, `kpop-match-recorded-quiz-daily-${FIXED_REFERENCE_DATE}`] as const);
+      await serveFixedQuiz(page, { guardClock: false });
+      await observeLayoutShift(page);
+      const release = await holdIslandsAndData(page);
+      await page.goto(`${consentURL}${path}`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("html")).toHaveAttribute("data-daily-done", "quiz");
+      await settleFrames(page);
+      const reserved = await below(page);
+
+      release();
+      await expect(page.getByTestId("quiz-see-result")).toBeEnabled();
+      await settleFrames(page);
+      expect(Math.abs((await below(page)) - reserved), "the games list stays put").toBeLessThanOrEqual(1);
+      expect(await readLayoutShift(page)).toBeLessThan(0.02);
+    });
+  }
+}
+
+test("hub requests each data file once per load", { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
+  const requests = new Map<string, number>();
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.includes("/data/")) requests.set(pathname, (requests.get(pathname) ?? 0) + 1);
+  });
+  await page.goto(`${consentURL}/pt-br/`, { waitUntil: "networkidle" });
+  await expect(page.getByTestId("game-start")).toBeEnabled();
+  expect([...requests.keys()].some((path) => path.endsWith("/daily-set.json"))).toBe(true);
+  expect(Object.fromEntries([...requests].filter(([, count]) => count > 1))).toEqual({});
+});
