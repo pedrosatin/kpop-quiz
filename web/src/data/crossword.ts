@@ -1,6 +1,6 @@
 import type { Locale } from "../lib/quiz-types";
 import { isLenientIsoDate } from "../lib/guards";
-import { dailyReferenceDate, nextDataUrl } from "./daily-artifact";
+import { canonicalJson, dailyReferenceDate, dataUrl as buildDataUrl, nextDataUrl, sha256Hex } from "./daily-artifact";
 
 export type CrosswordDirection = "across" | "down";
 
@@ -117,22 +117,9 @@ function hasKeys(value: unknown, keys: readonly string[]): value is Record<strin
   return own.length === keys.length && keys.every((key) => own.includes(key));
 }
 
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([k, v]) => [k, canonical(v)]),
-    );
-  }
-  return value;
-}
-
 export async function crosswordChecksum(puzzle: object): Promise<string> {
   const { dataset_version: _ignored, ...content } = puzzle as { dataset_version?: unknown };
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canonical(content))));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(new TextEncoder().encode(JSON.stringify(canonicalJson(content))));
 }
 
 const WIKIPEDIA_URL = /^https:\/\/([a-z]{2,3}(?:-[a-z]+)?)\.wikipedia\.org\/w\/index\.php\?curid=([1-9][0-9]*)&oldid=([1-9][0-9]*)$/;
@@ -390,8 +377,7 @@ export async function validateCrosswordDaily(value: unknown): Promise<CrosswordD
 }
 
 function dataUrl(baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${CROSSWORD_DATA_FILE}`;
+  return buildDataUrl(CROSSWORD_DATA_FILE, baseUrl);
 }
 
 async function fetchValidated<T>(url: string, validate: (value: unknown) => T | Promise<T>, signal?: AbortSignal): Promise<T | null | "invalid"> {

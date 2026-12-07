@@ -948,13 +948,6 @@ def adopt_served_next_boards(output_dir: Path, reference_date: str) -> list[str]
         adopted.append(name)
     return adopted
 
-def adopt_served_next_connections(output_dir: Path, reference_date: str) -> str | None:
-    """Preserve a past day's Connections board from ``next/`` in ``output_dir``."""
-    adopted = adopt_served_next_boards(output_dir, reference_date)
-    for name in adopted:
-        if name.startswith("connections."):
-            return name
-    return None
 
 def _check_connections_partition(
     directory: Path, connection: sqlite3.Connection | None

@@ -1,4 +1,4 @@
-import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
+import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
 import type { CellCoord, TrailVerdict } from "./types";
 
@@ -43,10 +43,6 @@ export function extendTrail(path: readonly CellCoord[], next: CellCoord): CellCo
   if (path.some((cell) => sameCell(cell, next))) return [...path];
   if (!areNeighbors(last, next)) return [...path];
   return [...path, next];
-}
-
-export function wordLabel(word: StrandsWord, locale: "pt-BR" | "en"): string {
-  return word.labels[locale] || word.labels.en;
 }
 
 /** Scores a confirmed trail against the unpublished solution paths. */

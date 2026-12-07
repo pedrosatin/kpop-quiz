@@ -1,7 +1,7 @@
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
 import type { QuizTheme } from "../components/Quiz/url-params";
 import type { QuizDecadeSelection, QuizDecadeValue } from "../components/Quiz/url-params";
-import { dailyReferenceDate, noteDailyBoard } from "./daily-artifact";
+import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
 
 export class QuizArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
@@ -42,16 +42,6 @@ function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.sch
       && fields.path === `session.${key}.${fields.sha256}.json`
       && typeof fields.session_id === "string" && HASH.test(fields.session_id);
   });
-}
-
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
-}
-
-async function sha256(bytes: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export interface LoadedQuizSession {

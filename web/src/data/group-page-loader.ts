@@ -1,16 +1,12 @@
 import { isQuizSession, type Locale, type QuizSession } from "../lib/quiz-types";
 import { groupDataBasePath } from "../lib/group-pages";
 import { isWordSearchPuzzle, type WordSearchPuzzle } from "../lib/word-search-types";
+import { dataUrl } from "./daily-artifact";
 
 export class GroupPageArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
     super(`Group page artifact ${kind}`);
   }
-}
-
-function dataUrl(path: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${path}`;
 }
 
 async function fetchJson(url: string): Promise<unknown> {
