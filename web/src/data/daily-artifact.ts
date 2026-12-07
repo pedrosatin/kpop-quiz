@@ -27,9 +27,13 @@ export function secondsUntilNextDaily(now: Date = new Date()): number {
   return 86400 - (field("hour") * 3600 + field("minute") * 60 + field("second"));
 }
 
-export function nextDataUrl(filename: string, baseUrl: string): string {
+export function dataUrl(filename: string, baseUrl: string): string {
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/next/${filename}`;
+  return `${base}data/${filename}`;
+}
+
+export function nextDataUrl(filename: string, baseUrl: string): string {
+  return dataUrl(`next/${filename}`, baseUrl);
 }
 
 const staleBoards = new WeakMap<object, string>();
@@ -125,4 +129,42 @@ async function newerDaily<T extends { reference_date: string }>(
   } catch {
   }
   return current;
+}
+
+export async function loadDailyBoard<T extends { reference_date: string }>(options: {
+  filename: string;
+  guard: (value: unknown) => value is T;
+  ErrorType: new (kind: "missing" | "invalid") => Error;
+  baseUrl?: string | undefined;
+  today?: string;
+  cacheBust?: boolean;
+}): Promise<T> {
+  const effectiveBaseUrl = options.baseUrl ?? import.meta.env.BASE_URL;
+  const today = options.today ?? dailyReferenceDate();
+  const baseTarget = dataUrl(options.filename, effectiveBaseUrl);
+  const targetUrl = options.cacheBust ? `${baseTarget}?d=${today}` : baseTarget;
+
+  let response: Response;
+  try {
+    response = await fetch(targetUrl);
+  } catch {
+    throw new options.ErrorType("invalid");
+  }
+
+  if (isMissingDailyResponse(response)) {
+    const fromNext = await loadNextDailyWhenMissing(options.filename, effectiveBaseUrl, options.guard, today);
+    if (fromNext) return fromNext;
+    throw new options.ErrorType("missing");
+  }
+  if (!response.ok) throw new options.ErrorType("invalid");
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new options.ErrorType("invalid");
+  }
+
+  if (!options.guard(payload)) throw new options.ErrorType("invalid");
+  return preferNextDaily(payload, options.filename, effectiveBaseUrl, options.guard, today);
 }

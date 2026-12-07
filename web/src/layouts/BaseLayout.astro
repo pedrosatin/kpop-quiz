@@ -34,7 +34,7 @@ import { ConsentBanner as ConsentBannerEn } from "../components/Consent/ConsentB
 import { ConsentBanner as ConsentBannerPt } from "../components/Consent/ConsentBanner.pt-BR";
 import { StickyBarSpace } from "../components/StickyBarSpace/StickyBarSpace";
 
-function escapeJsonLd(obj: any): string {
+function escapeJsonLd(obj: unknown): string {
   return JSON.stringify(obj)
     .replaceAll("\u2011", "-")
     .replace(/[<>&]/g, (c) => (c === '<' ? '\\u003c' : c === '>' ? '\\u003e' : '\\u0026'));
