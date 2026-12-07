@@ -1,5 +1,4 @@
 import type { Locale } from "./quiz-types";
-import type { SitemapRoute } from "./sitemap";
 import type { DailyRound } from "./use-record-daily-match";
 import {
   ARCHIVE_PATHS,
@@ -15,12 +14,6 @@ export { isArchivedDay };
 
 /** Indexable list of the Connections days already published, per locale. */
 export const CONNECTIONS_ARCHIVE_PATHS: Readonly<Record<Locale, string>> = ARCHIVE_PATHS.connections;
-
-/** The archive list pages, paired by language, for the sitemap. */
-export const CONNECTIONS_ARCHIVE_SITEMAP_ROUTES: readonly SitemapRoute[] = [
-  { locale: "pt-BR", path: CONNECTIONS_ARCHIVE_PATHS["pt-BR"], alternatePath: CONNECTIONS_ARCHIVE_PATHS.en },
-  { locale: "en", path: CONNECTIONS_ARCHIVE_PATHS.en, alternatePath: CONNECTIONS_ARCHIVE_PATHS["pt-BR"] },
-];
 
 /** Name of the dated board the cron keeps for a day (`connections.<date>.json`). */
 export function connectionsArchiveFilename(date: string): string {

@@ -1,5 +1,5 @@
 import { loadArchiveBoard } from "./archive-loader";
-import { dailyReferenceDate, loadDailyBoard } from "./daily-artifact";
+import { dailyReferenceDate, loadDailyBoard, sha256Hex } from "./daily-artifact";
 import {
   hasDistinctItems,
   hasExactKeys,
@@ -114,8 +114,7 @@ function canonical(value: unknown): string {
  */
 export async function verifyCodeGroupsIdentity(puzzle: CodeGroupsPuzzle): Promise<CodeGroupsPuzzle> {
   const content = canonical([puzzle.schema_version, puzzle.dataset_version, puzzle.reference_date, puzzle.seed, puzzle.symbols, puzzle.secret]);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
-  const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hash = await sha256Hex(new TextEncoder().encode(content));
   if (hash !== puzzle.puzzle_id) throw new CodeGroupsArtifactError("invalid");
   return puzzle;
 }

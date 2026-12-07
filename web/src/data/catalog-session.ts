@@ -8,6 +8,7 @@ import {
   type QuizCatalog,
   type ReplayStatus,
 } from "./catalog-loader";
+import { canonicalJson, sha256Hex } from "./daily-artifact";
 
 const SESSION_SCHEMA = "kpop-quiz-session-v2";
 const SESSION_SIZE = 10;
@@ -33,21 +34,8 @@ export class CatalogSelectionError extends Error {
   }
 }
 
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([key, nested]) => [key, canonical(nested)]),
-    );
-  }
-  return value;
-}
-
-async function sha256Text(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+function sha256Text(text: string): Promise<string> {
+  return sha256Hex(new TextEncoder().encode(text));
 }
 
 /** Same digest helper as Python `quiz_utils.digest`. */
@@ -56,7 +44,7 @@ export async function digest(...parts: string[]): Promise<string> {
 }
 
 async function hashPayload(payload: unknown): Promise<string> {
-  return sha256Text(JSON.stringify(canonical(payload)));
+  return sha256Text(JSON.stringify(canonicalJson(payload)));
 }
 
 function decadeKey(decades: readonly QuizDecadeValue[]): string {
@@ -98,13 +86,6 @@ export function readPreviousSemanticSet(storageKey: string): Set<string> | null 
 export function writePreviousSemanticSet(storageKey: string, semanticIds: readonly string[]): void {
   try {
     sessionStorage.setItem(storageKey, JSON.stringify([...semanticIds].sort()));
-  } catch {
-  }
-}
-
-export function clearPreviousSemanticSet(storageKey: string): void {
-  try {
-    sessionStorage.removeItem(storageKey);
   } catch {
   }
 }

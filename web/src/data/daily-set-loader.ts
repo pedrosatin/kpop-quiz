@@ -2,6 +2,7 @@ import type {  SeoRouteKey  } from "../i18n/catalog-types";
 import { hasExactKeys, isIsoDate, isNonEmptyString, isRecord } from "../lib/guards";
 import {
   dailyReferenceDate,
+  dataUrl,
   isMissingDailyResponse,
   nextDataUrl,
 } from "./daily-artifact";
@@ -39,11 +40,6 @@ export type DailySetRequirement = {
 export const REQUIRE_ALL_DAILY_GAMES: DailySetRequirement = Object.freeze({
   omitted: Object.freeze(new Set<SeoRouteKey>()),
 });
-
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
-}
 
 function isPublicReason(value: unknown): value is string {
   if (!isNonEmptyString(value)) return false;

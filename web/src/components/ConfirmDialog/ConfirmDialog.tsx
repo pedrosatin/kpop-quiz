@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "preact/hooks";
+import { trapTabFocus } from "../../lib/focus-trap";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -10,24 +11,6 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** Safer default: focus Cancel so Enter does not confirm by accident. */
   initialFocus?: "cancel" | "confirm";
-}
-
-function trapTabFocus(e: KeyboardEvent, modal: HTMLDivElement | null) {
-  if (e.key !== "Tab" || !modal) return;
-  const focusableElements = modal.querySelectorAll<HTMLElement>(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-  );
-  if (focusableElements.length === 0) return;
-
-  const firstElement = focusableElements[0];
-  const lastElement = focusableElements[focusableElements.length - 1];
-  if (e.shiftKey && document.activeElement === firstElement) {
-    e.preventDefault();
-    lastElement?.focus();
-  } else if (!e.shiftKey && document.activeElement === lastElement) {
-    e.preventDefault();
-    firstElement?.focus();
-  }
 }
 
 export function ConfirmDialog({

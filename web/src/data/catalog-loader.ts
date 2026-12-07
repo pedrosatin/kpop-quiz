@@ -2,6 +2,7 @@ import { hasExactKeys, isHash, isIntegerInRange, isIsoDate, isNonEmptyString, is
 import { isQuestion, type Locale, type PlayMode, type QuizQuestion } from "../lib/quiz-types";
 import type { QuizDecadeValue } from "../components/Quiz/url-params";
 import { QuizArtifactError } from "./session-loader";
+import { dataUrl, sha256Hex as sha256 } from "./daily-artifact";
 
 /** Why a catalog artifact was refused; `kind` is what the UI maps to a message. */
 export class CatalogArtifactError extends QuizArtifactError {
@@ -47,16 +48,6 @@ export interface QuizCatalog {
   questions: readonly QuizQuestion[];
   /** Ascending indexes into `questions`, per filter. */
   pools: Readonly<Record<CatalogPoolKey, readonly number[]>>;
-}
-
-async function sha256(bytes: ArrayBuffer | Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
 }
 
 /** How a pool of `eligible` questions serves a new round of ten. */
