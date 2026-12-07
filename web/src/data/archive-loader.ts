@@ -1,10 +1,5 @@
 import { archiveFilename, type ArchiveGame } from "../lib/daily-archive";
-import { isMissingDailyResponse } from "./daily-artifact";
-
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
-}
+import { dataUrl, isMissingDailyResponse } from "./daily-artifact";
 
 /**
  * Load a dated archive board (`<prefix>.<date>.json`). `guard` confirms the

@@ -1,5 +1,5 @@
 import { isIntersectionGrid, type IntersectionGrid } from "../lib/quiz-types";
-import { dailyReferenceDate } from "./daily-artifact";
+import { dailyReferenceDate, isMissingDailyResponse } from "./daily-artifact";
 import { loadArchiveBoard } from "./archive-loader";
 import { withCurrentFormationLabels } from "./grid-legacy-labels";
 import { isGridPublication, isPublicationDate, type GridPublication } from "./grid-publication";
@@ -10,13 +10,9 @@ export class GridArtifactError extends Error {
   }
 }
 
-function missing(response: Response): boolean {
-  return response.status === 404 || (response.ok && !!response.headers.get("content-type")?.startsWith("text/html"));
-}
-
 async function readPublication(url: string, today: string): Promise<GridPublication | null> {
   const response = await fetch(url, { cache: "no-store" });
-  if (missing(response)) return null;
+  if (isMissingDailyResponse(response)) return null;
   if (!response.ok) throw new GridArtifactError("invalid");
   const value: unknown = await response.json();
   if (!isGridPublication(value) || value.reference_date !== today) throw new GridArtifactError("invalid");
@@ -25,7 +21,7 @@ async function readPublication(url: string, today: string): Promise<GridPublicat
 
 async function readGrid(url: string): Promise<IntersectionGrid | null> {
   const response = await fetch(url, { cache: "no-store" });
-  if (missing(response)) return null;
+  if (isMissingDailyResponse(response)) return null;
   if (!response.ok) throw new GridArtifactError("invalid");
   const payload: unknown = await response.json();
   if (!isIntersectionGrid(payload)) throw new GridArtifactError("invalid");

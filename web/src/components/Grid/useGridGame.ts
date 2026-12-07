@@ -4,6 +4,7 @@ import { GridArtifactError, loadIntersectionGrid, loadIntersectionGridArchive } 
 import { isArchivedDay } from "../../lib/daily-archive";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { useGameAnalytics } from "../../lib/game-analytics";
+import { isIntegerInRange, isRecord } from "../../lib/guards";
 import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import { isDailyMatchRecorded } from "../../lib/player-stats";
 import type { CandidateEntity, IntersectionGrid, Locale } from "../../lib/quiz-types";
@@ -102,10 +103,9 @@ function loadSavedGrid(grid: IntersectionGrid, challengeDate: string): GridStore
   } catch {
     return null;
   }
-  if (typeof saved !== "object" || saved === null) return null;
-  const { guessesUsed, cells, gaveUp } = saved as Partial<GridStoredState>;
-  if (!Number.isInteger(guessesUsed) || (guessesUsed as number) < 0 || (guessesUsed as number) > MAX_GUESSES) return null;
-  if (typeof cells !== "object" || cells === null) return null;
+  if (!isRecord(saved)) return null;
+  const { guessesUsed, cells, gaveUp } = saved;
+  if (!isIntegerInRange(guessesUsed, 0, MAX_GUESSES) || !isRecord(cells)) return null;
 
   const pool = new Set(grid.candidate_pool.map((c) => c.id));
   const restored = createEmptyCells();
@@ -113,8 +113,8 @@ function loadSavedGrid(grid: IntersectionGrid, challengeDate: string): GridStore
   let touched = 0;
   for (const cell of grid.cells) {
     const key = cellKey(cell.row_index, cell.col_index);
-    const state = (cells as Record<string, unknown>)[key] as Partial<GridStoredCell> | undefined;
-    if (typeof state !== "object" || state === null) return null;
+    const state = cells[key];
+    if (!isRecord(state)) return null;
     if (state.solved === true) {
       const id = state.entityId;
       if (typeof id !== "string" || !pool.has(id) || !cell.valid_entity_ids.includes(id) || used.has(id)) return null;
@@ -124,7 +124,7 @@ function loadSavedGrid(grid: IntersectionGrid, challengeDate: string): GridStore
     } else if (state.failed === true) {
       const tried = restoreTried(state, pool);
       if (!tried) return null;
-      const id = state.lastAttemptId;
+      const id = typeof state.lastAttemptId === "string" ? state.lastAttemptId : undefined;
       restored[key] = {
         solved: false,
         failed: true,
@@ -134,16 +134,20 @@ function loadSavedGrid(grid: IntersectionGrid, challengeDate: string): GridStore
       touched += Math.max(1, tried.length);
     }
   }
-  if (touched > (guessesUsed as number)) return null;
-  return { guessesUsed: guessesUsed as number, cells: restored, ...(gaveUp === true ? { gaveUp: true as const } : {}) };
+  if (touched > guessesUsed) return null;
+  return { guessesUsed, cells: restored, ...(gaveUp === true ? { gaveUp: true as const } : {}) };
 }
 
-function restoreTried(state: Partial<GridStoredCell>, pool: Set<string>): string[] | null {
-  const last: unknown = state.lastAttemptId;
-  const tried: unknown = state.triedIds ?? [];
+function restoreTried(state: Record<string, unknown>, pool: Set<string>): string[] | null {
+  const last = state.lastAttemptId;
+  const tried = state.triedIds ?? [];
   if (last !== undefined && (typeof last !== "string" || !pool.has(last))) return null;
-  if (!Array.isArray(tried) || tried.some((id) => typeof id !== "string" || !pool.has(id))) return null;
-  const ids = new Set<string>(tried as string[]);
+  if (!Array.isArray(tried)) return null;
+  const ids = new Set<string>();
+  for (const id of tried) {
+    if (typeof id !== "string" || !pool.has(id)) return null;
+    ids.add(id);
+  }
   if (last) ids.add(last);
   return [...ids];
 }
@@ -252,11 +256,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
       setGrid(data);
       setStatus(restored.status);
     } catch (err) {
-      if (err instanceof GridArtifactError) {
-        setErrorKind(err.kind);
-      } else {
-        setErrorKind("invalid");
-      }
+      setErrorKind(err instanceof GridArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
   }, [locale, baseUrl, archiveDate]);

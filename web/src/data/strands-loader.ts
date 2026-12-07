@@ -7,6 +7,7 @@ import { isRecord } from "../lib/guards";
 import { loadArchiveBoard } from "./archive-loader";
 import {
   dailyReferenceDate,
+  dataUrl,
   isMissingDailyResponse,
   loadNextDailyWhenMissing,
   preferNextDaily,
@@ -21,11 +22,6 @@ export class StrandsArtifactError extends Error {
 }
 
 const FILENAME = "strands.daily.json";
-
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
-}
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -63,10 +59,6 @@ function refusePayload(payload: unknown): never {
   throw new StrandsArtifactError("invalid");
 }
 
-async function accept(puzzle: StrandsPuzzle): Promise<StrandsPuzzle> {
-  return verifyStrandsIdentity(puzzle);
-}
-
 /**
  * Loads the daily Strands artifact. Prefers data/ when its reference_date is
  * today; after midnight in America/Sao_Paulo, a 404 on the main file falls
@@ -87,18 +79,11 @@ export async function loadStrandsPuzzle(
   }
 
   if (isMissingDailyResponse(response)) {
-    let fromNext: StrandsPuzzle | null;
-    try {
-      fromNext = await loadNextDailyWhenMissing(FILENAME, effectiveBaseUrl, isStrandsPuzzle, today);
-    } catch {
-      throw new StrandsArtifactError("offline");
-    }
-    if (fromNext) return accept(fromNext);
+    const fromNext = await loadNextDailyWhenMissing(FILENAME, effectiveBaseUrl, isStrandsPuzzle, today);
+    if (fromNext) return verifyStrandsIdentity(fromNext);
     throw new StrandsArtifactError("missing");
   }
-  if (!response.ok) {
-    throw new StrandsArtifactError("invalid");
-  }
+  if (!response.ok) throw new StrandsArtifactError("invalid");
 
   let payload: unknown;
   try {
@@ -107,17 +92,10 @@ export async function loadStrandsPuzzle(
     throw new StrandsArtifactError("invalid");
   }
 
-  if (!isStrandsPuzzle(payload)) {
-    refusePayload(payload);
-  }
+  if (!isStrandsPuzzle(payload)) refusePayload(payload);
 
-  let chosen: StrandsPuzzle;
-  try {
-    chosen = await preferNextDaily(payload, FILENAME, effectiveBaseUrl, isStrandsPuzzle, today);
-  } catch {
-    throw new StrandsArtifactError("offline");
-  }
-  return accept(chosen);
+  const chosen = await preferNextDaily(payload, FILENAME, effectiveBaseUrl, isStrandsPuzzle, today);
+  return verifyStrandsIdentity(chosen);
 }
 
 

@@ -17,7 +17,7 @@ export function catalogLoadedRound(ctx: QuizLoadContext, round: CatalogRound): L
   };
 }
 
-export function loadPublished(
+export async function loadPublished(
   ctx: QuizLoadContext,
   request: number,
   status: ReplayNotice = null,
@@ -25,56 +25,61 @@ export function loadPublished(
   skipResume = false,
 ): Promise<void> {
   const { locale, settings, match } = ctx;
-  return loadQuizSessionWithAvailability(locale, settings.playMode, settings.theme, undefined, settings.decades)
-    .then(({ session, availableDecades, decades }) => {
-      if (request !== match.loadRequestRef.current) return;
-      const round: LoadedRound = { session, availableDecades, decades, source: "published", replayStatus: status };
-      if (skipResume || nextState !== "setup") {
-        applyRound(ctx, round, nextState);
-        return;
-      }
-      tryResumePublished(ctx, round);
-    });
+  const { session, availableDecades, decades } = await loadQuizSessionWithAvailability(
+    locale,
+    settings.playMode,
+    settings.theme,
+    undefined,
+    settings.decades,
+  );
+  if (request !== match.loadRequestRef.current) return;
+  const round: LoadedRound = { session, availableDecades, decades, source: "published", replayStatus: status };
+  if (skipResume || nextState !== "setup") {
+    applyRound(ctx, round, nextState);
+    return;
+  }
+  tryResumePublished(ctx, round);
 }
 
-function drawCatalogForSetup(
+async function drawCatalogForSetup(
   ctx: QuizLoadContext,
   request: number,
   keepExistingSave = false,
 ): Promise<void> {
   const { locale, settings: { playMode, decades }, match } = ctx;
-  return selectCatalogRound({ locale, playMode, decades, avoidPrevious: false })
-    .then((round) => {
-      if (request !== match.loadRequestRef.current) return;
-      if (!keepExistingSave) {
-        const existing = loadQuizProgressSave(progressConfig(ctx));
-        if (existing.status === "ok" || existing.status === "legacy-elsewhere") {
-          match.setResumeNotice("incompatible");
-        }
+  try {
+    const round = await selectCatalogRound({ locale, playMode, decades, avoidPrevious: false });
+    if (request !== match.loadRequestRef.current) return;
+    if (!keepExistingSave) {
+      const existing = loadQuizProgressSave(progressConfig(ctx));
+      if (existing.status === "ok" || existing.status === "legacy-elsewhere") {
+        match.setResumeNotice("incompatible");
       }
-      applyRound(ctx, catalogLoadedRound(ctx, round));
-    })
-    .catch((error): Promise<void> | void => {
-      if (request !== match.loadRequestRef.current) return Promise.resolve();
-      if (error instanceof CatalogSelectionError && error.kind === "unavailable") {
-        match.setSession(null);
-        match.setSessionSource("catalog");
-        match.setReplayStatus(null);
-        match.setState("unavailable");
-        return;
-      }
-      if (isCatalogMissing(error)) return loadPublished(ctx, request, "legacy-repeats", "setup", keepExistingSave);
-      throw error;
-    });
+    }
+    applyRound(ctx, catalogLoadedRound(ctx, round));
+  } catch (error) {
+    if (request !== match.loadRequestRef.current) return;
+    if (error instanceof CatalogSelectionError && error.kind === "unavailable") {
+      match.setSession(null);
+      match.setSessionSource("catalog");
+      match.setReplayStatus(null);
+      match.setState("unavailable");
+      return;
+    }
+    if (isCatalogMissing(error)) {
+      await loadPublished(ctx, request, "legacy-repeats", "setup", keepExistingSave);
+      return;
+    }
+    throw error;
+  }
 }
 
-function loadCatalogRound(ctx: QuizLoadContext, request: number, skipResume = false): Promise<void> {
+async function loadCatalogRound(ctx: QuizLoadContext, request: number, skipResume = false): Promise<void> {
   const { match } = ctx;
   if (skipResume) return drawCatalogForSetup(ctx, request, true);
-  return tryResumeCatalog(ctx, request).then((resumed) => {
-    if (request !== match.loadRequestRef.current || resumed) return;
-    return drawCatalogForSetup(ctx, request);
-  });
+  const resumed = await tryResumeCatalog(ctx, request);
+  if (request !== match.loadRequestRef.current || resumed) return;
+  return drawCatalogForSetup(ctx, request);
 }
 
 function showLoadFailure(match: QuizMatch, request: number, error: unknown): void {
@@ -105,5 +110,5 @@ export function loadRound(ctx: QuizLoadContext): void {
   const pending = settings.theme === "daily"
     ? loadPublished(ctx, request, null, "setup", skipResume)
     : loadCatalogRound(ctx, request, skipResume);
-  Promise.resolve(pending).catch((error) => showLoadFailure(match, request, error));
+  void pending.catch((error) => showLoadFailure(match, request, error));
 }

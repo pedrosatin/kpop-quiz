@@ -21,10 +21,9 @@ export interface ConsentBannerProps {
 function loadGoogleAnalytics(ga4Id: string): void {
   setGameAnalyticsConsent(ga4Id, true);
   try {
-    const w = window as unknown as Record<string, unknown>;
-    w[`ga-disable-${ga4Id}`] = false;
-    if (typeof w.gtag === "function") {
-      (w.gtag as (...args: unknown[]) => void)("consent", "update", {
+    window[`ga-disable-${ga4Id}`] = false;
+    if (typeof window.gtag === "function") {
+      window.gtag("consent", "update", {
         analytics_storage: "granted",
         ad_storage: "denied",
         ad_user_data: "denied",
@@ -32,12 +31,12 @@ function loadGoogleAnalytics(ga4Id: string): void {
       });
       return;
     }
-    w.dataLayer = w.dataLayer ?? [];
+    const dataLayer = (window.dataLayer ??= []);
     const gtag = function (..._args: unknown[]) {
       // oxlint-disable-next-line prefer-rest-params
-      (w.dataLayer as unknown[]).push(arguments);
+      dataLayer.push(arguments);
     };
-    w.gtag = gtag;
+    window.gtag = gtag;
     const script = document.createElement("script");
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`;
@@ -61,8 +60,7 @@ function loadGoogleAnalytics(ga4Id: string): void {
 function disableGoogleAnalytics(ga4Id: string): void {
   setGameAnalyticsConsent(ga4Id, false);
   try {
-    const w = window as unknown as Record<string, unknown>;
-    w[`ga-disable-${ga4Id}`] = true;
+    window[`ga-disable-${ga4Id}`] = true;
     for (const cookie of document.cookie.split(";")) {
       const name = cookie.trim().split("=")[0]!;
       if (name !== "_ga" && !name.startsWith("_ga_")) continue;
@@ -73,8 +71,8 @@ function disableGoogleAnalytics(ga4Id: string): void {
         document.cookie = `${expired}; domain=${parts.slice(i).join(".")}`;
       }
     }
-    if (typeof w.gtag === "function") {
-      (w.gtag as (...args: unknown[]) => void)("consent", "update", {
+    if (typeof window.gtag === "function") {
+      window.gtag("consent", "update", {
         ad_storage: "denied",
         ad_user_data: "denied",
         ad_personalization: "denied",

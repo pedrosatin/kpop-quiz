@@ -59,9 +59,8 @@ function sendRawEvent(event: GameAnalyticsEvent, params: Record<string, string>)
   if (typeof window === "undefined" || !accepted || !measurementId) return;
   try {
     if (getLocalStorageItem("kpop-quiz-consent") === "rejected") return;
-    const w = window as unknown as Record<string, unknown>;
-    if (w[`ga-disable-${measurementId}`] === true || typeof w.gtag !== "function") return;
-    (w.gtag as (...args: unknown[]) => void)("event", event, { ...params, send_to: measurementId });
+    if (window[`ga-disable-${measurementId}`] === true || typeof window.gtag !== "function") return;
+    window.gtag("event", event, { ...params, send_to: measurementId });
   } catch {
   }
 }

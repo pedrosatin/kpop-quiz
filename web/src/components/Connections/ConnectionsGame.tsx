@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/connections.css";
-import type { ConnectionsPuzzle } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import { QuizState } from "../Quiz/QuizState";
 import {
@@ -10,7 +8,8 @@ import {
   loadConnectionsArchivePuzzle,
   loadConnectionsPuzzle,
 } from "../../data/connections-loader";
-import { isArchivedDay } from "../../lib/daily-archive";
+import { assertNever } from "../../lib/guards";
+import { useDailyBoard } from "../../lib/use-daily-board";
 import type { ConnectionsGameProps } from "./types";
 import { ConnectionsGameContent, SUBMIT_GUARD_MS } from "./ConnectionsGameContent";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
@@ -26,75 +25,50 @@ export function ConnectionsGame({
   archiveDate,
 }: ConnectionsGameProps) {
   const messages = propMessages ?? getMessages(locale);
-  const [loadedPuzzle, setLoadedPuzzle] = useState<ConnectionsPuzzle | null>(initialPuzzle ?? null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">(
-    initialPuzzle && !archiveDate ? "ready" : "loading",
-  );
-  const [errorKind, setErrorKind] = useState<"missing" | "invalid" | undefined>();
+  const { state, reload } = useDailyBoard({
+    initialBoard: initialPuzzle,
+    archiveDate,
+    baseUrl,
+    loadDaily: loadConnectionsPuzzle,
+    loadArchive: loadConnectionsArchivePuzzle,
+    ErrorType: ConnectionsArtifactError,
+  });
 
-  const loadData = useCallback(async () => {
-    if (archiveDate && !isArchivedDay(archiveDate)) {
-      setStatus("today");
-      return;
+  switch (state.status) {
+    case "loading":
+      return (
+        <div id="connections">
+          <QuizState message={messages.loading} busy={true} wide className="connections-loading" />
+        </div>
+      );
+    case "today":
+      return (
+        <div id="connections">
+          <ArchiveTodayNotice game="connections" locale={locale} />
+        </div>
+      );
+    case "error": {
+      const errorMsg = state.kind === "missing" ? messages.artifactMissing : messages.loadError;
+      return (
+        <div id="connections">
+          <QuizState message={errorMsg} actionLabel={messages.retry} onAction={reload} wide errorKind={state.kind} />
+        </div>
+      );
     }
-    if (initialPuzzle) {
-      setLoadedPuzzle(initialPuzzle);
-      setStatus("ready");
-      return;
-    }
-    setStatus("loading");
-    setErrorKind(undefined);
-    try {
-      const data = archiveDate
-        ? await loadConnectionsArchivePuzzle(archiveDate, baseUrl)
-        : await loadConnectionsPuzzle(baseUrl);
-      setLoadedPuzzle(data);
-      setStatus("ready");
-    } catch (err) {
-      setErrorKind(err instanceof ConnectionsArtifactError ? err.kind : "invalid");
-      setStatus("error");
-    }
-  }, [initialPuzzle, locale, baseUrl, archiveDate]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  if (status === "loading") {
-    return (
-      <div id="connections">
-        <QuizState message={messages.loading} busy={true} wide className="connections-loading" />
-      </div>
-    );
+    case "ready":
+      return (
+        <>
+          {archiveDate ? null : <StaleDailyNotice board={state.board} locale={locale} />}
+          <ConnectionsGameContent
+            puzzle={state.board}
+            locale={locale}
+            messages={messages}
+            onReload={reload}
+            archive={Boolean(archiveDate)}
+          />
+        </>
+      );
+    default:
+      return assertNever(state);
   }
-
-  if (status === "today") {
-    return (
-      <div id="connections">
-        <ArchiveTodayNotice game="connections" locale={locale} />
-      </div>
-    );
-  }
-
-  if (status === "error" || !loadedPuzzle) {
-    const errorMsg = errorKind === "missing" ? messages.artifactMissing : messages.loadError;
-    return (
-      <div id="connections">
-        <QuizState message={errorMsg} actionLabel={messages.retry} onAction={loadData} wide errorKind={errorKind ?? "invalid"} />
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {archiveDate ? null : <StaleDailyNotice board={loadedPuzzle} locale={locale} />}
-      <ConnectionsGameContent
-        puzzle={loadedPuzzle}
-        locale={locale}
-        messages={messages}
-        onReload={loadData}
-        archive={Boolean(archiveDate)}
-      />
-    </>
-  );
 }

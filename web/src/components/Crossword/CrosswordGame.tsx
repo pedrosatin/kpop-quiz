@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/crossword.css";
@@ -7,11 +6,11 @@ import {
   loadCrosswordArchivePuzzle,
   loadCrosswordPuzzle,
   type CrosswordErrorKind,
-  type CrosswordPuzzle,
 } from "../../data/crossword";
 import { getMessages } from "../../i18n/registry";
+import { assertNever } from "../../lib/guards";
+import { useDailyBoard } from "../../lib/use-daily-board";
 import type { Locale } from "../../lib/quiz-types";
-import { isArchivedDay } from "../../lib/daily-archive";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { CrosswordGameContent } from "./CrosswordGameContent";
 
@@ -26,68 +25,47 @@ export function CrosswordGame({
   archiveDate?: string;
 }) {
   const messages = getMessages(locale);
-  const [puzzle, setPuzzle] = useState<CrosswordPuzzle | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error" | "today">("loading");
-  const [errorKind, setErrorKind] = useState<CrosswordErrorKind | undefined>();
+  const { state, reload } = useDailyBoard({
+    archiveDate,
+    baseUrl,
+    loadDaily: loadCrosswordPuzzle,
+    loadArchive: loadCrosswordArchivePuzzle,
+    ErrorType: CrosswordArtifactError,
+  });
 
-  const loadData = useCallback(async () => {
-    if (archiveDate && !isArchivedDay(archiveDate)) {
-      setStatus("today");
-      return;
-    }
-    setStatus("loading");
-    setErrorKind(undefined);
-    try {
-      setPuzzle(
-        archiveDate
-          ? await loadCrosswordArchivePuzzle(archiveDate, baseUrl)
-          : await loadCrosswordPuzzle(baseUrl),
+  switch (state.status) {
+    case "loading":
+      return (
+        <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading" aria-live="polite" aria-busy="true">
+          <span class="loader" aria-hidden="true" />
+          <p class="text-muted">{messages.loading}</p>
+        </section>
       );
-      setStatus("ready");
-    } catch (err) {
-      setErrorKind(err instanceof CrosswordArtifactError ? err.kind : "invalid");
-      setStatus("error");
+    case "today":
+      return (
+        <div id="crossword">
+          <ArchiveTodayNotice game="crossword" locale={locale} />
+        </div>
+      );
+    case "error": {
+      const errorByKind: Record<CrosswordErrorKind, string> = {
+        omitted: messages.crosswordOmitted,
+        unavailable: messages.crosswordUnavailable,
+        missing: messages.crosswordArtifactMissing,
+        invalid: messages.loadError,
+      };
+      return (
+        <section id="crossword" tabIndex={-1} class="game-card game-card--wide state" data-testid="game-missing" data-error-kind={state.kind} aria-live="polite">
+          <p class="state-error">{errorByKind[state.kind]}</p>
+          <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={() => { void reload(); }}>
+            {messages.retry}
+          </button>
+        </section>
+      );
     }
-  }, [baseUrl, archiveDate]);
-
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  if (status === "loading") {
-    return (
-      <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading" aria-live="polite" aria-busy="true">
-        <span class="loader" aria-hidden="true" />
-        <p class="text-muted">{messages.loading}</p>
-      </section>
-    );
+    case "ready":
+      return <CrosswordGameContent puzzle={state.board} locale={locale} messages={messages} archive={Boolean(archiveDate)} />;
+    default:
+      return assertNever(state);
   }
-
-  if (status === "today") {
-    return (
-      <div id="crossword">
-        <ArchiveTodayNotice game="crossword" locale={locale} />
-      </div>
-    );
-  }
-
-  if (status === "error" || !puzzle) {
-    const kind = errorKind ?? "invalid";
-    const errorMsg = {
-      omitted: messages.crosswordOmitted,
-      unavailable: messages.crosswordUnavailable,
-      missing: messages.crosswordArtifactMissing,
-      invalid: messages.loadError,
-    }[kind];
-    return (
-      <section id="crossword" tabIndex={-1} class="game-card game-card--wide state" data-testid="game-missing" data-error-kind={kind} aria-live="polite">
-        <p class="state-error">{errorMsg}</p>
-        <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={() => { void loadData(); }}>
-          {messages.retry}
-        </button>
-      </section>
-    );
-  }
-
-  return <CrosswordGameContent puzzle={puzzle} locale={locale} messages={messages} archive={Boolean(archiveDate)} />;
 }

@@ -101,3 +101,8 @@ export function isStringList(
 export function hasDistinctItems(values: readonly unknown[]): boolean {
   return new Set(values).size === values.length;
 }
+
+/** Exhaustiveness guard for discriminated unions. */
+export function assertNever(value: never): never {
+  throw new Error(`Unhandled discriminated union member: ${JSON.stringify(value)}`);
+}

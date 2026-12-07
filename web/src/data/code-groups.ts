@@ -1,10 +1,5 @@
 import { loadArchiveBoard } from "./archive-loader";
-import {
-  dailyReferenceDate,
-  isMissingDailyResponse,
-  loadNextDailyWhenMissing,
-  preferNextDaily,
-} from "./daily-artifact";
+import { dailyReferenceDate, loadDailyBoard } from "./daily-artifact";
 import {
   hasDistinctItems,
   hasExactKeys,
@@ -125,11 +120,6 @@ export async function verifyCodeGroupsIdentity(puzzle: CodeGroupsPuzzle): Promis
   return puzzle;
 }
 
-function dataUrl(filename: string, baseUrl: string): string {
-  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}data/${filename}`;
-}
-
 /**
  * Loads the daily group code artifact. The main copy and the next/ copy
  * both carry the day's puzzle; every loaded candidate goes through the
@@ -139,33 +129,13 @@ export async function loadCodeGroupsPuzzle(
   baseUrl?: string,
   today: string = dailyReferenceDate(),
 ): Promise<CodeGroupsPuzzle> {
-  const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
-  const filename = "code-groups.daily.json";
-
-  let response: Response;
-  try {
-    response = await fetch(dataUrl(filename, effectiveBaseUrl));
-  } catch {
-    throw new CodeGroupsArtifactError("invalid");
-  }
-
-  if (isMissingDailyResponse(response)) {
-    const fromNext = await loadNextDailyWhenMissing(filename, effectiveBaseUrl, isCodeGroupsPuzzle, today);
-    if (fromNext) return verifyCodeGroupsIdentity(fromNext);
-    throw new CodeGroupsArtifactError("missing");
-  }
-  if (!response.ok) throw new CodeGroupsArtifactError("invalid");
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new CodeGroupsArtifactError("invalid");
-  }
-
-  if (!isCodeGroupsPuzzle(payload)) throw new CodeGroupsArtifactError("invalid");
-
-  const chosen = await preferNextDaily(payload, filename, effectiveBaseUrl, isCodeGroupsPuzzle, today);
+  const chosen = await loadDailyBoard({
+    filename: "code-groups.daily.json",
+    guard: isCodeGroupsPuzzle,
+    ErrorType: CodeGroupsArtifactError,
+    baseUrl,
+    today,
+  });
   return verifyCodeGroupsIdentity(chosen);
 }
 
