@@ -65,13 +65,10 @@ jobs:
 
           # What the Python suite reads. Anything not known to leave it alone
           # counts, so a path nobody listed runs the suite. It leaves alone:
-          # the web sources, which it reads only to check that every file
-          # they take from outside web/ runs the web jobs (the pull request
-          # still runs that one test file, see ci.yml); the documentation;
-          # the scratch notes; and the loose Markdown files and LICENSE at
-          # the root. The web files it does read run it: the manifest and
-          # lockfile it pins, the published data, the catalog fixture and
-          # the world map.
+          # the web sources; the documentation; the scratch notes; and the
+          # loose Markdown files and LICENSE at the root. The web files it
+          # does read run it: the manifest and lockfile, the published data,
+          # the catalog fixture and the world map.
           affects_python() {
             case "$1" in
               web/package.json | web/package-lock.json | web/.npmrc) return 0 ;;

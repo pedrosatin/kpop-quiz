@@ -1,10 +1,10 @@
 # DESIGN
 
-Regras visuais, de motion, toque e viewport do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`. As regras marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`.
+Regras visuais, de motion, toque e viewport do cliente web (`web/`). Cada regra traz o porquê e a origem. O padrão de feedback por jogada e por fim de partida está em `docs/feel-feedback.md`.
 
 ## Visual
 
-Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em `web/src/styles/visual-rules.test.ts`; paleta e contraste, em `web/src/styles/tokens.test.ts`.
+Direção "Photocard" (ADR 058). Paleta e contraste são testados em `web/src/styles/tokens.test.ts`.
 
 - **Paleta rosa em `tokens.css`, com contraste de 4,5:1 para texto e 3:1 para contorno de UI.** Acerto, erro, níveis de Conexões, achados do Caça-palavras e foco (`#0067CC` / `#7CC4FF`) mantêm as cores de antes.
   Why: o público é jovem e de K-pop; as cores de jogo já tinham contraste conferido.
@@ -28,7 +28,7 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
   Why: o contorno cinza em cada peça era um dos sinais de template que o operador pediu para tirar. A pista ativa da Cruzadinha saía quase preta no tema claro e quase branca no escuro, enquanto o resto das seleções era rosa.
   <!-- 2026-12-04: spec, "Forma e elevação" -->
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-08) -->
-- **Raio de canto sempre por token (`--radius-*` em `tokens.css`), além de `0` e `50%`. Peça densa (casa do Adivinhe e da Caça-palavras, marca pequena) usa `--radius-small` ou `--radius-mark`; a tecla do Adivinhe, `--radius-key`, que desconta a borda transparente de 2 px; o ícone de jogo, `--radius-icon`; a carta de resultado, `--radius-result-card` e `--radius-result-face`.** Check: `rounds corners with the radius tokens only` (só tokens declarados em `tokens.css`).
+- **Raio de canto sempre por token (`--radius-*` em `tokens.css`), além de `0` e `50%`. Peça densa (casa do Adivinhe e da Caça-palavras, marca pequena) usa `--radius-small` ou `--radius-mark`; a tecla do Adivinhe, `--radius-key`, que desconta a borda transparente de 2 px; o ícone de jogo, `--radius-icon`; a carta de resultado, `--radius-result-card` e `--radius-result-face`.**
   Why: havia 13 raios literais (3 px, 0,3rem, 0,6rem, 0,8rem, 1,375rem...) e cada peça arredondava de um jeito.
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-07, CO-17) -->
 - **Texto da interface nunca fica abaixo de 0,75rem (12 px); quando não cabe, vai para a segunda linha. A exceção é o rótulo do critério da Grade (`.criterion-label`), que encolhe com a largura até 0,625rem.**
@@ -37,13 +37,13 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
 - **O destaque do Quiz no hub é sempre claro (`color-scheme: light`) e o "Jogar" dele é o `.btn-primary` comum.**
   Why: com tinta escura sobre o rosa, o "Jogar" era um quarto estilo de primário; no tema escuro o rosa de ação sobre o rosa do jogo ficaria sem contraste.
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-14) -->
-- **Elevação é sombra desfocada no tema claro (`--shadow-card`, `--shadow-piece`) e diferença de tom no escuro. Sombra sólida deslocada nunca.** Check: `solid offset shadow`.
+- **Elevação é sombra desfocada no tema claro (`--shadow-card`, `--shadow-piece`) e diferença de tom no escuro. Sombra sólida deslocada nunca.**
   Why: a sombra `0 0.5rem 0` embaixo do cartão aparecia nos prints do operador.
   <!-- 2026-12-04: spec, Problem Statement: "a sombra sólida deslocada embaixo (`--shadow-card: 0 0.5rem 0 ...`)" -->
-- **Nenhuma faixa colorida no topo ou na lateral de cartão, aviso ou item. Acerto e erro de uma lista usam fundo tonal e marca ✓/✗.** Check: `thick side border`.
+- **Nenhuma faixa colorida no topo ou na lateral de cartão, aviso ou item. Acerto e erro de uma lista usam fundo tonal e marca ✓/✗.**
   Why: a faixa rosa grossa no topo do `.game-card` foi a primeira coisa que o operador apontou.
   <!-- 2026-12-04: pedido do operador: "remova essas bordas ridiculas"; spec, "Proibido" -->
-- **Maiúsculas só nas letras de peças, teclado e resposta (`.name-guess-cell`, `.name-guess-target-name`, `.crossword-cell input`). Kicker e rótulo ficam em texto normal.** Check: `uppercase labels`.
+- **Maiúsculas só nas letras de peças, teclado e resposta (`.name-guess-cell`, `.name-guess-target-name`, `.crossword-cell input`). Kicker e rótulo ficam em texto normal.**
   Why: kicker em maiúsculas espaçadas é outro sinal de template.
   <!-- 2026-12-04: spec, "Proibido": "kicker em maiúsculas com espaçamento" -->
 - **No celular (abaixo de 48rem) o jogo fica direto no fundo da página e a barra de ações ocupa a largura da tela. A partir de 48rem o jogo fica num painel `surface` sem borda.**
@@ -68,7 +68,7 @@ Direção "Photocard" (ADR 058). As regras marcadas com "Check" são testadas em
   Why: fixa, a barra com a carta cobria o tabuleiro final (300 a 400 px no celular, 507 a 548 px no desktop no Caça-palavras e em Palavras conectadas); e o foco com `preventScroll` deixava a carta embaixo do tabuleiro na Cruzadinha, no Caça-palavras, em Palavras conectadas e no Mapa.
   <!-- 2026-12-04: ticket 04 do redesign Photocard, item 6; medida em 390x844: barras de resultado de 300 a 400 px antes da carta -->
   <!-- 2026-12-05: polimento pós-redesign, ticket 01 (CO-01, CO-02): carta fora da tela em 5 casos de 20 e barra sticky de 507 a 548 px a 1440 -->
-- **Número que muda a cada segundo (contagem do próximo desafio, cronômetro e pontos do Quiz) usa a Bricolage com `tabular-nums`.** Check: `src/styles/font-coverage.test.ts`.
+- **Número que muda a cada segundo (contagem do próximo desafio, cronômetro e pontos do Quiz) usa a Bricolage com `tabular-nums`.**
   Why: a DM Sans não tem algarismos tabulares nem a feature `tnum`; com ela, a contagem mudava de largura a cada segundo e, a 360 px, a carta pulava 26 px sozinha.
   <!-- 2026-12-05: polimento pós-redesign, ticket 01 (LS-03); GSUB da DM Sans 4.004 sem tnum e sem glifos .tf -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
@@ -102,7 +102,7 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 
 ## Spacing & layout
 
-- **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.** Check: `viewport-height`.
+- **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.**
   Why: a barra de endereço do iOS muda a altura de `100vh`.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K7 da #572: regra e check; DECISOES.md: 100dvh no lugar de 100vh -->
 - **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Abaixo de 16rem (texto a 200% num celular), ele vira duas linhas: a marca e os jogos em cima, o resto embaixo. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.

@@ -89,8 +89,7 @@ jobs:
           fi
 
       # The same command as the rebuild step of daily-puzzles-cron.yml, plus
-      # --skip-when-refreshed-within (tests/test_workflow_integrity.py keeps
-      # the two in step). A failed refresh saves nothing: the cache keeps the
+      # --skip-when-refreshed-within; keep the two in step. A failed refresh saves nothing: the cache keeps the
       # database of the last completed refresh. A push run keeps the option:
       # it gets here only with a cache of another schema, whose marker never
       # counts as a recent refresh. A lag above the limit gives up, says why
