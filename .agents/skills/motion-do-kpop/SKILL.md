@@ -5,9 +5,9 @@ description: Motion rules of the kpop-quiz web client (what may move, durations,
 
 # Motion do kpop-quiz
 
-Regras de motion do cliente web (`web/`), com o porquê e a origem de cada uma. Elas saíram do `DESIGN.md` quando a seção passou de 40 linhas; interação, toque e viewport continuam lá. As marcadas com "Check" são testadas em `web/src/styles/motion-rules.test.ts`, e o padrão de feedback por jogada está em `docs/feel-feedback.md`.
+Regras de motion do cliente web (`web/`), com o porquê e a origem de cada uma. Elas saíram do `DESIGN.md` quando a seção passou de 40 linhas; interação, toque e viewport continuam lá. O padrão de feedback por jogada está em `docs/feel-feedback.md`.
 
-- **Só `transform` e `opacity` se movem. Largura, altura, margem e posição nunca animam; cor transiciona com `ease`.** Check: `layout-property`.
+- **Só `transform` e `opacity` se movem. Largura, altura, margem e posição nunca animam; cor transiciona com `ease`.**
   Why: a barra de progresso do Quiz trocou `width` por `scaleX()` para sair do layout.
   <!-- 2026-12-01: DECISOES.md, regras comuns: "só transform e opacity"; spec do polimento, ticket 02: "troca largura por transform: scaleX() ... mas sai do layout" -->
 - **Nada anima em ação de teclado nem de alta frequência: digitação, setas, troca de aba, navegação entre jogos, busca da Grade, seleção por arrasto.**
@@ -16,19 +16,19 @@ Regras de motion do cliente web (`web/`), com o porquê e a origem de cada uma. 
 - **Exceção: começar uma partida do Quiz não é navegação entre jogos. Ao tocar "Jogar", a pergunta 1 entra uma vez (fade do tabuleiro e `scale(0.96)` só no cabeçalho, `--duration-ui`), só quando a partida começa nesta visita; retomada, recarga, "jogar de novo" e as perguntas 2 a 10 não animam.**
   Why: o hub some e a pergunta aparece no mesmo quadro; a entrada tira o corte seco de um momento que acontece uma vez por dia, e repetir a cada pergunta seria alta frequência.
   <!-- 2026-12-05: auditoria de oportunidades pós-redesign (AO-02, R-05); decisão 4 do operador no spec do polimento: "começar uma partida (uma vez, só na pergunta 1, só quando começa nesta visita) não é navegação entre jogos" -->
-- **Cada elemento anima em até 300 ms, modal incluído. A soma de uma sequência passa disso só no reveal do Adivinhe e na celebração do set do dia.** Check: `duration-over-300` (o spinner `spin` fica fora).
+- **Cada elemento anima em até 300 ms, modal incluído. A soma de uma sequência passa disso só no reveal do Adivinhe e na celebração do set do dia.**
   Why: da skill `animate`, adotada pelo operador para esta rodada: "A 180ms dropdown feels more responsive than a 400ms one". Além disso, uma animação em elemento clicável atrasa o clique do Playwright, que espera o elemento parar.
   <!-- 2026-12-01: DECISOES.md, regras comuns: "UI abaixo de 300 ms, modal e drawer até 300 ms"; spec, Testing Decisions (Playwright); spec, tickets 03 e 05 (reveal de cerca de 500 ms e set do dia de até 400 ms, por serem "o momento mais raro do dia" e uma vez por palpite); porquê da skill animate -->
-- **`ease-out` forte (`--ease-out`) em entrada e saída; `--ease-in-out` (`cubic-bezier(0.77, 0, 0.175, 1)`) em movimento na tela; `ease` em cor. `ease-in` nunca.** Check: `ease-in`.
+- **`ease-out` forte (`--ease-out`) em entrada e saída; `--ease-in-out` (`cubic-bezier(0.77, 0, 0.175, 1)`) em movimento na tela; `ease` em cor. `ease-in` nunca.**
   Why: da skill `animate`, adotada pelo operador para esta rodada: "It starts slow, delaying the exact moment the user is watching."
   <!-- 2026-12-01: DECISOES.md, regras comuns: "ease-out em entrada e saída"; spec, regras comuns: "nunca ease-in"; porquê da skill animate -->
-- **Entradas partem de `opacity: 0` e `scale(0.96)` a `scale(0.97)`. `scale(0)` nunca.** Check: `scale-zero`.
+- **Entradas partem de `opacity: 0` e `scale(0.96)` a `scale(0.97)`. `scale(0)` nunca.**
   Why: da skill `animate`, adotada pelo operador para esta rodada: "Nothing in the real world appears from nothing."
   <!-- 2026-12-01: DECISOES.md, regras comuns: "nunca scale(0)"; spec, regras comuns: "entradas partem de 0,96 a 0,97 com opacidade 0"; porquê da skill animate -->
-- **`transition` lista as propriedades. `transition: all` nunca.** Check: `transition-all`.
+- **`transition` lista as propriedades. `transition: all` nunca.**
   Why: da skill `animation-performance`, adotada pelo operador para esta rodada: "`all` animates whatever changes next, including layout properties nobody intended to animate."
   <!-- 2026-12-01: regra e porquê da skill animation-performance ("Never `transition: all`"), que o operador mandou aplicar em 2026-11-30; ticket 09 do polimento, exemplo de check "`transition: all`" -->
-- **Nenhuma animação infinita em elemento persistente. O spinner de carga (`spin`) é a única exceção.** Check: `infinite-loop`.
+- **Nenhuma animação infinita em elemento persistente. O spinner de carga (`spin`) é a única exceção.**
   Why: o loop infinito repinta o elemento a cada quadro (o pulso de `box-shadow` da âncora do Caça-palavras); o spinner fica porque indica carga.
   <!-- 2026-12-01: spec, ticket 02: "gate: loop infinito em elemento persistente; também é repintura de box-shadow" e "O spinner fica, porque indica carga" -->
 - **Movimento reduzido: a rede global de `base.css` reduz `animation` e `transition` a 0,01 ms. O elemento que anima só opacidade ou cor opta por um fade de `--duration-fade` com `data-reduced-motion="fade"`. Todo `element.animate` consulta `prefersReducedMotion()` antes.**

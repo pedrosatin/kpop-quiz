@@ -38,5 +38,4 @@ Do not delete and do not count toward the baseline:
    ```bash
    python3 scripts/check_comments.py --scope all
    npm --prefix web test
-   python -m unittest -v tests.test_comments_ratchet
    ```

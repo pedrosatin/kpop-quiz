@@ -14,6 +14,8 @@ name: Lint workflows
 
 on:
   pull_request:
+    # ready_for_review runs the checks a draft skipped.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - ".github/workflows/**"
   workflow_dispatch:
@@ -28,6 +30,7 @@ concurrency:
 jobs:
   actionlint:
     name: actionlint
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

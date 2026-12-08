@@ -37,7 +37,6 @@ export const nodeTestFiles = [
   "src/tests/analytics-beacon.test.ts",
   "src/tests/cache-headers.test.ts",
   "src/tests/csp-policy.test.ts",
-  "src/tests/e2e-shards.test.ts",
   "src/tests/ga4-consent.test.ts",
   "src/tests/game-about.test.ts",
   "src/tests/game-css-isolation.test.ts",

@@ -3,6 +3,15 @@ name: Build and deploy staging to GitHub Pages
 on:
   push:
     branches: [dev]
+    paths:
+      - "web/**"
+      - "data/map-pilot/**"
+      - "kpop_scraping/**"
+      - "tests/**"
+      - "schemas/**"
+      - "requirements.txt"
+      - "requirements-ci.txt"
+      - ".github/workflows/staging.yml"
   workflow_dispatch:
 
 permissions:
