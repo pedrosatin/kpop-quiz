@@ -94,7 +94,7 @@ export function WordSearchResult({
   const total = puzzle.words.length;
   const found = foundCount ?? total;
   const shareText = generateWordSearchShareSummary(puzzle, found, total, elapsedSeconds, locale, {
-    daily: daily && !archive,
+    daily: daily || archive,
     shareUrl: shareUrl ?? end.shareUrl,
   });
 
