@@ -451,6 +451,23 @@
   flex: none;
 }
 
+.quiz-feature-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: 3rem;
+}
+
+@media (max-width: 22.5rem) {
+  .quiz-feature .game-icon {
+    display: none;
+  }
+
+  .quiz-feature-more {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+}
+
 @media (max-width: 16rem) {
   .hub-games-list {
     grid-template-columns: minmax(0, 1fr);
@@ -468,23 +485,6 @@
   .quiz-feature-more {
     margin-inline-start: 0;
     max-width: 100%;
-  }
-}
-
-.quiz-feature-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-inline-start: 3rem;
-}
-
-@media (max-width: 22.5rem) {
-  .quiz-feature .game-icon {
-    display: none;
-  }
-
-  .quiz-feature-more {
-    margin-inline-start: calc(-1 * var(--space-3));
   }
 }
 
