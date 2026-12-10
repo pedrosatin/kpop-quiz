@@ -345,7 +345,7 @@ test.describe("browser chrome", () => {
 
   test("the viewport keeps zoom and the bar takes the header color of each theme", async ({ page, baseURL }) => {
     await openConnections(page, baseURL!);
-    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", "width=device-width, initial-scale=1");
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
     await expect(page.locator('meta[name="theme-color"][media*="light"]')).toHaveAttribute("content", "#FFFFFF");
     await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute("content", "#241A27");
 

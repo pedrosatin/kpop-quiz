@@ -63,6 +63,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
@@ -111,7 +112,7 @@
     max-height: 88vh;
     max-height: 88dvh;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
-    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
 
   @starting-style {

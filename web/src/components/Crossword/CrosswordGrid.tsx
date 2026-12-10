@@ -312,6 +312,7 @@ function CrosswordSquare(props: CrosswordSquareProps) {
         disabled={props.finished}
         aria-invalid={wrong ? "true" : undefined}
         autoComplete="off"
+        autoCorrect="off"
         autoCapitalize="characters"
         spellcheck={false}
         inputMode="text"
