@@ -15,6 +15,9 @@ Direção "Photocard" (ADR 058). Paleta e contraste são testados em `web/src/st
 - **Títulos e placares em Bricolage Grotesque; texto e controles em DM Sans.** As duas são autohospedadas, e cada uma tem fonte de reserva com métricas calculadas; o `size-adjust` da reserva em Arial sai da largura do texto que as páginas renderizam, em pt e en (`e2e/font-fallback-metrics.spec.ts`).
   Why: a troca de fonte sem métricas fazia o texto mudar de linha ao carregar (PR #578).
   <!-- 2026-12-04: spec, "Tipografia" -->
+- **As duas fontes carregam com `font-display: swap` e preload; não use `optional`.** A troca é discreta porque a reserva tem as métricas casadas, e o título do Mapa, o caso mais apertado, mantém a altura com a reserva e com a fonte final (`e2e/loading-reserve-cls.spec.ts`).
+  Why: `optional` deixaria os títulos em Arial ou Roboto na primeira visita, fora da identidade Photocard. A quebra de linha que motivava a troca (CLS 0,17 no Mapa a 360 px com o aviso de cookies, 05/12) não acontece mais: o CLS medido em produção em 10/12 foi 0,003.
+  <!-- 2026-12-10: decisão do operador, "font-display" -->
 - **Botão é pílula, em três níveis: primário sólido, secundário tonal (`--color-surface-muted`) e terciário em texto.**
   Why: o contorno cinza de 2 px em todo botão pesava igual para a ação principal e para "Desistir".
   <!-- 2026-12-04: spec, "Forma e elevação"; diagnóstico: "contorno cinza de 2px em quase todo botão e peça" -->
