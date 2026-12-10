@@ -105,19 +105,20 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **`100dvh` no lugar de `100vh`. O `100vh` só vale como fallback logo antes da mesma declaração em `100dvh`.**
   Why: a barra de endereço do iOS muda a altura de `100vh`.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K7 da #572: regra e check; DECISOES.md: 100dvh no lugar de 100vh -->
-- **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Abaixo de 16rem (texto a 200% num celular), ele vira duas linhas: a marca e os jogos em cima, o resto embaixo. Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
-  Why: a barra mostrava três ou quatro jogos no celular e já cortava "Palavras conectadas" a 1440 px.
+- **O cabeçalho é uma linha de até 56 px, sem rolagem horizontal em nenhuma largura. Abaixo de 16rem (texto a 200% num celular), os alvos de `2.75rem` escalam e o cabeçalho ocupa três linhas (~281 px medidos a 320×844 com fonte a 200%). Os jogos ficam no botão "Jogos" (folha embaixo no celular, popover a partir de 48rem) e na página inicial, nunca numa barra rolável.** Check: `e2e/header-one-line.spec.ts`, `e2e/home-hub.spec.ts`.
+  Why: a barra mostrava três ou quatro jogos no celular e já cortava "Palavras conectadas" a 1440 px. Reduzir os alvos a 200% quebraria o tamanho mínimo de toque.
   <!-- 2026-12-04: ticket 02 do redesign Photocard, itens 1 e 7; decisão do operador por Q&A: os 10 jogos na mesma URL da página inicial (ADR 059) -->
-  <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-11): com texto a 200% o cabeçalho tinha três linhas e 161 px; agora tem 97 px. Check: `e2e/pieces-tokens-text.spec.ts` -->
+  <!-- 2026-12-09: auditoria R2 (BU-R2): medido 281 px / 3 linhas a 320×844 com Page.setFontSizes standard=32; a menção anterior a 97 px / 2 linhas estava desatualizada -->
 - **A introdução de um jogo tem o título e uma linha de apoio, com "Como jogar" em texto à direita dela. A frase de introdução e os passos abrem dentro de "Como jogar". No celular o jogo começa a até 160 px do topo.** Check: `e2e/game-screens.spec.ts`.
   Why: cabeçalho e introdução ocupavam cerca de 200 px antes do jogo em 390x844.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 1; spec, Problem Statement: "Cabeçalho, barra e introdução ocupam cerca de 300px antes do jogo no celular" -->
 - **Quando o jogador monta uma sequência a partir de poucas opções (Código), as opções são fichas tocáveis e as posições são botões. `<select>` nativo não.**
   Why: quatro listas nativas pediam oito toques por palpite e escondiam as opções.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 4; spec, Problem Statement: "Código é um formulário com 4 <select> nativos" -->
-- **Nos dez jogos, a barra de ações (`.game-actions`) fica embaixo do tabuleiro em toda largura, sticky durante a partida. A coluna lateral (`.game-layout-side`, a partir de 60rem) guarda só status e informação, e a barra ocupa a linha inteira embaixo dela. A carta de fim fica centralizada, com "Copiar resultado" e o resto de `EndActions` em até 24rem.** Check: `e2e/game-shell.spec.ts`, `src/tests/game-layout.test.ts`.
-  Why: a barra no alto da coluna lateral em quatro jogos e no rodapé nos outros punha a ação principal e a carta em quatro lugares diferentes a 1440 px (x de 317 a 908).
+- **Nos dez jogos, a barra de ações (`.game-actions`) fica embaixo do tabuleiro em toda largura, sticky durante a partida. Abaixo de 16rem de largura ou 30rem de altura, a barra fica `position: static` (BU-01), para não cobrir o tabuleiro com texto a 200% ou em paisagem baixa. A coluna lateral (`.game-layout-side`, a partir de 60rem) guarda só status e informação, e a barra ocupa a linha inteira embaixo dela. A carta de fim fica centralizada, com "Copiar resultado" e o resto de `EndActions` em até 24rem.** Check: `e2e/game-shell.spec.ts`, `src/tests/game-layout.test.ts`.
+  Why: a barra no alto da coluna lateral em quatro jogos e no rodapé nos outros punha a ação principal e a carta em quatro lugares diferentes a 1440 px (x de 317 a 908). Sticky a 320 px com fonte a 200% cobria até 63% da viewport.
   <!-- 2026-12-05: polimento pós-redesign, ticket 03 (CO-03); decisão 1 do operador por Q&A; ADR 060 -->
+  <!-- 2026-12-09: fatia F1 (BU-01): static abaixo de 16rem / 30rem -->
 - **No celular (até 30rem), o primário é o primeiro botão da barra e ocupa a largura toda; os secundários dividem a linha seguinte e o terciário não estica. A ordem vem do DOM, nunca de `order` no CSS.** Check: `e2e/game-shell.spec.ts`.
   Why: o primário era a 3ª célula de uma grade 2x2 nas Conexões, ficava à direita do select no Mapa e mudava de lado no Quiz depois de responder; com `order`, a ordem de tabulação deixaria de seguir a tela (WCAG 2.4.3).
   <!-- 2026-12-05: polimento pós-redesign, ticket 03 (CO-05, CO-15) -->
@@ -127,12 +128,14 @@ Antes de criar ou mudar animação, transição, keyframe, `element.animate` ou 
 - **Em página com mais de um jogo (página de grupo), as barras de ações dos jogos embutidos ficam no fluxo, sem `position: sticky`.**
   Why: a barra do caça-palavras grudava no rodapé quando só o topo do cartão aparecia, cobria o outro jogo e ficava 30 px sob o aviso de consentimento.
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 6: relato de sobreposição das barras fixas, medido em 390x844 com o aviso aberto -->
-- **Palavra com hífen curta ("K-pop", "WON-HO") não quebra no hífen em título, cabeçalho de seção e nome da carta: o texto passa por `NoBreakHyphen`, que põe a palavra num `<span class="no-break">`. Não use U+2011.** Check: `e2e/pieces-tokens-text.spec.ts`.
+- **Palavra com hífen curta ("K-pop", "WON-HO") não quebra no hífen em título, cabeçalho de seção e nome da carta: o texto passa por `NoBreakHyphen` / `hyphenParts`, que põe a palavra num `<span class="no-break">`. Não use U+2011. `GameAbout` também usa `hyphenParts` no título "Outros jogos…".** Check: `e2e/pieces-tokens-text.spec.ts`.
   Why: o título do Mapa saía "K-/pop" a 360 px. A DM Sans e a Bricolage autohospedadas não têm o glifo U+2011, que cairia numa fonte de reserva, e o U+2060 mudaria o nome acessível do título.
   <!-- 2026-12-05: polimento pós-redesign, ticket 04 (CO-12) -->
+  <!-- 2026-12-09: fatia F6 (BU-06): GameAbout alinhado a hyphenParts -->
 - **Cabeçalho de grade e rótulo curto nunca usam `hyphens: auto`.**
   Why: o navegador hifenizava nomes próprios para encher a linha ("Entertain-ment").
   <!-- 2026-12-04: ticket 03 do redesign Photocard, item 5; spec, Problem Statement: "na Grade Entertain-ment quebra com hífen" -->
-- **O viewport nunca leva `maximum-scale` nem `user-scalable=no`.**
-  Why: não travar o zoom de quem precisa.
+- **O viewport nunca leva `maximum-scale` nem `user-scalable=no`. O meta inclui `viewport-fit=cover` para `env(safe-area-inset-*)` valer no iOS (barra sticky, painel "Jogos" e banner de consentimento somam `safe-area-inset-bottom`).**
+  Why: não travar o zoom de quem precisa; sem `viewport-fit=cover`, o navegador resolve os insets como 0 px.
   <!-- 2026-12-02: resposta do operador por Q&A ao item K12 da #572: "não travar o zoom de quem precisa" -->
+  <!-- 2026-12-09: fatia F1 (MN-01): viewport-fit=cover -->
