@@ -265,6 +265,13 @@ summary,
 }
 
 @media (max-width: 16rem) {
+  .skip-link {
+    left: 0.5rem;
+    right: 0.5rem;
+    max-inline-size: none;
+    overflow-wrap: anywhere;
+  }
+
   .site-header {
     justify-content: flex-end;
     padding-inline: var(--space-2);
@@ -657,6 +664,17 @@ footer p {
 
 footer a {
   white-space: nowrap;
+}
+
+@media (max-width: 16rem) {
+  footer a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .platform-overview {
+    overflow-wrap: anywhere;
+  }
 }
 
 .footer-privacy-preferences {

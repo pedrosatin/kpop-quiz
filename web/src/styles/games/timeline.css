@@ -204,14 +204,14 @@
 }
 @media (max-width: 16rem) {
   .timeline-card {
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "badge badge badge"
-      "actions actions actions"
-      "title title title"
-      "desc desc desc";
+      "badge title"
+      "desc desc"
+      "actions actions";
   }
   .timeline-card-actions {
-    justify-self: end;
+    justify-content: flex-end;
   }
 }
 .timeline-controls {
@@ -227,6 +227,14 @@
 .timeline-board-wrapper.is-dragging .timeline-controls { visibility: hidden; }
 .timeline-btn-submit {
   min-width: 12rem;
+}
+
+@media (max-width: 16rem) {
+  .timeline-btn-submit {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 .timeline-results-summary { display: flex; flex-direction: column; gap: var(--space-2); }
