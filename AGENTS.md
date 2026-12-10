@@ -28,6 +28,8 @@ npm --prefix web test
 npm --prefix web run build
 ```
 
+Para validar a web, use `npm --prefix web run build` ou `npm run check`: os dois rodam `astro check` antes do build. Não valide com `npx astro build`, que pula a checagem de tipos; o erro só aparece no CI.
+
 ## Invariantes
 
 - Importar um módulo não pode iniciar rede nem gravar no banco.
