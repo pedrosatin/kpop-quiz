@@ -535,6 +535,28 @@
   }
 }
 
+/* Group page: actions stay in flow (position: static), so the reserve covers board + bar. */
+.group-page-body .state.word-search-loading {
+  min-height: calc(
+    35.8125rem + min(100vw - 2rem, max(21.125rem, 100dvh - var(--consent-banner-height, 0px) - 27.5rem))
+  );
+}
+
+@media (min-width: 48rem) {
+  .group-page-body .state.word-search-loading {
+    min-height: calc(
+      15.8625rem + max(
+        24.8125rem,
+        clamp(
+          22.625rem,
+          100dvh - var(--consent-banner-height, 0px) - 23.75rem - var(--intro-coarse-extra),
+          min(34.625rem, 100vw - 26.125rem)
+        )
+      )
+    );
+  }
+}
+
 [data-daily-done="word-search"] {
   --daily-done-extra: 17.375rem;
 }
