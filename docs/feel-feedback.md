@@ -1,6 +1,7 @@
 # Micro-feedback de acerto, erro e fim de partida
 
-O Quiz, a Grade, Conexões, o Caça-palavras, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
+O Quiz, a Grade, Conexões, o Caça-palavras, Palavras conectadas, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
+<!-- 2026-12-09: fatia F4 (MX-02): Palavras conectadas entra na lista, com tom e data-feedback derivados de actionBarFeedback como no Caça-palavras -->
 
 ## Tokens (`web/src/styles/tokens.css`)
 
@@ -60,7 +61,7 @@ Quando o jogador toca "Jogar" e a partida do Quiz começa nesta visita, a pergun
 
 Coloque seletores `:hover` em `@media (hover: hover) and (pointer: fine)` para que o toque não deixe o controle no estado de hover. Mantenha `:focus-visible` fora dessa condição para que o foco apareça ao navegar por teclado.
 
-O Vitest verifica todas as folhas em `web/src/styles/` e `web/src/components/`. Uma guarda aponta seletores de hover fora da condição e a outra aponta referências `var(--…)` sem definição em folha de estilo ou na lista de propriedades preenchidas em tempo de execução.
+As guardas de Vitest que varriam `:hover` fora da media query e `var(--…)` indefinidas (`motion-rules`, `motion-guards`, `visual-rules`) saíram de propósito na #604. A conferência dessas regras fica manual: ao mudar CSS em `web/src/styles/` ou `web/src/components/`, revise se todo `:hover` está em `@media (hover: hover) and (pointer: fine)` e se cada `var(--…)` tem definição.
 
 ## Reordenação da Linha do Tempo
 
@@ -82,7 +83,7 @@ A animação é **opt-in**: só anima quem define `data-feedback`. Classes de co
 | Erro | `data-feedback="incorrect"` em `.game-actions` | `@keyframes feedback-incorrect` |
 | Fim de partida | `data-feedback="result"` no título e `.result-card--enter` na carta, só quando a partida termina nesta visita | `@keyframes result-card-enter` na carta; o título dentro da carta não anima |
 | Palpite do Código | `data-feedback="attempt"` na mensagem da barra (`.code-feedback`), só com o resultado de um palpite enviado nesta visita | `@keyframes feedback-result` no parágrafo da mensagem, que remonta a cada palpite; com movimento reduzido, `feedback-fade` |
-| Recusa do Código | `data-feedback="incorrect"` na mensagem da barra (`.code-feedback`): posições vazias, grupo repetido, palpite repetido ou posições cheias | `@keyframes feedback-incorrect` no parágrafo da mensagem; com movimento reduzido, não move |
+| Recusa do Código | `data-feedback="incorrect"` na mensagem da barra (`.code-feedback`): posições vazias, grupo repetido ou palpite repetido | `@keyframes feedback-incorrect` no parágrafo da mensagem; com movimento reduzido, não move. A recusa por posições cheias explica sem animar (`ddd84487`) |
 
 O movimento aplica-se ao **texto/ícone da mensagem**, nunca ao botão. Feedback não depende só de cor: o Quiz anuncia o veredito em `aria-live` e mostra um `.feedback-mark` decorativo (✓ / ✗ / ⏱︎) ao lado do título.
 
@@ -116,12 +117,24 @@ Quando a carta entra fora da tela, ou deixa "Copiar resultado" abaixo da dobra, 
 
 Quando o último jogo publicado conclui o set, `DailyNext` grava o progresso e dispara uma vibração. O título do jogo entra de imediato. O título do set começa após 80 ms, o texto após 140 ms e o compartilhamento após 180 ms. Texto e compartilhamento entram com opacidade e deslocamento de 4 px durante 180 ms, com `--ease-out`. A sequência termina em 360 ms. Ao reabrir o dia, o resumo aparece estático. Com movimento reduzido, a sequência também aparece estática.
 
+## Carga
+
+O indicador de carga (`.loader` e o parágrafo irmão) só aparece se a espera passar de 300 ms: entra com fade de `--duration-fade` e `--ease-out`, e o spinner continua em `spin` linear. Em rede rápida o indicador fica em opacidade 0 o tempo todo e some com o tabuleiro; em espera real, fica visível depois do atraso. Com movimento reduzido, a rede global zera a duração do fade, mas o atraso de 300 ms permanece.
+
+## Troca de tema
+
+No clique do tema, `data-theme-switching` no `:root` desliga `transition` por um quadro (`transition: none !important` em `base.css`). Assim a troca de cores não anima; o atributo sai no próximo `requestAnimationFrame`.
+
+## Safe area
+
+O meta viewport inclui `viewport-fit=cover`. A barra sticky (`.game-actions`), o painel "Jogos" e o banner de consentimento somam `env(safe-area-inset-bottom, 0px)` no padding inferior, para os botões não encostarem no home indicator do iOS.
+
 ## Reveal do Adivinhe
 
 O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acontece uma vez por palpite, e a ordem é a leitura do resultado.
 
 - **Só a linha recém-enviada gira.** No envio, as células da linha ganham `data-reveal` e `data-reduced-motion="fade"`, e perdem os dois quando o giro termina. O render inicial e a retomada do `localStorage` nunca recebem o marcador, então recarregar mostra as linhas salvas paradas. As classes `is-correct`, `is-present` e `is-absent` dão só a cor final, sem transição.
-- **Tempos.** Cada letra gira 250 ms (`--ng-flip`) com `--ease-in-out`, porque a peça se transforma no lugar. O atraso de cada letra vem em `--ng-reveal-delay`, gravado na célula: 0, 70, 130, 180 e 220 ms para 5 letras, ou seja, intervalos que encolhem. Em outros comprimentos o intervalo segue encolhendo 10 ms por letra até o piso de 30 ms (370 ms na décima letra). Com 5 letras, a linha termina em 470 ms.
+- **Tempos.** Cada letra gira 250 ms (`--ng-flip`). A curva `--ease-in-out` vale para a volta inteira; cada metade usa a sua parte da curva (divisão de Casteljau em t = 0,5 nos keyframes `0%` e `50%`), para o giro não parar de lado. O atraso de cada letra vem em `--ng-reveal-delay`, gravado na célula: 0, 70, 130, 180 e 220 ms para 5 letras, ou seja, intervalos que encolhem. Em outros comprimentos o intervalo segue encolhendo 10 ms por letra até o piso de 30 ms (370 ms na décima letra). Com 5 letras, a linha termina em 470 ms.
 - **Cor no meio do giro.** A keyframe `name-guess-flip-color` mantém o visual de digitação (fundo, cor, borda escura e sombra) até 50% e troca com `step-start` quando a peça está de lado. Não há transição de cor partindo do início do giro. O anel de 2 px da peça digitada é borda de 1 px mais sombra interna de 1 px, porque a largura da borda é propriedade de layout e não entra na keyframe; com `forced-colors`, que descarta sombras, a peça digitada volta à borda de 2 px.
 - **Teclado e resultado depois da linha.** O teclado virtual muda de cor quando todas as animações da linha terminam (`getAnimations()` e `finished`). Na jogada final, o resultado e a cor da barra também esperam a linha. Digitar o próximo palpite durante o giro continua possível, e um envio no meio do giro não reinicia a linha anterior.
 - **Fim de partida.** Quando a partida termina nesta visita, o título ganha `data-feedback="result"`, o foco vai para ele e `vibrateOnSuccess()` vibra uma vez. Reabrir uma partida concluída não vibra nem anima o título. A barra não ganha `data-feedback`, para o título não animar duas vezes.

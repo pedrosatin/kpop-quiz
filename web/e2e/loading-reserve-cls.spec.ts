@@ -54,25 +54,25 @@ for (const width of [320, 350, 360, 361, 375]) {
   });
 }
 
-function below(page: Page) {
-  return page.evaluate(() => {
-    const element = document.querySelector("[data-testid=game-about], .hub-games")!;
+function below(page: Page, selector = "[data-testid=game-about], .hub-games") {
+  return page.evaluate((sel) => {
+    const element = document.querySelector(sel)!;
     return element.getBoundingClientRect().top + scrollY;
-  });
+  }, selector);
 }
 
-async function coldLoad(page: Page, url: string, final: string) {
+async function coldLoad(page: Page, url: string, final: string, belowSelector?: string) {
   await page.clock.setFixedTime(new Date(`${PUBLISHED_DAY}T18:00:00.000Z`));
   await observeLayoutShift(page);
   const release = await holdIslandsAndData(page);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await settleFrames(page);
   await resetLayoutShift(page);
-  const reserved = await below(page);
+  const reserved = await below(page, belowSelector);
   release();
   await expect(page.locator(final).first()).toBeVisible();
   await settleFrames(page);
-  return { reserved, final: await below(page), cls: await readLayoutShift(page) };
+  return { reserved, final: await below(page, belowSelector), cls: await readLayoutShift(page) };
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
@@ -83,6 +83,17 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       expect(result.cls).toBeLessThan(0.02);
     });
   }
+
+  test(`group word-search /pt-br/stray-kids/ ${viewport.width}px: the reserve holds the embedded board`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+    await page.setViewportSize(viewport);
+    const result = await coldLoad(
+      page,
+      `${consentURL}/pt-br/stray-kids/`,
+      "#group-word-search [data-testid=game-board]",
+      "#group-about-heading",
+    );
+    expect(result.cls).toBeLessThan(0.02);
+  });
 }
 
 for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {

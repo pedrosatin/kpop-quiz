@@ -231,11 +231,17 @@ test.describe("feel feedback", () => {
     await expect(board.locator(".quiz-progress-header")).toHaveCSS("animation-name", "none");
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await page.reload();
+    await expect(page.getByTestId("game-board")).toBeVisible();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await expect(page.getByTestId("game-board")).not.toHaveAttribute("data-enter");
+
     await quiz.answerAnyAndAdvance();
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
-    await expect(board).not.toHaveAttribute("data-enter");
-    await expect(board).toHaveCSS("animation-name", "none");
-    await expect(board.locator(".quiz-progress-header")).toHaveCSS("animation-name", "none");
+    await expect(page.getByTestId("game-board")).not.toHaveAttribute("data-enter");
+    await expect(page.getByTestId("game-board")).toHaveCSS("animation-name", "none");
+    await expect(page.getByTestId("game-board").locator(".quiz-progress-header")).toHaveCSS("animation-name", "none");
 
     await page.reload();
     await expect(page.getByTestId("game-board")).toBeVisible();

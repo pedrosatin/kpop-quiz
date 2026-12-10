@@ -21,7 +21,7 @@
   ascent-override: 95.7557%;
   descent-override: 29.9237%;
   line-gap-override: 0%;
-  size-adjust: 103.5970%;
+  size-adjust: 103.7765%;
 }
 
 @font-face {
@@ -709,7 +709,7 @@ footer a {
 }
 
 .privacy-notice {
-  max-width: var(--game-max);
+  max-width: 41.5rem;
   margin: 0 auto;
 }
 
