@@ -84,7 +84,7 @@ export function StrandsResult({
 
   const total = puzzle.words.length;
   const shareText = generateStrandsShareSummary(puzzle, foundCount, total, elapsedSeconds, locale, {
-    daily: daily && !archive,
+    daily: daily || archive,
     shareUrl: end.shareUrl,
   });
 
