@@ -182,12 +182,17 @@ button,
 summary,
 [role="button"],
 [role="option"],
+a.btn,
+.game-link,
+.wordmark,
+.language-link,
 .option,
 .choice,
 .timer-choice,
 .share-toggle {
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 :focus-visible {
@@ -722,7 +727,7 @@ footer a {
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   background: var(--color-surface);
   box-shadow: var(--shadow-overlay);
 }
