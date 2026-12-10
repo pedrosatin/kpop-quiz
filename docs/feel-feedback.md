@@ -1,6 +1,7 @@
 # Micro-feedback de acerto, erro e fim de partida
 
-O Quiz, a Grade, Conexões, o Caça-palavras, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
+O Quiz, a Grade, Conexões, o Caça-palavras, Palavras conectadas, a Cruzadinha e o Mapa usam o mesmo feedback por jogada nas barras de ações. Os títulos de fim de partida usam a entrada de resultado. O título do set do dia usa essa mesma entrada quando o último jogo publicado fecha o set. O Adivinhe usa a entrada de resultado só no título do fim de partida (veja "Reveal do Adivinhe").
+<!-- 2026-12-09: fatia F4 (MX-02): Palavras conectadas entra na lista, com tom e data-feedback derivados de actionBarFeedback como no Caça-palavras -->
 
 ## Tokens (`web/src/styles/tokens.css`)
 
@@ -145,7 +146,3 @@ O palpite enviado vira letra a letra, em ordem de leitura, como no Wordle: acont
 - Vitest verifica os atributos nos componentes, a vibração por acerto e por fim, a ausência de vibração ao restaurar e as proteções do helper.
 - O Playwright verifica nomes e durações das animações no navegador, botões estáticos, a retirada do flash e os atrasos do set. `e2e/modal-entrance.spec.ts` mede o primeiro quadro dos modais e do painel "Jogos" a 390 e 1440 px, e `e2e/result-card.spec.ts` confere que a carta usa `result-card-enter` em 220 ms com o título parado. Com movimento reduzido, a duração efetiva das barras e dos títulos fica abaixo de 20 ms.
 - `e2e/name-guess-reveal.spec.ts` segura a linha do tempo de animações pelo CDP para checar o reveal sem tempo fixo: recarga sem animação, atrasos crescentes só na linha nova, sombra e borda de digitação até o meio do giro de cada letra, tecla colorida no fim da linha, digitação durante o giro, título com `data-feedback="result"` depois da linha e a variante de movimento reduzido.
-
-## Pendências
-
-- Palavras conectadas ainda não entra na lista de jogos com feedback por jogada nem na tabela "Opt-in por atributo" (fatia F4 sem commit nesta rodada).
