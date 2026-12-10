@@ -11,7 +11,8 @@ import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
 import { WordSearchShareNote, useShareNote } from "../WordSearch/word-search-share-note";
-import { StrandsBarMessage } from "./StrandsBarMessage";
+import { actionBarFeedback } from "../Feedback/action-bar-feedback";
+import { StrandsBarMessage, actionBarTone } from "./StrandsBarMessage";
 import { StrandsList } from "./StrandsList";
 import { StrandsProgress } from "./StrandsProgress";
 import { StrandsResult } from "./StrandsResult";
@@ -87,6 +88,7 @@ export function StrandsGameContent({
   const themeDesc = puzzle.theme_description?.[locale] || puzzle.theme_description?.en;
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const anchorCell = path.length > 0 ? path[0]! : null;
+  const tone = actionBarTone(completed, lastCheck, hasTrail);
 
   if (daily && !archive && dayDone) {
     return <DailyDone game="strands" locale={locale} referenceDate={puzzle.reference_date} wide />;
@@ -136,7 +138,10 @@ export function StrandsGameContent({
         />
       </div>
 
-      <div class={`game-actions word-search-actions${completed ? " is-complete" : ""}`}>
+      <div
+        class={`game-actions word-search-actions${tone}${completed ? " is-complete" : ""}`}
+        data-feedback={actionBarFeedback(tone, completed)}
+      >
         <div
           class={`game-actions-message word-search-message${completed ? " visually-hidden" : ""}`}
           role="status"

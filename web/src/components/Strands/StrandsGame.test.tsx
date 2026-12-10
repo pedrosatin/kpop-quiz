@@ -118,7 +118,7 @@ describe("StrandsGame board", () => {
   });
 
   it("announces a miss for a wrong three-letter trail", async () => {
-    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const { container } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     fireEvent.pointerDown(cell(0, 0), { pointerId: 1, buttons: 1 });
     fireEvent.pointerMove(cell(0, 1), { pointerId: 1, buttons: 1 });
     fireEvent.pointerMove(cell(0, 2), { pointerId: 1, buttons: 1 });
@@ -127,6 +127,8 @@ describe("StrandsGame board", () => {
     await waitFor(() => {
       expect(statusRegion().textContent).toMatch(/não é uma palavra|ALP/i);
     });
+    expect(container.querySelector(".game-actions")).toHaveClass("is-incorrect");
+    expect(container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "incorrect");
   });
 
   it("clears a short drag and shows too-short feedback", async () => {
@@ -144,7 +146,7 @@ describe("StrandsGame board", () => {
   });
 
   it("builds a long word by taps and confirms with the button", async () => {
-    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const { container } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     const member = puzzle.words.find((word) => !word.is_spangram)!;
     expect(member.cells.length).toBeGreaterThanOrEqual(4);
 
@@ -154,6 +156,8 @@ describe("StrandsGame board", () => {
     }
     expect(statusRegion().textContent).toMatch(/Trilha:/);
     expect(screen.getByTestId("strands-confirm")).toBeEnabled();
+    expect(container.querySelector(".game-actions")).not.toHaveClass("is-correct");
+    expect(container.querySelector(".game-actions")).not.toHaveAttribute("data-feedback");
 
     for (const step of path.slice(3)) {
       tapCell(step.row, step.col);
@@ -168,6 +172,8 @@ describe("StrandsGame board", () => {
     expect(statusRegion()).toHaveTextContent(
       tPt.foundFeedback(member.labels["pt-BR"], 1, puzzle.words.length),
     );
+    expect(container.querySelector(".game-actions")).toHaveClass("is-correct");
+    expect(container.querySelector(".game-actions")).toHaveAttribute("data-feedback", "correct");
   });
 
   it("undoes the last letter when the previous cell is tapped again", () => {
@@ -181,7 +187,7 @@ describe("StrandsGame board", () => {
   });
 
   it("reports a repeat when the same word is found twice", async () => {
-    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const { container } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     const member = puzzle.words.find((word) => !word.is_spangram)!;
     tapPathAndConfirm(member);
 
@@ -201,6 +207,9 @@ describe("StrandsGame board", () => {
     expect(screen.getByTestId("found-counter")).toHaveTextContent(
       tPt.progress(1, puzzle.words.length),
     );
+    expect(container.querySelector(".game-actions")).not.toHaveClass("is-correct");
+    expect(container.querySelector(".game-actions")).not.toHaveClass("is-incorrect");
+    expect(container.querySelector(".game-actions")).not.toHaveAttribute("data-feedback");
   });
 
   it("announces progress in the status when a word is found", async () => {
@@ -316,7 +325,7 @@ describe("StrandsGame give up", () => {
   afterEach(() => cleanup());
 
   it("asks for confirmation before ending the round", async () => {
-    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    const { container } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     fireEvent.click(screen.getByRole("button", { name: messagesPt.giveUp }));
     expect(screen.getByRole("dialog")).toHaveTextContent(messagesPt.giveUpConfirmTitle);
     fireEvent.click(screen.getByRole("button", { name: messagesPt.giveUpConfirmAction }));
@@ -324,6 +333,11 @@ describe("StrandsGame give up", () => {
       expect(screen.getByTestId("game-result")).toBeInTheDocument();
       expect(screen.getByTestId("game-result").querySelector("h2")).toHaveAttribute("data-feedback", "result");
     });
+    const actions = container.querySelector(".game-actions");
+    expect(actions).toHaveClass("is-complete");
+    expect(actions).not.toHaveClass("is-correct");
+    expect(actions).not.toHaveClass("is-incorrect");
+    expect(actions).not.toHaveAttribute("data-feedback");
   });
 });
 

@@ -33,7 +33,28 @@ function verdictText(
   }
 }
 
-/** Live status for the current trail or the last verdict (at most two lines). */
+/** Green for a word found, red for letters that are no word; the rest stays neutral. */
+export function barTone(lastCheck: TrailCheck | null): string {
+  if (lastCheck?.kind === "found") return " is-correct";
+  if (lastCheck?.kind === "miss") return " is-incorrect";
+  return "";
+}
+
+/**
+ * The bar's tone class: neutral while a trail is under way and once the
+ * game ends (completion uses `is-complete` instead), otherwise the tone of
+ * the last verdict.
+ */
+export function actionBarTone(completed: boolean, lastCheck: TrailCheck | null, selecting: boolean): string {
+  if (completed || selecting) return "";
+  return barTone(lastCheck);
+}
+
+/**
+ * One message at a time, in two reserved lines: the trail in progress,
+ * then the verdict of the last trail, then the instructions. A new key per
+ * verdict replaces the paragraph, so the same verdict twice is announced twice.
+ */
 export function StrandsBarMessage({
   t,
   activeLetters,
@@ -52,7 +73,7 @@ export function StrandsBarMessage({
   }
   if (lastCheck) {
     return (
-      <p class="game-actions-title">
+      <p key={lastCheck.n} class="game-actions-title">
         {verdictText(lastCheck, t, wordName, foundCount, totalWords)}
       </p>
     );
