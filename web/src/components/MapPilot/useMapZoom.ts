@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { mapPilotFeatures, type MapPilotEvent } from "../../data/map-pilot";
 import {
   clientToMap,
@@ -38,7 +38,13 @@ export interface MapZoom {
   zoomFirst: boolean;
   /** The SVG's click: zooms where a pointer tapped the whole map. */
   zoomAt: (event: MouseEvent) => void;
+  /** Player "Mapa inteiro": marks the view change for the FLIP zoom. */
   zoomOut: () => void;
+  /**
+   * True once for a player zoom (map tap or "Mapa inteiro"). Question change,
+   * answer reveal and keyboard focus clear the zoom without marking.
+   */
+  takePlayerZoom: () => boolean;
   /** The click comes from a finger, a pen or a mouse, not from assistive technology. */
   isPointerClick: (event: MouseEvent) => boolean;
   /** No zoom, or one old enough for a tap to pick. */
@@ -72,24 +78,40 @@ function useRevealAnswer({ key: answerKey, feature: answerFeature }: ShownAnswer
  * Only a pointer zooms: a click from a screen reader, Voice Control or a
  * switch carries no pointerdown (or a detail of 0) and selects the country.
  */
-export function useMapZoom(svg: RefObject<SVGSVGElement>, { current, questionIndex, selectedFeature }: MapZoomTurn): MapZoom {
+export function useMapZoom(
+  svg: RefObject<SVGSVGElement>,
+  { current, questionIndex, selectedFeature }: MapZoomTurn,
+  /** Finish a running FLIP before mapping a new tap (transform would skew clientToMap). */
+  beforePlayerZoom?: () => void,
+): MapZoom {
   const { box, narrow } = useMapBox(svg);
   const [center, setCenter] = useState<MapPoint | null>(null);
   const zoomedAt = useRef(-Infinity);
   const pointerDown = useRef<MapPoint | null>(null);
+  const playerZoom = useRef(false);
   const zoomable = isMapZoomable(narrow, box, current);
   const zoomCenter = zoomable ? center : null;
   const zoomedRect = useMemo(() => (zoomCenter ? zoomedView(zoomCenter, box) : null), [zoomCenter, box]);
   const view = zoomedRect ?? WORLD_VIEW;
   const zoomed = zoomedRect !== null;
-  const zoomOut = () => setCenter(null);
+  const clearZoom = useCallback(() => setCenter(null), []);
+  const zoomOut = useCallback(() => {
+    beforePlayerZoom?.();
+    playerZoom.current = true;
+    setCenter(null);
+  }, [beforePlayerZoom]);
+  const takePlayerZoom = useCallback(() => {
+    const pending = playerZoom.current;
+    playerZoom.current = false;
+    return pending;
+  }, []);
 
-  useEffect(zoomOut, [questionIndex]);
+  useEffect(clearZoom, [questionIndex, clearZoom]);
   useEffect(() => {
-    if (!zoomable) zoomOut();
-  }, [zoomable]);
+    if (!zoomable) clearZoom();
+  }, [zoomable, clearZoom]);
 
-  useRevealAnswer(shownAnswer(current, questionIndex, selectedFeature), zoomedRect, zoomOut);
+  useRevealAnswer(shownAnswer(current, questionIndex, selectedFeature), zoomedRect, clearZoom);
 
   const isPointerClick = (event: MouseEvent) => pointerDown.current !== null && event.detail > 0;
 
@@ -97,8 +119,10 @@ export function useMapZoom(svg: RefObject<SVGSVGElement>, { current, questionInd
     const down = pointerDown.current;
     pointerDown.current = null;
     if (!down || !zoomsOnClick(event.detail, zoomable, zoomed) || !svg.current) return;
+    beforePlayerZoom?.();
     const rect = svg.current.getBoundingClientRect();
     zoomedAt.current = performance.now();
+    playerZoom.current = true;
     setCenter(clientToMap(
       down,
       { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
@@ -107,7 +131,7 @@ export function useMapZoom(svg: RefObject<SVGSVGElement>, { current, questionInd
   }
 
   function revealFocused(feature: { id: string; path: string }) {
-    if (revealsFocusedCountry(zoomed, pointerDown.current, view, feature)) zoomOut();
+    if (revealsFocusedCountry(zoomed, pointerDown.current, view, feature)) clearZoom();
   }
 
   const clearPointer = () => { pointerDown.current = null; };
@@ -119,6 +143,7 @@ export function useMapZoom(svg: RefObject<SVGSVGElement>, { current, questionInd
     zoomFirst: zoomable && !zoomed,
     zoomAt,
     zoomOut,
+    takePlayerZoom,
     isPointerClick,
     settled: () => isZoomSettled(zoomed, performance.now() - zoomedAt.current),
     revealFocused,

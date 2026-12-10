@@ -1,4 +1,4 @@
-import { useRef } from "preact/hooks";
+import { useCallback, useLayoutEffect, useRef } from "preact/hooks";
 import {
   mapPilotCountryLabel,
   mapPilotFeatures,
@@ -6,9 +6,17 @@ import {
   type MapPilotCountry,
   type MapPilotEvent,
 } from "../../data/map-pilot";
+import { prefersReducedMotion } from "../../lib/motion";
 import type { Locale } from "../../lib/quiz-types";
 import type { MapPilotCopy } from "./map-pilot-copy";
-import { viewBoxValue } from "./map-pilot-geometry";
+import { viewBoxValue, type MapRect } from "./map-pilot-geometry";
+import {
+  copyScreenRect,
+  flipTransform,
+  sameMapRect,
+  zoomMotionTiming,
+  type ScreenRect,
+} from "./map-zoom-flip";
 import {
   classes,
   pathClass,
@@ -194,7 +202,36 @@ export function MapPilotMap({
   onSelect,
 }: MapPilotMapProps) {
   const svg = useRef<SVGSVGElement>(null);
-  const zoom = useMapZoom(svg, { current, questionIndex, selectedFeature });
+  const snapshot = useRef<{ view: MapRect; rect: ScreenRect } | null>(null);
+  const flipOrigin = useRef<{ view: MapRect; rect: ScreenRect } | null>(null);
+  const flipAnim = useRef<Animation | null>(null);
+  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFlipTimer = useCallback(() => {
+    if (flipTimer.current !== null) {
+      clearTimeout(flipTimer.current);
+      flipTimer.current = null;
+    }
+  }, []);
+
+  const finishFlip = useCallback(() => {
+    clearFlipTimer();
+    const anim = flipAnim.current;
+    if (anim) {
+      try {
+        anim.finish();
+      } catch {
+        anim.cancel();
+      }
+    }
+    // The snapshot rect is viewport-relative and goes stale after scrolling;
+    // a player gesture refreshes it before starting the next FLIP.
+    if (snapshot.current && svg.current) {
+      snapshot.current = { view: snapshot.current.view, rect: copyScreenRect(svg.current.getBoundingClientRect()) };
+    }
+  }, [clearFlipTimer]);
+
+  const zoom = useMapZoom(svg, { current, questionIndex, selectedFeature }, finishFlip);
   const ctx: MapPickContext = {
     selectedFeature,
     highlightFeature,
@@ -218,6 +255,105 @@ export function MapPilotMap({
     zoom.zoomOut();
     svg.current?.focus({ preventScroll: true });
   }
+
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    // Narrowed copy: nested function declarations lose the `el` narrowing.
+    const svgEl: SVGSVGElement = el;
+
+    const previous = snapshot.current;
+    const nextView = zoom.view;
+    const viewChanged = !previous || !sameMapRect(previous.view, nextView);
+    // Consume the flag even when the view did not change, so a marked gesture
+    // cannot leak into a later non-player change (reveal, keyboard focus).
+    const player = zoom.takePlayerZoom();
+
+    function clearFlip() {
+      clearFlipTimer();
+      flipAnim.current?.cancel();
+      flipAnim.current = null;
+      flipOrigin.current = null;
+      svgEl.style.overflow = "";
+      svgEl.style.transformOrigin = "";
+    }
+
+    function layoutRect(): ScreenRect {
+      return copyScreenRect(svgEl.getBoundingClientRect());
+    }
+
+    function runFlip(origin: { view: MapRect; rect: ScreenRect }, elapsed: number, nextRect: ScreenRect) {
+      const timing = zoomMotionTiming();
+      if (!timing || typeof svgEl.animate !== "function") return;
+      const { tx, ty, s } = flipTransform(origin.view, origin.rect, nextView, nextRect);
+      // A zero-size rect (display:none) yields k = 0 and NaN transforms.
+      if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(tx) || !Number.isFinite(ty)) return;
+      svgEl.style.overflow = "visible";
+      svgEl.style.transformOrigin = "0 0";
+      const anim = svgEl.animate(
+        [{ transform: `translate(${tx}px, ${ty}px) scale(${s})` }, { transform: "none" }],
+        timing,
+      );
+      anim.currentTime = elapsed;
+      flipAnim.current = anim;
+      // WAAPI ignores Playwright's installed clock; a timeout does not, so the
+      // zoom-guard fastForward in e2e finishes the FLIP before targets are measured.
+      clearFlipTimer();
+      const duration = typeof timing.duration === "number" ? timing.duration : 200;
+      const remaining = Math.max(0, duration - (typeof elapsed === "number" ? elapsed : 0));
+      flipTimer.current = setTimeout(() => {
+        flipTimer.current = null;
+        if (flipAnim.current !== anim) return;
+        try {
+          anim.finish();
+        } catch {
+          anim.cancel();
+        }
+      }, remaining);
+      anim.finished.then(
+        () => {
+          if (flipAnim.current === anim) {
+            clearFlipTimer();
+            flipAnim.current = null;
+            flipOrigin.current = null;
+            svgEl.style.overflow = "";
+            svgEl.style.transformOrigin = "";
+          }
+        },
+        () => {},
+      );
+    }
+
+    const continueFlip = viewChanged && flipOrigin.current && flipAnim.current && !prefersReducedMotion();
+    const startFlip = viewChanged && player && previous && !prefersReducedMotion();
+
+    if (startFlip || continueFlip) {
+      if (startFlip && previous) {
+        flipOrigin.current = { view: previous.view, rect: previous.rect };
+      }
+      const origin = flipOrigin.current!;
+      // A fresh player gesture starts the FLIP at 0: the previous animation was
+      // just finished/cancelled, and its currentTime (already at the duration)
+      // would make the new FLIP end instantly.
+      const elapsed = startFlip ? 0 : typeof flipAnim.current?.currentTime === "number" ? flipAnim.current.currentTime : 0;
+      // Cancel before measuring: getBoundingClientRect follows the FLIP transform.
+      flipAnim.current?.cancel();
+      flipAnim.current = null;
+      const nextRect = layoutRect();
+      runFlip(origin, elapsed, nextRect);
+      snapshot.current = { view: nextView, rect: nextRect };
+      return;
+    }
+
+    if (viewChanged) clearFlip();
+    if (!flipAnim.current) {
+      snapshot.current = { view: nextView, rect: layoutRect() };
+    }
+
+    return () => {
+      clearFlipTimer();
+    };
+  }, [zoom.view, zoom.zoomed, zoom.takePlayerZoom]);
 
   return (
     <div class={classes("map-pilot-map-wrap", zoom.zoomed && "is-zoomed")}>

@@ -28,13 +28,30 @@ export function useMapBox(svg: RefObject<SVGSVGElement>): { box: MapSize; narrow
   useEffect(() => {
     const element = svg.current;
     if (!element || typeof ResizeObserver !== "function") return;
-    const measure = () => {
-      const rect = element.getBoundingClientRect();
-      setBox((previous) => (previous.width === rect.width && previous.height === rect.height
+    // Prefer contentRect / client* (layout box). getBoundingClientRect follows a
+    // FLIP transform and would shrink the zoomed view mid-animation; keep it only
+    // as a jsdom fallback when clientWidth is 0.
+    const apply = (width: number, height: number) => {
+      setBox((previous) => (previous.width === width && previous.height === height
         ? previous
-        : { width: rect.width, height: rect.height }));
+        : { width, height }));
     };
-    const observer = new ResizeObserver(measure);
+    const measure = (entries?: ResizeObserverEntry[]) => {
+      const entry = entries?.[0];
+      let width = entry ? entry.contentRect.width : 0;
+      let height = entry ? entry.contentRect.height : 0;
+      if (!(width > 0 && height > 0)) {
+        width = element.clientWidth;
+        height = element.clientHeight;
+      }
+      if (!(width > 0 && height > 0)) {
+        const rect = element.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+      }
+      apply(width, height);
+    };
+    const observer = new ResizeObserver((entries) => measure(entries));
     observer.observe(element);
     measure();
     return () => observer.disconnect();

@@ -35,7 +35,11 @@
 }
 .map-pilot-feature.is-pickable:active { fill: var(--color-action); }
 .map-pilot-target.is-marked.is-pickable:active { stroke: var(--color-action); }
-.map-pilot-feature.is-focusable:focus-visible { fill: var(--color-action); }
+.map-pilot-feature.is-focusable:focus-visible {
+  fill: var(--color-action);
+  stroke: var(--color-focus);
+  stroke-width: 2.5;
+}
 .map-pilot-world-map:focus { outline: none; }
 .map-pilot-world-map:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .map-pilot-feature.is-selected { fill: var(--color-action); }
@@ -46,7 +50,7 @@
 .map-pilot-target.is-marked.is-selected { fill: color-mix(in srgb, var(--color-action) 35%, transparent); stroke: var(--color-action); }
 .map-pilot-target.is-marked.is-answer { fill: color-mix(in srgb, var(--color-success-text) 35%, transparent); stroke: var(--color-success-text); }
 .map-pilot-zoom-hint { position: absolute; top: var(--space-1); left: var(--space-1); z-index: 1; margin: 0; padding: 0.1rem 0.4rem; border-radius: var(--radius-control); background: color-mix(in srgb, var(--color-surface) 85%, transparent); color: var(--color-text-muted); font-size: 0.75rem; pointer-events: none; }
-.map-pilot-zoom-bar { display: flex; padding: var(--space-1); border-top: 1px solid var(--color-border-subtle); background: var(--color-surface); }
+.map-pilot-zoom-bar { position: relative; z-index: 1; display: flex; padding: var(--space-1); border-top: 1px solid var(--color-border-subtle); background: var(--color-surface); }
 .map-pilot-zoom-out { padding-inline: var(--space-3); }
 .map-pilot-attribution { margin: 0; padding: 0.3rem 0.7rem; color: var(--color-text-muted); font-size: 0.75rem; }
 
