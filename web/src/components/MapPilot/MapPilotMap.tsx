@@ -259,6 +259,8 @@ export function MapPilotMap({
   useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
+    // Narrowed copy: nested function declarations lose the `el` narrowing.
+    const svgEl: SVGSVGElement = el;
 
     const previous = snapshot.current;
     const nextView = zoom.view;
@@ -272,23 +274,23 @@ export function MapPilotMap({
       flipAnim.current?.cancel();
       flipAnim.current = null;
       flipOrigin.current = null;
-      el.style.overflow = "";
-      el.style.transformOrigin = "";
+      svgEl.style.overflow = "";
+      svgEl.style.transformOrigin = "";
     }
 
     function layoutRect(): ScreenRect {
-      return copyScreenRect(el.getBoundingClientRect());
+      return copyScreenRect(svgEl.getBoundingClientRect());
     }
 
     function runFlip(origin: { view: MapRect; rect: ScreenRect }, elapsed: number, nextRect: ScreenRect) {
       const timing = zoomMotionTiming();
-      if (!timing || typeof el.animate !== "function") return;
+      if (!timing || typeof svgEl.animate !== "function") return;
       const { tx, ty, s } = flipTransform(origin.view, origin.rect, nextView, nextRect);
       // A zero-size rect (display:none) yields k = 0 and NaN transforms.
       if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(tx) || !Number.isFinite(ty)) return;
-      el.style.overflow = "visible";
-      el.style.transformOrigin = "0 0";
-      const anim = el.animate(
+      svgEl.style.overflow = "visible";
+      svgEl.style.transformOrigin = "0 0";
+      const anim = svgEl.animate(
         [{ transform: `translate(${tx}px, ${ty}px) scale(${s})` }, { transform: "none" }],
         timing,
       );
@@ -314,8 +316,8 @@ export function MapPilotMap({
             clearFlipTimer();
             flipAnim.current = null;
             flipOrigin.current = null;
-            el.style.overflow = "";
-            el.style.transformOrigin = "";
+            svgEl.style.overflow = "";
+            svgEl.style.transformOrigin = "";
           }
         },
         () => {},
