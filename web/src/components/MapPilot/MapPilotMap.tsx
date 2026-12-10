@@ -217,11 +217,17 @@ export function MapPilotMap({
   const finishFlip = useCallback(() => {
     clearFlipTimer();
     const anim = flipAnim.current;
-    if (!anim) return;
-    try {
-      anim.finish();
-    } catch {
-      anim.cancel();
+    if (anim) {
+      try {
+        anim.finish();
+      } catch {
+        anim.cancel();
+      }
+    }
+    // The snapshot rect is viewport-relative and goes stale after scrolling;
+    // a player gesture refreshes it before starting the next FLIP.
+    if (snapshot.current && svg.current) {
+      snapshot.current = { view: snapshot.current.view, rect: copyScreenRect(svg.current.getBoundingClientRect()) };
     }
   }, [clearFlipTimer]);
 
@@ -257,7 +263,9 @@ export function MapPilotMap({
     const previous = snapshot.current;
     const nextView = zoom.view;
     const viewChanged = !previous || !sameMapRect(previous.view, nextView);
-    const player = viewChanged ? zoom.takePlayerZoom() : false;
+    // Consume the flag even when the view did not change, so a marked gesture
+    // cannot leak into a later non-player change (reveal, keyboard focus).
+    const player = zoom.takePlayerZoom();
 
     function clearFlip() {
       clearFlipTimer();
@@ -276,6 +284,8 @@ export function MapPilotMap({
       const timing = zoomMotionTiming();
       if (!timing || typeof el.animate !== "function") return;
       const { tx, ty, s } = flipTransform(origin.view, origin.rect, nextView, nextRect);
+      // A zero-size rect (display:none) yields k = 0 and NaN transforms.
+      if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(tx) || !Number.isFinite(ty)) return;
       el.style.overflow = "visible";
       el.style.transformOrigin = "0 0";
       const anim = el.animate(
@@ -320,7 +330,10 @@ export function MapPilotMap({
         flipOrigin.current = { view: previous.view, rect: previous.rect };
       }
       const origin = flipOrigin.current!;
-      const elapsed = typeof flipAnim.current?.currentTime === "number" ? flipAnim.current.currentTime : 0;
+      // A fresh player gesture starts the FLIP at 0: the previous animation was
+      // just finished/cancelled, and its currentTime (already at the duration)
+      // would make the new FLIP end instantly.
+      const elapsed = startFlip ? 0 : typeof flipAnim.current?.currentTime === "number" ? flipAnim.current.currentTime : 0;
       // Cancel before measuring: getBoundingClientRect follows the FLIP transform.
       flipAnim.current?.cancel();
       flipAnim.current = null;
