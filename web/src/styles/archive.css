@@ -3,6 +3,10 @@
   text-align: center;
 }
 
+main:has([data-testid="game-result"]) .game-archive-link {
+  display: none;
+}
+
 .game-archive-actions {
   display: flex;
   flex-wrap: wrap;
