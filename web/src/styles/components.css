@@ -708,7 +708,15 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
   border: 0.25rem solid var(--color-border);
   border-top-color: var(--color-action);
   border-radius: 50%;
-  animation: spin 700ms linear infinite;
+  animation: loading-in var(--duration-fade) var(--ease-out) 300ms both, spin 700ms linear infinite;
+}
+
+.loader + p {
+  animation: loading-in var(--duration-fade) var(--ease-out) 300ms both;
+}
+
+@keyframes loading-in {
+  from { opacity: 0; }
 }
 
 @keyframes spin {

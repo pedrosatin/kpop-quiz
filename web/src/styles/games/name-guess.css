@@ -485,7 +485,8 @@
 }
 
 @keyframes name-guess-flip {
-  50% { transform: rotateX(90deg); }
+  0% { transform: rotateX(0deg); animation-timing-function: cubic-bezier(0.803, 0, 0.894, 0.5); }
+  50% { transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.097, 0.5, 0.208, 1); }
 }
 
 @keyframes name-guess-flip-color {
