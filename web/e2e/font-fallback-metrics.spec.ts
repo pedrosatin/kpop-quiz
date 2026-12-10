@@ -6,6 +6,7 @@ test.use({ launchOptions: { args: ["--font-render-hinting=none"] } });
 const PAGES = [
   "/pt-br/", "/pt-br/grid/", "/pt-br/conexoes/", "/pt-br/adivinhe/", "/pt-br/caca-palavras/",
   "/pt-br/mapa/", "/pt-br/linha-do-tempo/", "/pt-br/palavras-conectadas/", "/pt-br/cruzadinha/", "/pt-br/codigo/",
+  "/pt-br/privacidade/",
   "/en/", "/en/grid/", "/en/connections/", "/en/guess/", "/en/word-search/",
   "/en/map/", "/en/timeline/", "/en/strands/", "/en/crossword/", "/en/code/",
 ];
