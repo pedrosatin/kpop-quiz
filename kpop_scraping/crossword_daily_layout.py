@@ -114,50 +114,85 @@ def connected_count(groups):
         largest = max(largest, len(reached))
     return largest
 
+def _group_names(group):
+    return {normalize(n) for n in [group['canonical_name'], *group['aliases']]} - {''}
+
+
+def _entry_crossings(entry, answer):
+    direction = 'down' if entry['direction'] == 'across' else 'across'
+    dr, dc = (1, 0) if direction == 'down' else (0, 1)
+    return {
+        (r - i * dr, c - i * dc, direction)
+        for (r, c), ch in zip(positions(entry), entry['answer'], strict=True)
+        for i, other in enumerate(answer)
+        if ch == other
+    }
+
+
+def _crossing_proposals(entries, answer):
+    proposals = set()
+    for entry in entries:
+        proposals.update(_entry_crossings(entry, answer))
+    return sorted(proposals)
+
+
+class _PlacementAttempt:
+    def __init__(self, groups, rng, node_limit):
+        self.groups = groups
+        self.rng = rng
+        self.node_limit = node_limit
+        self.nodes = 0
+        self.qids = sorted(groups)
+        rng.shuffle(self.qids)
+        first = self.qids.pop()
+        self.entries = [dict(
+            qid=first,
+            answer=normalize(groups[first]['canonical_name']),
+            row=0,
+            col=0,
+            direction=rng.choice(['across', 'down']),
+        )]
+
+    def run(self, target):
+        while len(self.entries) < target:
+            if not self._add_next():
+                raise ValueError('no compatible placement')
+        return self.entries
+
+    def _add_next(self):
+        placed = {e['qid'] for e in self.entries}
+        candidates = [q for q in self.qids if q not in placed]
+        self.rng.shuffle(candidates)
+        used_names = set().union(*(_group_names(self.groups[q]) for q in placed))
+        for qid in candidates:
+            if _group_names(self.groups[qid]) & used_names:
+                continue
+            if self._try_place_qid(qid):
+                return True
+        return False
+
+    def _try_place_qid(self, qid):
+        answer = normalize(self.groups[qid]['canonical_name'])
+        proposals = _crossing_proposals(self.entries, answer)
+        self.rng.shuffle(proposals)
+        for row, col, direction in proposals:
+            self.nodes += 1
+            if self.nodes > self.node_limit:
+                raise BudgetExhausted('placement budget exhausted')
+            proposed = dict(qid=qid, answer=answer, row=row, col=col, direction=direction)
+            if self._fits(proposed):
+                self.entries.append(proposed)
+                return True
+        return False
+
+    def _fits(self, proposed):
+        try:
+            geometry([*self.entries, proposed])
+        except ValueError:
+            return False
+        return True
+
+
 def place(groups, rng, target, node_limit):
     """One greedy randomized attempt; every added slot crosses the existing board."""
-    qids = sorted(groups)
-    rng.shuffle(qids)
-    first = qids.pop()
-    entries = [dict(qid=first, answer=normalize(groups[first]['canonical_name']), row=0, col=0,
-                    direction=rng.choice(['across', 'down']))]
-    nodes = 0
-    while len(entries) < target:
-        candidates = [q for q in qids if q not in {e['qid'] for e in entries}]
-        rng.shuffle(candidates)
-        added = False
-        used_names = set()
-        for e in entries:
-            used_names.update({normalize(n) for n in [groups[e['qid']]['canonical_name'], *groups[e['qid']]['aliases']]})
-        for qid in candidates:
-            names = {normalize(n) for n in [groups[qid]['canonical_name'], *groups[qid]['aliases']]} - {''}
-            if names & used_names:
-                continue
-            answer = normalize(groups[qid]['canonical_name'])
-            proposals = set()
-            for e in entries:
-                direction = 'down' if e['direction'] == 'across' else 'across'
-                for pos, ch in zip(positions(e), e['answer'], strict=True):
-                    for i, other in enumerate(answer):
-                        if ch == other:
-                            proposals.add((pos[0] - (i if direction == 'down' else 0),
-                                           pos[1] - (i if direction == 'across' else 0), direction))
-            proposals = sorted(proposals)
-            rng.shuffle(proposals)
-            for row, col, direction in proposals:
-                nodes += 1
-                if nodes > node_limit:
-                    raise BudgetExhausted('placement budget exhausted')
-                proposed = dict(qid=qid, answer=answer, row=row, col=col, direction=direction)
-                try:
-                    geometry([*entries, proposed])
-                except ValueError:
-                    continue
-                entries.append(proposed)
-                added = True
-                break
-            if added:
-                break
-        if not added:
-            raise ValueError('no compatible placement')
-    return entries
+    return _PlacementAttempt(groups, rng, node_limit).run(target)
