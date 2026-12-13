@@ -89,6 +89,7 @@ describe("TimelineBoard", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("renders 5 cards with titles and descriptions in PT-BR and EN", () => {
@@ -332,12 +333,112 @@ describe("TimelineBoard", () => {
       fireEvent.pointerMove(window, { pointerId: 7, pointerType: "touch", clientX: 30, clientY: startY + step * 12 });
     }
     expect(cardRenders).toBe(initialCardRenders);
-    expect(card0.style.transform).not.toBe("");
+    expect(card0.style.transform).toBe("translateY(240px)");
     expect((list.children[1] as HTMLElement).style.transform).toContain("translateY");
 
     fireEvent.pointerUp(window, { pointerId: 7, pointerType: "touch", clientX: 30, clientY: startY + 240 });
     expect(onReorder).toHaveBeenCalledTimes(1);
     expect(cardRenders).toBe(initialCardRenders + events.length);
+  });
+
+  it.each([
+    { release: "drop", reduced: false, settleY: 12 },
+    { release: "escape", reduced: false, settleY: 188 },
+    { release: "pointercancel", reduced: false, settleY: 188 },
+    { release: "drop", reduced: true, settleY: null },
+  ] as const)("settles a touch drag on $release with reduced motion set to $reduced", ({ release, reduced, settleY }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" }));
+    const onReorder = vi.fn();
+    render(
+      <>
+        <style>{":root { --duration-ui: 200ms; --ease-in-out: ease-in-out; --ease-out: ease-out; }"}</style>
+        <TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />
+      </>,
+    );
+    mockCardLayout();
+    const [card, neighbor] = screen.getAllByRole("listitem");
+    const settle = vi.fn();
+    const slide = vi.fn();
+    card!.animate = settle;
+    neighbor!.animate = slide;
+    const handle = card!.querySelector(".timeline-drag-handle")!;
+    const start = { pointerId: 1, pointerType: "touch", clientX: 30, clientY: cardCenterY(0) };
+    const end = { ...start, clientY: cardCenterY(2) + 12 };
+
+    fireEvent.pointerDown(handle, start);
+    fireEvent.pointerMove(window, end);
+
+    expect(card!.style.transform).toBe("translateY(188px)");
+    expect(neighbor!.style.transform).toBe("translateY(-88px)");
+    expect(slide).toHaveBeenCalledTimes(reduced ? 0 : 1);
+
+    const keyCancelled = release === "escape" ? fireEvent.keyDown(window, { key: "Escape" }) : null;
+    if (release === "pointercancel") {
+      fireEvent.pointerCancel(window, end);
+    } else if (release === "drop") {
+      fireEvent.pointerUp(window, end);
+    }
+    expect(keyCancelled).toBe(release === "escape" ? false : null);
+
+    expect(card!.style.transform).toBe("");
+    expect(neighbor!.style.transform).toBe("");
+    const expectedSettleCalls =
+      settleY === null
+        ? []
+        : [[[{ transform: `translateY(${settleY}px)` }, { transform: "none" }], { id: "timeline-card-settle", duration: 200, easing: "ease-out" }]];
+    expect(settle.mock.calls).toEqual(expectedSettleCalls);
+    expect(onReorder.mock.calls).toEqual(release === "drop" ? [[0, 2]] : []);
+    expect(screen.getAllByRole("listitem")[release === "drop" ? 2 : 0]).toBe(card);
+  });
+
+  it("catches a card mid-settle from its visual position and ignores secondary mouse clicks", () => {
+    const onReorder = vi.fn();
+    const { container } = render(<TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />);
+    mockCardLayout();
+    const board = container.querySelector(".timeline-board-wrapper")!;
+    const card0 = screen.getAllByRole("listitem")[0]!;
+
+    // Secondary mouse button does not start drag
+    fireEvent.pointerDown(card0, { pointerId: 1, pointerType: "mouse", button: 2, clientX: 50, clientY: cardCenterY(0) });
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: cardCenterY(2) });
+    expect(board).not.toHaveClass("is-dragging");
+    fireEvent.pointerUp(window, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: cardCenterY(2) });
+    expect(onReorder).not.toHaveBeenCalled();
+
+    // Active settle animation is cancelled and its visual offset is preserved on pointerdown
+    const cancel = vi.fn<() => void>();
+    card0.style.transform = "translateY(40px)";
+    Object.defineProperty(card0, "getAnimations", {
+      value: () => [{ id: "timeline-card-settle", playState: "running", cancel }],
+      configurable: true,
+    });
+
+    fireEvent.pointerDown(card0, { pointerId: 2, pointerType: "mouse", button: 0, clientX: 50, clientY: cardCenterY(0) });
+    expect(cancel).toHaveBeenCalled();
+    expect(board).toHaveClass("is-dragging");
+    expect(card0.style.transform).toBe("translateY(40px)");
+
+    fireEvent.pointerUp(window, { pointerId: 2, pointerType: "mouse", clientX: 50, clientY: cardCenterY(0) });
+    expect(board).not.toHaveClass("is-dragging");
+    expect(card0.style.transform).toBe("");
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it("cancels an active drag if the board becomes submitted mid-drag", () => {
+    const onReorder = vi.fn();
+    const { container, rerender } = render(<TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />);
+    mockCardLayout();
+    const board = container.querySelector(".timeline-board-wrapper")!;
+    const card0 = screen.getAllByRole("listitem")[0]!;
+
+    fireEvent.pointerDown(card0, { pointerId: 3, pointerType: "mouse", button: 0, clientX: 50, clientY: cardCenterY(0) });
+    fireEvent.pointerMove(window, { pointerId: 3, pointerType: "mouse", clientX: 50, clientY: cardCenterY(2) });
+    expect(board).toHaveClass("is-dragging");
+
+    rerender(<TimelineBoard events={events} locale="pt-BR" gameStatus="submitted" onReorder={onReorder} />);
+    expect(board).not.toHaveClass("is-dragging");
+    expect(card0.style.transform).toBe("");
+    expect(onReorder).not.toHaveBeenCalled();
   });
 
   it("brings the moved card into view only after a move, where a drop keeps focus and a button move focuses its button", () => {
