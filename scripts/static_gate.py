@@ -20,6 +20,7 @@ try:
         metric_value,
         normalize_metric_message,
         parse_knip,
+        parse_knip_hints,
         parse_oxlint,
         parse_renames,
         parse_ruff,
@@ -33,6 +34,7 @@ except ModuleNotFoundError:
         metric_value,
         normalize_metric_message,
         parse_knip,
+        parse_knip_hints,
         parse_oxlint,
         parse_renames,
         parse_ruff,
@@ -46,6 +48,7 @@ __all__ = [
     "metric_value",
     "normalize_metric_message",
     "parse_knip",
+    "parse_knip_hints",
     "parse_oxlint",
     "parse_renames",
     "parse_ruff",
@@ -81,13 +84,22 @@ def scan_ruff(root: Path) -> list[Finding]:
 
 def scan_oxlint(root: Path) -> list[Finding]:
     web = root / "web"
-    return parse_oxlint(run([str(web / "node_modules/.bin/oxlint"), "-f", "json"], web, (0, 1)))
+    return parse_oxlint(run([str(web / "node_modules/.bin/oxlint"), "-f", "json"], web, (0, 1)), root)
 
 
 def scan_knip(root: Path) -> list[Finding]:
     web = root / "web"
-    command = [str(web / "node_modules/.bin/knip"), "--no-progress", "--reporter", "json", "--no-exit-code"]
-    return parse_knip(run(command, web))
+    knip = str(web / "node_modules/.bin/knip")
+    # The json reporter omits configuration hints, so a huge --max-issues leaves exit code 1 to mean hints only.
+    command = [knip, "--no-progress", "--max-issues", "1000000"]
+    result = subprocess.run([*command, "--reporter", "json"], cwd=web, capture_output=True, text=True, check=False)
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"{' '.join(command)} exited {result.returncode}:\n{result.stderr or result.stdout}")
+    findings = parse_knip(result.stdout)
+    if result.returncode == 1:
+        detail = subprocess.run(command, cwd=web, capture_output=True, text=True, check=False)
+        findings += parse_knip_hints(detail.stdout + detail.stderr)
+    return findings
 
 
 def scan_qlty(root: Path) -> list[Finding]:

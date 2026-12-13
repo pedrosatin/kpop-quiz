@@ -8,6 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
+try:
+    from scripts.static_gate_symbols import symbol_subject
+except ModuleNotFoundError:
+    from static_gate_symbols import symbol_subject
+
 KNIP_KINDS = (
     "binaries",
     "catalog",
@@ -44,6 +49,7 @@ class Finding:
     message: str
     line: int
     subject: str | None = None
+    metric: int | None = None
 
 
 def metric_value(message: str) -> int:
@@ -51,6 +57,10 @@ def metric_value(message: str) -> int:
         if match := pattern.search(message):
             return int(match.group(1))
     return 0
+
+
+def finding_metric(finding: Finding) -> int:
+    return finding.metric if finding.metric is not None else metric_value(finding.message)
 
 
 def normalize_metric_message(message: str) -> str:
@@ -68,14 +78,14 @@ def find_new(base: list[Finding], head: list[Finding], renames: dict[str, str]) 
     """Return head findings with no base counterpart of the same key and an equal or worse metric."""
     allowance: dict[tuple[str, str, str], list[int]] = {}
     for finding in base:
-        allowance.setdefault(finding_key(finding, {}), []).append(metric_value(finding.message))
+        allowance.setdefault(finding_key(finding, {}), []).append(finding_metric(finding))
     for values in allowance.values():
         values.sort()
     added = set()
     # Largest first, so a big head value takes the big base value before a small one can use it.
-    for index in sorted(range(len(head)), key=lambda i: -metric_value(head[i].message)):
+    for index in sorted(range(len(head)), key=lambda i: -finding_metric(head[i])):
         values = allowance.get(finding_key(head[index], renames))
-        if values and values[-1] >= metric_value(head[index].message):
+        if values and values[-1] >= finding_metric(head[index]):
             values.pop()
         else:
             added.add(index)
@@ -98,27 +108,31 @@ def parse_renames(name_status_z: str) -> dict[str, str]:
 
 
 def parse_ruff(output: str, root: Path) -> list[Finding]:
-    return [
-        Finding(
-            item["code"] or "syntax-error",
-            Path(item["filename"]).resolve().relative_to(root.resolve()).as_posix(),
-            item["message"],
-            item["location"]["row"],
+    findings = []
+    for item in json.loads(output):
+        path = Path(item["filename"]).resolve()
+        line = item["location"]["row"]
+        msg = item["message"]
+        findings.append(
+            Finding(
+                item["code"] or "syntax-error",
+                path.relative_to(root.resolve()).as_posix(),
+                msg,
+                line,
+                subject=symbol_subject(msg, normalize_metric_message(msg), path, line),
+            )
         )
-        for item in json.loads(output)
-    ]
+    return findings
 
 
-def parse_oxlint(output: str) -> list[Finding]:
-    return [
-        Finding(
-            item.get("code", "parse-error"),
-            f"web/{item['filename']}",
-            item["message"],
-            item["labels"][0]["span"]["line"] if item["labels"] else 1,
-        )
-        for item in json.loads(output)["diagnostics"]
-    ]
+def parse_oxlint(output: str, root: Path | None = None) -> list[Finding]:
+    findings = []
+    for item in json.loads(output)["diagnostics"]:
+        line = item["labels"][0]["span"]["line"] if item["labels"] else 1
+        msg = item["message"]
+        subject = symbol_subject(msg, normalize_metric_message(msg), root / "web" / item["filename"], line) if root is not None else None
+        findings.append(Finding(item.get("code", "parse-error"), f"web/{item['filename']}", msg, line, subject=subject))
+    return findings
 
 
 def parse_knip(output: str) -> list[Finding]:
@@ -132,12 +146,14 @@ def parse_knip(output: str) -> list[Finding]:
     return findings
 
 
+def _sarif_total_locs(result: dict) -> int:
+    return len(result["locations"]) + len(result.get("relatedLocations") or [])
+
+
 def _sarif_subject(result: dict) -> str | None:
     rule = result["ruleId"]
     if rule.endswith("-code"):
-        total_locs = len(result["locations"]) + len(result.get("relatedLocations") or [])
-        structural_hash = (result.get("properties") or {}).get("structural_hash") or ""
-        return f"{structural_hash}#{total_locs}"
+        return (result.get("properties") or {}).get("structural_hash") or ""
     if rule == "qlty:file-complexity":
         return ""
     if rule == "qlty:function-complexity":
@@ -156,6 +172,20 @@ def parse_sarif(output: str) -> list[Finding]:
                 result["message"]["text"],
                 location["region"]["startLine"],
                 subject=_sarif_subject(result),
+                metric=_sarif_total_locs(result) if result["ruleId"].endswith("-code") else None,
             )
         )
+    return findings
+
+
+def parse_knip_hints(output: str) -> list[Finding]:
+    """Read the rows of knip's "Configuration hints" table, which the json reporter leaves out."""
+    findings = []
+    in_hints = False
+    for raw in output.splitlines():
+        line = raw.strip()
+        if line.startswith("Configuration hints"):
+            in_hints = True
+        elif in_hints and line:
+            findings.append(Finding("config-hint", "web/knip.json", line, 1, subject=line))
     return findings
