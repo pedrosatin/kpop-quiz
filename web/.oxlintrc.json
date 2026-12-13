@@ -75,7 +75,10 @@
         "assertFunctionNames": [
           "expect",
           "expect*",
-          "assert*"
+          "assert*",
+          "refused",
+          "*.findBy*",
+          "findBy*"
         ]
       }
     ],

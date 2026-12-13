@@ -4,117 +4,54 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
-from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    from scripts.static_gate_parsers import (
+        Finding,
+        find_new,
+        finding_key,
+        normalize_metric_message,
+        parse_knip,
+        parse_oxlint,
+        parse_renames,
+        parse_ruff,
+        parse_sarif,
+    )
+except ModuleNotFoundError:
+    from static_gate_parsers import (
+        Finding,
+        find_new,
+        finding_key,
+        normalize_metric_message,
+        parse_knip,
+        parse_oxlint,
+        parse_renames,
+        parse_ruff,
+        parse_sarif,
+    )
+
+__all__ = [
+    "Finding",
+    "find_new",
+    "finding_key",
+    "normalize_metric_message",
+    "parse_knip",
+    "parse_oxlint",
+    "parse_renames",
+    "parse_ruff",
+    "parse_sarif",
+]
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIGS = ("ruff.toml", ".qlty/qlty.toml", "web/.oxlintrc.json", "web/knip.json")
 WEB_LINKS = ("web/node_modules", "web/.astro")
-KNIP_KINDS = (
-    "binaries",
-    "catalog",
-    "dependencies",
-    "devDependencies",
-    "duplicates",
-    "enumMembers",
-    "exports",
-    "files",
-    "namespaceMembers",
-    "optionalPeerDependencies",
-    "types",
-    "unlisted",
-    "unresolved",
-)
-
-
-@dataclass(frozen=True)
-class Finding:
-    rule: str
-    path: str
-    message: str
-    line: int
-
-
-def finding_key(finding: Finding, renames: dict[str, str]) -> tuple[str, str, str]:
-    subject = ""
-    if not finding.rule.endswith("-code"):
-        subject = re.sub(r"\d+", "N", re.sub(r"\s*\([^)]*\)", "", finding.message))
-    return finding.rule, renames.get(finding.path, finding.path), subject
-
-
-def find_new(base: list[Finding], head: list[Finding], renames: dict[str, str]) -> list[Finding]:
-    allowance = Counter(finding_key(finding, {}) for finding in base)
-    added = []
-    for finding in head:
-        key = finding_key(finding, renames)
-        if allowance[key] > 0:
-            allowance[key] -= 1
-        else:
-            added.append(finding)
-    return added
-
-
-def parse_renames(name_status: str) -> dict[str, str]:
-    rows = (line.split("\t") for line in name_status.splitlines() if line.startswith("R"))
-    return {new: old for _, old, new in rows}
-
-
-def parse_ruff(output: str, root: Path) -> list[Finding]:
-    return [
-        Finding(
-            item["code"] or "syntax-error",
-            Path(item["filename"]).resolve().relative_to(root.resolve()).as_posix(),
-            item["message"],
-            item["location"]["row"],
-        )
-        for item in json.loads(output)
-    ]
-
-
-def parse_oxlint(output: str) -> list[Finding]:
-    return [
-        Finding(
-            item.get("code", "parse-error"),
-            f"web/{item['filename']}",
-            item["message"],
-            item["labels"][0]["span"]["line"] if item["labels"] else 1,
-        )
-        for item in json.loads(output)["diagnostics"]
-    ]
-
-
-def parse_knip(output: str) -> list[Finding]:
-    findings = []
-    for issue in json.loads(output)["issues"]:
-        for kind in KNIP_KINDS:
-            for entry in issue.get(kind, []):
-                items = entry if isinstance(entry, list) else [entry]
-                name = ", ".join(item["name"] for item in items)
-                findings.append(Finding(kind, f"web/{issue['file']}", name, items[0].get("line", 1)))
-    return findings
-
-
-def parse_sarif(output: str) -> list[Finding]:
-    findings = []
-    for result in json.loads(output)["runs"][0]["results"]:
-        location = result["locations"][0]["physicalLocation"]
-        findings.append(
-            Finding(
-                result["ruleId"],
-                location["artifactLocation"]["uri"],
-                result["message"]["text"],
-                location["region"]["startLine"],
-            )
-        )
-    return findings
 
 
 def run(command: list[str], cwd: Path, ok_codes: tuple[int, ...] = (0,)) -> str:
@@ -173,13 +110,51 @@ def prepare_base(directory: Path, root: Path) -> None:
 
 def scan_base(ref: str, tools: list[str], root: Path) -> dict[str, list[Finding]]:
     directory = Path(tempfile.mkdtemp(prefix="static-gate-"))
+    worktree_added = False
+
+    def cleanup() -> None:
+        nonlocal worktree_added
+        if worktree_added:
+            res = subprocess.run(
+                ["git", "worktree", "remove", "--force", str(directory)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            worktree_added = False
+            if res.returncode != 0:
+                print(f"warning: failed to remove worktree {directory}: {res.stderr.strip()}", file=sys.stderr)
+        shutil.rmtree(directory, ignore_errors=True)
+
+    previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+    def handle_sigterm(_signum: int, _frame: object) -> None:
+        cleanup()
+        sys.exit(143)
+
+    signal.signal(signal.SIGTERM, handle_sigterm)
     try:
         run(["git", "worktree", "add", "--detach", "--force", str(directory), ref], root)
+        worktree_added = True
         prepare_base(directory, root)
         return {tool: SCANNERS[tool](directory) for tool in tools}
     finally:
-        subprocess.run(["git", "worktree", "remove", "--force", str(directory)], cwd=root, check=False)
-        shutil.rmtree(directory, ignore_errors=True)
+        signal.signal(signal.SIGTERM, previous_sigterm)
+        cleanup()
+
+
+def resolve_merge_base(ref: str, root: Path) -> str | None:
+    try:
+        return run(["git", "merge-base", ref, "HEAD"], root).strip()
+    except RuntimeError as exc:
+        print(
+            f"Could not compute merge-base with '{ref}'. "
+            "Ensure the ref exists and the clone has enough history (e.g. git fetch origin or fetch-depth: 0).\n"
+            f"{exc}",
+            file=sys.stderr,
+        )
+        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -189,8 +164,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     tools = args.tool or list(SCANNERS)
 
-    base = run(["git", "merge-base", args.base, "HEAD"], ROOT).strip()
-    renames = parse_renames(run(["git", "diff", "--name-status", "-M", base], ROOT))
+    base = resolve_merge_base(args.base, ROOT)
+    if base is None:
+        return 2
+    renames = parse_renames(run(["git", "diff", "--name-status", "-M", "-z", base], ROOT))
     before = scan_base(base, tools, ROOT)
 
     total = 0

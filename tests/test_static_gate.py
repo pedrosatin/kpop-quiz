@@ -34,21 +34,46 @@ class FindNewTest(unittest.TestCase):
 
         self.assertEqual(find_new([complexity(20)], [complexity(20), added], {}), [added])
 
+    def test_preserves_digits_in_function_names(self):
+        base = [Finding("C901", "pkg/a.py", "`load1` is too complex (16 > 15)", 10)]
+        head = [Finding("C901", "pkg/a.py", "`load2` is too complex (16 > 15)", 20)]
+
+        self.assertEqual(find_new(base, head, {}), head)
+
     def test_renamed_file_keeps_its_legacy_findings(self):
         head = [complexity(20, path="pkg/b.py")]
 
         self.assertEqual(find_new([complexity(20)], head, {"pkg/b.py": "pkg/a.py"}), [])
 
-    def test_duplication_ignores_the_message(self):
-        base = [Finding("qlty:similar-code", "a.ts", "Found 20 lines of similar code", 1)]
-        head = [Finding("qlty:similar-code", "a.ts", "Found similar code in 3 locations", 4)]
+    def test_duplication_blocks_different_hash_or_extra_location(self):
+        def sarif_clone(hash_value, related_count=1):
+            related = [
+                {"physicalLocation": {"artifactLocation": {"uri": f"b{i}.ts"}, "region": {"startLine": 1}}}
+                for i in range(related_count)
+            ]
+            result = {
+                "ruleId": "qlty:similar-code",
+                "message": {"text": "Found 20 lines of similar code"},
+                "properties": {"structural_hash": hash_value},
+                "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.ts"}, "region": {"startLine": 1}}}],
+                "relatedLocations": related,
+            }
+            return parse_sarif(json.dumps({"runs": [{"results": [result]}]}))
 
-        self.assertEqual(find_new(base, head, {}), [])
+        base = sarif_clone("hash-old", related_count=1)
+        same = sarif_clone("hash-old", related_count=1)
+        different_hash = sarif_clone("hash-new", related_count=1)
+        extra_copy = sarif_clone("hash-old", related_count=2)
+
+        self.assertEqual(find_new(base, same, {}), [])
+        self.assertEqual(find_new(base, different_hash, {}), different_hash)
+        self.assertEqual(find_new(base, extra_copy, {}), extra_copy)
 
 
 class ParseTest(unittest.TestCase):
-    def test_parse_renames_keeps_only_renames(self):
-        self.assertEqual(parse_renames("M\ta.py\nR090\told.py\tnew.py\n"), {"new.py": "old.py"})
+    def test_parse_renames_reads_nul_delimited_paths_with_spaces_and_percent(self):
+        raw = "M\0a.py\0R090\0old name.py\0new name.py\0R100\0lit%20a.py\0lit%20b.py\0"
+        self.assertEqual(parse_renames(raw), {"new name.py": "old name.py", "lit%20b.py": "lit%20a.py"})
 
     def test_parse_ruff_makes_paths_relative(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -65,25 +90,39 @@ class ParseTest(unittest.TestCase):
 
         self.assertEqual(parse_oxlint(output), [Finding("r", "web/src/a.ts", "m", 2)])
 
-    def test_parse_knip_reads_named_and_grouped_entries(self):
+    def test_parse_knip_reads_named_grouped_and_extra_categories(self):
         issue = {
             "file": "src/a.ts",
             "exports": [{"name": "unused", "line": 7}],
             "duplicates": [[{"name": "a"}, {"name": "b"}]],
+            "nsExports": [{"name": "nsVal", "line": 12}],
+            "nsTypes": [{"name": "NsType", "line": 15}],
+            "subpaths": [{"name": "./sub", "line": 1}],
         }
 
         self.assertEqual(
             parse_knip(json.dumps({"issues": [issue]})),
-            [Finding("duplicates", "web/src/a.ts", "a, b", 1), Finding("exports", "web/src/a.ts", "unused", 7)],
+            [
+                Finding("duplicates", "web/src/a.ts", "a, b", 1),
+                Finding("exports", "web/src/a.ts", "unused", 7),
+                Finding("nsExports", "web/src/a.ts", "nsVal", 12),
+                Finding("nsTypes", "web/src/a.ts", "NsType", 15),
+                Finding("subpaths", "web/src/a.ts", "./sub", 1),
+            ],
         )
 
-    def test_parse_sarif_reads_the_location(self):
-        location = {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": 5}}
-        result = {"ruleId": "qlty:x", "message": {"text": "m"}, "locations": [{"physicalLocation": location}]}
+    def test_parse_sarif_decodes_uri_and_reads_function_fingerprint(self):
+        location = {"artifactLocation": {"uri": "my%20file.py"}, "region": {"startLine": 5}}
+        result = {
+            "ruleId": "qlty:function-complexity",
+            "message": {"text": "Function with high complexity (count = 20): run"},
+            "partialFingerprints": {"function.name": "run"},
+            "locations": [{"physicalLocation": location}],
+        }
 
         self.assertEqual(
             parse_sarif(json.dumps({"runs": [{"results": [result]}]})),
-            [Finding("qlty:x", "a.py", "m", 5)],
+            [Finding("qlty:function-complexity", "my file.py", "Function with high complexity (count = 20): run", 5, subject="run")],
         )
 
 
