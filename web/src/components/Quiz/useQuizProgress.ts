@@ -42,8 +42,12 @@ export function freshRoundProgress(questionDeadlineMs: number | null, startedAtM
 
 function progressPayload(
   locale: Locale,
-  settings: QuizSettings,
-  match: QuizMatch,
+  settings: Pick<QuizSettings, "playMode" | "theme" | "decades" | "timerEnabled">,
+  match: Pick<QuizMatch,
+    | "session" | "sessionSource" | "questionIndex" | "selectedId" | "timedOut" | "score"
+    | "revealedClues" | "history" | "deadlineMs" | "elapsedSeconds" | "replayStatus"
+    | "startTimeRef" | "gaveUpRef"
+  >,
   machineState: QuizProgressMachineState,
   overrides: QuizProgressOverrides,
 ): QuizProgressSave | null {
@@ -79,17 +83,26 @@ export function useQuizProgressWriter(locale: Locale, settings: QuizSettings, ma
   const { playMode, theme, decades, timerEnabled } = settings;
   const {
     session, sessionSource, questionIndex, selectedId, timedOut, score, revealedClues, history,
-    deadlineMs, elapsedSeconds, replayStatus, markStorageUnavailable,
+    deadlineMs, elapsedSeconds, replayStatus, markStorageUnavailable, persistReadyRef, startTimeRef, gaveUpRef,
   } = match;
 
   return useCallback((machineState, overrides = {}) => {
-    if (!match.persistReadyRef.current) return;
-    const payload = progressPayload(locale, settings, match, machineState, overrides);
+    if (!persistReadyRef.current) return;
+    const payload = progressPayload(
+      locale,
+      { playMode, theme, decades, timerEnabled },
+      {
+        session, sessionSource, questionIndex, selectedId, timedOut, score, revealedClues, history,
+        deadlineMs, elapsedSeconds, replayStatus, startTimeRef, gaveUpRef,
+      },
+      machineState,
+      overrides,
+    );
     if (payload && saveQuizProgress(payload) === "unavailable") markStorageUnavailable();
   }, [
     session, sessionSource, locale, playMode, theme, decades, timerEnabled,
     questionIndex, selectedId, timedOut, score, revealedClues, history,
-    deadlineMs, elapsedSeconds, replayStatus, markStorageUnavailable,
+    deadlineMs, elapsedSeconds, replayStatus, markStorageUnavailable, persistReadyRef, startTimeRef, gaveUpRef,
   ]);
 }
 
@@ -100,5 +113,5 @@ export function useQuizProgressAutosave(match: QuizMatch, persistProgress: Persi
   useEffect(() => {
     if (!persistReadyRef.current || state !== "question.ready" || !session) return;
     persistProgress("question.ready");
-  }, [selectedId, state, session, persistProgress]);
+  }, [selectedId, state, session, persistProgress, persistReadyRef]);
 }

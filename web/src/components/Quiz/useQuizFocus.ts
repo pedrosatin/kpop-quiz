@@ -17,7 +17,7 @@ export function useQuizFocus({ state, questionIndex, restoredVisit, focusQuestio
       headingRef.current?.focus();
       focusQuestionRef.current = false;
     }
-  }, [questionIndex, state]);
+  }, [questionIndex, state, focusQuestionRef]);
 
   useEffect(() => {
     if (focusRestoredRef.current && (state === "question.ready" || state === "question.answered")) {
@@ -31,7 +31,7 @@ export function useQuizFocus({ state, questionIndex, restoredVisit, focusQuestio
       focusSetupRef.current = false;
       focusRestoredRef.current = false;
     }
-  }, [state]);
+  }, [state, focusRestoredRef, focusSetupRef]);
 
   return { nextButtonRef, headingRef, resultHeadingRef, setupHeadingRef };
 }

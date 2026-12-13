@@ -11,5 +11,5 @@ import type { RoundState } from "./map-pilot-turn";
 export function useSaveMapRound(game: RoundState, round: MapPilotEvent[], isComplete: boolean): void {
   useEffect(() => {
     if (shouldSaveRound(game, round, isComplete)) storeMapPilotSave(game.date, saveOfRound(game, round));
-  }, [game, round]);
+  }, [game, round, isComplete]);
 }

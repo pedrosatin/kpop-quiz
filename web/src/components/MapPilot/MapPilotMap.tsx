@@ -256,6 +256,7 @@ export function MapPilotMap({
     svg.current?.focus({ preventScroll: true });
   }
 
+  const { view: nextView, zoomed, takePlayerZoom } = zoom;
   useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -263,11 +264,10 @@ export function MapPilotMap({
     const svgEl: SVGSVGElement = el;
 
     const previous = snapshot.current;
-    const nextView = zoom.view;
     const viewChanged = !previous || !sameMapRect(previous.view, nextView);
     // Consume the flag even when the view did not change, so a marked gesture
     // cannot leak into a later non-player change (reveal, keyboard focus).
-    const player = zoom.takePlayerZoom();
+    const player = takePlayerZoom();
 
     function clearFlip() {
       clearFlipTimer();
@@ -353,7 +353,7 @@ export function MapPilotMap({
     return () => {
       clearFlipTimer();
     };
-  }, [zoom.view, zoom.zoomed, zoom.takePlayerZoom]);
+  }, [nextView, zoomed, takePlayerZoom, clearFlipTimer]);
 
   return (
     <div class={classes("map-pilot-map-wrap", zoom.zoomed && "is-zoomed")}>

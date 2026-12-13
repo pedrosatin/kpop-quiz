@@ -23,5 +23,5 @@ export function useCodeGroupsFeedbackScroll(
     const visibleBottom = window.innerHeight - bannerHeight - EDGE_GAP;
     if (bounds.bottom > visibleBottom) window.scrollBy(0, bounds.bottom - visibleBottom);
     else if (bounds.top < EDGE_GAP) window.scrollBy(0, bounds.top - EDGE_GAP);
-  }, [feedback, finished]);
+  }, [feedback, finished, playedHere, feedbackRef]);
 }

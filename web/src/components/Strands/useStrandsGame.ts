@@ -59,7 +59,7 @@ export function useStrandsGame(
     return () => clearInterval(interval);
   }, [status]);
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics } = useGameAnalytics(
     {
       game: "strands",
       locale,
@@ -73,7 +73,7 @@ export function useStrandsGame(
   const judge = useCallback(
     (path: CellCoord[]) => {
       if (status !== "in_progress") return null;
-      analytics.start();
+      startAnalytics();
       const verdict = judgeTrail(puzzle, foundRef.current, path);
       if (verdict.kind === "found") {
         const next = [...foundRef.current, verdict.wordKey];
@@ -86,7 +86,7 @@ export function useStrandsGame(
       }
       return verdict;
     },
-    [puzzle, status, flash],
+    [puzzle, status, flash, startAnalytics],
   );
 
   const trail = useStrandsTrail({
@@ -114,10 +114,10 @@ export function useStrandsGame(
 
   const giveUp = useCallback(() => {
     if (status !== "in_progress") return;
-    analytics.start();
+    startAnalytics();
     trail.clear();
     setStatus("completed");
-  }, [trail, status, analytics]);
+  }, [trail, status, startAnalytics]);
 
   return {
     foundKeys,

@@ -43,7 +43,6 @@ export function StatsModal({
 
   const modalRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -55,7 +54,7 @@ export function StatsModal({
   useLayoutEffect(() => {
     if (!isOpen) return;
 
-    previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
 
     const timer = setTimeout(() => {
       if (modalRef.current?.contains(document.activeElement)) return;
@@ -76,7 +75,8 @@ export function StatsModal({
     return () => {
       clearTimeout(timer);
       window.removeEventListener("keydown", handleKeyDown);
-      (returnFocusRef?.current ?? previouslyFocusedRef.current)?.focus({ preventScroll: true });
+      // oxlint-disable-next-line react/exhaustive-deps -- outro acionador pode assumir o retorno de foco enquanto o modal está aberto
+      (returnFocusRef?.current ?? previouslyFocused)?.focus({ preventScroll: true });
     };
   }, [isOpen, onClose, returnFocusRef]);
 

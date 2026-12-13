@@ -24,22 +24,26 @@ export function revealDelays(length: number): number[] {
 }
 
 function useRevealEnd(row: RefObject<HTMLDivElement>, revealing: boolean, onEnd?: () => void): void {
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
   useEffect(() => {
-    if (!revealing || !onEnd) return;
-    const cells = Array.from(row.current?.children ?? []);
+    const finish = onEndRef.current;
+    if (!revealing || !finish) return;
+    const element = row.current;
+    const cells = Array.from(element?.children ?? []);
     const animations = cells.flatMap((cell) => cell.getAnimations?.() ?? []);
     if (animations.length === 0) {
-      onEnd();
+      finish();
       return;
     }
     let live = true;
     void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
-      if (live) onEnd();
+      if (live) finish();
     });
     return () => {
       live = false;
     };
-  }, [revealing]);
+  }, [revealing, row]);
 }
 
 export function NameGuessRow({

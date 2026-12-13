@@ -159,7 +159,7 @@
     "promise/valid-params": "error",
     "promise/no-new-statics": "error",
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
+    "react/exhaustive-deps": "error",
     "react/jsx-key": "error",
     "react/no-danger": "error",
     "react/jsx-no-target-blank": "error",

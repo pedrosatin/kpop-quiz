@@ -105,7 +105,7 @@ export function GamesMenu({ games, locale }: { games: GameNavItem[]; locale: Loc
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      triggerRef.current?.focus({ preventScroll: true });
+      trigger?.focus({ preventScroll: true });
     };
   }, [open]);
 

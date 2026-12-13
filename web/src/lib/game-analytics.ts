@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { dailyReferenceDate } from "../data/daily-artifact";
 import { markDailyGameStarted } from "./daily-started";
 import { getLocalStorageItem } from "./local-storage";
@@ -176,7 +176,7 @@ export function useGameAnalytics(context: GameRoundContext, finished: boolean, r
     });
   }, [completions]);
 
-  const start = () => {
+  const start = useCallback(() => {
     playedHere.current = true;
     round.current ??= readRoundSnapshot(contextRef.current);
     const { game } = contextRef.current;
@@ -187,19 +187,19 @@ export function useGameAnalytics(context: GameRoundContext, finished: boolean, r
     if (started.current) return;
     started.current = true;
     sendGameEvent("game_start", contextRef.current, { daily: round.current.daily });
-  };
-  const reset = () => {
+  }, []);
+  const reset = useCallback(() => {
     restartedHere.current = true;
     started.current = false;
     playedHere.current = false;
     completed.current = false;
     round.current = null;
-  };
-  const resume = () => {
+  }, []);
+  const resume = useCallback(() => {
     started.current = true;
     playedHere.current = false;
     completed.current = false;
     round.current = null;
-  };
+  }, []);
   return { start, reset, resume };
 }

@@ -72,7 +72,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     return puzzle ? shuffleArray(puzzle.items.map((i) => i.id)) : [];
   });
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
     {
       game: "connections",
       locale: _locale,
@@ -93,12 +93,12 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
 
   const toggleSelectItem = useCallback((id: string) => {
     if (gameStatus !== "in_progress") return;
-    analytics.start();
+    startAnalytics();
     setSelectedItemIds((prev) => {
       if (prev.includes(id)) return prev.filter((item) => item !== id);
       return prev.length < 4 ? [...prev, id] : prev;
     });
-  }, [gameStatus]);
+  }, [gameStatus, startAnalytics]);
 
   const clearSelection = useCallback(() => {
     setSelectedItemIds([]);
@@ -162,17 +162,17 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
 
   const giveUp = useCallback(() => {
     if (!puzzle || gameStatus !== "in_progress") return;
-    analytics.start();
+    startAnalytics();
     const revealed = unsolvedCategoryIds(puzzle, solvedCategoryIds);
     setGameStatus("lost");
     setSolvedCategoryIds([...solvedCategoryIds, ...revealed]);
     setEntering({ kind: "revealed", categoryIds: revealed });
     setBoardItemIds([]);
     setSelectedItemIds([]);
-  }, [puzzle, gameStatus, solvedCategoryIds]);
+  }, [puzzle, gameStatus, solvedCategoryIds, startAnalytics]);
 
   const restartGame = useCallback(() => {
-    analytics.reset();
+    resetAnalytics();
     if (!puzzle) return;
     if (storageKey) {
       removeLocalStorageItem(storageKey);
@@ -184,7 +184,7 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     setGuessHistory([]);
     setGameStatus("in_progress");
     setSelectedItemIds([]);
-  }, [puzzle, storageKey]);
+  }, [puzzle, storageKey, resetAnalytics]);
 
   return {
     selectedItemIds, solvedCategoryIds, entering, mistakesRemaining, guessHistory,

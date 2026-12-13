@@ -22,6 +22,7 @@ import { useQuizAnalytics } from "./useQuizAnalytics";
 import { useQuizFocus } from "./useQuizFocus";
 import { useQuizMatch } from "./useQuizMatch";
 import { useQuizProgressAutosave, useQuizProgressWriter } from "./useQuizProgress";
+import { useQuizRoundLoad } from "./useQuizRoundLoad";
 import { useQuizSettings } from "./useQuizSettings";
 import { useDailyDoneGeneralResume, useGeneralResume } from "./useGeneralResume";
 import { useOtherLocaleRound } from "./useOtherLocaleRound";
@@ -65,12 +66,10 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
 
   useEffect(() => setHydrated(true), []);
 
-  useEffect(() => {
-    load();
-    return () => { match.loadRequestRef.current += 1; stopTimer(); };
-  }, [locale, settings.playMode, settings.theme, settings.decadeKey]);
+  useQuizRoundLoad(settings.requestKey, load, match.loadRequestRef, stopTimer);
 
   const focus = useQuizFocus(match);
+  const { setupHeadingRef } = focus;
   const selectTheme = (theme: QuizTheme) => {
     if (theme === "history" && generalResume) match.focusRestoredRef.current = true;
     settings.selectTheme(theme);
@@ -103,10 +102,10 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
 
   useEffect(() => {
     if (setupView !== "custom") return;
-    const heading = focus.setupHeadingRef.current;
+    const heading = setupHeadingRef.current;
     heading?.focus({ preventScroll: true });
     heading?.closest(".quiz-setup")?.scrollIntoView?.({ block: "start" });
-  }, [setupView]);
+  }, [setupView, setupHeadingRef]);
 
   return (
     <QuizScreen
