@@ -67,7 +67,7 @@ async function mockCatalogFetchWithTenEligible() {
   const versionLines = [
     "kpop-quiz-catalog-manifest-v1",
     catalogMan.dataset_version,
-    ...[...catalogMan.shards].map(([shardKey, shardEntry]) => `${shardKey}:${shardEntry.sha256}`).sort(),
+    ...[...catalogMan.shards].map(([shardKey, shardEntry]) => `${shardKey}:${shardEntry.sha256}`).toSorted(),
   ];
   catalogMan.catalog_version = await sha256Hex(versionLines.join("\n"));
   const legacyManifest = cloneSessionManifest();

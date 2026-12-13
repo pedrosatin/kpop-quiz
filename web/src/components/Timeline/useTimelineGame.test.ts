@@ -19,7 +19,7 @@ import { throwOnLocalStorage } from "../../test/throwing-storage";
 const puzzle = validTimeline as unknown as TimelinePuzzle;
 const reversedPuzzle: TimelinePuzzle = {
   ...puzzle,
-  events: [...puzzle.events].reverse(),
+  events: [...puzzle.events].toReversed(),
 };
 
 describe("useTimelineGame and timeline utils", () => {
@@ -36,7 +36,7 @@ describe("useTimelineGame and timeline utils", () => {
     expect(result.current.orderedEventIds).toEqual(expectedIds);
     expect(result.current.orderedEventIds).not.toEqual(canonicalIds);
     expect(new Set(result.current.orderedEventIds).size).toBe(reversedPuzzle.events.length);
-    expect([...result.current.orderedEventIds].sort()).toEqual([...canonicalIds].sort());
+    expect([...result.current.orderedEventIds].toSorted()).toEqual([...canonicalIds].toSorted());
     expect(result.current.score).toBe(0);
     expect(result.current.results).toEqual([]);
     expect(result.current.shareText).toBe("");
@@ -140,7 +140,7 @@ describe("useTimelineGame and timeline utils", () => {
 
   it("updates ordering via setOrder and rejects invalid arrays", async () => {
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
-    const reversed = [...puzzle.events].map((e) => e.id).reverse();
+    const reversed = [...puzzle.events].map((e) => e.id).toReversed();
 
     await act(() => result.current.setOrder(reversed));
     expect(result.current.orderedEventIds).toEqual(reversed);
@@ -179,7 +179,7 @@ describe("useTimelineGame and timeline utils", () => {
 
     await act(() => result.current.moveUp(1));
     await act(() => result.current.moveDown(1));
-    await act(() => result.current.setOrder([...submittedIds].reverse()));
+    await act(() => result.current.setOrder([...submittedIds].toReversed()));
     await act(() => result.current.submit());
 
     expect(result.current.orderedEventIds).toEqual(submittedIds);
@@ -221,7 +221,7 @@ describe("useTimelineGame and timeline utils", () => {
     expect(secondRun.current.gameStatus).toBe("in_progress");
     expect(secondRun.current.orderedEventIds).toEqual(moved);
 
-    const reversed = [...moved].reverse();
+    const reversed = [...moved].toReversed();
     await act(() => secondRun.current.setOrder(reversed));
     expect(loadTimelineDraft(key, puzzle)).toEqual(reversed);
   });

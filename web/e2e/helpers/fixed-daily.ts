@@ -57,7 +57,7 @@ type QuizManifest = {
 function isFixedQuizManifest(value: unknown): value is QuizManifest {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const manifest = value as Record<string, unknown>;
-  if (Object.keys(manifest).sort().join() !== "dataset_version,schema_version,sessions"
+  if (Object.keys(manifest).toSorted().join() !== "dataset_version,schema_version,sessions"
     || manifest.schema_version !== "kpop-quiz-web-manifest-v2"
     || typeof manifest.dataset_version !== "string" || !HASH.test(manifest.dataset_version)
     || typeof manifest.sessions !== "object" || manifest.sessions === null || Array.isArray(manifest.sessions)) {
@@ -70,7 +70,7 @@ function isFixedQuizManifest(value: unknown): value is QuizManifest {
     const entry = sessions[key];
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
     const fields = entry as Record<string, unknown>;
-    return Object.keys(fields).sort().join() === "path,session_id,sha256"
+    return Object.keys(fields).toSorted().join() === "path,session_id,sha256"
       && typeof fields.sha256 === "string" && HASH.test(fields.sha256)
       && fields.path === `session.${key}.${fields.sha256}.json`
       && typeof fields.session_id === "string" && HASH.test(fields.session_id);

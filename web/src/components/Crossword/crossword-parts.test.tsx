@@ -61,7 +61,7 @@ describe("crossword check marks", () => {
     expect(wrongSquares(puzzle, values).size).toBe(0);
     values["0:1"] = "X";
     delete values["5:2"];
-    expect([...wrongSquares(puzzle, values)].sort()).toEqual(["0:1", "5:2"]);
+    expect([...wrongSquares(puzzle, values)].toSorted()).toEqual(["0:1", "5:2"]);
     expect(wrongSquares(puzzle, {}).size).toBe(puzzle.cells.length);
   });
 

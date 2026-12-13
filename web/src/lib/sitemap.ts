@@ -19,7 +19,7 @@ export function buildSitemapXml(routes: readonly SitemapRoute[]): string {
       (entry): entry is SitemapRoute => entry !== undefined,
     );
     const links = [...pair]
-      .sort((a, b) => a.locale.localeCompare(b.locale))
+      .toSorted((a, b) => a.locale.localeCompare(b.locale))
       .map(
         (entry) =>
           `    <xhtml:link rel="alternate" hreflang="${entry.locale}" href="${seoAbsoluteUrl(entry.path)}"/>`,

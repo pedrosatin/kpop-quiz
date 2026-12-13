@@ -62,7 +62,7 @@ function collectJsTree(dist, entryUrls) {
 export function findLocaleIsolationFailures(dist, { minPagesPerLocale = 10 } = {}) {
   const failures = [];
   if (!existsSync(dist)) return [`locale isolation: dist directory missing (${dist})`];
-  const htmlFiles = walkHtml(dist).sort();
+  const htmlFiles = walkHtml(dist).toSorted();
   let ptPages = 0;
   let enPages = 0;
 

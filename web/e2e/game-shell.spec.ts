@@ -84,7 +84,7 @@ function barButtons(page: Page, game: Game) {
   return page.locator(game.bar).first().evaluate((bar) => {
     const buttons = [...bar.querySelectorAll<HTMLElement>(".btn")].filter((button) => button.offsetParent !== null);
     const box = (element: Element) => element.getBoundingClientRect();
-    const visual = [...buttons].sort((a, b) => (Math.abs(box(a).top - box(b).top) > 4 ? box(a).top - box(b).top : box(a).left - box(b).left));
+    const visual = [...buttons].toSorted((a, b) => (Math.abs(box(a).top - box(b).top) > 4 ? box(a).top - box(b).top : box(a).left - box(b).left));
     const style = getComputedStyle(bar);
     const inner = { left: box(bar).left + parseFloat(style.paddingLeft), right: box(bar).right - parseFloat(style.paddingRight) };
     const primary = buttons.find((button) => button.classList.contains("btn-primary"));

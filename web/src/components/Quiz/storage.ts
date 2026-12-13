@@ -114,7 +114,7 @@ export type QuizProgressCompatContext = {
 export type QuizProgressCompatResult = "ok" | "incompatible" | "invalid";
 
 function decadesKey(decades: readonly number[]): string {
-  return [...decades].sort((a, b) => a - b).join(",");
+  return [...decades].toSorted((a, b) => a - b).join(",");
 }
 
 /**

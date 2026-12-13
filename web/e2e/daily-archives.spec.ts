@@ -30,8 +30,8 @@ function datedBoards(game: ArchiveGame): string[] {
   return readdirSync(DATA_DIR)
     .map((name) => pattern.exec(name)?.[1])
     .filter((date): date is string => Boolean(date))
-    .sort()
-    .reverse();
+    .toSorted()
+    .toReversed();
 }
 
 function dayAfter(date: string): string {

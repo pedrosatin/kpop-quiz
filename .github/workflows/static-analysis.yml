@@ -121,3 +121,17 @@ jobs:
             head -c 500000 "$RUNNER_TEMP/smells.txt"
             printf '\n~~~\n\n</details>\n'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Coverage and CRAP score
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: web
+        run: |
+          if npm run check:crap > "$RUNNER_TEMP/crap.md"; then
+            cat "$RUNNER_TEMP/crap.md" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n' >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              printf '## CRAP score\n\n'
+              printf 'CRAP score report failed to generate (coverage or complexity step exited non-zero).\n\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

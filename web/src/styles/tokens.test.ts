@@ -234,7 +234,7 @@ describe("Local Font Assets and CSS Declarations", () => {
   });
 
   it("keeps only the fonts the stylesheets use", () => {
-    expect(fs.readdirSync(fontsDir).sort()).toEqual(["bricolage-grotesque", "dm-sans"]);
+    expect(fs.readdirSync(fontsDir).toSorted()).toEqual(["bricolage-grotesque", "dm-sans"]);
   });
 });
 
@@ -271,7 +271,7 @@ describe("Theme Switching and Layout Integration", () => {
     const cssUrls = [...baseCss.matchAll(/url\("([^"]+\.woff2)"\)/g)].map((m) => m[1]);
     const preloadUrls = [...layout.matchAll(/href=\{`\$\{base\}([^`]+\.woff2)`\}/g)].map((m) => m[1]);
     expect(cssUrls.length).toBeGreaterThan(0);
-    expect(preloadUrls.sort()).toEqual(cssUrls.sort());
+    expect(preloadUrls.toSorted()).toEqual(cssUrls.toSorted());
     for (const url of cssUrls) {
       expect(url).toMatch(/^[\w/.-]+$/);
     }

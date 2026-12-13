@@ -58,7 +58,7 @@ function pruneDailySetLines(
   lines: NonNullable<PlayerStats["dailySetLines"]>,
   keepDate: string,
 ): NonNullable<PlayerStats["dailySetLines"]> {
-  const dates = Object.keys(lines).sort();
+  const dates = Object.keys(lines).toSorted();
   if (dates.length <= MAX_STORED_SET_DATES) return lines;
   const keep = new Set(dates.slice(-MAX_STORED_SET_DATES));
   keep.add(keepDate);
@@ -78,8 +78,8 @@ export function rememberDailySetLine(date: string, gameId: GameId, shareText: st
   const body = stripShareUrl(shareText).trim();
   if (!body || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
   const stats = loadPlayerStats();
-  const byDate = { ...(stats.dailySetLines ?? {}) };
-  const day = { ...(byDate[date] ?? {}) };
+  const byDate = { ...stats.dailySetLines };
+  const day = { ...byDate[date] };
   day[gameId] = body;
   byDate[date] = day;
   stats.dailySetLines = pruneDailySetLines(byDate, date);

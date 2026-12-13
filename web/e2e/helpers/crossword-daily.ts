@@ -53,9 +53,9 @@ export const pilotBoard = {
     { answer: "K", col: 0, row: 5 },
     { answer: "A", col: 1, row: 5 },
     { answer: "A", col: 3, row: 5 },
-  ].sort((a: { row: number; col: number }, b: { row: number; col: number }) => a.row - b.row || a.col - b.col),
+  ].toSorted((a: { row: number; col: number }, b: { row: number; col: number }) => a.row - b.row || a.col - b.col),
   entries: [...auditedPilotBoard.entries, fourthDailyEntry],
-  vocabulary: [...auditedPilotBoard.vocabulary, "Q124459"].sort(),
+  vocabulary: [...auditedPilotBoard.vocabulary, "Q124459"].toSorted(),
 };
 
 /** Fixed-day envelope around board, sealed with its checksum. */

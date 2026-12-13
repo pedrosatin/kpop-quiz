@@ -48,7 +48,7 @@ describe("parseMapPilotSave", () => {
   });
 
   it.each<[string, unknown]>([
-    ["events of another round", { events: [...events].reverse(), answers: [], index: 0 }],
+    ["events of another round", { events: [...events].toReversed(), answers: [], index: 0 }],
     ["fewer events", { events: events.slice(1), answers: [], index: 0 }],
     ["events that are not a list", { events: "x", answers: [], index: 0 }],
     ["a feature outside the countries", { events, answers: ["ATA"], index: 1 }],
@@ -78,7 +78,7 @@ describe("loadMapPilotSave", () => {
     localStorage.setItem(mapPilotStorageKey("2026-09-23"), "{}");
     localStorage.setItem("kpop-map-settings", "keep");
     expect(loadMapPilotSave(DATE, round, playable)).toEqual({ events, answers: right.slice(0, 1), index: 1 });
-    expect(Object.keys(localStorage).sort()).toEqual([mapPilotStorageKey(DATE), "kpop-map-settings"]);
+    expect(Object.keys(localStorage).toSorted()).toEqual([mapPilotStorageKey(DATE), "kpop-map-settings"]);
   });
 
   it("removes other days even when this round has no save", () => {

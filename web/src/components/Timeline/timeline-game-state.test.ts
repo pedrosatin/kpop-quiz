@@ -28,7 +28,7 @@ describe("startingTimelineGame", () => {
   });
 
   it("starts from the draft, else from the shuffled opening order", () => {
-    const draft = [...ids].reverse();
+    const draft = [...ids].toReversed();
     expect(startingTimelineGame(puzzle, null, draft)).toStrictEqual({ orderedEventIds: draft, gameStatus: "in_progress", gaveUp: false, score: 0, results: [] });
     expect(startingTimelineGame(puzzle, null, null).orderedEventIds).toEqual(getInitialTimelineEventIds(puzzle));
   });

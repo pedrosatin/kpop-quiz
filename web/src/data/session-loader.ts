@@ -1,7 +1,6 @@
 import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
-import type { QuizTheme } from "../components/Quiz/url-params";
-import type { QuizDecadeSelection, QuizDecadeValue } from "../components/Quiz/url-params";
+import type { QuizDecadeSelection, QuizDecadeValue, QuizTheme } from "../components/Quiz/url-params";
 import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
 
 export class QuizArtifactError extends Error {
@@ -23,22 +22,23 @@ const LEGACY_MANIFEST = { filename: "manifest-v2.json", schema: "kpop-quiz-web-m
 
 const HASH = /^[0-9a-f]{64}$/;
 
+const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key)
+  || /^decade\.(?:1990|2000|2010|2020)\.(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key);
+
 function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.schema): value is Manifest {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const manifest = value as Record<string, unknown>;
-  if (Object.keys(manifest).sort().join() !== "dataset_version,schema_version,sessions"
+  if (Object.keys(manifest).toSorted().join() !== "dataset_version,schema_version,sessions"
     || manifest.schema_version !== schema
     || typeof manifest.dataset_version !== "string" || !HASH.test(manifest.dataset_version)
     || typeof manifest.sessions !== "object" || manifest.sessions === null || Array.isArray(manifest.sessions)) return false;
   const sessions = manifest.sessions as Record<string, unknown>;
-  const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key)
-    || /^decade\.(?:1990|2000|2010|2020)\.(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key);
   if (!Object.keys(sessions).length || !Object.keys(sessions).every(validKey)) return false;
   return Object.keys(sessions).every((key) => {
     const entry = sessions[key];
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
     const fields = entry as Record<string, unknown>;
-    return Object.keys(fields).sort().join() === "path,session_id,sha256"
+    return Object.keys(fields).toSorted().join() === "path,session_id,sha256"
       && typeof fields.sha256 === "string" && HASH.test(fields.sha256)
       && fields.path === `session.${key}.${fields.sha256}.json`
       && typeof fields.session_id === "string" && HASH.test(fields.session_id);
@@ -207,7 +207,7 @@ async function loadFromManifest(
   manifest: Manifest, locale: Locale, playMode: PlayMode, theme: QuizTheme, effectiveBaseUrl: string,
   decades: readonly QuizDecadeValue[],
 ): Promise<LoadedQuizSession> {
-  const selected = [...new Set(decades)].filter((decade) => DECADES.includes(decade)).sort((a, b) => a - b);
+  const selected = [...new Set(decades)].filter((decade) => DECADES.includes(decade)).toSorted((a, b) => a - b);
   const available = availableDecades(manifest);
   if (selected.length) {
     const resolved = selected.filter((decade) => Boolean(manifest.sessions[`decade.${decade}.${locale}.${playMode}`]));

@@ -40,3 +40,7 @@ web/coverage/
 !.env.example
 *.pem
 *.key
+
+# Stryker mutation testing (local)
+web/reports/
+web/.stryker-tmp/

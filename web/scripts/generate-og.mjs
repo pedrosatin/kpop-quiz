@@ -171,12 +171,12 @@ async function main() {
       );
       await page.evaluate(async () => {
         await document.fonts.ready;
-        const title = document.querySelector(".title");
+        const heading = document.querySelector(".title");
         const room = document.body.clientWidth - 2 * 88;
-        let size = parseFloat(getComputedStyle(title).fontSize);
-        while (title.scrollWidth > room && size > 48) {
+        let size = parseFloat(getComputedStyle(heading).fontSize);
+        while (heading.scrollWidth > room && size > 48) {
           size -= 4;
-          title.style.fontSize = `${size}px`;
+          heading.style.fontSize = `${size}px`;
         }
       });
       const relative = seoOgImagePath(route.key, route.locale);

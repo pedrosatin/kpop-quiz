@@ -178,7 +178,7 @@ test.describe("move buttons", () => {
     await expect.poll(() => cardIds(page)).toEqual([second, first, ...rest]);
     const [click] = await recordedMoves(page, 1);
     expect(click!.detail).toBeGreaterThan(0);
-    expect(click!.slides.map((slide) => slide.id).sort()).toEqual([cardKey(first!), cardKey(second!)].sort());
+    expect(click!.slides.map((slide) => slide.id).toSorted()).toEqual([cardKey(first!), cardKey(second!)].toSorted());
     for (const slide of click!.slides) {
       expect(slide.duration).toBe(SLIDE_MS);
       expect(slide.easing).toBe(EASE_IN_OUT);

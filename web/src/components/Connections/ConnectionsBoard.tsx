@@ -64,7 +64,7 @@ export function ConnectionsBoard({
   const ownGrid = useRef<HTMLDivElement>(null);
   const grid = gridRef ?? ownGrid;
 
-  const itemKey = boardItems.map((item) => item.id).sort().join(",");
+  const itemKey = boardItems.map((item) => item.id).toSorted().join(",");
   useLayoutEffect(() => {
     const node = grid.current;
     if (!node) return;

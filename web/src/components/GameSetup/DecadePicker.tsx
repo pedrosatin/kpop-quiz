@@ -20,7 +20,7 @@ export function DecadePicker({ available, value, onChange, messages, disabled = 
             checked={selected}
             onChange={() => onChange(selected
               ? value.filter((item) => item !== decade)
-              : [...value, decade].sort())}
+              : [...value, decade].toSorted((a, b) => a - b))}
           />
           <span class="choice-title">{messages.decadeLabel(decade)}</span>
         </label>;

@@ -68,10 +68,10 @@ describe("crossword artifact contract", () => {
     expect(props.cols.maximum).toBe(CROSSWORD_MAX_SIDE);
     expect(props.entries.minItems).toBe(CROSSWORD_MIN_ENTRIES);
     expect(props.entries.maxItems).toBe(CROSSWORD_MAX_ENTRIES);
-    expect([...schema.required].sort()).toEqual([...CROSSWORD_ROOT_KEYS].sort());
-    expect([...schema.$defs.entry.required].sort()).toEqual([...CROSSWORD_ENTRY_KEYS].sort());
-    expect([...schema.$defs.source.required].sort()).toEqual([...CROSSWORD_SOURCE_KEYS].sort());
-    expect([...schema.$defs.cell.required].sort()).toEqual([...CROSSWORD_CELL_KEYS].sort());
+    expect([...schema.required].toSorted()).toEqual([...CROSSWORD_ROOT_KEYS].toSorted());
+    expect([...schema.$defs.entry.required].toSorted()).toEqual([...CROSSWORD_ENTRY_KEYS].toSorted());
+    expect([...schema.$defs.source.required].toSorted()).toEqual([...CROSSWORD_SOURCE_KEYS].toSorted());
+    expect([...schema.$defs.cell.required].toSorted()).toEqual([...CROSSWORD_CELL_KEYS].toSorted());
   });
 
   it("accepts the published audited board", async () => {
@@ -99,7 +99,7 @@ describe("crossword artifact contract", () => {
 
   it("uses the constants and field sets of the daily JSON schema", () => {
     expect(dailySchema.properties.schema_version.const).toBe(CROSSWORD_DAILY_SCHEMA_VERSION);
-    expect([...dailySchema.required].sort()).toEqual([...CROSSWORD_DAILY_ROOT_KEYS].sort());
+    expect([...dailySchema.required].toSorted()).toEqual([...CROSSWORD_DAILY_ROOT_KEYS].toSorted());
     expect(dailySchema.$defs.board.properties.entries.minItems).toBe(CROSSWORD_DAILY_MIN_ENTRIES);
     expect(dailySchema.$defs.board.properties.entries.maxItems).toBe(CROSSWORD_MAX_ENTRIES);
   });
@@ -118,7 +118,7 @@ describe("crossword artifact contract", () => {
   it("rejects a ready daily board with fewer than 4 words", async () => {
     const thin = structuredClone(board);
     thin.entries = thin.entries.slice(0, 3);
-    thin.vocabulary = thin.entries.map((e) => e.qid).sort();
+    thin.vocabulary = thin.entries.map((e) => e.qid).toSorted();
     thin.cells = thin.cells.filter((c) =>
       thin.entries.some((e) => {
         const len = e.answer.length;
@@ -146,7 +146,7 @@ describe("crossword artifact contract", () => {
     proofless.puzzle.proof = { solutions: 2, complete: true, nodes: 1 };
     const resealed = { ...proofless, dataset_version: await crosswordChecksum(proofless) };
     await expect(validateCrosswordDaily(resealed)).rejects.toBeInstanceOf(CrosswordArtifactError);
-    expect(Object.keys((daily as { puzzle: object }).puzzle).sort()).toEqual([...CROSSWORD_DAILY_BOARD_KEYS].sort());
+    expect(Object.keys((daily as { puzzle: object }).puzzle).toSorted()).toEqual([...CROSSWORD_DAILY_BOARD_KEYS].toSorted());
   });
 
   it("loads only today's board, from data/ first and then data/next/", async () => {

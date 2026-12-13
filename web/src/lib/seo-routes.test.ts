@@ -35,7 +35,7 @@ describe("SEO route table", () => {
   it("adds published group pages to the indexable set", () => {
     expect(GROUP_SEO_ROUTES).toHaveLength(2);
     expect(INDEXABLE_SEO_ROUTES).toHaveLength(22);
-    expect(GROUP_SEO_ROUTES.map((route) => route.path).sort()).toEqual([
+    expect(GROUP_SEO_ROUTES.map((route) => route.path).toSorted()).toEqual([
       "/en/stray-kids/",
       "/pt-br/stray-kids/",
     ]);
@@ -127,8 +127,8 @@ describe("OG images", () => {
   it("ships no stale card", () => {
     const expected = INDEXABLE_SEO_ROUTES.map((route) =>
       seoOgImagePath(route.key, route.locale).split("/").pop(),
-    ).sort();
-    expect(readdirSync(join(PUBLIC_DIR, "og")).sort()).toEqual(expected);
+    ).toSorted();
+    expect(readdirSync(join(PUBLIC_DIR, "og")).toSorted()).toEqual(expected);
   });
 
   it("describe the card in the page language", () => {

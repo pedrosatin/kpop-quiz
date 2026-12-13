@@ -93,7 +93,7 @@ describe("legacy decade labels of published grids", () => {
         expect(shown[axis].map(({ id, category }) => [id, category]))
           .toEqual(artifact[axis].map(({ id, category }) => [id, category]));
       }
-      expect(Object.keys(shown).sort()).toEqual(Object.keys(artifact).sort());
+      expect(Object.keys(shown).toSorted()).toEqual(Object.keys(artifact).toSorted());
     });
   });
 

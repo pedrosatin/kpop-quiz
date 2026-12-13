@@ -1,0 +1,92 @@
+name: Mutation testing
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stryker:
+    name: Stryker mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci --ignore-scripts
+
+      - name: Run Stryker mutation testing
+        run: npm run test:mutation
+
+      - name: Summarize mutation score
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -f reports/mutation/mutation.json ]; then
+            {
+              printf '## Mutation testing\n\n'
+              printf 'Mutation report not generated (reports/mutation/mutation.json missing).\n\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("reports/mutation/mutation.json", "utf8"));
+            const files = Object.entries(report.files ?? {});
+            const totals = { killed: 0, timeout: 0, survived: 0, noCoverage: 0, compileError: 0, ignored: 0 };
+            const rows = files.map(([file, entry]) => {
+              const counts = { killed: 0, timeout: 0, survived: 0, noCoverage: 0 };
+              for (const mutant of entry.mutants ?? []) {
+                if (mutant.status === "Killed") { counts.killed++; totals.killed++; }
+                else if (mutant.status === "Timeout") { counts.timeout++; totals.timeout++; }
+                else if (mutant.status === "Survived") { counts.survived++; totals.survived++; }
+                else if (mutant.status === "NoCoverage") { counts.noCoverage++; totals.noCoverage++; }
+                else if (mutant.status === "CompileError") { totals.compileError++; }
+                else if (mutant.status === "Ignored") { totals.ignored++; }
+              }
+              const detected = counts.killed + counts.timeout;
+              const total = detected + counts.survived + counts.noCoverage;
+              const score = total === 0 ? "100.0%" : `${((detected / total) * 100).toFixed(1)}%`;
+              return `| ${file} | ${score} | ${counts.killed} | ${counts.timeout} | ${counts.survived} | ${counts.noCoverage} |`;
+            });
+            const detected = totals.killed + totals.timeout;
+            const total = detected + totals.survived + totals.noCoverage;
+            const overall = total === 0 ? "N/A" : `${((detected / total) * 100).toFixed(1)}%`;
+            console.log([
+              "## Mutation testing",
+              "",
+              `Overall mutation score: **${overall}** (${detected}/${total} detected; ${totals.survived} survived, ${totals.noCoverage} no coverage).`,
+              "",
+              "| File | Score | Killed | Timeout | Survived | No coverage |",
+              "| --- | ---: | ---: | ---: | ---: | ---: |",
+              ...rows,
+              "",
+            ].join("\n"));
+          EOF
+
+      - name: Upload mutation HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stryker-mutation-report
+          path: web/reports/mutation/
+          if-no-files-found: warn
+          retention-days: 14

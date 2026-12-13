@@ -30,7 +30,7 @@ export function judgeSelection(
 ): SelectionVerdict {
   const path = getLinearPath(start, end);
   const letters = path.map((c) => puzzle.grid[c.row]?.[c.col] ?? "").join("");
-  const revLetters = letters.split("").reverse().join("");
+  const revLetters = letters.split("").toReversed().join("");
   const matches = (word: WordSearchWord) =>
     path.length >= 3 && isWordMatch(word, start, end, letters, revLetters, locale);
   const within = (word: WordSearchWord) => liesWithin(word, start, end);

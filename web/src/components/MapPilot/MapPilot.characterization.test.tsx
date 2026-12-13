@@ -57,7 +57,7 @@ function describeFocus(): string {
 
 /** Every stored key, sorted, so the save and the recorded match both show. */
 function storage(): Record<string, string | null> {
-  const keys = Object.keys(localStorage).sort();
+  const keys = Object.keys(localStorage).toSorted();
   return Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
 }
 
@@ -511,7 +511,7 @@ describe("map characterization", () => {
       { events: eventIds, answers: [], index: round.length, gaveUp: "yes" },
       { events: eventIds, answers: [], index: 0, gaveUp: true },
       { events: eventIds, answers: [], index: 0, gaveUp: false },
-      { events: [...eventIds].reverse(), answers: rightAnswers.slice(0, 2), index: 2 },
+      { events: [...eventIds].toReversed(), answers: rightAnswers.slice(0, 2), index: 2 },
       { events: eventIds.slice(1), answers: rightAnswers.slice(0, 2), index: 2 },
       { events: [...eventIds, "extra"], answers: rightAnswers.slice(0, 2), index: 2 },
       { events: "x", answers: rightAnswers.slice(0, 2), index: 2 },

@@ -142,7 +142,7 @@ describe("published quiz manifest", () => {
     if (legacyManifest === undefined) return;
     expect(enriched.schema_version).toBe("kpop-quiz-web-manifest-v3");
     expect(enriched.dataset_version).toBe(legacyManifest.dataset_version);
-    expect(Object.keys(enriched.sessions).sort()).toEqual(Object.keys(legacyManifest.sessions).sort());
+    expect(Object.keys(enriched.sessions).toSorted()).toEqual(Object.keys(legacyManifest.sessions).toSorted());
     for (const [key, entry] of Object.entries(enriched.sessions)) {
       const legacy = legacyManifest.sessions[key];
       expect(legacy, key).toBeDefined();

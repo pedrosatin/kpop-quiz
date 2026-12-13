@@ -86,7 +86,7 @@ async function expectFinishedLayout(page: Page) {
         .map((control) => control.disabled),
     };
   });
-  expect(layout.order).toEqual([...layout.order].sort((a, b) => a - b));
+  expect(layout.order).toEqual([...layout.order].toSorted((a, b) => a - b));
   expect(layout.locked).toEqual(Array(10).fill(true));
 }
 

@@ -255,7 +255,7 @@ describe("published and fixture word-search artifacts", () => {
     ...walkJson(join(WEB_ROOT, "public/data"), (n) => n.includes("word-search") && n.endsWith(".json")),
     ...walkJson(join(WEB_ROOT, "src/tests/fixtures"), (n) => n.includes("word-search") && n.endsWith(".json")),
     ...walkJson(join(WEB_ROOT, "e2e/fixtures"), (n) => n.includes("word-search") && n.endsWith(".json")),
-  ].sort();
+  ].toSorted();
 
   it("lists every published and fixture word-search JSON", () => {
     const names = paths.map((path) => relative(WEB_ROOT, path));

@@ -61,7 +61,7 @@ export function useCrosswordGame(
 ): UseCrosswordGame {
   const archive = options.archive === true;
   const [initialSave] = useState(() => loadCrosswordSave(puzzle, archive));
-  const [values, setValues] = useState<Record<string, string>>(() => ({ ...(initialSave?.values ?? {}) }));
+  const [values, setValues] = useState<Record<string, string>>(() => ({ ...initialSave?.values }));
   const [status, setStatus] = useState<CrosswordStatus>(initialSave?.status ?? "playing");
   const [checks, setChecks] = useState(initialSave?.checks ?? 0);
   const [wrongCheck, setWrongCheck] = useState(0);

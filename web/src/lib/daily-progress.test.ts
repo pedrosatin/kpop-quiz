@@ -67,6 +67,6 @@ describe("statsGameId", () => {
   it("maps every game page to its own stats entry", () => {
     expect(statsGameId("mapPilot")).toBe("map");
     expect(statsGameId("nameGuess")).toBe("name-guess");
-    expect(DAILY_GAMES.map(statsGameId).sort()).toEqual([...ALL_GAME_IDS].sort());
+    expect(DAILY_GAMES.map(statsGameId).toSorted()).toEqual([...ALL_GAME_IDS].toSorted());
   });
 });

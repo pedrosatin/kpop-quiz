@@ -23,7 +23,7 @@ export type OtherLocaleRound = {
 /** Quiz page of the save's language, with the URL params that select its slot. */
 export function otherLocaleRoundHref(save: QuizProgressSave, base: string = import.meta.env.BASE_URL): string {
   const params = new URLSearchParams({ mode: save.play_mode, theme: save.decades.length ? "history" : save.theme });
-  [...save.decades].sort().forEach((decade) => params.append("decade", String(decade)));
+  [...save.decades].toSorted((a, b) => a - b).forEach((decade) => params.append("decade", String(decade)));
   return `${base.replace(/\/$/, "")}${seoRoute("quiz", save.locale).path}?${params.toString()}`;
 }
 

@@ -152,7 +152,7 @@ async function savedSessions(page: Page): Promise<QuizSession[]> {
     }));
 }
 
-const byOptionId = (options: readonly QuizOption[]) => [...options].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+const byOptionId = (options: readonly QuizOption[]) => [...options].toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /**
  * The catalog round the page saved, checked question by question against the

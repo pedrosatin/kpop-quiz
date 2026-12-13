@@ -134,7 +134,7 @@ describe("listQuizProgressSaves", () => {
     window.localStorage.setItem(`${QUIZ_PROGRESS_STORAGE_PREFIX}broken`, "{not json");
     window.localStorage.setItem("kpop-player-stats-v1", "{}");
 
-    expect(listQuizProgressSaves().map((s) => `${s.locale}|${s.play_mode}`).sort()).toEqual(["en|expert", "pt-BR|standard"]);
+    expect(listQuizProgressSaves().map((s) => `${s.locale}|${s.play_mode}`).toSorted()).toEqual(["en|expert", "pt-BR|standard"]);
     expect(window.localStorage.getItem(`${QUIZ_PROGRESS_STORAGE_PREFIX}broken`)).toBe("{not json");
   });
 

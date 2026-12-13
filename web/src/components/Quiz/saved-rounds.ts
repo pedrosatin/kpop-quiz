@@ -31,7 +31,7 @@ export function findFinishedDailySave(
     && save.session_id === published.session_id
     && save.dataset_version === published.dataset_version);
   return finished.find((save) => save.play_mode === playMode)
-    ?? finished.sort((a, b) => b.started_at_ms - a.started_at_ms)[0]
+    ?? finished.toSorted((a, b) => b.started_at_ms - a.started_at_ms)[0]
     ?? null;
 }
 
@@ -46,7 +46,7 @@ export function findOtherLocaleRound(locale: Locale, today: string = dailyRefere
       save.locale !== locale
       && save.machine_state !== "results"
       && (save.theme !== "daily" || dailySeedDate(save.session) === today))
-    .sort((a, b) => b.started_at_ms - a.started_at_ms)[0] ?? null;
+    .toSorted((a, b) => b.started_at_ms - a.started_at_ms)[0] ?? null;
 }
 
 async function checkCatalogSaveCompatibility(

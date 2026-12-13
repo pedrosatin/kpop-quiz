@@ -23,7 +23,7 @@ export async function buildCrosswordDaily(
     reference_date: referenceDate,
     seed: "fixture",
     base_id: "0".repeat(64),
-    previous: { state: previousQids.length ? "played" : "omitted", date: dayBefore(referenceDate), qids: [...previousQids].sort() },
+    previous: { state: previousQids.length ? "played" : "omitted", date: dayBefore(referenceDate), qids: [...previousQids].toSorted() },
     limits: { attempts: 200, placement_nodes: 5000, proof_nodes: 10000 },
     status: "ready",
     attempts: 1,

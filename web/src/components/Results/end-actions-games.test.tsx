@@ -231,7 +231,7 @@ describe("wrong-answer report in every game", () => {
   });
 
   it("covers every game in the table", () => {
-    expect(GAMES.map(([game]) => game).sort()).toEqual(Object.keys(REPORTS).sort());
+    expect(GAMES.map(([game]) => game).toSorted()).toEqual(Object.keys(REPORTS).toSorted());
   });
 
   describe.each(["pt-BR", "en"] as const)("%s", (locale) => {

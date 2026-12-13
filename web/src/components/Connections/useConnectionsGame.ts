@@ -92,9 +92,9 @@ export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Lo
     if (!puzzle || gameStatus !== "in_progress" || selectedItemIds.length !== 4) {
       return { success: false, oneAway: false };
     }
-    const currentSorted = [...selectedItemIds].sort();
+    const currentSorted = [...selectedItemIds].toSorted();
     const isRepeat = guessHistory.some((g) => {
-      const gSorted = [...g].sort();
+      const gSorted = [...g].toSorted();
       return gSorted.every((id, idx) => id === currentSorted[idx]);
     });
 
