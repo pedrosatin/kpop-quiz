@@ -28,7 +28,7 @@ class CodeGroupsCliTests(unittest.TestCase):
                 c.execute("INSERT INTO wikidata_type_checks VALUES (?, ?, ?, ?)", (i, f"Q{i}", 100+i, '["Q215380"]'))
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, "-m", "kpop_scraping.code_groups_cli", *map(str,args)], cwd=ROOT, text=True, capture_output=True)
+        return subprocess.run([sys.executable, "-m", "kpop_scraping.code_groups_cli", *map(str,args)], check=False, cwd=ROOT, text=True, capture_output=True)
 
     def generate(self):
         return self.run_cli("--database", self.database, "--date", "2026-10-12", "--seed", "fixture", "--output", self.output)

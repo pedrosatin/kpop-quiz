@@ -289,6 +289,6 @@ class TestDailyPuzzlesCLI(unittest.TestCase):
         self.assertIn("Database does not exist: some_nonexistent_db.db", stderr.getvalue())
 
     def test_main_dunder_name(self):
-        result = subprocess.run([sys.executable, "-m", "kpop_scraping.daily_puzzles_cli", "--help"], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, "-m", "kpop_scraping.daily_puzzles_cli", "--help"], check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
         self.assertIn("Unified runner for deterministic daily K-pop puzzle generation", result.stdout)

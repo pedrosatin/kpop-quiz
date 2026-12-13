@@ -61,7 +61,7 @@ class PairsCoverageCliTest(unittest.TestCase):
     def run_cli(self, *extra):
         return subprocess.run([sys.executable, "-m", "kpop_scraping.pairs_coverage_cli",
             "--database", str(self.db), "--raw-root", str(self.raw), *map(str, extra)],
-            text=True, capture_output=True)
+            check=False, text=True, capture_output=True)
 
     def output(self):
         result = self.run_cli("--output", self.report)

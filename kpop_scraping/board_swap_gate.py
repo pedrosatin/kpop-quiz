@@ -105,14 +105,14 @@ def board_ids(read: Callable[[str], dict[str, Any] | None]) -> tuple[str | None,
 def _read_base(repo: Path, ref: str, data_dir: str) -> Callable[[str], dict[str, Any] | None]:
     resolved = subprocess.run(
         ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"],
-        cwd=repo, capture_output=True, text=True,
+        check=False, cwd=repo, capture_output=True, text=True,
     )
     if resolved.returncode != 0:
         raise ValueError(f"Base ref {ref!r} is not a commit: {resolved.stderr.strip()}")
 
     def read(name: str) -> dict[str, Any] | None:
         shown = subprocess.run(
-            ["git", "show", f"{ref}:{data_dir}/{name}"], cwd=repo, capture_output=True,
+            ["git", "show", f"{ref}:{data_dir}/{name}"], check=False, cwd=repo, capture_output=True,
         )
         return json.loads(shown.stdout) if shown.returncode == 0 else None
 

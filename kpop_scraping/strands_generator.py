@@ -930,6 +930,11 @@ def _word_entry(word: StrandsWord, path: Path, cols: int, spangram_kind: str | N
         entry["spangram_kind"] = spangram_kind
     return entry
 
+def _require_spangram(theme: StrandsTheme) -> StrandsWord:
+    if theme.spangram is None:
+        raise ValueError("theme.spangram is required")
+    return theme.spangram
+
 def build_strands_payload(
     theme: StrandsTheme,
     chosen: Sequence[StrandsWord],
@@ -939,8 +944,8 @@ def build_strands_payload(
     dataset_version: str,
     reference_date: date,
 ) -> dict[str, Any]:
-    assert theme.spangram is not None
-    entries = [_word_entry(theme.spangram, solved.paths[0], cols, theme.spangram_kind)]
+    spangram = _require_spangram(theme)
+    entries = [_word_entry(spangram, solved.paths[0], cols, theme.spangram_kind)]
     rest = sorted(zip(chosen, solved.paths[1:]), key=lambda item: item[0].word)
     entries.extend(_word_entry(word, path, cols, None) for word, path in rest)
     payload: dict[str, Any] = {
@@ -1054,8 +1059,8 @@ def generate_strands_puzzle(
         order = list(pass_themes)
         rng.shuffle(order)
         for theme in order:
-            assert theme.spangram is not None
-            target = area - len(theme.spangram.word)
+            spangram = _require_spangram(theme)
+            target = area - len(spangram.word)
             word_pool = theme.words
             if high_ids is not None and pass_index == 0 and theme.category != "has_member":
                 floored = tuple(

@@ -56,7 +56,7 @@ def build_database() -> sqlite3.Connection:
 
 def add_fact(connection, statement, predicate, status, flags, value_time=None):
     cursor = connection.execute(
-        f"INSERT INTO facts({','.join(FACT_COLUMNS)}) VALUES (?,?,?,?,?,?,?,?,?)",
+        f"INSERT INTO facts({','.join(FACT_COLUMNS)}) VALUES (?,?,?,?,?,?,?,?,?)",  # noqa: S608  # FACT_COLUMNS is a constant tuple
         (
             statement, 1, predicate, 2 if predicate == "born_in" else None, value_time,
             11 if value_time else None, status,

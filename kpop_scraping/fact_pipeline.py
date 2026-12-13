@@ -609,7 +609,8 @@ class _Run:
         ]
 
     def _collect(self, needing: set[str]) -> dict[str, WikipediaPage]:
-        assert self.person_client is not None
+        if self.person_client is None:
+            raise RuntimeError("person_client is required to collect person pages")
         requests = [
             request
             for qid, request in self.state.person_pages.items()

@@ -960,12 +960,12 @@ class DailyPuzzlesRunnerTests(unittest.TestCase):
         connection = sqlite3.connect(path)
         proof = "evidence_type='wikipedia_revision'"
         if group is None:
-            connection.execute(f"DELETE FROM fact_evidence WHERE {proof}")
+            connection.execute(f"DELETE FROM fact_evidence WHERE {proof}")  # noqa: S608  # proof is a literal SQL predicate in test
             # One decade only, so that the grid cannot be generated again.
             connection.execute("UPDATE facts SET value_time='2010' WHERE predicate='formed_on'")
         else:
             connection.execute(
-                f"DELETE FROM fact_evidence WHERE {proof} AND fact_id IN ("
+                f"DELETE FROM fact_evidence WHERE {proof} AND fact_id IN ("  # noqa: S608  # proof is a literal SQL predicate in test
                 "SELECT f.id FROM facts f JOIN entities e ON e.id=f.subject_entity_id "
                 "WHERE f.predicate='has_member' AND e.wikidata_id=?)",
                 (group,),

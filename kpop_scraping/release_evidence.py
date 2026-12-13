@@ -82,7 +82,8 @@ def collect_release_pages(
                 "rejected", reason,
             )
             continue
-        assert page is not None and page.revision_id is not None
+        if page is None or page.revision_id is None:
+            raise RuntimeError("unexpected missing page or revision_id after validation")
         repository.save_pages(
             collection_run_id,
             (page,),

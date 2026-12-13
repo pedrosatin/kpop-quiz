@@ -823,7 +823,7 @@ class QuizGeneratorTest(unittest.TestCase):
         values.pop("id")
         values["statement_id"] = "released-1-duplicate"
         cursor = self.connection.execute(
-            f"INSERT INTO facts({','.join(values)}) VALUES ({','.join('?' for _ in values)})",
+            f"INSERT INTO facts({','.join(values)}) VALUES ({','.join('?' for _ in values)})",  # noqa: S608  # column names from facts schema; values bound
             tuple(values.values()),
         )
         self.connection.execute(

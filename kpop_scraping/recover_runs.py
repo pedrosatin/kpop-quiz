@@ -20,7 +20,7 @@ def unfinished_runs(connection: sqlite3.Connection) -> list[dict]:
         if table not in tables:
             continue
         for run_id, started_at in connection.execute(
-            f"SELECT id, started_at FROM {table} WHERE status='running' ORDER BY id"
+            f"SELECT id, started_at FROM {table} WHERE status='running' ORDER BY id"  # noqa: S608  # table validated against RUN_TABLES
         ):
             result.append({"table": table, "id": run_id, "started_at": started_at})
     return result
@@ -30,7 +30,7 @@ def close_interrupted_run(connection: sqlite3.Connection, table: str, run_id: in
     if table not in RUN_TABLES or run_id < 1:
         raise ValueError("Invalid run identity")
     cursor = connection.execute(
-        f"UPDATE {table} SET status='failed', completed_at=?, error=? WHERE id=? AND status='running'",
+        f"UPDATE {table} SET status='failed', completed_at=?, error=? WHERE id=? AND status='running'",  # noqa: S608  # table validated against RUN_TABLES
         (datetime.now(timezone.utc).isoformat(), "Interrupted run closed by operator", run_id),
     )
     if cursor.rowcount != 1:

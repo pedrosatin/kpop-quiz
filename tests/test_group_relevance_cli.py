@@ -14,7 +14,7 @@ class GroupRelevanceCliTest(unittest.TestCase):
             @classmethod
             def now(cls, tz):
                 self.assertIsNotNone(tz)
-                return datetime(2026, 9, 21, 0, 30)
+                return datetime(2026, 9, 21, 0, 30, tzinfo=tz)
 
         with patch("kpop_scraping.group_relevance_cli.datetime", FixedDatetime):
             self.assertEqual(default_reference_date(), date(2026, 9, 21))

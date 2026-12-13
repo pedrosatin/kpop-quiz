@@ -302,7 +302,7 @@ _RETIRED_RELEASES = f"""
                 )
                 OR {_HIDDEN_BY_CUT.format(row="holder")}
             )
-      )"""
+      )"""  # noqa: S608  # static SQL fragment with literal alias 'holder'
 
 def _mark_stale_releases(connection, discovery_run_id: int, fact_run_id: int) -> None:
     parameters = {"discovery_run": discovery_run_id, "fact_run": fact_run_id}
@@ -319,17 +319,17 @@ def _mark_stale_releases(connection, discovery_run_id: int, fact_run_id: int) ->
                 AND current.resolved_wikidata_id=previous.resolved_wikidata_id
                 AND current.state='accepted'
           )
-          AND NOT {_HIDDEN_BY_CUT.format(row="previous")}""",
+          AND NOT {_HIDDEN_BY_CUT.format(row="previous")}""",  # noqa: S608  # static SQL fragment with literal alias 'previous'
         parameters,
     )
     connection.execute(
         f"""UPDATE facts SET status='stale',status_reason='release_not_in_latest_discovery',fact_run_id=:fact_run
-        WHERE status='accepted' AND subject_entity_id IN ({_RETIRED_RELEASES})""",
+        WHERE status='accepted' AND subject_entity_id IN ({_RETIRED_RELEASES})""",  # noqa: S608  # static SQL fragment; values bound
         parameters,
     )
     connection.execute(
         f"""UPDATE release_source_pages SET state='stale',reason='release_not_in_latest_discovery'
-        WHERE state='accepted' AND release_entity_id IN ({_RETIRED_RELEASES})""",
+        WHERE state='accepted' AND release_entity_id IN ({_RETIRED_RELEASES})""",  # noqa: S608  # static SQL fragment; values bound
         parameters,
     )
 

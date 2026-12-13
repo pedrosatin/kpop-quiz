@@ -133,7 +133,7 @@ def _generate_quiz_once(
                 _real_generate_quiz(connection, iso_date, base_seed, timer_seconds, related_clues)
             ),
         )
-    return pickle.loads(_quizzes[key])
+    return pickle.loads(_quizzes[key])  # noqa: S301  # test-only local fixture cache serialized by _generate_quiz_once
 
 
 def reuse_quiz(test: unittest.TestCase) -> None:

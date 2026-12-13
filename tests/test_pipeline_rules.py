@@ -236,12 +236,22 @@ class ResponseLimitTest(unittest.TestCase):
             with self.subTest(limit=limit), self.assertRaisesRegex(ValueError, "max_bytes"):
                 self.fetch(io.BytesIO(b""), limit)
 
+    def test_rejects_non_http_schemes(self) -> None:
+        for url in ("file:///etc/passwd", "ftp://example.org/data", "javascript:alert(1)"):
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "http or https scheme"):
+                http_request.open_url(
+                    url,
+                    timeout=1,
+                    user_agent="kpop-quiz-test/1.0 (https://example.org)",
+                    opener=lambda *_args, **_kwargs: io.BytesIO(b""),
+                )
+
 
 class RedirectRuleTest(unittest.TestCase):
     def redirect(self, source: str, target: str) -> object:
         handler = http_request._NoDowngradeRedirectHandler()
         response = io.BytesIO()
-        return handler.redirect_request(Request(source), response, 302, "Found", {}, target)
+        return handler.redirect_request(Request(source), response, 302, "Found", {}, target)  # noqa: S310  # test fixture URL, no network I/O
 
     def test_a_redirect_from_https_to_http_is_refused(self) -> None:
         with self.assertRaisesRegex(ResponseRefusedError, "redirect from https://example.org to a http URL"):
@@ -357,6 +367,7 @@ class ImportWithoutSideEffectsTest(unittest.TestCase):
         self.assertGreater(len(modules), 50)
         result = subprocess.run(
             [sys.executable, "-c", IMPORT_PROBE, *modules],
+            check=False,
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,

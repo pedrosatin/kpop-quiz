@@ -82,7 +82,7 @@ def _member_ids(connection: sqlite3.Connection, group_ids: set[int]) -> set[int]
             WHERE f.value_entity_id IN ({placeholders})
               AND f.predicate = 'member_of' AND f.status = 'accepted'
               AND e.entity_type = 'person'
-            """,
+            """,  # noqa: S608  # placeholders only; values are bound parameters
             (*group_chunk, *group_chunk),
         ).fetchall()
         members.update(int(row["person_id"]) for row in rows)
@@ -105,7 +105,7 @@ def _fact_rows(
                 LEFT JOIN entities value ON value.id = f.value_entity_id
                 WHERE f.subject_entity_id IN ({placeholders}) AND f.predicate = ?
                 ORDER BY f.value_wikidata_id, f.status
-                """,
+                """,  # noqa: S608  # placeholders only; values are bound parameters
                 (*subject_chunk, predicate),
             ).fetchall()
         )

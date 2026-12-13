@@ -232,7 +232,7 @@ class FactStore:
                 WHERE ce.state = 'accepted' AND sw.source_revision_id IS NULL
                   AND sp.provider = 'wikipedia' AND sp.language = ?
                   AND ce.analyzed_wikidata_id IN ({",".join("?" * len(chunk))})
-                """,
+                """,  # noqa: S608  # placeholders only; values are bound parameters
                     (language, *chunk),
                 ).fetchall()
             )
@@ -719,10 +719,10 @@ class FactStore:
             batch = removed[i : i + 900]
             placeholders = ",".join("?" * len(batch))
             self.connection.execute(
-                f"DELETE FROM fact_evidence WHERE fact_id IN ({placeholders})", batch
+                f"DELETE FROM fact_evidence WHERE fact_id IN ({placeholders})", batch  # noqa: S608  # placeholders only; values bound
             )
             self.connection.execute(
-                f"DELETE FROM facts WHERE id IN ({placeholders})", batch
+                f"DELETE FROM facts WHERE id IN ({placeholders})", batch  # noqa: S608  # placeholders only; values bound
             )
 
     @rebuild_phases.timed(rebuild_phases.STORAGE)
@@ -785,7 +785,7 @@ class FactStore:
                       AND member.status = ?
                   )
               )
-            """,
+            """,  # noqa: S608  # placeholders only in person_filter; values bound
             person_params,
         )
         return stale + cursor.rowcount
@@ -816,7 +816,7 @@ class FactStore:
                         AND current.fact_run_id = ?
                   )
               )
-            """,
+            """,  # noqa: S608  # placeholders only; values bound
             (STALE, run_id, ACCEPTED, *page_ids, run_id),
         )
         return cursor.rowcount
@@ -842,7 +842,7 @@ class FactStore:
             FROM facts f
             WHERE f.predicate IN ('born_on', 'born_in')
             GROUP BY f.predicate
-            """,
+            """,  # noqa: S608  # placeholders only; values bound
             (
                 ACCEPTED,
                 ACCEPTED,

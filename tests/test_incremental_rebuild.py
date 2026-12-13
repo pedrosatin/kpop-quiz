@@ -430,7 +430,7 @@ def dump_database(path):
             if not columns:
                 continue
             listed = ", ".join(f'"{column}"' for column in columns)
-            dump[table] = [columns, *connection.execute(f"SELECT {listed} FROM {table} ORDER BY rowid")]
+            dump[table] = [columns, *connection.execute(f"SELECT {listed} FROM {table} ORDER BY rowid")]  # noqa: S608  # table/columns from sqlite_master/PRAGMA in test
         return dump
     finally:
         connection.close()

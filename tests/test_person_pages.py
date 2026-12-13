@@ -245,13 +245,13 @@ class PersonPagesPipelineTest(unittest.TestCase):
             build_catalog(repository, self.fixture)
             self.run_pipeline(repository, client)
             counts = [
-                scalar(repository, f"SELECT COUNT(*) FROM {table}")
+                scalar(repository, f"SELECT COUNT(*) FROM {table}")  # noqa: S608  # table from literal tuple
                 for table in ("facts", "fact_evidence", "source_revisions", "source_revision_wikitext", "person_source_pages")
             ]
             first = self.facts(repository)
             self.run_pipeline(repository, client)
             again = [
-                scalar(repository, f"SELECT COUNT(*) FROM {table}")
+                scalar(repository, f"SELECT COUNT(*) FROM {table}")  # noqa: S608  # table from literal tuple
                 for table in ("facts", "fact_evidence", "source_revisions", "source_revision_wikitext", "person_source_pages")
             ]
             self.assertEqual(self.facts(repository), first)

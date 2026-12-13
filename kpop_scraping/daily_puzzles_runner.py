@@ -212,7 +212,7 @@ def _isolated(
 ) -> tuple[Any, Exception | None]:
     try:
         return produce(), None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # isolate each game generator so others still publish
         sys.stderr.write(f"Daily {game} not generated for {iso_date}: {omission_reason(exc)}\n")
         return None, exc
 
@@ -370,7 +370,7 @@ def _generate_crossword(
         validate_daily_crossword(artifact, base)
         if artifact["previous"] != previous:
             raise ValueError("crossword history differs from the confirmed previous day")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # isolate crossword failure from other daily games
         sys.stderr.write(f"Daily crossword generation failed for {iso_date}: {omission_reason(exc)}\n")
         public = (
             f"generation failed: {single_line(str(exc))}"
@@ -660,7 +660,7 @@ def _revalidate_published_grid(
     try:
         grid = generate_daily_grid(connection, reference_date=reference_date)
         validate_intersection_grid(grid)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # remove invalid grid and record omission without aborting
         grid_path.unlink()
         note_omission(
             output_dir, "grid", f"published grid no longer eligible; {public_omission_reason(exc)}"
@@ -1190,7 +1190,7 @@ def run_daily_puzzles(
                 output_dir_path, connection, catalog, related_clues, dry_run,
                 datasets[0] if datasets else None,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # catalog publication is optional; record skip on failure
             result["catalog"] = None
             result["catalog_skipped"] = {"error": omission_reason(exc)}
             if not dry_run:
@@ -1227,7 +1227,7 @@ def _publish_next_day(
         )
         if not dry_run:
             verify_crossword_history(output_dir, next_dir)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # next-day pre-publication is optional; clean up on failure
         result.pop("next", None)
         result["next_skipped"] = {"reference_date": next_date, "error": omission_reason(exc)}
         sys.stderr.write(f"Next day {next_date} not published ahead: {omission_reason(exc)}\n")
@@ -1244,7 +1244,7 @@ def _drop_unverifiable_next(output_dir: Path) -> None:
         if (next_dir / MANIFEST_FILENAME).is_file() or (next_dir / DAILY_SET_FILENAME).is_file():
             verify_artifacts(next_dir, require_grid=False, require_code_groups=False)
         verify_crossword_history(output_dir, next_dir)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # cleanup boundary: any verification error invalidates next_dir
         sys.stderr.write(f"Removing {next_dir}, which does not verify: {omission_reason(exc)}\n")
         shutil.rmtree(next_dir)
 
