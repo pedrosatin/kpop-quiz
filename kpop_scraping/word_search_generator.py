@@ -7,8 +7,9 @@ import random
 import re
 import sqlite3
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
-from typing import Any, Callable, Iterable, NamedTuple
+from datetime import date, datetime, UTC
+from typing import Any, NamedTuple
+from collections.abc import Callable, Iterable
 
 from .connections_generator import KNOWN_RECORD_LABELS
 from .daily_relevance import daily_target_ids, load_daily_relevance_scores, log_relevance_fallback
@@ -22,8 +23,6 @@ from .quiz_utils import hash_payload
 from .word_search_schema import (
     DIRECTIONS,
     WORD_SEARCH_SCHEMA_VERSION,
-    extract_word_coordinates,
-    find_word_occurrences,
     normalize_word,
     occurs_only_where_declared,
     validate_word_search_clues,
@@ -688,7 +687,7 @@ def _place_theme(
     return None
 
 def _fallback_digest(seed: str, theme_id: str) -> bytes:
-    return hashlib.sha256(f"{seed}\x00theme-fallback\x00{theme_id}".encode("utf-8")).digest()
+    return hashlib.sha256(f"{seed}\x00theme-fallback\x00{theme_id}".encode()).digest()
 
 def _fallback_rng(seed: str, theme: ThemeDefinition) -> random.Random:
     return random.Random(_fallback_digest(seed, theme.theme_id))
@@ -744,7 +743,7 @@ def generate_word_search_puzzle_with_fallback(
         raise ValueError("cols must be an integer between 8 and 16")
 
     if reference_date is None:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
 
     connection.row_factory = sqlite3.Row
     entities = with_stage_names(connection, _load_entities(connection))

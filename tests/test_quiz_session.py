@@ -1,5 +1,4 @@
 import unittest
-from typing import Any
 from kpop_scraping.quiz_session import create_session, _filter_by_group_relevance, _session_question
 from kpop_scraping.quiz_models import QuizConfig, InsufficientQuestionsError
 from kpop_scraping.quiz_schema import DATASET_SCHEMA_VERSION, SESSION_SCHEMA_VERSION

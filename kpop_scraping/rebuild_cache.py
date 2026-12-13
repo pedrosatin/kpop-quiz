@@ -5,7 +5,7 @@ import gzip
 import hashlib
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from .storage import MIGRATIONS
@@ -29,7 +29,7 @@ def compatible(database: Path) -> bool:
 
 def write_marker(database: Path, refreshed_at: datetime) -> None:
     """Mark a completed refresh: the schema hash, then when it finished (UTC)."""
-    moment = refreshed_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    moment = refreshed_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     marker_path(database).write_text(f"{schema_version()}\n{REFRESHED_AT_PREFIX}{moment}\n")
 
 def refreshed_at(database: Path) -> datetime | None:
@@ -42,7 +42,7 @@ def refreshed_at(database: Path) -> datetime | None:
                 moment = datetime.strptime(line[len(REFRESHED_AT_PREFIX):].strip(), "%Y-%m-%dT%H:%M:%S%z")
             except ValueError:
                 return None
-            return moment.astimezone(timezone.utc)
+            return moment.astimezone(UTC)
     return None
 
 def install_reserve(target: Path) -> None:

@@ -46,7 +46,7 @@ class IntersectionGridCLITest(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertTrue(output_file.exists())
 
-        with open(output_file, "r", encoding="utf-8") as f:
+        with open(output_file, encoding="utf-8") as f:
             data = json.load(f)
         validate_intersection_grid(data)
         self.assertEqual(data["dimensions"], {"rows": 3, "cols": 3})
@@ -61,7 +61,7 @@ class IntersectionGridCLITest(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertTrue(output_file.exists())
 
-        with open(output_file, "r", encoding="utf-8") as f:
+        with open(output_file, encoding="utf-8") as f:
             data = json.load(f)
         self.assertEqual(data["reference_date"], "2026-09-17")
         validate_intersection_grid(data)

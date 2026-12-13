@@ -1,6 +1,5 @@
 import copy
 import unittest
-from datetime import date
 from kpop_scraping.quiz_schema import (
     DATASET_SCHEMA_VERSION,
     SESSION_SCHEMA_VERSION,

@@ -9,7 +9,7 @@ import ssl
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from email.utils import parsedate_to_datetime
 from http.client import HTTPException
 from typing import Any
@@ -66,8 +66,8 @@ def parse_retry_after(value: str | None, now: datetime | None = None) -> float |
     except (TypeError, ValueError, IndexError):
         return None
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    current = now or datetime.now(timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
+    current = now or datetime.now(UTC)
     return max(0.0, (moment - current).total_seconds())
 
 class MaxlagBudget:

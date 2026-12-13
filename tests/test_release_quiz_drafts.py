@@ -1,5 +1,4 @@
 import unittest
-from collections import Counter
 
 from kpop_scraping.quiz_models import Entity, Evidence, Fact
 from kpop_scraping.release_quiz_drafts import build_release_drafts

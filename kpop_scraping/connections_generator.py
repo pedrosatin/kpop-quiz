@@ -8,8 +8,9 @@ import random
 import re
 import sqlite3
 from collections import defaultdict
-from datetime import date, datetime, timezone
-from typing import Any, Iterable, Iterator
+from datetime import date, datetime, UTC
+from typing import Any
+from collections.abc import Iterable, Iterator
 
 from .connections_schema import CONNECTIONS_SCHEMA_VERSION, validate_connections_puzzle
 from .lazy_order import shuffled_combinations
@@ -597,7 +598,7 @@ def generate_connections_puzzle(
     ``max_search_steps`` steps; past it, the board is refused with ValueError.
     """
     if reference_date is None:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
 
     if seed is None:
         seed = f"kpop-connections-{reference_date.isoformat()}"

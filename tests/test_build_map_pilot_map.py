@@ -280,7 +280,7 @@ class TestMapBuildingAndCLI(unittest.TestCase):
                 self.assertEqual(main(), 0)
 
             self.assertTrue(output_path.exists())
-            with open(output_path, "r", encoding="utf-8") as f:
+            with open(output_path, encoding="utf-8") as f:
                 data = json.load(f)
             self.assertEqual(data["schema_version"], "natural-earth-map-paths-v2")
             self.assertEqual(len(data["features"]), 1)

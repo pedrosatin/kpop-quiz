@@ -6,7 +6,7 @@ import signal
 import sys
 import threading
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from . import rebuild_phases, workflow_commands
@@ -207,7 +207,7 @@ def _person_pages_due(repository: Repository, max_age_days: int | None) -> bool:
     if last is None:
         print("Person pages: no completed collection yet; collecting")
         return True
-    age = (datetime.now(timezone.utc).date() - last.astimezone(timezone.utc).date()).days
+    age = (datetime.now(UTC).date() - last.astimezone(UTC).date()).days
     if age >= max_age_days:
         print(f"Person pages: last collection {last.date()} is {age} days old; collecting")
         return True

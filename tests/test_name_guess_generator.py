@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import tempfile
 import unittest
 from datetime import date
-from pathlib import Path
 from unittest.mock import patch
 
 from kpop_scraping.name_guess_generator import generate_name_guess_puzzle

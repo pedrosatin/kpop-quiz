@@ -29,9 +29,10 @@ import hashlib
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .daily_set import DAILY_SET_FILENAME
 from .quiz_utils import ReferenceTimezoneError, reference_zone
@@ -146,7 +147,7 @@ def check_board_swaps(
     next_dir = f"{data_dir}/{NEXT_DIRNAME}"
     day, after = board_ids(_read_tree(repo / data_dir))
     next_day, after_next = board_ids(_read_tree(repo / next_dir))
-    served = last_served_day(now or datetime.now(timezone.utc))
+    served = last_served_day(now or datetime.now(UTC))
     declared = {
         (swap["game"], swap["date"]): swap["reason"] for swap in declaration["swaps"]
     }

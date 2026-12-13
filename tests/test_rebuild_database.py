@@ -17,7 +17,7 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout, suppress
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -484,7 +484,7 @@ class LagCheckTests(unittest.TestCase):
             connection.execute("CREATE TABLE facts (value TEXT)")
             connection.execute("INSERT INTO facts VALUES ('cached')")
         connection.close()
-        write_marker(self.database, datetime(2026, 11, 28, 22, 0, tzinfo=timezone.utc))
+        write_marker(self.database, datetime(2026, 11, 28, 22, 0, tzinfo=UTC))
         self.output = self.folder / "github-output"
         self.summary = self.folder / "step-summary"
         environment = patch.dict(os.environ, {
@@ -511,7 +511,7 @@ class LagCheckTests(unittest.TestCase):
 
     def test_low_lag_refreshes_and_marks_the_time(self):
         probe = FakeLag(lag=2.87)
-        finished = datetime(2026, 11, 29, 23, 10, tzinfo=timezone.utc)
+        finished = datetime(2026, 11, 29, 23, 10, tzinfo=UTC)
         code, run_attempt, log = self.run_rebuild(probe, now=lambda: finished)
         self.assertEqual(code, EXIT_OK)
         self.assertEqual(probe.calls, 1)
@@ -576,7 +576,7 @@ class LagCheckTests(unittest.TestCase):
 
 
 class SecondScheduleTests(unittest.TestCase):
-    NOW = datetime(2026, 11, 30, 4, 0, tzinfo=timezone.utc)
+    NOW = datetime(2026, 11, 30, 4, 0, tzinfo=UTC)
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -621,7 +621,7 @@ class SecondScheduleTests(unittest.TestCase):
         run_attempt.assert_called_once()
 
     def test_marker_of_another_schema_does_not(self):
-        marker_path(self.database).write_text(f"previous-schema\nrefreshed_at=2026-11-30T03:00:00Z\n")
+        marker_path(self.database).write_text("previous-schema\nrefreshed_at=2026-11-30T03:00:00Z\n")
         with patch("scripts.rebuild_database.rebuild_cache.install_reserve") as install_reserve:
             _code, run_attempt, _log = self.run_rebuild()
         install_reserve.assert_called_once()

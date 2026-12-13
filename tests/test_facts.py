@@ -1,8 +1,6 @@
 import unittest
 
 from kpop_scraping.facts import (
-    FactCandidate,
-    PredicateSpec,
     country_value_ids,
     group_fact_candidates,
     member_ids,

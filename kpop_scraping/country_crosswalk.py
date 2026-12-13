@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Any, Iterable, Mapping
+from typing import Any
+from collections.abc import Iterable, Mapping
 
 SCHEMA_VERSION = "kpop-country-crosswalk-v2"
 _QID_PATTERN = re.compile(r"^Q[1-9][0-9]*$")

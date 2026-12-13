@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from .group_relevance import PageviewClient, PageviewError, WINDOW_DAYS, collect_group_pageviews
@@ -12,7 +12,7 @@ from .storage import Repository
 
 def default_reference_date() -> date:
     """Return the current UTC date used to close the Pageviews window."""
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 def main(argv: list[str] | None = None) -> int:

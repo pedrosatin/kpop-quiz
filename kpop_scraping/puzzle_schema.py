@@ -9,7 +9,8 @@ checks whose rule or message differs from these.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Callable, Iterable
+from typing import TYPE_CHECKING, Any
+from collections.abc import Callable, Iterable
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:

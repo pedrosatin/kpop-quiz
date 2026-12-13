@@ -25,7 +25,6 @@ from kpop_scraping.quiz_catalog import (
     build_catalog,
     build_catalog_manifest,
     catalog_coverage,
-    catalog_coverage_lines,
     catalog_version,
     publish_catalog,
     published_catalog_coverage_lines,
@@ -41,7 +40,6 @@ from kpop_scraping.quiz_catalog import (
 )
 from kpop_scraping.quiz_generator import generate_dataset
 from kpop_scraping.quiz_models import QuizConfig
-from kpop_scraping.quiz_schema import validate_session
 from kpop_scraping.quiz_session import eligible_questions
 from kpop_scraping.web_publish import (
     ENRICHED_MANIFEST_FILENAME,

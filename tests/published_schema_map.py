@@ -37,7 +37,7 @@ def resolve_artifact(relative_path: str, artifact_map: dict[str, Any] | None = N
     for pattern in mapping["patterns"]:
         if not re.fullmatch(pattern["regex"], base):
             continue
-        if "schema" in pattern and pattern["schema"]:
+        if pattern.get("schema"):
             return {"kind": "schema", "schema_file": pattern["schema"]}
         return {"kind": "unschemaed", "list_entry": pattern["list_entry"]}
 

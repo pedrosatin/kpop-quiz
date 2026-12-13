@@ -12,7 +12,6 @@ import json
 import unittest
 from pathlib import Path
 
-from kpop_scraping.entities import GREGORIAN_CALENDAR, TimeValue
 from kpop_scraping.evidence import WikipediaPage
 from kpop_scraping.facts import group_fact_candidates
 from kpop_scraping.grid_generator import evaluate_group_criteria

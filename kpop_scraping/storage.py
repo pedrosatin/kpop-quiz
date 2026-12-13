@@ -14,7 +14,7 @@ import tempfile
 import zlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
@@ -792,7 +792,7 @@ MIGRATIONS: tuple[Migration, ...] = (
 )
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 def canonical_json(payload: Any) -> bytes:
     """Serialize JSON to the stable byte representation used for hashes."""
@@ -1042,7 +1042,7 @@ class Repository:
         self.extract_drifts: list[ExtractDrift] = []
         self._apply_migrations()
 
-    def __enter__(self) -> "Repository":
+    def __enter__(self) -> Repository:
         return self
 
     def __exit__(self, *_args: object) -> None:

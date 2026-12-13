@@ -1,7 +1,7 @@
 import json
 import ssl
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from io import BytesIO
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -331,7 +331,7 @@ class MediaWikiClientTest(unittest.TestCase):
         self.assertEqual(first.maxlag_budget.seconds, DEFAULT_MAXLAG_BUDGET_SECONDS)
 
     def test_parses_retry_after_date(self):
-        now = datetime(2026, 9, 12, 12, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 9, 12, 12, 0, tzinfo=UTC)
         self.assertEqual(parse_retry_after("Sat, 12 Sep 2026 12:00:10 GMT", now), 10.0)
         self.assertEqual(parse_retry_after("7"), 7.0)
         self.assertIsNone(parse_retry_after("７"))

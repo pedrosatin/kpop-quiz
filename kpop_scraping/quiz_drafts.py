@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import date
-from typing import Iterable
+from collections.abc import Iterable
 
 from .quiz_models import Draft, Entity, Evidence, Fact
 from .quiz_utils import digest

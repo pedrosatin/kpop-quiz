@@ -7,13 +7,12 @@ starting point is run with and without the option and the results compared.
 import contextlib
 import copy
 import io
-import json
 import re
 import shutil
 import sqlite3
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -541,7 +540,7 @@ class CliActivationTest(unittest.TestCase):
                   "--person-pages-max-age", "0"])
 
     def test_max_age_collects_only_when_the_last_collection_is_old_enough(self):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         arguments = ["--database", str(self.database), "--facts", "--person-evidence=born_on",
                      "--person-pages-max-age", "7"]
         for last, collects in ((None, True), (now - timedelta(days=8), True),
@@ -576,7 +575,7 @@ class CliActivationTest(unittest.TestCase):
 
     def test_the_cron_command_is_accepted_on_the_default_database(self):
         arguments = without_database(cron_arguments("--incremental"))
-        recent = datetime.now(timezone.utc) - timedelta(days=1)
+        recent = datetime.now(UTC) - timedelta(days=1)
         with patch("kpop_scraping.cli.last_collection_at", return_value=recent):
             extract = self.run_main(["--database", str(DEFAULT_DATABASE), *arguments])
         self.assertIsNone(extract.call_args.kwargs["person_client"])
@@ -649,7 +648,7 @@ class CliEndToEndTest(GateTestCase):
                 self.assertEqual(facts(cron / "kpop.db"), collected)
 
         with database(cron / "kpop.db") as connection:
-            week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds")
+            week_ago = (datetime.now(UTC) - timedelta(days=7)).isoformat(timespec="seconds")
             connection.execute("UPDATE collection_runs SET completed_at = ?", (week_ago,))
         code, output = self.run_cli(cron, *flags)
         self.assertEqual(code, 0, output)

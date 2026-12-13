@@ -8,9 +8,10 @@ import json
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .code_groups_cli import validate as validate_code_groups_puzzle
 from .crossword_daily import validate_published as validate_crossword_daily
@@ -215,7 +216,7 @@ def connections_archive_filename(reference_date: str) -> str:
 def parse_daily_date(date_str: str | None) -> str:
     """Validate ISO YYYY-MM-DD date or return current UTC date."""
     if date_str is None:
-        return datetime.now(timezone.utc).date().isoformat()
+        return datetime.now(UTC).date().isoformat()
     try:
         parsed = date.fromisoformat(date_str)
         if len(date_str) != 10 or parsed.isoformat() != date_str:

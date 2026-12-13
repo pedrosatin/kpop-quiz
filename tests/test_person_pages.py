@@ -12,10 +12,8 @@ from kpop_scraping.storage import Repository
 
 from tests.wikidata_fixture import (
     NAYEON,
-    RED_VELVET,
     SUNMI,
     SUNYE,
-    TWICE,
     WENDY,
     YERI,
     FixtureWikidataClient,

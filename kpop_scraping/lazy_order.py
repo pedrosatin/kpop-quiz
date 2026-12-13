@@ -18,7 +18,8 @@ import bisect
 import itertools
 import random
 from math import comb
-from typing import Iterator, Sequence, TypeVar
+from typing import TypeVar
+from collections.abc import Iterator, Sequence
 
 T = TypeVar("T")
 
@@ -70,7 +71,7 @@ def combination_at(rank: int, n: int, k: int) -> tuple[int, ...]:
     positions.reverse()
     return tuple(positions)
 
-def shuffled_combinations(
+def shuffled_combinations[T](
     items: Sequence[T], k: int, rng: random.Random
 ) -> Iterator[tuple[T, ...]]:
     """Yield every k-subset of ``items`` once, in an order drawn from ``rng``.

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import unicodedata
 from collections import defaultdict
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -24,6 +27,72 @@ def require_present[T](
     if value is None:
         raise error_type(message)
     return value
+
+
+def resolve_cli_date_and_seed(
+    args_date: date | None, args_seed: str | None, game_slug: str
+) -> tuple[date, str]:
+    """Resolve reference date and deterministic seed for a puzzle CLI."""
+    if args_date is not None:
+        reference_date = args_date
+        default_seed = f"kpop-{game_slug}-daily-{args_date.isoformat()}"
+    else:
+        reference_date = datetime.now(UTC).date()
+        default_seed = f"kpop-{game_slug}-{reference_date.isoformat()}"
+    return reference_date, (args_seed if args_seed is not None else default_seed)
+
+
+def open_readonly_sqlite(database: Path) -> sqlite3.Connection:
+    """Open a SQLite database read-only, falling back to plain path when URI fails."""
+    try:
+        connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
+    except sqlite3.Error:
+        connection = sqlite3.connect(str(database))
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+@dataclass(frozen=True)
+class PuzzleCliSpec:
+    parser: Any
+    game_slug: str
+    game_label: str
+    failure_label: str
+    id_key: str
+    generate: Any
+    write_atomic: Any
+
+
+def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
+    """Shared CLI execution flow for deterministic single-puzzle generators."""
+    import json
+    import sys
+
+    args = spec.parser.parse_args(argv)
+    if not args.database.is_file():
+        sys.stderr.write(f"Database does not exist: {args.database}\n")
+        return 1
+
+    reference_date, seed = resolve_cli_date_and_seed(args.date, args.seed, spec.game_slug)
+    connection = open_readonly_sqlite(args.database)
+    try:
+        puzzle = spec.generate(connection, seed=seed, reference_date=reference_date)
+    except (sqlite3.Error, ValueError) as exc:
+        sys.stderr.write(f"{spec.failure_label} generation failed: {type(exc).__name__}: {exc}\n")
+        return 1
+    finally:
+        connection.close()
+
+    if args.output is not None:
+        try:
+            spec.write_atomic(args.output, puzzle)
+        except (OSError, ValueError) as exc:
+            sys.stderr.write(f"Failed to write {spec.game_label.lower()} output: {exc}\n")
+            return 1
+        print(f"{spec.game_label} written to {args.output} ({spec.id_key}: {puzzle[spec.id_key][:12]}...)")
+    else:
+        sys.stdout.write(json.dumps(puzzle, indent=2, ensure_ascii=False) + "\n")
+    return 0
 
 
 def hash_payload(payload: Any) -> str:
@@ -70,7 +139,7 @@ def display_key(label: str) -> str:
     )
 
 
-def ambiguous_release_ids(facts: "list[Fact]") -> set[str]:
+def ambiguous_release_ids(facts: list[Fact]) -> set[str]:
     """Ids of album/release subjects whose displayed title, in any language, is shared."""
     releases = {
         fact.subject.wikidata_id: fact.subject

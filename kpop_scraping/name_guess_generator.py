@@ -7,7 +7,7 @@ import random
 import re
 import sqlite3
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from typing import Any
 
 from .daily_relevance import (
@@ -247,7 +247,7 @@ def generate_name_guess_puzzle(
     Raises ValueError if the database contains insufficient entities or evidence.
     """
     if reference_date is None:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
 
     if not (4 <= max_attempts <= 8):
         raise ValueError("max_attempts must be an integer between 4 and 8")

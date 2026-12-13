@@ -1,6 +1,6 @@
 import json
 import unittest
-from datetime import date, datetime
+from datetime import date
 from unittest.mock import Mock, patch
 
 from kpop_scraping.group_relevance import (

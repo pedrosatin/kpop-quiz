@@ -54,7 +54,7 @@ class TimeValue:
     def components(self) -> tuple[int, ...]:
         return tuple(int(part) for part in self.value.split("-"))
 
-    def compatible_with(self, other: "TimeValue") -> bool:
+    def compatible_with(self, other: TimeValue) -> bool:
         """True when one value refines the other, such as 2015 and 2015-10."""
         mine, theirs = self.components(), other.components()
         size = min(len(mine), len(theirs))

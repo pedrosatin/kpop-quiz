@@ -53,7 +53,8 @@ import unittest
 from contextlib import redirect_stderr
 from datetime import date
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 from unittest.mock import patch
 
 from kpop_scraping import daily_puzzles_runner

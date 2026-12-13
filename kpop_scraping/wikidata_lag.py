@@ -30,7 +30,7 @@ import ssl
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from http.client import HTTPException
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -64,7 +64,7 @@ class LagReading:
     def lines(self, measured_at: datetime) -> list[str]:
         """``key=value`` lines for logs and job summaries, in a fixed order."""
         values = {
-            "measured_at": measured_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "measured_at": measured_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "lag_seconds": f"{self.lag:g}",
             "host": self.host or "",
             "type": self.kind or "",
@@ -131,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print the lag Wikidata reports now, from one request.")
     parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT, help="User-Agent with a contact")
     args = parser.parse_args(argv)
-    measured_at = datetime.now(timezone.utc)
+    measured_at = datetime.now(UTC)
     try:
         reading = read_lag(user_agent=args.user_agent)
     except LagProbeError as error:

@@ -6,7 +6,7 @@ import json
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date
-from typing import Iterable
+from collections.abc import Iterable
 
 from .entities import PSEUDONYM_ALIAS_TYPE
 from .group_relevance_scoring import load_latest_relevance_scores
