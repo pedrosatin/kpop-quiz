@@ -245,187 +245,181 @@ def scan_python(rel: str, src: str) -> list[CommentHit]:
     hits.sort(key=lambda h: (h.line, h.category))
     return hits
 
-def _scan_js_ts_raw(src: str) -> list[tuple[int, int, str, str]]:
-    comments: list[tuple[int, int, str, str]] = []
-    n = len(src)
-    i = 0
-    line = 1
-    can_regex = True
-    tmpl_stack: list[int] = []
-    brace_depth = 0
+class _JsScanner:
+    def __init__(self, src: str) -> None:
+        self.src = src
+        self.index = 0
+        self.line = 1
+        self.can_regex = True
+        self.brace_depth = 0
+        self.template_depths: list[int] = []
+        self.comments: list[tuple[int, int, str, str]] = []
 
-    while i < n:
-        ch = src[i]
-        if ch == "\n":
-            line += 1
-            i += 1
-            continue
-        if ch in " \t\r":
-            i += 1
-            continue
-        if i == 0 and src.startswith("#!"):
-            end = src.find("\n", i)
-            if end == -1:
-                end = n
-            comments.append((1, 1, src[i:end], "shebang"))
-            i = end
-            continue
-        if ch == "/" and i + 1 < n and src[i + 1] == "/":
-            end = src.find("\n", i)
-            if end == -1:
-                end = n
-            comments.append((line, line, src[i:end], "line"))
-            i = end
-            continue
-        if ch == "/" and i + 1 < n and src[i + 1] == "*":
-            start_line = line
-            end = src.find("*/", i + 2)
-            end = n if end == -1 else end + 2
-            txt = src[i:end]
-            nl = txt.count("\n")
-            comments.append((start_line, start_line + nl, txt, "block"))
-            line += nl
-            i = end
-            continue
-        if ch == "/" and can_regex:
-            j = i + 1
-            in_class = False
-            while j < n:
-                c = src[j]
-                if c == "\\":
-                    j += 2
-                    continue
-                if c == "[":
-                    in_class = True
-                elif c == "]" and in_class:
-                    in_class = False
-                elif c == "/" and not in_class:
-                    j += 1
-                    while j < n and src[j].isalpha():
-                        j += 1
-                    break
-                elif c == "\n":
-                    break
-                j += 1
-            i = j
-            can_regex = False
-            continue
-        if ch in ("'", '"'):
-            q = ch
-            j = i + 1
-            while j < n:
-                c = src[j]
-                if c == "\\":
-                    if j + 1 < n and src[j + 1] == "\n":
-                        line += 1
-                    j += 2
-                    continue
-                if c == "\n":
-                    line += 1
-                    j += 1
-                    break
-                if c == q:
-                    j += 1
-                    break
-                j += 1
-            i = j
-            can_regex = False
-            continue
-        if ch == "`":
-            j = i + 1
-            while j < n:
-                c = src[j]
-                if c == "\\":
-                    if j + 1 < n and src[j + 1] == "\n":
-                        line += 1
-                    j += 2
-                    continue
-                if c == "\n":
-                    line += 1
-                    j += 1
-                    continue
-                if c == "`":
-                    j += 1
-                    can_regex = False
-                    break
-                if c == "$" and j + 1 < n and src[j + 1] == "{":
-                    tmpl_stack.append(brace_depth)
-                    brace_depth += 1
-                    j += 2
-                    can_regex = True
-                    break
-                j += 1
-            i = j
-            continue
-        if ch == "{":
-            brace_depth += 1
-            i += 1
-            can_regex = True
-            continue
-        if ch == "}":
-            if tmpl_stack and brace_depth - 1 == tmpl_stack[-1]:
-                tmpl_stack.pop()
-                brace_depth -= 1
-                j = i + 1
-                while j < n:
-                    c = src[j]
-                    if c == "\\":
-                        if j + 1 < n and src[j + 1] == "\n":
-                            line += 1
-                        j += 2
-                        continue
-                    if c == "\n":
-                        line += 1
-                        j += 1
-                        continue
-                    if c == "`":
-                        j += 1
-                        can_regex = False
-                        break
-                    if c == "$" and j + 1 < n and src[j + 1] == "{":
-                        tmpl_stack.append(brace_depth)
-                        brace_depth += 1
-                        j += 2
-                        can_regex = True
-                        break
-                    j += 1
-                i = j
+    def scan(self) -> list[tuple[int, int, str, str]]:
+        if self.src.startswith("#!"):
+            self._scan_line_comment("shebang")
+        while self.index < len(self.src):
+            self._scan_token()
+        return self.comments
+
+    def _scan_token(self) -> None:
+        char = self.src[self.index]
+        if char == "\n":
+            self.line += 1
+            self.index += 1
+        elif char in " \t\r":
+            self.index += 1
+        elif char == "/":
+            self._scan_slash()
+        elif char in "'\"":
+            self._scan_string(char)
+        elif char == "`":
+            self.index += 1
+            self._scan_template_text()
+        else:
+            self._scan_code(char)
+
+    def _scan_slash(self) -> None:
+        if self.src.startswith("//", self.index):
+            self._scan_line_comment("line")
+        elif self.src.startswith("/*", self.index):
+            self._scan_block_comment()
+        elif self.can_regex:
+            self._scan_regex()
+        else:
+            self.index += 1
+            self.can_regex = True
+
+    def _scan_line_comment(self, kind: str) -> None:
+        end = self.src.find("\n", self.index)
+        if end == -1:
+            end = len(self.src)
+        self.comments.append((self.line, self.line, self.src[self.index:end], kind))
+        self.index = end
+
+    def _scan_block_comment(self) -> None:
+        end = self.src.find("*/", self.index + 2)
+        end = len(self.src) if end == -1 else end + 2
+        text = self.src[self.index:end]
+        end_line = self.line + text.count("\n")
+        self.comments.append((self.line, end_line, text, "block"))
+        self.line = end_line
+        self.index = end
+
+    def _scan_regex(self) -> None:
+        self.index += 1
+        self.can_regex = False
+        in_class = False
+        while self.index < len(self.src):
+            char = self.src[self.index]
+            if char == "\\":
+                self.index += 2
                 continue
-            brace_depth = max(0, brace_depth - 1)
-            i += 1
-            can_regex = True
-            continue
-        if ch.isalpha() or ch in ("_", "$"):
-            j = i + 1
-            while j < n and (src[j].isalnum() or src[j] in ("_", "$")):
-                j += 1
-            ident = src[i:j]
-            can_regex = ident in KEYWORDS_BEFORE_REGEX
-            i = j
-            continue
-        if ch.isdigit():
-            j = i + 1
-            while j < n and (src[j].isalnum() or src[j] in (".", "_")):
-                j += 1
-            i = j
-            can_regex = False
-            continue
-        if src.startswith("++", i) or src.startswith("--", i):
-            i += 2
-            can_regex = False
-            continue
-        if ch in (")", "]"):
-            i += 1
-            can_regex = False
-            continue
-        if src.startswith("=>", i):
-            i += 2
-            can_regex = True
-            continue
-        i += 1
-        can_regex = True
+            if char == "[":
+                in_class = True
+            elif char == "]":
+                in_class = False
+            elif char == "/" and not in_class:
+                self._scan_regex_flags()
+                break
+            elif char == "\n":
+                break
+            self.index += 1
 
-    return comments
+    def _scan_regex_flags(self) -> None:
+        self.index += 1
+        while self.index < len(self.src) and self.src[self.index].isalpha():
+            self.index += 1
+
+    def _skip_text_escape(self) -> None:
+        if self.src.startswith("\\\n", self.index):
+            self.line += 1
+        self.index += 2
+
+    def _scan_string(self, quote: str) -> None:
+        self.index += 1
+        self.can_regex = False
+        while self.index < len(self.src):
+            char = self.src[self.index]
+            if char == "\\":
+                self._skip_text_escape()
+                continue
+            self.index += 1
+            if char == "\n":
+                self.line += 1
+                break
+            if char == quote:
+                break
+
+    def _scan_template_text(self) -> None:
+        while self.index < len(self.src):
+            char = self.src[self.index]
+            if char == "\\":
+                self._skip_text_escape()
+                continue
+            if char == "\n":
+                self.line += 1
+            elif char == "`":
+                self.index += 1
+                self.can_regex = False
+                break
+            elif self.src.startswith("${", self.index):
+                self.template_depths.append(self.brace_depth)
+                self.brace_depth += 1
+                self.index += 2
+                self.can_regex = True
+                break
+            self.index += 1
+
+    def _close_brace(self) -> None:
+        self.index += 1
+        if self.template_depths and self.brace_depth - 1 == self.template_depths[-1]:
+            self.template_depths.pop()
+            self.brace_depth -= 1
+            self._scan_template_text()
+        else:
+            self.brace_depth = max(0, self.brace_depth - 1)
+            self.can_regex = True
+
+    def _scan_code(self, char: str) -> None:
+        if char == "{":
+            self.brace_depth += 1
+            self.index += 1
+            self.can_regex = True
+        elif char == "}":
+            self._close_brace()
+        elif char.isalpha() or char in "_$":
+            start = self.index
+            self._scan_word("_$")
+            self.can_regex = self.src[start:self.index] in KEYWORDS_BEFORE_REGEX
+        elif char.isdigit():
+            self._scan_word("._")
+            self.can_regex = False
+        else:
+            self._scan_operator(char)
+
+    def _scan_word(self, extra_chars: str) -> None:
+        self.index += 1
+        while self.index < len(self.src):
+            char = self.src[self.index]
+            if not (char.isalnum() or char in extra_chars):
+                break
+            self.index += 1
+
+    def _scan_operator(self, char: str) -> None:
+        if self.src.startswith(("++", "--"), self.index):
+            self.index += 2
+            self.can_regex = False
+        elif self.src.startswith("=>", self.index):
+            self.index += 2
+            self.can_regex = True
+        else:
+            self.index += 1
+            self.can_regex = char not in ")]"
+
+
+def _scan_js_ts_raw(src: str) -> list[tuple[int, int, str, str]]:
+    return _JsScanner(src).scan()
 
 def _public_export_lines(lines: list[str]) -> tuple[set[int], set[int]]:
     export_decl_lines: set[int] = set()
@@ -844,6 +838,22 @@ def save_baseline(path: Path, counts: dict[str, int]) -> None:
     }
     path.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n", encoding="utf-8")
 
+def _compare_comment_counts(
+    current: dict[str, int], baseline: dict[str, int]
+) -> tuple[list[str], list[str]]:
+    regressions: list[str] = []
+    improvements: list[str] = []
+    for rel, count in sorted(current.items()):
+        allowed = baseline.get(rel, 0)
+        if count > allowed:
+            if rel in baseline:
+                regressions.append(f"  {rel}: {count} > baseline {allowed} (+{count - allowed})")
+            else:
+                regressions.append(f"  {rel}: {count} > 0 (new/unbaselined file must have 0 comments)")
+        elif count < allowed:
+            improvements.append(f"  {rel}: {allowed} -> {count} (-{allowed - count})")
+    return regressions, improvements
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Comment ratchet checker")
     parser.add_argument("--scope", choices=("all", "python", "web"), default="all")
@@ -876,17 +886,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: baseline file missing: {args.baseline}", file=sys.stderr)
         return 2
 
-    regressions: list[str] = []
-    improvements: list[str] = []
-    for rel, count in sorted(current.items()):
-        allowed = baseline.get(rel, 0)
-        if count > allowed:
-            if rel in baseline:
-                regressions.append(f"  {rel}: {count} > baseline {allowed} (+{count - allowed})")
-            else:
-                regressions.append(f"  {rel}: {count} > 0 (new/unbaselined file must have 0 comments)")
-        elif count < allowed:
-            improvements.append(f"  {rel}: {allowed} -> {count} (-{allowed - count})")
+    regressions, improvements = _compare_comment_counts(current, baseline)
 
     if regressions:
         print("Comment ratchet check FAILED:", file=sys.stderr)
