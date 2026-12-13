@@ -5,7 +5,10 @@
     "unicorn",
     "oxc",
     "vitest",
-    "import"
+    "import",
+    "jsx-a11y",
+    "promise",
+    "react"
   ],
   "options": {
     "typeAware": true
@@ -70,7 +73,7 @@
       }
     ],
     "vitest/expect-expect": [
-      "warn",
+      "error",
       {
         "assertFunctionNames": [
           "expect",
@@ -124,7 +127,92 @@
     "unicorn/prefer-add-event-listener": "warn",
     "unicorn/prefer-string-starts-ends-with": "warn",
     "vitest/require-mock-type-parameters": "warn",
-    "vitest/require-to-throw-message": "warn"
+    "vitest/require-to-throw-message": "warn",
+    "react/react-in-jsx-scope": "off",
+    "react/no-unknown-property": "off",
+    "react/style-prop-object": "off",
+    "react/immutability": "off",
+    "react/refs": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-redundant-roles": "off",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/await-thenable": "error",
+    "typescript/no-for-in-array": "error",
+    "typescript/no-implied-eval": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "eslint/no-eval": "error",
+    "eslint/no-new-func": "error",
+    "eslint/no-param-reassign": "error",
+    "eslint/array-callback-return": "error",
+    "eslint/no-template-curly-in-string": "error",
+    "eslint/default-case-last": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/radix": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "import/no-mutable-exports": "error",
+    "promise/no-multiple-resolved": "error",
+    "promise/no-return-wrap": "error",
+    "promise/valid-params": "error",
+    "promise/no-new-statics": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/jsx-key": "error",
+    "react/no-danger": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/no-array-index-key": "warn",
+    "react/button-has-type": "warn",
+    "jsx-a11y/click-events-have-key-events": "warn",
+    "jsx-a11y/no-static-element-interactions": "warn",
+    "jsx-a11y/no-noninteractive-element-interactions": "warn",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "warn",
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": "warn",
+    "jsx-a11y/no-noninteractive-tabindex": "warn",
+    "jsx-a11y/control-has-associated-label": "warn",
+    "jsx-a11y/label-has-associated-control": "error",
+    "jsx-a11y/alt-text": "error",
+    "vitest/no-standalone-expect": "error",
+    "vitest/no-commented-out-tests": "error",
+    "vitest/valid-title": "error",
+    "vitest/valid-describe-callback": "error",
+    "vitest/no-duplicate-hooks": "error",
+    "vitest/no-test-return-statement": "error",
+    "vitest/require-awaited-expect-poll": "error",
+    "vitest/no-mocks-import": "error",
+    "vitest/prefer-hooks-on-top": "error",
+    "vitest/valid-expect-in-promise": "error",
+    "vitest/no-import-node-test": "error",
+    "vitest/warn-todo": "error",
+    "eslint/eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "typescript/no-unsafe-argument": "warn",
+    "typescript/no-unsafe-assignment": "warn",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-misused-promises": "warn",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-deprecated": "warn",
+    "typescript/use-unknown-in-catch-callback-variable": "warn",
+    "import/no-duplicates": "warn",
+    "promise/catch-or-return": "warn",
+    "promise/param-names": "warn",
+    "promise/always-return": "off"
   },
   "overrides": [
     {
@@ -132,7 +220,8 @@
         "e2e/**"
       ],
       "rules": {
-        "eslint/no-empty-pattern": "off"
+        "eslint/no-empty-pattern": "off",
+        "react/rules-of-hooks": "off"
       }
     },
     {
@@ -151,8 +240,44 @@
           {
             "max": 5
           }
+        ],
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.astro"
+      ],
+      "rules": {
+        "eslint/no-var": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.mjs"
+      ],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    }
+  ],
+  "settings": {
+    "jsx-a11y": {
+      "attributes": {
+        "for": [
+          "for",
+          "htmlFor"
         ]
       }
     }
-  ]
+  }
 }

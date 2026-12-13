@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when HEAD has static analysis findings that the merge base does not."""
+"""Fail when HEAD has new static analysis findings, or worse metrics, than the merge base."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ try:
         Finding,
         find_new,
         finding_key,
+        metric_value,
         normalize_metric_message,
         parse_knip,
         parse_oxlint,
@@ -29,6 +30,7 @@ except ModuleNotFoundError:
         Finding,
         find_new,
         finding_key,
+        metric_value,
         normalize_metric_message,
         parse_knip,
         parse_oxlint,
@@ -41,6 +43,7 @@ __all__ = [
     "Finding",
     "find_new",
     "finding_key",
+    "metric_value",
     "normalize_metric_message",
     "parse_knip",
     "parse_oxlint",

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
@@ -29,16 +28,12 @@ KNIP_KINDS = (
     "unresolved",
 )
 
+# Each pattern captures the measured value; the configured limit after it is not a measurement.
 METRIC_PATTERNS = (
-    re.compile(r"\(\s*count\s*=\s*\d+(?:\.\d+)?\s*\)", re.IGNORECASE),
-    re.compile(r"\(\s*\d+\s*>\s*\d+\s*\)"),
-    re.compile(r"\bcomplexity of \d+\b", re.IGNORECASE),
-    re.compile(r"\bmaximum allowed is \d+\b", re.IGNORECASE),
-    re.compile(r"\(\s*\d+\s*\)\.\s*maximum allowed is \d+", re.IGNORECASE),
-    re.compile(r"\btoo many lines \(\d+\)", re.IGNORECASE),
-    re.compile(r"\btoo many parameters \(\d+\)", re.IGNORECASE),
-    re.compile(r"\bdeeply nested \(\d+\)", re.IGNORECASE),
-    re.compile(r"\btoo many nested callbacks \(\d+\)", re.IGNORECASE),
+    re.compile(r"\((?:count|level) = (\d+)\)"),
+    re.compile(r"\((\d+) > \d+\)"),
+    re.compile(r"\bcomplexity of (\d+)"),
+    re.compile(r"\((\d+)\)(?=\. maximum allowed is \d+)", re.IGNORECASE),
 )
 
 
@@ -51,11 +46,17 @@ class Finding:
     subject: str | None = None
 
 
-def normalize_metric_message(message: str) -> str:
-    normalized = message
+def metric_value(message: str) -> int:
     for pattern in METRIC_PATTERNS:
-        normalized = pattern.sub("METRIC", normalized)
-    return normalized
+        if match := pattern.search(message):
+            return int(match.group(1))
+    return 0
+
+
+def normalize_metric_message(message: str) -> str:
+    for pattern in METRIC_PATTERNS:
+        message = pattern.sub("METRIC", message)
+    return re.sub(r"(?i)maximum allowed is \d+", "METRIC", message)
 
 
 def finding_key(finding: Finding, renames: dict[str, str]) -> tuple[str, str, str]:
@@ -64,15 +65,21 @@ def finding_key(finding: Finding, renames: dict[str, str]) -> tuple[str, str, st
 
 
 def find_new(base: list[Finding], head: list[Finding], renames: dict[str, str]) -> list[Finding]:
-    allowance = Counter(finding_key(finding, {}) for finding in base)
-    added = []
-    for finding in head:
-        key = finding_key(finding, renames)
-        if allowance[key] > 0:
-            allowance[key] -= 1
+    """Return head findings with no base counterpart of the same key and an equal or worse metric."""
+    allowance: dict[tuple[str, str, str], list[int]] = {}
+    for finding in base:
+        allowance.setdefault(finding_key(finding, {}), []).append(metric_value(finding.message))
+    for values in allowance.values():
+        values.sort()
+    added = set()
+    # Largest first, so a big head value takes the big base value before a small one can use it.
+    for index in sorted(range(len(head)), key=lambda i: -metric_value(head[i].message)):
+        values = allowance.get(finding_key(head[index], renames))
+        if values and values[-1] >= metric_value(head[index].message):
+            values.pop()
         else:
-            added.append(finding)
-    return added
+            added.add(index)
+    return [finding for index, finding in enumerate(head) if index in added]
 
 
 def parse_renames(name_status_z: str) -> dict[str, str]:

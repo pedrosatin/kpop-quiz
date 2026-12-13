@@ -3,8 +3,25 @@ line-length = 120
 extend-exclude = ["data", "web", "docs", "graphify-out", ".worktrees", ".scratch", ".agents", ".muse", ".metrics"]
 
 [lint]
-select = ["E", "F", "B", "C90", "SIM", "UP", "PT"]
-ignore = ["E501", "PT009", "PT027"]
+select = [
+    "E", "F", "B", "C90", "SIM", "UP", "PT",
+    "RET", "PERF", "PIE", "RUF", "ISC", "PLE", "PLW1510", "ASYNC", "LOG",
+    "S", "BLE", "TRY", "DTZ",
+]
+ignore = [
+    "E501", "PT009", "PT027",
+    # Korean and Portuguese data makes look-alike characters intentional.
+    "RUF001", "RUF002", "RUF003",
+    # Puzzles are drawn from seeded generators on purpose.
+    "S311",
+    # They flag every subprocess call, including fixed argument lists that run git and python.
+    "S603", "S607",
+    # Message and control-flow style; validators raise ValueError as their public contract.
+    "TRY003", "TRY004", "TRY300", "TRY301",
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "S108"]
 
 [lint.mccabe]
 max-complexity = 15
