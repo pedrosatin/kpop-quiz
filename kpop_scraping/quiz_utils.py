@@ -42,12 +42,13 @@ def resolve_cli_date_and_seed(
     return reference_date, (args_seed if args_seed is not None else default_seed)
 
 
-def open_readonly_sqlite(database: Path) -> sqlite3.Connection:
+def open_readonly_sqlite(database: Path, connect: Any = None) -> sqlite3.Connection:
     """Open a SQLite database read-only, falling back to plain path when URI fails."""
+    opener = connect or sqlite3.connect
     try:
-        connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
+        connection = opener(f"{database.resolve().as_uri()}?mode=ro", uri=True)
     except sqlite3.Error:
-        connection = sqlite3.connect(str(database))
+        connection = opener(str(database))
     connection.row_factory = sqlite3.Row
     return connection
 
@@ -61,6 +62,7 @@ class PuzzleCliSpec:
     id_key: str
     generate: Any
     write_atomic: Any
+    connect: Any = None
 
 
 def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
@@ -74,7 +76,7 @@ def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
         return 1
 
     reference_date, seed = resolve_cli_date_and_seed(args.date, args.seed, spec.game_slug)
-    connection = open_readonly_sqlite(args.database)
+    connection = open_readonly_sqlite(args.database, connect=spec.connect)
     try:
         puzzle = spec.generate(connection, seed=seed, reference_date=reference_date)
     except (sqlite3.Error, ValueError) as exc:

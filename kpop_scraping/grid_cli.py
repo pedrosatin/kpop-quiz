@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -49,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             id_key="grid_id",
             generate=generate_intersection_grid,
             write_atomic=write_intersection_grid_atomic,
+            connect=sqlite3.connect,
         ),
         argv,
     )
