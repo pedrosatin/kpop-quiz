@@ -28,6 +28,7 @@ from .facts import (
 )
 from .mediawiki import MAX_REVISIONS_PER_REQUEST, MediaWikiClient
 from .person_evidence import PERSON_BIRTH_FIELDS
+from .quiz_utils import require_present
 from .person_pages import PersonPageRequest, collect_person_pages
 from .revision_reuse import entity_batches
 from .person_preservation import (
@@ -609,14 +610,15 @@ class _Run:
         ]
 
     def _collect(self, needing: set[str]) -> dict[str, WikipediaPage]:
-        if self.person_client is None:
-            raise RuntimeError("person_client is required to collect person pages")
+        person_client = require_present(
+            self.person_client, "person_client is required to collect person pages"
+        )
         requests = [
             request
             for qid, request in self.state.person_pages.items()
             if qid in needing
         ]
-        return collect_person_pages(self.store, self.person_client, requests)
+        return collect_person_pages(self.store, person_client, requests)
 
     def _record_observed_pages(self, decisions: list[FactDecision]) -> None:
         for decision in decisions:

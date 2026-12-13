@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from .evidence import WikipediaPage
 from .mediawiki import EXTRACT_OVERSIZE, MAX_EXTRACTS_PER_REQUEST, MediaWikiClient, Page
+from .quiz_utils import require_present
 from .storage import utc_now
 
 SITES = (("enwiki", "en"), ("ptwiki", "pt"), ("kowiki", "ko"))
@@ -82,8 +83,8 @@ def collect_release_pages(
                 "rejected", reason,
             )
             continue
-        if page is None or page.revision_id is None:
-            raise RuntimeError("unexpected missing page or revision_id after validation")
+        page = require_present(page, "unexpected missing page after validation")
+        require_present(page.revision_id, "unexpected missing revision_id after validation")
         repository.save_pages(
             collection_run_id,
             (page,),
