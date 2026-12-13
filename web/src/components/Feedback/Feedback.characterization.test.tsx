@@ -9,12 +9,12 @@ import { Feedback } from "./Feedback";
 
 const reply = (status: number, body: unknown) => ({ status, json: async () => body });
 
-type Pending = { resolve: (value: unknown) => void; reject: (reason: unknown) => void };
+type Pending = { resolve: (value: ReturnType<typeof reply>) => void; reject: (reason: unknown) => void };
 
 /** A fetch whose responses the test releases one call at a time. */
 function heldFetch() {
   const pending: Pending[] = [];
-  const fetcher = vi.fn().mockImplementation(
+  const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>().mockImplementation(
     (_url: string, init: RequestInit) =>
       new Promise((resolve, reject) => {
         pending.push({ resolve, reject });
@@ -141,7 +141,7 @@ describe("feedback characterization", () => {
     const uuid = vi.spyOn(crypto, "randomUUID");
     uuid.mockReturnValueOnce("00000000-0000-4000-8000-000000000001").mockReturnValueOnce("00000000-0000-4000-8000-000000000002");
     const fetcher = vi
-      .fn()
+      .fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>()
       .mockResolvedValueOnce(reply(201, { ok: true, id: "vote id/1" }))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce(reply(503, { ok: false }))
@@ -217,18 +217,18 @@ describe("feedback characterization", () => {
     const yes = await screen.findByText("Yes");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     fireEvent.click(yes);
-    const signal = fetcher.mock.calls[0]![1].signal as AbortSignal;
+    const signal = fetcher.mock.calls[0]![1].signal;
     vi.advanceTimersByTime(9999);
-    expect(signal.aborted).toBe(false);
+    expect(signal?.aborted).toBe(false);
     vi.advanceTimersByTime(1);
-    expect(signal.aborted).toBe(true);
+    expect(signal?.aborted).toBe(true);
     vi.useRealTimers();
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't confirm your vote.");
     expect(screen.getByText("Yes")).not.toBeDisabled();
   });
 
   it("keeps the send button off for a blank comment", async () => {
-    const fetcher = vi.fn().mockResolvedValue(reply(201, { ok: true, id: "vote-id" }));
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>().mockResolvedValue(reply(201, { ok: true, id: "vote-id" }));
     vi.stubGlobal("fetch", fetcher);
     render(<Feedback locale="en" site="k_test" />);
     fireEvent.click(await screen.findByText("Yes"));

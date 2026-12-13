@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import type { StatsTabId } from "./StatsModal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatsTabs, revealSelectedTab } from "./StatsTabs";
 
@@ -8,7 +9,7 @@ describe("StatsTabs component", () => {
   });
 
   it("renders all 11 tabs correctly", () => {
-    render(<StatsTabs activeTab="overall" onSelect={vi.fn()} locale="en" />);
+    render(<StatsTabs activeTab="overall" onSelect={vi.fn<(tab: StatsTabId) => void>()} locale="en" />);
 
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(11);
@@ -33,7 +34,7 @@ describe("StatsTabs component", () => {
   });
 
   it("marks the active tab correctly and sets tabIndex appropriately", () => {
-    render(<StatsTabs activeTab="overall" onSelect={vi.fn()} locale="en" />);
+    render(<StatsTabs activeTab="overall" onSelect={vi.fn<(tab: StatsTabId) => void>()} locale="en" />);
 
     const overallTab = screen.getByRole("tab", { name: "Overall" });
     const quizTab = screen.getByRole("tab", { name: "Quiz" });
@@ -50,7 +51,7 @@ describe("StatsTabs component", () => {
   });
 
   it("calls onSelect with the correct id when a tab is clicked", () => {
-    const onSelectMock = vi.fn();
+    const onSelectMock = vi.fn<(tab: StatsTabId) => void>();
     render(<StatsTabs activeTab="overall" onSelect={onSelectMock} locale="en" />);
 
     const gridTab = screen.getByRole("tab", { name: "Grid" });

@@ -89,7 +89,7 @@ describe("Automated accessibility audits with axe-core for Connections", () => {
         boardItems={remainingItems}
         allItems={puzzle.items}
         selectedItemIds={[remainingItems[0]!.id]}
-        onToggleItem={vi.fn()}
+        onToggleItem={vi.fn<(id: string) => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -250,7 +250,7 @@ describe("ConnectionsBoard text fitting", () => {
         boardItems={boardItems}
         allItems={puzzle.items}
         selectedItemIds={[]}
-        onToggleItem={vi.fn()}
+        onToggleItem={vi.fn<(id: string) => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />

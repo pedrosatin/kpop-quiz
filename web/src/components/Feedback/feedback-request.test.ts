@@ -23,7 +23,7 @@ describe("nextCommentAttempt", () => {
 
   it("keeps the nonce when the same text is sent again", () => {
     const previous = { comment: "Adorei", nonce: "n1" };
-    const newNonce = vi.fn(() => "n2");
+    const newNonce = vi.fn<() => string>(() => "n2");
     expect(nextCommentAttempt(previous, "Adorei", newNonce)).toBe(previous);
     expect(newNonce).not.toHaveBeenCalled();
   });

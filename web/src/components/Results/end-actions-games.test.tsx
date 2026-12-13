@@ -187,8 +187,8 @@ const REPORTS: Record<string, { game: string; date: string; puzzleId: string; so
 };
 
 const NAVIGATORS = [
-  ["with navigator.share", () => ({ share: vi.fn(), clipboard: { writeText: vi.fn() } }), "share"],
-  ["without navigator.share", () => ({ clipboard: { writeText: vi.fn() } }), "copyResult"],
+  ["with navigator.share", () => ({ share: vi.fn<Navigator["share"]>(), clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } }), "share"],
+  ["without navigator.share", () => ({ clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } }), "copyResult"],
 ] as const;
 
 describe("end actions in every game", () => {
@@ -236,7 +236,7 @@ describe("wrong-answer report in every game", () => {
 
   describe.each(["pt-BR", "en"] as const)("%s", (locale) => {
     it.each(GAMES)("%s passes the board's game, date, id and a source revision", (game, renderGame) => {
-      vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn() } });
+      vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
       render(renderGame(locale));
       const expected = REPORTS[game]!;
       const t = getMessages(locale).reportAnswer;

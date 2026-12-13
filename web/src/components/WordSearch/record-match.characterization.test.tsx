@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzleJson from "../../tests/fixtures/word-search.daily.json";
-import { PLAYER_STATS_STORAGE_KEY } from "../../lib/player-stats";
+import { loadPlayerStats } from "../../lib/player-stats";
 import type { WordSearchPuzzle, WordSearchWord } from "../../lib/word-search-types";
 import { gameCounts, matchMarkers } from "../../test/match-records";
 import { dayAfter, onDay, resetStaleDaily, serveDailyBoard } from "../../test/stale-daily";
@@ -85,15 +85,7 @@ describe("Word Search match record", () => {
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
     expect(gameCounts("word-search")).toEqual({ played: 0, won: 0 });
     // DailyNext may write dailySetLines for the day share; match counts stay zero.
-    const raw = localStorage.getItem(PLAYER_STATS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as {
-        overall: { played: number; won: number };
-        games: { "word-search": { played: number; won: number } };
-      };
-      expect(parsed.overall).toMatchObject({ played: 0, won: 0 });
-      expect(parsed.games["word-search"]).toMatchObject({ played: 0, won: 0 });
-    }
+    expect(loadPlayerStats().overall).toMatchObject({ played: 0, won: 0 });
   });
 
   it("counts nothing for a board the loader served after its day", async () => {

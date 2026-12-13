@@ -22,7 +22,7 @@ const unused = puzzle.symbols.map((s) => s.qid).filter((id) => !secret.includes(
 
 let clock = 1000;
 let scrolls: unknown[] = [];
-let gtag = vi.fn();
+let gtag = vi.fn<NonNullable<Window["gtag"]>>();
 
 function describeFocus(): string {
   const element = document.activeElement;
@@ -127,7 +127,7 @@ beforeEach(() => {
       scrolls.push(["scrollIntoView", this.getAttribute("data-testid"), options]);
     },
   });
-  gtag = vi.fn();
+  gtag = vi.fn<NonNullable<Window["gtag"]>>();
   vi.stubGlobal("gtag", gtag);
   setGameAnalyticsConsent("G-TEST", true);
   setNavigator("share", undefined);
@@ -181,13 +181,13 @@ describe("code characterization", () => {
     guess(locale, secret);
     expect(capture(view.container)).toMatchSnapshot("09 won");
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     await pressShare();
     expect(capture(view.container)).toMatchSnapshot("10 share copied");
     expect(writeText.mock.calls).toMatchSnapshot("10 clipboard text");
 
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await pressShare();
     expect(capture(view.container)).toMatchSnapshot("11 share failed");
 
@@ -204,7 +204,7 @@ describe("code characterization", () => {
     guess(locale, guesses.at(-1)!);
     expect(capture(view.container)).toMatchSnapshot("02 lost with the code revealed");
 
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await pressShare();
     expect(capture(view.container)).toMatchSnapshot("03 lost share failed");
 

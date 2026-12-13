@@ -403,7 +403,7 @@ describe("Quiz", () => {
   it("ignores a stale session response after the locale changes", async () => {
     let releasePtSession!: (response: Response) => void;
     const delayedPtSession = new Promise<Response>((resolve) => { releasePtSession = resolve; });
-    const fetch = vi.fn((url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url: string) => {
       if (url.includes("catalog-manifest") || url.includes("/catalog.")) {
         return Promise.resolve(new Response(null, { status: 404 }));
       }
@@ -635,7 +635,7 @@ describe("Quiz", () => {
   it("shows the missing state and retries the publication", async () => {
     // Catalog absent; only manifest-v2.json is published, and its first request is a 404.
     let legacyManifestRequests = 0;
-    const fetch = vi.fn(async (url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) => {
       if (url.includes("catalog-manifest") || url.includes("/catalog.")) {
         return new Response(null, { status: 404 });
       }
@@ -669,11 +669,9 @@ describe("Quiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Próxima pergunta" }));
     const progress = writes.mock.calls.filter(([key]) => key.startsWith("kpop-quiz-progress"))
       .map(([, value]) => JSON.parse(value));
-    expect(progress.length).toBeGreaterThan(0);
-    expect(progress.some((saved) => saved.question_index === 1)).toBe(true);
-    for (const saved of progress) {
-      if (saved.question_index === 1) expect(saved.selected_id).toBeNull();
-    }
+    const nextQuestionSaves = progress.filter((saved) => saved.question_index === 1);
+    expect(nextQuestionSaves.length).toBeGreaterThan(0);
+    for (const saved of nextQuestionSaves) expect(saved.selected_id).toBeNull();
     writes.mockRestore();
   });
 
@@ -703,7 +701,7 @@ describe("Quiz", () => {
 
   describe("measurement", () => {
     function measure() {
-      const gtag = vi.fn();
+      const gtag = vi.fn<NonNullable<Window["gtag"]>>();
       vi.stubGlobal("gtag", gtag);
       setGameAnalyticsConsent("G-TEST", true);
       return gtag;
@@ -1016,7 +1014,7 @@ describe("Quiz", () => {
 
   it("initializes playMode lazily from localStorage avoiding double session fetch", async () => {
     window.localStorage.setItem("kpop-quiz-play-mode", "expert");
-    const fetch = vi.fn((url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>((url: string) => {
       if (url.includes("catalog-manifest") || url.includes("/catalog.")) {
         return Promise.resolve(new Response(null, { status: 404 }));
       }
@@ -1131,7 +1129,7 @@ describe("Quiz", () => {
         };
       }
     }
-    const fetchMock = vi.fn(async (url: string) => {
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) => {
       if (url.includes("catalog-manifest") || /\/catalog\./.test(url)) {
         return new Response(null, { status: 404 });
       }

@@ -156,9 +156,9 @@ describe("Automated accessibility audits with axe-core for NameGuess", () => {
     const { container } = render(
       <VirtualKeyboard
         keyStatuses={{ T: "correct", W: "present", X: "absent" }}
-        onChar={vi.fn()}
-        onEnter={vi.fn()}
-        onBackspace={vi.fn()}
+        onChar={vi.fn<(char: string) => void>()}
+        onEnter={vi.fn<() => void>()}
+        onBackspace={vi.fn<() => void>()}
         t={tPt}
       />
     );

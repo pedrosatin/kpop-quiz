@@ -25,10 +25,10 @@ export function serveDailyBoard(board: unknown): void {
  * sent so far. Undo with setGameAnalyticsConsent("", false) and vi.unstubAllGlobals().
  */
 export function trackDailyParam(): () => unknown[] {
-  const gtag = vi.fn();
+  const gtag = vi.fn<(command: "event", name: string, params: Record<string, string>) => void>();
   vi.stubGlobal("gtag", gtag);
   setGameAnalyticsConsent("G-TEST", true);
-  return () => gtag.mock.calls.map((call) => (call[2] as { daily?: string }).daily);
+  return () => gtag.mock.calls.map((call) => call[2].daily);
 }
 
 export function resetStaleDaily(): void {

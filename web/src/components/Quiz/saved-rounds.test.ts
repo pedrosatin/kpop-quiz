@@ -21,7 +21,7 @@ vi.mock("../../data/session-loader", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../data/session-loader")>();
   return {
     ...actual,
-    loadQuizSessionWithAvailability: vi.fn(),
+    loadQuizSessionWithAvailability: vi.fn<typeof loadQuizSessionWithAvailability>(),
   };
 });
 
@@ -29,7 +29,7 @@ vi.mock("../../data/catalog-loader", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../data/catalog-loader")>();
   return {
     ...actual,
-    loadQuizCatalog: vi.fn(),
+    loadQuizCatalog: vi.fn<typeof loadQuizCatalog>(),
   };
 });
 
@@ -37,7 +37,7 @@ vi.mock("../../data/catalog-session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../data/catalog-session")>();
   return {
     ...actual,
-    buildCatalogSession: vi.fn(),
+    buildCatalogSession: vi.fn<typeof buildCatalogSession>(),
   };
 });
 

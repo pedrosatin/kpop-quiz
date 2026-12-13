@@ -40,7 +40,7 @@ describe("TimelineGame", () => {
   });
 
   it("renders missing error and retries loading when clicking retry", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
       .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
       .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(puzzle)));
@@ -58,7 +58,7 @@ describe("TimelineGame", () => {
   });
 
   it("renders general load error on invalid response and retries", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
       .mockResolvedValueOnce(new Response("invalid json", { status: 500 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(puzzle)));
     vi.stubGlobal("fetch", fetchMock);
@@ -287,7 +287,7 @@ describe("TimelineGame", () => {
   });
 
   it.each(["pt-BR", "en"] as const)("persists a correct-order give-up as a loss with explicit share text (%s)", async (locale) => {
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share });
     const { unmount } = render(<TimelineGame locale={locale} puzzle={puzzle} />);
     const canonical = getCanonicalChronologicalOrder(puzzle.events);

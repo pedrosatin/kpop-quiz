@@ -95,7 +95,7 @@ describe("StatsModal component", () => {
     stats.overall.graceDayUsed = true;
     stats.games.grid.graceDayUsed = true;
     const messages = getMessages(locale);
-    const view = render(<StatsModal isOpen={true} onClose={vi.fn()} locale={locale} stats={stats} />);
+    const view = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale={locale} stats={stats} />);
     expect(screen.getByText(locale === "en" ? "1 grace day used" : "1 dia de folga usado")).toBeInTheDocument();
     expect(screen.getByText(messages.statsGraceDayHelp)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Quiz" }));
@@ -104,20 +104,20 @@ describe("StatsModal component", () => {
     expect(screen.getByText(messages.statsGraceDayUsed)).toBeInTheDocument();
     view.unmount();
     stats.overall.currentStreak = 0;
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale={locale} stats={stats} />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale={locale} stats={stats} />);
     expect(screen.queryByText(messages.statsGraceDayUsed)).not.toBeInTheDocument();
   });
 
   it("does not render when isOpen is false", () => {
     const { container } = render(
-      <StatsModal isOpen={false} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={false} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
     expect(container.firstChild).toBeNull();
   });
 
   it("renders with correct dialog accessibility attributes when open", () => {
     render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
 
     const dialog = screen.getByRole("dialog");
@@ -129,7 +129,7 @@ describe("StatsModal component", () => {
 
   it("displays correct overall summary metrics", () => {
     render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
 
     expect(screen.getByText("10")).toBeInTheDocument(); // Played
@@ -140,7 +140,7 @@ describe("StatsModal component", () => {
 
   it("switches tabs and updates metrics", () => {
     render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
 
     const quizTab = screen.getByRole("tab", { name: "Quiz" });
@@ -166,7 +166,7 @@ describe("StatsModal component", () => {
 
   it("displays guess distribution chart on name-guess tab", () => {
     const { container } = render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
 
     const nameGuessTab = screen.getByRole("tab", { name: "Adivinhe o nome" });
@@ -187,7 +187,7 @@ describe("StatsModal component", () => {
 
   it("shows timeline tab and updates metrics on switch", () => {
     render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />
     );
 
     const timelineTab = screen.getByRole("tab", { name: "Linha do Tempo" });
@@ -198,7 +198,7 @@ describe("StatsModal component", () => {
   });
 
   it("triggers onClose when close button is clicked", () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     render(
       <StatsModal isOpen={true} onClose={onClose} locale="pt-BR" stats={sampleStats} />
     );
@@ -209,7 +209,7 @@ describe("StatsModal component", () => {
   });
 
   it("triggers onClose when Escape is pressed", () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     render(
       <StatsModal isOpen={true} onClose={onClose} locale="pt-BR" stats={sampleStats} />
     );
@@ -221,14 +221,14 @@ describe("StatsModal component", () => {
   it("focuses Close once opened, unless a control inside already took the focus", () => {
     vi.useFakeTimers();
     try {
-      const view = render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+      const view = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
       vi.advanceTimersByTime(30);
       expect(screen.getByRole("button", { name: "Fechar estatísticas" })).toHaveFocus();
       view.unmount();
 
       // A busy device fires the timer late, after the player picked a file
       // and the import confirmation focused its Cancel.
-      render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+      render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
       const inside = screen.getByRole("button", { name: "Apagar dados" });
       inside.focus();
       vi.advanceTimersByTime(30);
@@ -239,7 +239,7 @@ describe("StatsModal component", () => {
   });
 
   it("wraps keyboard focus between the first and last controls", () => {
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
     const first = screen.getByRole("button", { name: "Fechar estatísticas" });
     const last = screen.getByRole("button", { name: "Apagar dados" });
     first.focus();
@@ -250,7 +250,7 @@ describe("StatsModal component", () => {
   });
 
   it("triggers onClose when clicking backdrop", () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     const { container } = render(
       <StatsModal isOpen={true} onClose={onClose} locale="pt-BR" stats={sampleStats} />
     );
@@ -261,7 +261,7 @@ describe("StatsModal component", () => {
   });
 
   it("does not trigger onClose when clicking inside the modal card", () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     const { container } = render(
       <StatsModal isOpen={true} onClose={onClose} locale="pt-BR" stats={sampleStats} />
     );
@@ -272,7 +272,7 @@ describe("StatsModal component", () => {
   });
 
   it("says what counts as a win on every tab, in Portuguese and English", () => {
-    const { unmount } = render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+    const { unmount } = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
     expect(screen.getByText(/Cada aba diz o que conta como vitória/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Quiz" }));
     expect(screen.getByText("Vitória: acertar pelo menos metade das perguntas (5 de 10).")).toBeInTheDocument();
@@ -280,12 +280,12 @@ describe("StatsModal component", () => {
     expect(screen.getByText("Vitória: acertar o país de pelo menos metade das datas (5 de 10), sem desistir.")).toBeInTheDocument();
     unmount();
 
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale="en" initialTab="name-guess" stats={sampleStats} />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="en" initialTab="name-guess" stats={sampleStats} />);
     expect(screen.getByText("Win: guess the name in 6 tries or fewer.")).toBeInTheDocument();
   });
 
   it("opens on the tab it is given", () => {
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" initialTab="connections" stats={sampleStats} />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" initialTab="connections" stats={sampleStats} />);
     expect(screen.getByRole("tab", { name: "Conexões" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -298,10 +298,10 @@ describe("StatsModal component", () => {
     elsewhere.focus();
     const focusSpy = vi.spyOn(opener, "focus");
     const { rerender } = render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} returnFocusRef={{ current: opener }} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} returnFocusRef={{ current: opener }} />
     );
     rerender(
-      <StatsModal isOpen={false} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} returnFocusRef={{ current: opener }} />
+      <StatsModal isOpen={false} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} returnFocusRef={{ current: opener }} />
     );
     expect(opener).toHaveFocus();
     // The page stays where the player left it.
@@ -314,9 +314,9 @@ describe("StatsModal component", () => {
     const before = document.createElement("button");
     document.body.append(before);
     before.focus();
-    const { rerender } = render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+    const { rerender } = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
     screen.getByRole("button", { name: "Fechar estatísticas" }).focus();
-    rerender(<StatsModal isOpen={false} onClose={vi.fn()} locale="pt-BR" stats={sampleStats} />);
+    rerender(<StatsModal isOpen={false} onClose={vi.fn<() => void>()} locale="pt-BR" stats={sampleStats} />);
     expect(before).toHaveFocus();
     before.remove();
   });

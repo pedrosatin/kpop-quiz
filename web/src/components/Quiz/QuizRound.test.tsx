@@ -20,14 +20,14 @@ afterEach(() => {
 
 it("positions each mobile question once without moving the player on selection or feedback", () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
-  const intoView = vi.fn();
-  const scrollTo = vi.fn();
+  const intoView = vi.fn<Element["scrollIntoView"]>();
+  const scrollTo = vi.fn<Element["scrollTo"]>();
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: intoView });
   Object.defineProperty(HTMLElement.prototype, "scrollTo", { configurable: true, value: scrollTo });
   const props = {
     question: session.questions[0]!, selectedId: null as string | null, answered: false,
     playMode: "standard" as const, messages: getMessages("pt-BR"),
-    onSelectOption: vi.fn(), onSubmit: vi.fn(), onRevealClue: vi.fn(),
+    onSelectOption: vi.fn<(id: string) => void>(), onSubmit: vi.fn<() => void>(), onRevealClue: vi.fn<() => void>(),
   };
   const view = render(<QuizRound {...props} />);
   expect(intoView).toHaveBeenCalledTimes(1);
@@ -40,10 +40,10 @@ it("positions each mobile question once without moving the player on selection o
 
 it("preserves desktop page position", () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
-  const intoView = vi.fn();
+  const intoView = vi.fn<Element["scrollIntoView"]>();
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: intoView });
   render(<QuizRound question={session.questions[0]!} selectedId={null} answered={false}
-    playMode="standard" messages={getMessages("pt-BR")} onSelectOption={vi.fn()}
-    onSubmit={vi.fn()} onRevealClue={vi.fn()} />);
+    playMode="standard" messages={getMessages("pt-BR")} onSelectOption={vi.fn<(id: string) => void>()}
+    onSubmit={vi.fn<() => void>()} onRevealClue={vi.fn<() => void>()} />);
   expect(intoView).not.toHaveBeenCalled();
 });

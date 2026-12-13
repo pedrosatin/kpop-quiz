@@ -17,7 +17,7 @@ import { NEXT_GUARD_MS } from "./AnswerFeedback";
 import { dailySeedDate } from "./daily-seed";
 import { formatCalendarDate } from "../../lib/format-date";
 import { dayAfter, onDay } from "../../test/stale-daily";
-import { Quiz } from "./Quiz";
+import { Quiz, type QuizStage } from "./Quiz";
 import { quizScoreReading } from "./score-reading";
 import {
   buildQuizProgressSave,
@@ -35,7 +35,7 @@ vi.mock("../../data/catalog-session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../data/catalog-session")>();
   return {
     ...actual,
-    selectCatalogRound: vi.fn((options: Parameters<typeof actual.selectCatalogRound>[0]) =>
+    selectCatalogRound: vi.fn<typeof actual.selectCatalogRound>((options: Parameters<typeof actual.selectCatalogRound>[0]) =>
       selection.failure ? Promise.reject(selection.failure) : actual.selectCatalogRound(options)),
   };
 });
@@ -215,7 +215,7 @@ function onDailyDate() {
 }
 
 describe("Quiz flows", () => {
-  const gtag = vi.fn();
+  const gtag = vi.fn<(command: "event", name: string, params: Record<string, string>) => void>();
   const trackedEvents = () => gtag.mock.calls.map((call) => call[1]);
 
   beforeEach(() => {
@@ -1273,7 +1273,7 @@ describe("Quiz flows", () => {
     it("shares the played mode and result squares when loaded from the dedicated daily key in another locale", async () => {
       onDailyDate();
       const en = getMessages("en");
-      const writeText = vi.fn().mockResolvedValue(undefined);
+      const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
       const { recordQuizDailyResult } = await import("./daily-result");
       recordQuizDailyResult({
@@ -1296,7 +1296,7 @@ describe("Quiz flows", () => {
       expect(screen.getByTestId("quiz-score-reading")).toHaveTextContent(en.quizScoreReadingLow);
       fireEvent.click(screen.getByTestId("end-actions-share"));
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-      const shared = String(writeText.mock.calls[0]![0]);
+      const shared = writeText.mock.calls[0]![0];
       expect(shared).toContain("■■■□□ □□□□□");
       expect(shared).toContain(en.difficultyName("expert"));
       expect(shared).not.toContain(en.difficultyName("standard"));
@@ -1352,12 +1352,8 @@ describe("Quiz flows", () => {
       for (const [url] of fetchMock.mock.calls) {
         expect(String(url)).not.toMatch(/daily-result|score-band|average|leaderboard/i);
       }
-      for (const [url] of fetchMock.mock.calls) {
-        const href = String(url);
-        if (!urlsBefore.has(href)) {
-          expect(href).toMatch(/\/(data|assets|_astro)\//);
-        }
-      }
+      const newRequests = fetchMock.mock.calls.map(([url]) => String(url)).filter((href) => !urlsBefore.has(href));
+      expect(newRequests.filter((href) => !/\/(data|assets|_astro)\//.test(href))).toEqual([]);
     });
   });
 
@@ -1555,7 +1551,7 @@ describe("Quiz flows", () => {
   });
 
   describe("home feature", () => {
-    async function renderFeature(onStageChange = vi.fn()) {
+    async function renderFeature(onStageChange = vi.fn<(stage: QuizStage) => void>()) {
       onDailyDate();
       window.history.replaceState(null, "", "/");
       render(<Quiz locale="pt-BR" layout="feature" onStageChange={onStageChange} />);

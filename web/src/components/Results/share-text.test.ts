@@ -12,7 +12,7 @@ describe("shareTextToUser", () => {
   });
 
   it("uses the share sheet when available", async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share });
     await expect(shareTextToUser("hello")).resolves.toBe("shared");
     expect(share).toHaveBeenCalledWith({ text: "hello" });
@@ -21,9 +21,9 @@ describe("shareTextToUser", () => {
   it("treats AbortError as aborted, not failed", async () => {
     const err = new Error("closed");
     err.name = "AbortError";
-    const writeText = vi.fn();
+    const writeText = vi.fn<Clipboard["writeText"]>();
     vi.stubGlobal("navigator", {
-      share: vi.fn().mockRejectedValue(err),
+      share: vi.fn<Navigator["share"]>().mockRejectedValue(err),
       clipboard: { writeText },
     });
     await expect(shareTextToUser("hello")).resolves.toBe("aborted");
@@ -31,16 +31,16 @@ describe("shareTextToUser", () => {
   });
 
   it("falls back to the clipboard when share is missing", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await expect(shareTextToUser("hello")).resolves.toBe("copied");
     expect(writeText).toHaveBeenCalledWith("hello");
   });
 
   it("falls back to the clipboard when share rejects without AbortError", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", {
-      share: vi.fn().mockRejectedValue(new Error("nope")),
+      share: vi.fn<Navigator["share"]>().mockRejectedValue(new Error("nope")),
       clipboard: { writeText },
     });
     await expect(shareTextToUser("hello")).resolves.toBe("copied");
@@ -53,28 +53,28 @@ describe("shareTextToUser", () => {
 
   it("sends the whole text, link included and without a url field, to the share sheet and the clipboard", async () => {
     const url = "https://kpopquiz.online/en/grid/?utm_source=share";
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share });
     await shareTextToUser(withShareUrl("K-pop Grid\n🟩", url));
     expect(share).toHaveBeenCalledWith({ text: `K-pop Grid\n🟩\n${url}` });
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await shareTextToUser(withShareUrl("K-pop Grid\n🟩", url));
     expect(writeText).toHaveBeenCalledWith(`K-pop Grid\n🟩\n${url}`);
   });
 
   it("prefers injected deps over navigator", async () => {
-    const navShare = vi.fn().mockResolvedValue(undefined);
-    const navWrite = vi.fn().mockResolvedValue(undefined);
+    const navShare = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const navWrite = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share: navShare, clipboard: { writeText: navWrite } });
 
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     await expect(shareTextToUser("via-deps", { share })).resolves.toBe("shared");
     expect(share).toHaveBeenCalledWith({ text: "via-deps" });
     expect(navShare).not.toHaveBeenCalled();
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     await expect(shareTextToUser("copied-deps", { writeText })).resolves.toBe("copied");
     expect(writeText).toHaveBeenCalledWith("copied-deps");
     expect(navWrite).not.toHaveBeenCalled();
@@ -83,13 +83,13 @@ describe("shareTextToUser", () => {
   it("maps injected share AbortError and non-abort to the same outcomes", async () => {
     const abort = Object.assign(new Error("closed"), { name: "AbortError" });
     await expect(
-      shareTextToUser("x", { share: vi.fn().mockRejectedValue(abort), writeText: vi.fn() }),
+      shareTextToUser("x", { share: vi.fn<Navigator["share"]>().mockRejectedValue(abort), writeText: vi.fn<Clipboard["writeText"]>() }),
     ).resolves.toBe("aborted");
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     await expect(
       shareTextToUser("x", {
-        share: vi.fn().mockRejectedValue(new Error("boom")),
+        share: vi.fn<Navigator["share"]>().mockRejectedValue(new Error("boom")),
         writeText,
       }),
     ).resolves.toBe("copied");
@@ -99,7 +99,7 @@ describe("shareTextToUser", () => {
   it("returns failed when injected writeText rejects", async () => {
     await expect(
       shareTextToUser("x", {
-        writeText: vi.fn().mockRejectedValue(new Error("denied")),
+        writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")),
       }),
     ).resolves.toBe("failed");
   });
@@ -115,7 +115,7 @@ describe("share capability helpers", () => {
     expect(canUseNativeShare()).toBe(false);
     expect(canUseClipboardWrite()).toBe(false);
 
-    vi.stubGlobal("navigator", { share: vi.fn(), clipboard: { writeText: vi.fn() } });
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>(), clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     expect(canUseNativeShare()).toBe(true);
     expect(canUseClipboardWrite()).toBe(true);
   });

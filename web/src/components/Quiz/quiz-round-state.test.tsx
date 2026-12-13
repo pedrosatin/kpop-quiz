@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
+import type { PersistProgress } from "./useQuizProgress";
 import { expect, it, vi } from "vitest";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { resetRound } from "./quiz-round-state";
@@ -15,8 +16,8 @@ it("closes a pending give-up dialog when the Quiz round resets", () => {
       match,
       question: undefined,
       timerSeconds: null,
-      persistProgress: vi.fn(),
-      analytics: { start: vi.fn(), reset: vi.fn(), resume: vi.fn() },
+      persistProgress: vi.fn<PersistProgress>(),
+      analytics: { start: vi.fn<() => void>(), reset: vi.fn<() => void>(), resume: vi.fn<() => void>() },
     }, 10, "question.ready", null);
 
     return <>

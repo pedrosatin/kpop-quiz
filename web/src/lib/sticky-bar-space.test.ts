@@ -222,7 +222,7 @@ describe("installStickyBarSpace", () => {
   it("scrolls a focused element that sits behind the bar into view", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 620, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     const stop = installStickyBarSpace(document);
     cell.focus();
@@ -235,7 +235,7 @@ describe("installStickyBarSpace", () => {
     const { cell } = mountGame();
     const board = cell.parentElement!;
     boxes.set(cell, { top: 620, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     let land = () => {};
     const slide = {
@@ -261,7 +261,7 @@ describe("installStickyBarSpace", () => {
   it("ignores motion that does not move the focused element's box", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 620, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     const fade = { playState: "running", effect: { getKeyframes: () => [{ borderColor: "red" }] }, finished: new Promise<void>(() => {}) };
     cell.parentElement!.getAnimations = () => [fade as unknown as Animation];
@@ -275,7 +275,7 @@ describe("installStickyBarSpace", () => {
   it("does not wait for an endless animation on an ancestor, like a spinner", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 620, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     const spin = {
       playState: "running",
@@ -296,7 +296,7 @@ describe("installStickyBarSpace", () => {
   it("leaves focus above the bar where it is", async () => {
     const { cell } = mountGame();
     boxes.set(cell, { top: 500, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     const stop = installStickyBarSpace(document);
     cell.focus();
@@ -313,7 +313,7 @@ describe("installStickyBarSpace", () => {
     dialog.append(option);
     document.querySelector("main")!.append(dialog);
     boxes.set(option, { top: 620, height: 44 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     option.scrollIntoView = scrollIntoView;
     const stop = installStickyBarSpace(document);
     option.focus();
@@ -324,7 +324,7 @@ describe("installStickyBarSpace", () => {
 
   it("never scrolls for focus inside the bar", async () => {
     const { action } = mountGame();
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     action.scrollIntoView = scrollIntoView;
     const stop = installStickyBarSpace(document);
     action.focus();
@@ -340,7 +340,7 @@ describe("installStickyBarSpace", () => {
     banner.className = "consent-banner";
     document.body.append(banner);
     boxes.set(banner, { top: 540, height: 260 });
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     cell.scrollIntoView = scrollIntoView;
     const stop = installStickyBarSpace(document);
     cell.focus();

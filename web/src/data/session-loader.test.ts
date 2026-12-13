@@ -6,7 +6,7 @@ import ptSession from "../tests/fixtures/session.pt-BR.standard.cfd5c3457b985e81
 import manifest from "../tests/fixtures/manifest-v2.json";
 
 /** A site that publishes only manifest-v2.json: the one-version-ago world. */
-const legacyWorld = () => vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 }));
+const legacyWorld = () => vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValueOnce(new Response(null, { status: 404 }));
 
 describe("published session loader", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -153,7 +153,7 @@ describe("published session loader", () => {
       combinedManifest.sessions[key] = { path, sha256: sha, session_id: session.session_id };
       artifacts.set(`/data/${path}`, bytes);
     }
-    const fetch = vi.fn(async (input: string) => input.endsWith("manifest-v3.json")
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (input: string) => input.endsWith("manifest-v3.json")
       ? new Response(null, { status: 404 })
       : input.endsWith("manifest-v2.json")
         ? new Response(JSON.stringify(combinedManifest))

@@ -11,8 +11,8 @@ function renderPicker(props: Partial<EntityPickerProps> = {}) {
     <EntityPicker
       candidatePool={sampleCandidates}
       usedEntityIds={new Set()}
-      onSelectCandidate={vi.fn()}
-      onClose={vi.fn()}
+      onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+      onClose={vi.fn<() => void>()}
       locale="pt-BR"
       messages={ptMessages}
       {...props}
@@ -40,8 +40,8 @@ const sampleCandidates: CandidateEntity[] = [
 
 describe("EntityPicker component", () => {
   it("renders search field, criteria hint, and candidate list", () => {
-    const onSelect = vi.fn();
-    const onClose = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
+    const onClose = vi.fn<() => void>();
 
     render(
       <EntityPicker
@@ -70,8 +70,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -90,8 +90,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -108,8 +108,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set(["Q21461452"])}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -126,8 +126,8 @@ describe("EntityPicker component", () => {
         candidatePool={sampleCandidates}
         usedEntityIds={new Set(["Q21461452"])}
         uniquenessError="TWICE"
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -143,8 +143,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -155,13 +155,13 @@ describe("EntityPicker component", () => {
   });
 
   it("calls onSelectCandidate on click and on Enter key", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     render(
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
         onSelectCandidate={onSelect}
-        onClose={vi.fn()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -178,12 +178,12 @@ describe("EntityPicker component", () => {
   });
 
   it("closes when close button is clicked or Escape is pressed", () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     render(
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
         onClose={onClose}
         locale="pt-BR"
         messages={ptMessages}
@@ -204,8 +204,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -233,8 +233,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -255,13 +255,13 @@ describe("EntityPicker component", () => {
   });
 
   it("ignores Enter on Close and a held Enter", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     render(
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
         onSelectCandidate={onSelect}
-        onClose={vi.fn()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -273,7 +273,7 @@ describe("EntityPicker component", () => {
   });
 
   it("sends nothing on Enter with an empty search", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     renderPicker({ onSelectCandidate: onSelect });
 
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
@@ -281,7 +281,7 @@ describe("EntityPicker component", () => {
   });
 
   it("sends the group a search names on Enter, and nothing for a vague search", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     const pool: CandidateEntity[] = [
       { id: "Q1", canonical_name: "Super Five", names: { "pt-BR": "Super Five", en: "Super Five" } },
       { id: "Q2", canonical_name: "IVE", names: { "pt-BR": "IVE", en: "IVE" } },
@@ -308,7 +308,7 @@ describe("EntityPicker component", () => {
   });
 
   it("finds a group typed without its punctuation or by an alias, and shows the alias", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     const pool: CandidateEntity[] = [
       { id: "Q20153", canonical_name: "Girls' Generation", names: { "pt-BR": "Girls' Generation", en: "Girls' Generation" }, aliases: ["SNSD", "소녀시대"] },
       { id: "Q39070585", canonical_name: "Stray Kids", names: { "pt-BR": "Stray Kids", en: "Stray Kids" } },
@@ -345,7 +345,7 @@ describe("EntityPicker component", () => {
   });
 
   it("forgets the arrow highlight when the search changes", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(candidate: CandidateEntity) => void>();
     renderPicker({ onSelectCandidate: onSelect });
     const search = screen.getByRole("combobox");
 
@@ -380,7 +380,7 @@ describe("EntityPicker component", () => {
       height: 508,
       offsetTop: 0,
       addEventListener: (type: string, fn: () => void) => listeners.set(type, fn),
-      removeEventListener: vi.fn(),
+      removeEventListener: vi.fn<VisualViewport["removeEventListener"]>(),
     };
     vi.stubGlobal("visualViewport", viewport);
 
@@ -388,8 +388,8 @@ describe("EntityPicker component", () => {
       <EntityPicker
         candidatePool={sampleCandidates}
         usedEntityIds={new Set()}
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />

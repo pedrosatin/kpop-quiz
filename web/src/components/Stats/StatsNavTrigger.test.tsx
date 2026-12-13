@@ -7,7 +7,7 @@ import { act } from "preact/test-utils";
 // Mock the StatsModal since we only want to test the trigger's logic
 vi.mock("./StatsModal", () => {
   return {
-    StatsModal: vi.fn(({ isOpen, initialTab, onClose, returnFocusRef }) => {
+    StatsModal: vi.fn<typeof import("./StatsModal").StatsModal>(({ isOpen, initialTab, onClose, returnFocusRef }) => {
       if (!isOpen) return null;
       return (
         <div data-testid="mock-stats-modal">

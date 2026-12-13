@@ -19,7 +19,7 @@ vi.mock("../../data/group-page-loader", () => ({
       this.kind = kind;
     }
   },
-  loadGroupQuizSession: vi.fn(async () => structuredClone(session)),
+  loadGroupQuizSession: vi.fn<typeof import("../../data/group-page-loader").loadGroupQuizSession>(async () => structuredClone(session)),
 }));
 
 const dailySlot = quizProgressStorageKey({

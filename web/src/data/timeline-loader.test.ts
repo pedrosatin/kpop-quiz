@@ -39,7 +39,7 @@ describe("published timeline puzzle loader and validator", () => {
   });
 
   it("loads a validated puzzle below Astro base path", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(validTimeline)));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(JSON.stringify(validTimeline)));
     vi.stubGlobal("fetch", fetch);
 
     const result = await loadTimelinePuzzle("/base", validTimeline.reference_date);
@@ -49,7 +49,7 @@ describe("published timeline puzzle loader and validator", () => {
   });
 
   it("keeps a reused puzzle from an earlier day", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(null, { status: 404 })
         : new Response(JSON.stringify(validTimeline), { headers: { "content-type": "application/json" } })
@@ -75,7 +75,7 @@ describe("published timeline puzzle loader and validator", () => {
 
   it("falls back to data/next/ when root artifact is 404 and next reference date matches today", async () => {
     const today = validTimeline.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(validTimeline), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -104,7 +104,7 @@ describe("published timeline puzzle loader and validator", () => {
 
   it("falls back to data/next/ when root artifact returns HTML fallback", async () => {
     const today = validTimeline.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(validTimeline), { headers: { "content-type": "application/json" } })
         : new Response("<!DOCTYPE html><html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
@@ -116,7 +116,7 @@ describe("published timeline puzzle loader and validator", () => {
   });
 
   it("throws missing when both root artifact and next/ return 404", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetch);
 
     await expect(loadTimelinePuzzle("/base", "2026-03-30")).rejects.toEqual(
@@ -129,7 +129,7 @@ describe("published timeline puzzle loader and validator", () => {
   it("does not prematurely serve future puzzle from next/ when root artifact is 404", async () => {
     const futureTimeline = structuredClone(validTimeline);
     futureTimeline.reference_date = "2026-10-05";
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(futureTimeline), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -145,7 +145,7 @@ describe("published timeline puzzle loader and validator", () => {
 
   it("throws missing when root artifact is 404 and next/ has invalid schema", async () => {
     const invalidTimeline = { not: "a valid timeline" };
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(invalidTimeline), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -158,7 +158,7 @@ describe("published timeline puzzle loader and validator", () => {
   });
 
   it("throws missing when root artifact is 404 and next/ has malformed JSON", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response("{ malformed", { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -171,7 +171,7 @@ describe("published timeline puzzle loader and validator", () => {
   });
 
   it("throws missing when root artifact is 404 and next/ fetch throws a network error", async () => {
-    const fetch = vi.fn(async (url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) => {
       if (url.includes("/next/")) {
         throw new Error("Network offline");
       }

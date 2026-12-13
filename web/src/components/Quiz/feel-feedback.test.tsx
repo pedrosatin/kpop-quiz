@@ -35,8 +35,8 @@ describe("AnswerFeedback feel", () => {
         evidence={[]}
         messages={messages}
         isLastQuestion={false}
-        onSubmit={vi.fn()}
-        onAdvance={vi.fn()}
+        onSubmit={vi.fn<() => void>()}
+        onAdvance={vi.fn<() => void>()}
       />,
     );
     const bar = container.querySelector(".game-actions")!;
@@ -60,8 +60,8 @@ describe("AnswerFeedback feel", () => {
         evidence={[]}
         messages={messages}
         isLastQuestion={false}
-        onSubmit={vi.fn()}
-        onAdvance={vi.fn()}
+        onSubmit={vi.fn<() => void>()}
+        onAdvance={vi.fn<() => void>()}
       />,
     );
     const bar = container.querySelector(".game-actions")!;
@@ -80,7 +80,7 @@ describe("QuizResult feel", () => {
         score={100}
         messages={messages}
         locale="pt-BR"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={10}
         correctCount={10}
         feedbackEligible={false}
@@ -99,7 +99,7 @@ describe("QuizResult feel", () => {
         score={0}
         messages={messages}
         locale="pt-BR"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={10}
         correctCount={0}
         feedbackEligible={false}

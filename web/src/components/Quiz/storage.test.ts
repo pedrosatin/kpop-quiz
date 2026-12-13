@@ -147,10 +147,7 @@ describe("quiz progress storage", () => {
     expect(clearQuizProgress(enConfig)).toBe("ok");
     expect(loadQuizProgressSave(enConfig)).toEqual({ status: "missing" });
     const stillPt = loadQuizProgressSave(ptConfig);
-    expect(stillPt.status).toBe("ok");
-    if (stillPt.status === "ok") {
-      expect(stillPt.save.locale).toBe("pt-BR");
-    }
+    expect(stillPt).toMatchObject({ status: "ok", save: { locale: "pt-BR" } });
     void enSession;
   });
 

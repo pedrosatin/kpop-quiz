@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import type { ComponentChildren } from "preact";
+import type { PlayMode } from "../../lib/quiz-types";
+import type { QuizTheme, QuizDecadeSelection } from "../Quiz/url-params";
 import { describe, expect, it, vi } from "vitest";
 import { GameSetup } from "./GameSetup";
 import { DifficultyPicker } from "./DifficultyPicker";
@@ -10,7 +12,7 @@ const messages = getMessages("pt-BR");
 
 describe("GameSetup components", () => {
   it("renders DifficultyPicker and triggers mode selection callback", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(mode: PlayMode) => void>();
     render(
       <DifficultyPicker
         playMode="standard"
@@ -24,7 +26,7 @@ describe("GameSetup components", () => {
   });
 
   it("renders TimerControl and responds to toggle", () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<(enabled: boolean) => void>();
     render(
       <TimerControl
         enabled={false}
@@ -39,17 +41,17 @@ describe("GameSetup components", () => {
   });
 
   it("allows selecting more than one formation decade", () => {
-    const onSelectDecades = vi.fn();
+    const onSelectDecades = vi.fn<(decades: QuizDecadeSelection) => void>();
     render(
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         availableDecades={[1990, 2000, 2010, 2020]}
         decades={[1990]}
         onSelectDecades={onSelectDecades}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={messages}
       />
@@ -66,10 +68,10 @@ describe("GameSetup components", () => {
     const setup = (hint?: ComponentChildren) => (
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady
         messages={messages}
         {...(hint ? { hint } : {})}
@@ -93,13 +95,13 @@ describe("GameSetup components", () => {
   });
 
   it("renders GameSetup with rules and disables start button when not ready", () => {
-    const onStart = vi.fn();
+    const onStart = vi.fn<() => void>();
     const { rerender } = render(
       <GameSetup
         playMode="expert"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
         onStart={onStart}
         isReady={false}
         messages={messages}
@@ -112,9 +114,9 @@ describe("GameSetup components", () => {
     rerender(
       <GameSetup
         playMode="expert"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
         onStart={onStart}
         isReady={true}
         messages={messages}
@@ -129,14 +131,14 @@ describe("GameSetup components", () => {
     render(
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
-        onSelectTheme={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         availableDecades={[1990, 2000]}
         decades={[]}
-        onSelectDecades={vi.fn()}
+        onSelectDecades={vi.fn<(decades: QuizDecadeSelection) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={messages}
       />
@@ -154,15 +156,15 @@ describe("GameSetup components", () => {
     const { container } = render(
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         theme="daily"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         availableDecades={[1990, 2000]}
         decades={[]}
-        onSelectDecades={vi.fn()}
+        onSelectDecades={vi.fn<(decades: QuizDecadeSelection) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={messages}
       />
@@ -194,12 +196,12 @@ describe("GameSetup components", () => {
 
   it("names the current mode, timer and decades on the closed Customize row", () => {
     const props = {
-      onSelectMode: vi.fn(),
-      onSelectTheme: vi.fn(),
+      onSelectMode: vi.fn<(mode: PlayMode) => void>(),
+      onSelectTheme: vi.fn<(theme: QuizTheme) => void>(),
       availableDecades: [1990, 2000, 2010] as Array<1990 | 2000 | 2010>,
-      onSelectDecades: vi.fn(),
-      onTimerChange: vi.fn(),
-      onStart: vi.fn(),
+      onSelectDecades: vi.fn<(decades: QuizDecadeSelection) => void>(),
+      onTimerChange: vi.fn<(enabled: boolean) => void>(),
+      onStart: vi.fn<() => void>(),
       isReady: true,
     };
     const { rerender } = render(<GameSetup {...props} playMode="standard" decades={[]} timerEnabled={false} messages={messages} />);
@@ -214,15 +216,15 @@ describe("GameSetup components", () => {
   });
 
   it("opens Customize to reach the mode", () => {
-    const onSelectMode = vi.fn();
+    const onSelectMode = vi.fn<(mode: PlayMode) => void>();
     const { container } = render(
       <GameSetup
         playMode="standard"
         onSelectMode={onSelectMode}
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={messages}
       />
@@ -238,10 +240,10 @@ describe("GameSetup components", () => {
     const { container } = render(
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         timerEnabled={false}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={messages}
       />

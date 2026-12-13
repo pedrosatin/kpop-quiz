@@ -149,11 +149,11 @@ describe("published quiz manifest", () => {
       if (legacy === undefined) continue;
       expect(entry.session_id, key).toBe(legacy.session_id);
       const session = readSession(DATA_DIR, entry);
-      expect(isQuizSession(session), `enriched session ${key}`).toBe(true);
       const withoutClues = (value: QuizSession) => value.questions.map(({ clues_available, clues_shown, ...rest }) => rest);
       const legacySession = readSession(DATA_DIR, legacy) as QuizSession;
-      expect(withoutClues(session as QuizSession), key).toEqual(withoutClues(legacySession));
-      if ((session as QuizSession).config.play_mode === "expert") expect(session).toEqual(legacySession);
+      if (!isQuizSession(session)) throw new Error(`Invalid enriched session ${key}`);
+      const comparable = session.config.play_mode === "expert" ? (value: QuizSession) => value : withoutClues;
+      expect(comparable(session), key).toEqual(comparable(legacySession));
     }
   });
 });

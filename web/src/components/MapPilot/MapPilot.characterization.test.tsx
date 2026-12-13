@@ -223,7 +223,7 @@ async function settle() {
   await act(async () => {});
 }
 
-let gtag = vi.fn();
+let gtag = vi.fn<NonNullable<Window["gtag"]>>();
 const scrolled: string[] = [];
 
 beforeEach(() => {
@@ -239,7 +239,7 @@ beforeEach(() => {
       scrolled.push(`${this.tagName.toLowerCase()}.${(this.getAttribute("class") ?? "").split(" ").join(".")}`);
     },
   });
-  gtag = vi.fn();
+  gtag = vi.fn<NonNullable<Window["gtag"]>>();
   vi.stubGlobal("gtag", gtag);
   setGameAnalyticsConsent("G-TEST", true);
   setNavigator("share", undefined);
@@ -320,7 +320,7 @@ describe("map characterization", () => {
     await settle();
     expect(capture(container)).toMatchSnapshot("13 round finished");
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     await pressShare();
     expect(capture(container)).toMatchSnapshot("14 share copied");
@@ -328,7 +328,7 @@ describe("map characterization", () => {
     expect(capture(container)).toMatchSnapshot("15 share copied again");
     expect(writeText.mock.calls).toMatchSnapshot("15 clipboard text");
 
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await pressShare();
     expect(capture(container)).toMatchSnapshot("16 share failed");
 
@@ -367,7 +367,7 @@ describe("map characterization", () => {
     await settle();
     expect(capture(container)).toMatchSnapshot("04 given up with the dates revealed");
 
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     await pressShare();
     expect(capture(container)).toMatchSnapshot("05 shared with the share sheet");

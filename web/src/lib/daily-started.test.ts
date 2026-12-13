@@ -23,7 +23,7 @@ describe("daily started marker", () => {
   });
 
   it("keeps the games started on a day and forgets them the next day", () => {
-    const listener = vi.fn();
+    const listener = vi.fn<() => void>();
     window.addEventListener(DAILY_STARTED_EVENT, listener);
     markDailyGameStarted("grid", "2026-12-04");
     markDailyGameStarted("grid", "2026-12-04");

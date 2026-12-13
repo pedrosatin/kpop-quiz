@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
+import type { QuizTheme } from "../Quiz/url-params";
 import { describe, expect, it, vi } from "vitest";
 import { GameCollection } from "./GameCollection";
 import { getMessages } from "../../i18n/catalog";
@@ -8,7 +9,7 @@ const enMessages = getMessages("en");
 
 describe("GameCollection component", () => {
   it("renders both General Quiz and Daily Quiz options in pt-BR", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(theme: QuizTheme) => void>();
     render(
       <GameCollection
         selectedTheme="history"
@@ -33,7 +34,7 @@ describe("GameCollection component", () => {
     render(
       <GameCollection
         selectedTheme="daily"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={ptMessages}
       />
     );
@@ -44,7 +45,7 @@ describe("GameCollection component", () => {
     const { unmount } = render(
       <GameCollection
         selectedTheme="daily"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={ptMessages}
         generalNote={ptMessages.quizGeneralInProgress(4, 10)}
       />
@@ -56,7 +57,7 @@ describe("GameCollection component", () => {
     render(
       <GameCollection
         selectedTheme="daily"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={enMessages}
         generalNote={enMessages.quizGeneralInProgress(4, 10)}
       />
@@ -68,7 +69,7 @@ describe("GameCollection component", () => {
     render(
       <GameCollection
         selectedTheme="daily"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={enMessages}
       />
     );
@@ -84,7 +85,7 @@ describe("GameCollection component", () => {
   });
 
   it("triggers onSelectTheme callback when switching game theme", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(theme: QuizTheme) => void>();
     render(
       <GameCollection
         selectedTheme="history"
@@ -102,7 +103,7 @@ describe("GameCollection component", () => {
     render(
       <GameCollection
         selectedTheme="history"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={ptMessages}
         disabled={true}
       />
@@ -118,7 +119,7 @@ describe("GameCollection component", () => {
     render(
       <GameCollection
         selectedTheme="history"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={ptMessages}
       />
     );

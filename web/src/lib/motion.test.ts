@@ -16,8 +16,8 @@ describe("motion helpers", () => {
       vi.fn((query: string) => ({
         matches: query === "(prefers-reduced-motion: reduce)",
         media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
+        addEventListener: vi.fn<MediaQueryList["addEventListener"]>(),
+        removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
       })),
     );
     expect(prefersReducedMotion()).toBe(true);
@@ -29,7 +29,7 @@ describe("motion helpers", () => {
   });
 
   it("vibrates when supported and reduced motion is off", () => {
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     vi.stubGlobal("navigator", { vibrate });
     vibrateOnSuccess();
@@ -37,7 +37,7 @@ describe("motion helpers", () => {
   });
 
   it("skips vibrate when prefers-reduced-motion is active", () => {
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({
@@ -58,7 +58,7 @@ describe("motion helpers", () => {
   it("swallows vibrate failures without throwing", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     vi.stubGlobal("navigator", {
-      vibrate: vi.fn(() => {
+      vibrate: vi.fn<Navigator["vibrate"]>(() => {
         throw new Error("blocked");
       }),
     });

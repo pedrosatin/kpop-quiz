@@ -13,7 +13,7 @@ describe("useQuizTimer", () => {
   });
 
   it("counts down from an absolute deadline when active", async () => {
-    const onExpire = vi.fn();
+    const onExpire = vi.fn<() => void>();
     const deadlineMs = Date.now() + 20_000;
     const { result, rerender } = renderHook(
       ({ active }) => useQuizTimer({ active, deadlineMs, onExpire }),
@@ -32,7 +32,7 @@ describe("useQuizTimer", () => {
   });
 
   it("keeps the original deadline when the parent re-renders", async () => {
-    let expireCallback = vi.fn();
+    let expireCallback = vi.fn<() => void>();
     const deadlineMs = Date.now() + 20_000;
     const { result, rerender } = renderHook(
       ({ onExpire }) => useQuizTimer({ active: true, deadlineMs, onExpire }),
@@ -46,7 +46,7 @@ describe("useQuizTimer", () => {
     });
     expect(result.current.secondsLeft).toBe(20);
 
-    expireCallback = vi.fn();
+    expireCallback = vi.fn<() => void>();
     rerender({ onExpire: expireCallback });
 
     await act(async () => {
@@ -57,7 +57,7 @@ describe("useQuizTimer", () => {
   });
 
   it("calls onExpire once when the deadline has passed", async () => {
-    const onExpire = vi.fn();
+    const onExpire = vi.fn<() => void>();
     const deadlineMs = Date.now() - 500;
     renderHook(() => useQuizTimer({ active: true, deadlineMs, onExpire }));
 

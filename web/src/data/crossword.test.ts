@@ -153,7 +153,7 @@ describe("crossword artifact contract", () => {
     const today = await buildCrosswordDaily(board, TODAY);
     const yesterday = await buildCrosswordDaily(board, "2026-10-28");
     const serve = (main: unknown, next: unknown) => {
-      const fetchMock = vi.fn().mockImplementation((url: string) => {
+      const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockImplementation((url: string) => {
         // No publication record in these cases: see the record test below.
         const body = String(url).includes("crossword-publication.") ? 404 : String(url).includes("/next/") ? next : main;
         if (body === 404) return Promise.resolve(new Response("", { status: 404 }));
@@ -188,7 +188,7 @@ describe("crossword artifact contract", () => {
     const yesterday = await buildCrosswordDaily(board, "2026-10-28");
     const played = { ...buildCrosswordOmissionRecord(TODAY), state: "played", qids: [...board.vocabulary], reason: null };
     const serve = (files: Record<string, unknown>) => {
-      const fetchMock = vi.fn().mockImplementation((url: string) => {
+      const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockImplementation((url: string) => {
         const body = files[String(url)];
         if (body === undefined) return Promise.resolve(new Response("", { status: 404 }));
         return Promise.resolve(new Response(typeof body === "string" ? body : JSON.stringify(body)));
@@ -266,38 +266,43 @@ const CROSSWORD_CALENDAR_DATES = [
   { value: "0099-01-01", accepted: true, label: "year 0099" },
 ] as const;
 
-describe("crossword calendar date policy", () => {
-  it.each(CROSSWORD_CALENDAR_DATES)(
-    "puzzle reference_date $label ($value): accepted is $accepted",
-    async ({ value, accepted }) => {
-      const payload = structuredClone(published) as unknown as CrosswordPuzzle;
-      payload.reference_date = value;
-      payload.dataset_version = await crosswordChecksum(payload);
-      if (accepted) {
-        await expect(validateCrosswordPuzzle(payload)).resolves.toBeTruthy();
-      } else {
-        await expect(validateCrosswordPuzzle(payload)).rejects.toBeInstanceOf(CrosswordArtifactError);
-      }
-    },
-  );
+const VALID_CALENDAR_DATES = CROSSWORD_CALENDAR_DATES.filter(({ accepted }) => accepted);
+const INVALID_CALENDAR_DATES = CROSSWORD_CALENDAR_DATES.filter(({ accepted }) => !accepted);
 
-  it.each(CROSSWORD_CALENDAR_DATES)(
-    "daily reference_date $label ($value): accepted is $accepted",
-    async ({ value, accepted }) => {
-      const envelope = await buildOmittedCrosswordDaily(TODAY);
-      envelope.reference_date = value;
-      if (accepted) {
-        // Keep previous.date on the day before so history is not what refuses.
-        const previous = new Date(`${value}T00:00:00Z`);
-        previous.setUTCDate(previous.getUTCDate() - 1);
-        envelope.previous = { state: "omitted", date: previous.toISOString().slice(0, 10), qids: [] };
-      }
-      envelope.dataset_version = await crosswordChecksum(envelope);
-      if (accepted) {
-        await expect(validateCrosswordDaily(envelope)).resolves.toMatchObject({ status: "omitted", reference_date: value });
-      } else {
-        await expect(validateCrosswordDaily(envelope)).rejects.toBeInstanceOf(CrosswordArtifactError);
-      }
-    },
-  );
+async function puzzleWithDate(date: string) {
+  const payload = structuredClone(published) as unknown as CrosswordPuzzle;
+  payload.reference_date = date;
+  payload.dataset_version = await crosswordChecksum(payload);
+  return payload;
+}
+
+async function omittedDayWithDate(date: string, previousDate?: string) {
+  const envelope = await buildOmittedCrosswordDaily(TODAY);
+  envelope.reference_date = date;
+  if (previousDate !== undefined) {
+    envelope.previous = { state: "omitted", date: previousDate, qids: [] };
+  }
+  envelope.dataset_version = await crosswordChecksum(envelope);
+  return envelope;
+}
+
+describe("crossword calendar date policy", () => {
+  it.each(VALID_CALENDAR_DATES)("accepts puzzle reference_date $label ($value)", async ({ value }) => {
+    await expect(validateCrosswordPuzzle(await puzzleWithDate(value))).resolves.toBeTruthy();
+  });
+
+  it.each(INVALID_CALENDAR_DATES)("rejects puzzle reference_date $label ($value)", async ({ value }) => {
+    await expect(validateCrosswordPuzzle(await puzzleWithDate(value))).rejects.toBeInstanceOf(CrosswordArtifactError);
+  });
+
+  it.each(VALID_CALENDAR_DATES)("accepts daily reference_date $label ($value)", async ({ value }) => {
+    const previous = new Date(`${value}T00:00:00Z`);
+    previous.setUTCDate(previous.getUTCDate() - 1);
+    const envelope = await omittedDayWithDate(value, previous.toISOString().slice(0, 10));
+    await expect(validateCrosswordDaily(envelope)).resolves.toMatchObject({ status: "omitted", reference_date: value });
+  });
+
+  it.each(INVALID_CALENDAR_DATES)("rejects daily reference_date $label ($value)", async ({ value }) => {
+    await expect(validateCrosswordDaily(await omittedDayWithDate(value))).rejects.toBeInstanceOf(CrosswordArtifactError);
+  });
 });

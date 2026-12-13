@@ -219,9 +219,9 @@ describe("TimelineBoard", () => {
   });
 
   it("invokes onMoveUp, onMoveDown, and onReorder callbacks when reordering", () => {
-    const onMoveUp = vi.fn();
-    const onMoveDown = vi.fn();
-    const onReorder = vi.fn();
+    const onMoveUp = vi.fn<(index: number) => void>();
+    const onMoveDown = vi.fn<(index: number) => void>();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
 
     render(
       <TimelineBoard
@@ -267,7 +267,7 @@ describe("TimelineBoard", () => {
   });
 
   it("starts touch drag only from the handle, ignores multi-touch, and cancels on Escape or pointercancel", () => {
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
     const { container } = render(<TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />);
     mockCardLayout();
     const board = container.querySelector(".timeline-board-wrapper")!;
@@ -306,7 +306,7 @@ describe("TimelineBoard", () => {
 
   it("does not re-render the board on pointermove and commits once on pointerup", () => {
     let cardRenders = 0;
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
     const { container } = render(
       <TimelineBoard
         events={events}
@@ -341,11 +341,11 @@ describe("TimelineBoard", () => {
   });
 
   it("brings the moved card into view only after a move, where a drop keeps focus and a button move focuses its button", () => {
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     Element.prototype.scrollIntoView = scrollIntoView;
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
     try {
-      render(<TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn()} onGiveUp={vi.fn()} />);
+      render(<TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn<() => void>()} onGiveUp={vi.fn<() => void>()} />);
       mockCardLayout();
       const draggedTitle = events[0]!.title["pt-BR"];
 
@@ -381,7 +381,7 @@ describe("TimelineBoard", () => {
   });
 
   it("marks the board while a card is dragged and clears it on drop and on a cancelled drag", () => {
-    const { container } = render(<TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn()} onGiveUp={vi.fn()} />);
+    const { container } = render(<TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn<() => void>()} onGiveUp={vi.fn<() => void>()} />);
     mockCardLayout();
     const board = container.querySelector(".timeline-board-wrapper")!;
     const controls = container.querySelector(".timeline-controls")!;
@@ -410,7 +410,7 @@ describe("TimelineBoard", () => {
   });
 
   it("disables submit button and locks duplicate clicks on submit", () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<() => void>();
     render(<TimelineBoard events={events} locale="pt-BR" onSubmit={onSubmit} />);
     const submitBtn = screen.getByRole("button", { name: "Verificar ordem" });
     expect(submitBtn).toBeEnabled();
@@ -430,15 +430,15 @@ describe("TimelineBoard", () => {
 
   it("accepts a first submit made right after navigation", () => {
     vi.spyOn(performance, "now").mockReturnValue(150);
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<() => void>();
     render(<TimelineBoard events={events} locale="pt-BR" onSubmit={onSubmit} />);
     fireEvent.click(screen.getByRole("button", { name: "Verificar ordem" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("disables reorder buttons and drag handles when gameStatus is submitted", () => {
-    const onReorder = vi.fn();
-    render(<TimelineBoard events={events} locale="pt-BR" gameStatus="submitted" onSubmit={vi.fn()} onReorder={onReorder} />);
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
+    render(<TimelineBoard events={events} locale="pt-BR" gameStatus="submitted" onSubmit={vi.fn<() => void>()} onReorder={onReorder} />);
     mockCardLayout();
     screen.getAllByRole("listitem").forEach((card) => {
       expect(card).not.toHaveAttribute("draggable");
@@ -455,7 +455,7 @@ describe("TimelineBoard", () => {
   });
 
   it("activates reorder and submit buttons with Enter and Space", () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<() => void>();
     render(<TimelineBoard events={events} locale="pt-BR" onSubmit={onSubmit} />);
     const cards = screen.getAllByRole("listitem");
 
@@ -486,7 +486,7 @@ describe("TimelineBoard", () => {
 
   it("has no axe accessibility violations", async () => {
     const { container } = render(
-      <TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn()} />
+      <TimelineBoard events={events} locale="pt-BR" onSubmit={vi.fn<() => void>()} />
     );
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);

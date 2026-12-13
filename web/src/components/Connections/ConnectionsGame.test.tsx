@@ -418,7 +418,7 @@ describe("ConnectionsGame component integration", () => {
   });
 
   it("vibrates per solved category and at the finish, then stays quiet on restore", () => {
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { vibrate }));
     try {
       const { unmount } = renderGame();
@@ -658,7 +658,7 @@ describe("Connections share", () => {
   });
 
   it("copies the result and announces it again on a second copy", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
 
@@ -685,7 +685,7 @@ describe("Connections share", () => {
   });
 
   it("shows the text to copy by hand and says so when the clipboard refuses", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     const { container } = await winAndShare();
 
     expect(liveRegion(container)).toHaveTextContent(pt.shareFailed);
@@ -704,8 +704,8 @@ describe("Connections share", () => {
   });
 
   it("treats a closed share sheet as no error and does not copy", async () => {
-    const share = vi.fn().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
@@ -718,7 +718,7 @@ describe("Connections share", () => {
 
   it("falls back to the clipboard when the share sheet fails", async () => {
     setNavigator("share", vi.fn().mockRejectedValue(Object.assign(new Error("no"), { name: "NotAllowedError" })));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
     await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -728,7 +728,7 @@ describe("Connections share", () => {
   it("stops the Copied timer when the result goes away", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      setNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
+      setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined) });
       const { unmount } = await winAndShare();
       expect(vi.getTimerCount()).toBeGreaterThan(0);
       unmount();

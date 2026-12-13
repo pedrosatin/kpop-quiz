@@ -55,8 +55,8 @@ describe("StatsPortability", () => {
 
   it("triggers a download of kpop-quiz-stats.json on export", async () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(4, 4)));
-    const createObjectURL = vi.fn((_blob: unknown) => "blob:mock-url");
-    const revokeObjectURL = vi.fn();
+    const createObjectURL = vi.fn<(obj: Blob | MediaSource) => string>((_blob: unknown) => "blob:mock-url");
+    const revokeObjectURL = vi.fn<(url: string) => void>();
     URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = revokeObjectURL;
     let download: string | null = null;
@@ -66,7 +66,7 @@ describe("StatsPortability", () => {
       download = this.getAttribute("download");
     });
 
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" />);
     fireEvent.click(screen.getByText("Exportar estatísticas"));
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ describe("StatsPortability", () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(1, 0)));
     stubFileReader(JSON.stringify(makeStats(10, 8)));
     const { container } = render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" />
     );
 
     expect(screen.queryByText("80%")).not.toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("StatsPortability", () => {
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(3, 1)));
       // Noon UTC is October 1 in every time zone from UTC-11 to UTC+11.
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
 
       const confirm = await screen.findByRole("alertdialog", {
@@ -139,7 +139,7 @@ describe("StatsPortability", () => {
       const before = JSON.stringify(makeStats(3, 1));
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, before);
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const onStatsChange = vi.fn();
+      const onStatsChange = vi.fn<(stats: PlayerStats) => void>();
       const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={onStatsChange} />);
       pickFile(container);
 
@@ -152,7 +152,7 @@ describe("StatsPortability", () => {
       const before = JSON.stringify(makeStats(3, 1));
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, before);
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const onStatsChange = vi.fn();
+      const onStatsChange = vi.fn<(stats: PlayerStats) => void>();
       const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={onStatsChange} />);
       pickFile(container);
 
@@ -170,7 +170,7 @@ describe("StatsPortability", () => {
       const before = JSON.stringify(makeStats(3, 1));
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, before);
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const onClose = vi.fn();
+      const onClose = vi.fn<() => void>();
       const { container } = render(<StatsModal isOpen={true} onClose={onClose} locale="pt-BR" />);
       pickFile(container);
 
@@ -188,7 +188,7 @@ describe("StatsPortability", () => {
 
     it("says the export date is unknown for a file from before exportedAt", async () => {
       stubFileReader(exported(fileStats()));
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
 
       const confirm = await screen.findByRole("alertdialog");
@@ -199,7 +199,7 @@ describe("StatsPortability", () => {
 
     it("treats an exportedAt that is not a date as unknown", async () => {
       stubFileReader(exported(fileStats(), "yesterday"));
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
 
       const confirm = await screen.findByRole("alertdialog");
@@ -209,7 +209,7 @@ describe("StatsPortability", () => {
     it("renders the confirmation in English", async () => {
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(3, 1)));
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const { container } = render(<StatsPortability locale="en" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="en" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
 
       const confirm = await screen.findByRole("alertdialog", {
@@ -232,7 +232,7 @@ describe("StatsPortability", () => {
       const stats = fileStats();
       stats.overall.lastPlayedDate = "9999-12-31";
       stubFileReader(exported(stats, "2026-10-01T12:00:00.000Z"));
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
 
       await waitFor(() =>
@@ -244,7 +244,7 @@ describe("StatsPortability", () => {
 
     it("opening the reset confirmation drops a pending import", async () => {
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       pickFile(container);
       await screen.findByRole("alertdialog");
 
@@ -256,7 +256,7 @@ describe("StatsPortability", () => {
     it("has zero axe violations with the confirmation open", async () => {
       localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(3, 1)));
       stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
-      const { container } = render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" />);
+      const { container } = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" />);
       pickFile(container);
       await screen.findByRole("alertdialog");
 
@@ -267,7 +267,7 @@ describe("StatsPortability", () => {
 
   it("shows the catalog import error on invalid file", async () => {
     stubFileReader("not-json{{{");
-    const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+    const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
     fireEvent.change(fileInput(container), {
       target: { files: [new File(["x"], "bad.json", { type: "application/json" })] },
     });
@@ -280,7 +280,7 @@ describe("StatsPortability", () => {
     "read failure (%s) announces the import error and resets the input",
     async (trigger) => {
       stubFileReader("x", trigger);
-      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
       fireEvent.change(fileInput(container), {
         target: { files: [new File(["x"], "s.json", { type: "application/json" })] },
       });
@@ -293,7 +293,7 @@ describe("StatsPortability", () => {
     const before = JSON.stringify(makeStats(10, 8));
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, before);
     stubFileReader("not-json{{{");
-    const { container } = render(<StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" />);
+    const { container } = render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" />);
     expect(screen.getByText("80%")).toBeInTheDocument();
     fireEvent.change(fileInput(container), {
       target: { files: [new File(["x"], "bad.json", { type: "application/json" })] },
@@ -305,14 +305,14 @@ describe("StatsPortability", () => {
 
   it("shows the import error for an empty file", async () => {
     stubFileReader("");
-    const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn()} />);
+    const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
     fireEvent.change(fileInput(container), { target: { files: [new File([], "e.json", { type: "application/json" })] } });
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("O arquivo não está no formato esperado."));
   });
 
   it("asks for inline confirmation and cancels the reset", () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(5, 5)));
-    const onStatsChange = vi.fn();
+    const onStatsChange = vi.fn<(stats: PlayerStats) => void>();
     render(<StatsPortability locale="pt-BR" onStatsChange={onStatsChange} />);
 
     fireEvent.click(screen.getByText("Apagar dados"));
@@ -331,7 +331,7 @@ describe("StatsPortability", () => {
   it("clears stats on confirm and announces in the aria-live region", async () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(5, 5)));
     const { container } = render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" />
     );
 
     expect(screen.getByText("100%")).toBeInTheDocument();
@@ -346,7 +346,7 @@ describe("StatsPortability", () => {
   });
 
   it("renders correctly in English", () => {
-    render(<StatsModal isOpen={true} onClose={vi.fn()} locale="en" stats={makeStats(2, 1)} />);
+    render(<StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="en" stats={makeStats(2, 1)} />);
 
     expect(screen.getByText("Your stats")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close stats" })).toBeInTheDocument();
@@ -357,7 +357,7 @@ describe("StatsPortability", () => {
 
   it("renders with zero violations in axe accessibility audit", async () => {
     const { container } = render(
-      <StatsModal isOpen={true} onClose={vi.fn()} locale="pt-BR" stats={makeStats(10, 8)} />
+      <StatsModal isOpen={true} onClose={vi.fn<() => void>()} locale="pt-BR" stats={makeStats(10, 8)} />
     );
 
     const results = await axe.run(container);

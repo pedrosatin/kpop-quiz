@@ -51,8 +51,8 @@ describe("daily archive paths and dates", () => {
 
   it("refuses a date that is not a calendar day", () => {
     for (const date of ["2026-02-30", "2026-9-01", "daily", "../x"]) {
-      expect(() => archiveFilename("grid", date)).toThrow();
-      expect(() => archiveDayPath("grid", date, "pt-BR")).toThrow();
+      expect(() => archiveFilename("grid", date)).toThrow(`invalid archive date: ${date}`);
+      expect(() => archiveDayPath("grid", date, "pt-BR")).toThrow(`invalid archive date: ${date}`);
     }
   });
 

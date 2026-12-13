@@ -46,9 +46,10 @@ describe("foundCellColors", () => {
     const colors = foundCellColors(puzzle.words, found);
     const shindongIndex = puzzle.words.indexOf(word("SHINDONG"));
     for (const key of keysOf(word("SHINDONG"))) expect(colors.get(key)).toBe(shindongIndex % 6);
-    for (const key of keysOf(word("EUNHYUK"))) {
-      if (!keysOf(word("SHINDONG")).includes(key) && !keysOf(word("LEESUNGMIN")).includes(key)) expect(colors.has(key)).toBe(false);
-    }
+    const foundKeys = new Set([...keysOf(word("SHINDONG")), ...keysOf(word("LEESUNGMIN"))]);
+    const unfoundKeys = keysOf(word("EUNHYUK")).filter((key) => !foundKeys.has(key));
+    expect(unfoundKeys.length).toBeGreaterThan(0);
+    for (const key of unfoundKeys) expect(colors.has(key)).toBe(false);
   });
 
   it("gives a shared cell the color of the later word", () => {

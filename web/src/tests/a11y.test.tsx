@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/preact";
 import axe from "axe-core";
+import type { QuizTheme } from "../components/Quiz/url-params";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { GameSetup } from "../components/GameSetup/GameSetup";
 import { GameCollection } from "../components/GameSetup/GameCollection";
@@ -15,7 +16,7 @@ import { ResultCard } from "../components/Results/ResultCard";
 import { EndActions, END_ACTION_LINK } from "../components/Results/EndActions";
 import { ReviewAnswers } from "../components/Results/ReviewAnswers";
 import { getMessages } from "../i18n/catalog";
-import type { LicensedMedia as LicensedMediaType, QuizOption, QuizQuestion } from "../lib/quiz-types";
+import type { LicensedMedia as LicensedMediaType, QuizOption, QuizQuestion, PlayMode } from "../lib/quiz-types";
 import type { QuestionResult } from "../components/Quiz/types";
 
 const ptMessages = getMessages("pt-BR");
@@ -117,12 +118,12 @@ describe("Automated accessibility audits with axe-core", () => {
     const { container } = render(
       <GameSetup
         playMode="standard"
-        onSelectMode={vi.fn()}
+        onSelectMode={vi.fn<(mode: PlayMode) => void>()}
         theme="history"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         timerEnabled={true}
-        onTimerChange={vi.fn()}
-        onStart={vi.fn()}
+        onTimerChange={vi.fn<(enabled: boolean) => void>()}
+        onStart={vi.fn<() => void>()}
         isReady={true}
         messages={ptMessages}
       />
@@ -135,7 +136,7 @@ describe("Automated accessibility audits with axe-core", () => {
     const { container } = render(
       <GameCollection
         selectedTheme="history"
-        onSelectTheme={vi.fn()}
+        onSelectTheme={vi.fn<(theme: QuizTheme) => void>()}
         messages={ptMessages}
       />
     );
@@ -158,7 +159,7 @@ describe("Automated accessibility audits with axe-core", () => {
           prompt={sampleQuestion.prompt}
           options={sampleQuestion.options}
           selectedOptionId="opt-1"
-          onSelectOption={vi.fn()}
+          onSelectOption={vi.fn<(id: string) => void>()}
           answered={false}
           correctOptionId={sampleQuestion.answer_option_id}
           legendLabel={ptMessages.chooseAnswer}
@@ -176,7 +177,7 @@ describe("Automated accessibility audits with axe-core", () => {
             revealedClues={[]}
             hintCost={sampleQuestion.hint_cost}
             answered={false}
-            onRevealClue={vi.fn()}
+            onRevealClue={vi.fn<() => void>()}
             messages={ptMessages}
           />
         </QuestionCard>
@@ -201,7 +202,7 @@ describe("Automated accessibility audits with axe-core", () => {
           prompt={sampleQuestion.prompt}
           options={sampleQuestion.options}
           selectedOptionId={null}
-          onSelectOption={vi.fn()}
+          onSelectOption={vi.fn<(id: string) => void>()}
           answered={false}
           correctOptionId={sampleQuestion.answer_option_id}
           legendLabel={ptMessages.chooseAnswer}
@@ -219,7 +220,7 @@ describe("Automated accessibility audits with axe-core", () => {
             revealedClues={[sampleQuestion.clues_available[0]!.id]}
             hintCost={sampleQuestion.hint_cost}
             answered={false}
-            onRevealClue={vi.fn()}
+            onRevealClue={vi.fn<() => void>()}
             messages={ptMessages}
           />
         </QuestionCard>
@@ -242,8 +243,8 @@ describe("Automated accessibility audits with axe-core", () => {
         evidence={sampleQuestion.evidence}
         messages={ptMessages}
         isLastQuestion={false}
-        onSubmit={vi.fn()}
-        onAdvance={vi.fn()}
+        onSubmit={vi.fn<() => void>()}
+        onAdvance={vi.fn<() => void>()}
       />
     );
     const results = await axe.run(container);
@@ -263,8 +264,8 @@ describe("Automated accessibility audits with axe-core", () => {
         evidence={sampleQuestion.evidence}
         messages={ptMessages}
         isLastQuestion={false}
-        onSubmit={vi.fn()}
-        onAdvance={vi.fn()}
+        onSubmit={vi.fn<() => void>()}
+        onAdvance={vi.fn<() => void>()}
       />
     );
     const results = await axe.run(container);
@@ -284,8 +285,8 @@ describe("Automated accessibility audits with axe-core", () => {
         evidence={sampleQuestion.evidence}
         messages={ptMessages}
         isLastQuestion={true}
-        onSubmit={vi.fn()}
-        onAdvance={vi.fn()}
+        onSubmit={vi.fn<() => void>()}
+        onAdvance={vi.fn<() => void>()}
       />
     );
     const results = await axe.run(container);
@@ -298,7 +299,7 @@ describe("Automated accessibility audits with axe-core", () => {
         score={100}
         messages={ptMessages}
         locale="pt-BR"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={2}
         correctCount={1}
         elapsedSeconds={23}
@@ -317,7 +318,7 @@ describe("Automated accessibility audits with axe-core", () => {
         score={100}
         messages={ptMessages}
         locale="pt-BR"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={2}
         correctCount={1}
         elapsedSeconds={23}
@@ -374,7 +375,7 @@ describe("Automated accessibility audits with axe-core", () => {
           prompt={sampleQuestion.prompt}
           options={sampleQuestion.options}
           selectedOptionId={null}
-          onSelectOption={vi.fn()}
+          onSelectOption={vi.fn<(id: string) => void>()}
           answered={false}
           correctOptionId={sampleQuestion.answer_option_id}
           legendLabel={ptMessages.chooseAnswer}
@@ -421,9 +422,9 @@ describe("Automated accessibility audits with axe-core", () => {
         playMode="standard"
         selectedId="opt-1"
         answered={false}
-        onSelectOption={vi.fn()}
-        onSubmit={vi.fn()}
-        onRevealClue={vi.fn()}
+        onSelectOption={vi.fn<(id: string) => void>()}
+        onSubmit={vi.fn<() => void>()}
+        onRevealClue={vi.fn<() => void>()}
         messages={ptMessages}
       />
     );
@@ -438,9 +439,9 @@ describe("Automated accessibility audits with axe-core", () => {
         playMode="standard"
         selectedId="opt-1"
         answered={true}
-        onSelectOption={vi.fn()}
-        onSubmit={vi.fn()}
-        onRevealClue={vi.fn()}
+        onSelectOption={vi.fn<(id: string) => void>()}
+        onSubmit={vi.fn<() => void>()}
+        onRevealClue={vi.fn<() => void>()}
         messages={ptMessages}
       />
     );
