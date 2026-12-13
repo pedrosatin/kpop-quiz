@@ -320,8 +320,7 @@ export function MapPilotMap({
             svgEl.style.transformOrigin = "";
           }
         },
-        () => {},
-      );
+      ).catch(() => {});
     }
 
     const continueFlip = viewChanged && flipOrigin.current && flipAnim.current && !prefersReducedMotion();

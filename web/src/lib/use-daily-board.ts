@@ -26,7 +26,7 @@ export function useDailyBoard<T, E extends string = "missing" | "invalid">({
   ErrorType,
 }: UseDailyBoardOptions<T, E | "invalid">): {
   state: DailyBoardState<T, E | "invalid">;
-  reload: () => Promise<void>;
+  reload: () => void;
 } {
   const [state, setState] = useState<DailyBoardState<T, E | "invalid">>(() =>
     initialBoard && !archiveDate
@@ -34,7 +34,7 @@ export function useDailyBoard<T, E extends string = "missing" | "invalid">({
       : { status: "loading" },
   );
 
-  const reload = useCallback(async () => {
+  const load = useCallback(async () => {
     if (archiveDate && !isArchivedDay(archiveDate)) {
       setState({ status: "today" });
       return;
@@ -57,9 +57,11 @@ export function useDailyBoard<T, E extends string = "missing" | "invalid">({
     }
   }, [initialBoard, archiveDate, baseUrl, loadDaily, loadArchive, ErrorType]);
 
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  const reload = useCallback(() => {
+    void load();
+  }, [load]);
+
+  useEffect(reload, [reload]);
 
   return { state, reload };
 }

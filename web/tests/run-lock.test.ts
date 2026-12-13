@@ -34,7 +34,7 @@ function start(rounds: number, holdMs: number, mode = ""): Child {
 /** Resolves with the exit code, or rejects if the child outlives `ms`. */
 function exit({ proc, code }: Child, ms: number): Promise<number | null> {
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, reject) => {
+  const late = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
       proc.kill("SIGKILL");
       reject(new Error(`child ${proc.pid} still waiting after ${ms} ms`));

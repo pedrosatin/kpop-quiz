@@ -113,8 +113,7 @@ function recordMoves(page: Page): Promise<void> {
           () => {
             move.finishedMs = Number(document.timeline.currentTime) - movedAt;
           },
-          () => undefined,
-        );
+        ).catch(() => undefined);
       });
     };
     addEventListener("click", record, { capture: true });

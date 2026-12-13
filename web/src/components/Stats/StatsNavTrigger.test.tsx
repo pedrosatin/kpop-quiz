@@ -49,12 +49,12 @@ describe("StatsNavTrigger", () => {
     expect(screen.getByTestId("mock-initial-tab")).toHaveTextContent("overall");
   });
 
-  it("opens the modal with 'overall' tab when kpop:open-stats event is dispatched without a specific tab", () => {
+  it("opens the modal with 'overall' tab when kpop:open-stats event is dispatched without a specific tab", async () => {
     render(<StatsNavTrigger locale="en" />);
 
     expect(screen.queryByTestId("mock-stats-modal")).not.toBeInTheDocument();
 
-    act(() => {
+    await act(() => {
         const event = new CustomEvent("kpop:open-stats");
         window.dispatchEvent(event);
     });
@@ -63,12 +63,12 @@ describe("StatsNavTrigger", () => {
     expect(screen.getByTestId("mock-initial-tab")).toHaveTextContent("overall");
   });
 
-  it("opens the modal with specific tab when kpop:open-stats event is dispatched with a detail tab", () => {
+  it("opens the modal with specific tab when kpop:open-stats event is dispatched with a detail tab", async () => {
     render(<StatsNavTrigger locale="en" />);
 
     expect(screen.queryByTestId("mock-stats-modal")).not.toBeInTheDocument();
 
-    act(() => {
+    await act(() => {
         const event = new CustomEvent("kpop:open-stats", {
         detail: { tab: "name-guess" }
         });
@@ -79,10 +79,10 @@ describe("StatsNavTrigger", () => {
     expect(screen.getByTestId("mock-initial-tab")).toHaveTextContent("name-guess");
   });
 
-  it("closes the modal when onClose is called", () => {
+  it("closes the modal when onClose is called", async () => {
     render(<StatsNavTrigger locale="en" />);
 
-    act(() => {
+    await act(() => {
         // Open the modal first
         const event = new CustomEvent("kpop:open-stats");
         window.dispatchEvent(event);
@@ -117,17 +117,17 @@ describe("StatsNavTrigger", () => {
     expect(screen.getByTestId("mock-initial-tab")).toHaveTextContent("connections");
   });
 
-  it("opens an event without a tab on the page's game too", () => {
+  it("opens an event without a tab on the page's game too", async () => {
     render(<StatsNavTrigger locale="en" game="word-search" />);
 
-    act(() => {
+    await act(() => {
       window.dispatchEvent(new CustomEvent("kpop:open-stats"));
     });
 
     expect(screen.getByTestId("mock-initial-tab")).toHaveTextContent("word-search");
   });
 
-  it("hands its button to the window as the focus target on close", () => {
+  it("hands its button to the window as the focus target on close", async () => {
     const messages = getMessages("en");
     render(<StatsNavTrigger locale="en" game="quiz" />);
 
@@ -136,7 +136,7 @@ describe("StatsNavTrigger", () => {
     fireEvent.click(screen.getByTestId("mock-close-btn"));
 
     // An event opening keeps the default: the element focused before.
-    act(() => {
+    await act(() => {
       window.dispatchEvent(new CustomEvent("kpop:open-stats"));
     });
     expect(screen.getByTestId("mock-return-focus")).toHaveTextContent("none");

@@ -47,7 +47,7 @@ function replayFromPublished(ctx: QuizLoadContext, request: number): void {
       if (request !== match.loadRequestRef.current) return;
       beginReplayedRound(ctx);
     })
-    .catch((error) => {
+    .catch((error: unknown) => {
       if (request !== match.loadRequestRef.current) return;
       match.setState(error instanceof QuizArtifactError ? error.kind : "invalid");
     });
@@ -76,7 +76,7 @@ function replayCatalogRound(ctx: QuizLoadContext): void {
       if (request !== match.loadRequestRef.current) return;
       applyCatalogReplay(ctx, round);
     })
-    .catch((error) => handleReplayFailure(ctx, request, error));
+    .catch((error: unknown) => handleReplayFailure(ctx, request, error));
 }
 
 /**

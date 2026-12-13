@@ -73,8 +73,8 @@ function walkTo(to: { row: number; col: number }) {
   for (let c = col; c > to.col; c--) press("ArrowLeft");
 }
 
-function tick(seconds: number) {
-  act(() => {
+async function tick(seconds: number) {
+  await act(() => {
     vi.advanceTimersByTime(seconds * 1000);
   });
 }
@@ -207,7 +207,7 @@ describe("word search characterization", () => {
     tap(container, 9, 0);
     expect(capture(container)).toMatchSnapshot("13 name found by its last token");
 
-    tick(3);
+    await tick(3);
     expect(capture(container)).toMatchSnapshot("14 timer after three seconds");
 
     click(t.showWords);
@@ -252,7 +252,7 @@ describe("word search characterization", () => {
 
     // A finished board ignores input.
     tap(container, 0, 0);
-    tick(5);
+    await tick(5);
     expect(capture(container)).toMatchSnapshot("24 input after the win");
 
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -279,7 +279,7 @@ describe("word search characterization", () => {
     const { container } = render(<WordSearchGame locale={locale} puzzle={puzzle} />);
     select(container, word("SHINDONG"));
     tap(container, 0, 0);
-    tick(7);
+    await tick(7);
     expect(capture(container)).toMatchSnapshot("01 one word found and a start marked");
 
     click(messages.giveUp);
@@ -368,10 +368,10 @@ describe("word search characterization", () => {
     expect(restored).toMatchSnapshot();
   });
 
-  it("pins the raw save written after each step", () => {
+  it("pins the raw save written after each step", async () => {
     const { container } = render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
     const saves: Array<string | null> = [localStorage.getItem(storageKey)];
-    tick(2);
+    await tick(2);
     saves.push(localStorage.getItem(storageKey));
     select(container, word("SHINDONG"));
     saves.push(localStorage.getItem(storageKey));
@@ -379,7 +379,7 @@ describe("word search characterization", () => {
     saves.push(localStorage.getItem(storageKey));
     for (const w of puzzle.words) select(container, w);
     saves.push(localStorage.getItem(storageKey));
-    tick(3);
+    await tick(3);
     saves.push(localStorage.getItem(storageKey));
     expect(saves).toMatchSnapshot();
   });

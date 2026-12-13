@@ -19,11 +19,11 @@ describe("useGameShareAction reentry", () => {
     vi.stubGlobal("navigator", { share });
     const { result } = renderHook(() => useGameShareAction());
     let pending!: Promise<void>;
-    act(() => { pending = result.current.handleShare("result"); });
+    await act(() => { pending = result.current.handleShare("result"); });
     await result.current.handleShare("result");
     expect(share).toHaveBeenCalledTimes(1);
     await act(async () => { cancel({ name: "AbortError" }); await pending; });
-    act(() => { pending = result.current.handleShare("result"); });
+    await act(() => { pending = result.current.handleShare("result"); });
     expect(share).toHaveBeenCalledTimes(2);
     await act(async () => { cancel({ name: "AbortError" }); await pending; });
   });

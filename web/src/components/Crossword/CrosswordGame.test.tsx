@@ -299,12 +299,12 @@ describe("CrosswordGame", () => {
     expect(localStorage.getItem(`kpop-crossword-${"0".repeat(64)}`)).toBeNull();
   });
 
-  it("reports revealing the board as a give-up", () => {
+  it("reports revealing the board as a give-up", async () => {
     const gtag = vi.fn();
     vi.stubGlobal("gtag", gtag);
     analytics.setGameAnalyticsConsent("G-TEST", true);
     const { result } = renderHook(() => useCrosswordGame(puzzle, "en"));
-    act(() => result.current.reveal());
+    await act(() => result.current.reveal());
     expect(gtag.mock.calls.map((call) => call[1])).toEqual(["game_start", "game_complete"]);
     expect(gtag.mock.calls[1]![2]).toMatchObject({ daily: "yes", outcome: "give_up" });
     analytics.setGameAnalyticsConsent("", false);

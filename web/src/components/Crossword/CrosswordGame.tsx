@@ -57,7 +57,7 @@ export function CrosswordGame({
       return (
         <section id="crossword" tabIndex={-1} class="game-card game-card--wide state" data-testid="game-missing" data-error-kind={state.kind} aria-live="polite">
           <p class="state-error">{errorByKind[state.kind]}</p>
-          <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={() => { void reload(); }}>
+          <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={reload}>
             {messages.retry}
           </button>
         </section>

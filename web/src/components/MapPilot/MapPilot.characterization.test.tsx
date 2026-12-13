@@ -150,9 +150,9 @@ const DESKTOP_MAP = { left: 100, top: 200, width: 644, height: 258 };
 const layout = {
   narrow: false,
   listeners: new Set<() => void>(),
-  set(narrow: boolean) {
+  async set(narrow: boolean) {
     this.narrow = narrow;
-    act(() => this.listeners.forEach((listener) => listener()));
+    await act(() => this.listeners.forEach((listener) => listener()));
   },
 };
 
@@ -377,7 +377,7 @@ describe("map characterization", () => {
     expect(gtag.mock.calls).toMatchSnapshot("06 analytics events");
   });
 
-  it.each(["pt-BR", "en"] as const)("zooms and picks on a narrow screen the same way in %s", (locale: Locale) => {
+  it.each(["pt-BR", "en"] as const)("zooms and picks on a narrow screen the same way in %s", async (locale: Locale) => {
     const copy = MAP_PILOT_COPY[locale];
     measuredMap(PHONE_MAP, true);
     const { container } = render(<MapPilotGame locale={locale} seedDate={DATE} />);
@@ -431,14 +431,14 @@ describe("map characterization", () => {
     pressNamed(copy.answer);
     expect(capture(container)).toMatchSnapshot("12 zoom kept when the answer is in view");
 
-    layout.set(false);
+    await layout.set(false);
     expect(capture(container)).toMatchSnapshot("13 screen turned wide");
 
     nextDate(locale, 1);
     tap(countryPath(container, "FRA", locale));
     expect(capture(container)).toMatchSnapshot("14 a tap picks on the wide screen");
 
-    layout.set(true);
+    await layout.set(true);
     expect(capture(container)).toMatchSnapshot("15 screen turned narrow again");
   });
 

@@ -76,7 +76,7 @@ export function ConnectionsBoard({
     };
     fitAll();
     const fonts = typeof document !== "undefined" ? document.fonts : undefined;
-    if (fonts && fonts.status !== "loaded") fonts.ready.then(fitAll, () => {});
+    if (fonts && fonts.status !== "loaded") fonts.ready.then(fitAll).catch(() => {});
     let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
       let first = true;

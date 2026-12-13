@@ -56,7 +56,7 @@ describe("feedback characterization", () => {
     const { fetcher, call } = heldFetch();
     render(<Feedback locale="en" site="k_test" />);
     const yes = await screen.findByText("Yes");
-    act(() => {
+    await act(() => {
       fireEvent.click(yes);
       fireEvent.click(yes);
     });

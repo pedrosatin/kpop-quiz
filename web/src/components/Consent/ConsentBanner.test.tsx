@@ -23,8 +23,8 @@ function gaScripts(): HTMLScriptElement[] {
   );
 }
 
-function openPreferences(): void {
-  act(() => {
+async function openPreferences(): Promise<void> {
+  await act(() => {
     window.dispatchEvent(new Event(OPEN_CONSENT_PREFERENCES_EVENT));
   });
 }
@@ -50,7 +50,7 @@ describe("ConsentBanner", () => {
     document.cookie = "_ga=sample; path=/";
     document.cookie = "_ga_TEST=sample; path=/";
     document.cookie = "unrelated=keep; path=/";
-    act(() => {
+    await act(() => {
       localStorage.setItem(CONSENT_STORAGE_KEY, "rejected");
       window.dispatchEvent(new StorageEvent("storage", { key: CONSENT_STORAGE_KEY, newValue: "rejected" }));
     });
@@ -65,22 +65,22 @@ describe("ConsentBanner", () => {
     const game = renderHook(({ finished }) => useGameAnalytics({ game: "quiz", locale: "pt-BR", isDaily: () => false, outcome: null }, finished), {
       initialProps: { finished: false },
     });
-    act(() => game.result.current.start());
+    await act(() => game.result.current.start());
     expect(gaScripts()).toHaveLength(0);
     fireEvent.click(await screen.findByRole("button", { name: ACCEPT }));
     const dataLayer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer;
     const events = () => dataLayer.map((entry) => Array.from(entry)).filter((entry) => entry[0] === "event");
-    act(() => game.result.current.start());
+    await act(() => game.result.current.start());
     expect(events()).toEqual([]);
     game.rerender({ finished: true });
     expect(events().map((entry) => entry[1])).toEqual(["game_complete"]);
-    act(() => game.result.current.reset());
+    await act(() => game.result.current.reset());
     game.rerender({ finished: false });
-    act(() => game.result.current.start());
-    openPreferences();
+    await act(() => game.result.current.start());
+    await openPreferences();
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
     game.rerender({ finished: true });
-    openPreferences();
+    await openPreferences();
     fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     game.rerender({ finished: true });
     expect(events().map((entry) => entry[1])).toEqual(["game_complete", "game_start"]);
@@ -216,7 +216,7 @@ describe("ConsentBanner", () => {
     await waitFor(() => {
       expect(gaScripts()).toHaveLength(1);
     });
-    openPreferences();
+    await openPreferences();
     fireEvent.click(await screen.findByRole("button", { name: REJECT }));
 
     expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBe("rejected");
@@ -227,9 +227,9 @@ describe("ConsentBanner", () => {
   it("reenables GA4 when a visitor accepts again after revoking consent", async () => {
     render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
     fireEvent.click(await screen.findByRole("button", { name: ACCEPT }));
-    openPreferences();
+    await openPreferences();
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
-    openPreferences();
+    await openPreferences();
     fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
 
     expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBe("accepted");
@@ -264,11 +264,11 @@ describe("ConsentBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
     expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(false);
 
-    openPreferences();
+    await openPreferences();
     expect(root.hasAttribute(CONSENT_PENDING_ATTRIBUTE)).toBe(true);
     expect(screen.getByRole("button", { name: ACCEPT })).toBeInTheDocument();
 
-    act(() => {
+    await act(() => {
       localStorage.setItem(CONSENT_STORAGE_KEY, "accepted");
       window.dispatchEvent(new StorageEvent("storage", { key: CONSENT_STORAGE_KEY, newValue: "accepted" }));
     });

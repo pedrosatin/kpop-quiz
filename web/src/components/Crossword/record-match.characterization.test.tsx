@@ -24,9 +24,9 @@ function renderGame(board: CrosswordPuzzle = puzzle) {
   return renderHook(() => useCrosswordGame(board, "pt-BR"));
 }
 
-function win(game: ReturnType<typeof renderGame>) {
-  act(() => game.result.current.setLetters(answers));
-  act(() => { game.result.current.check(); });
+async function win(game: ReturnType<typeof renderGame>) {
+  await act(() => game.result.current.setLetters(answers));
+  await act(() => { game.result.current.check(); });
 }
 
 describe("crossword match record", () => {
@@ -37,22 +37,22 @@ describe("crossword match record", () => {
     expect(crosswordMatchId(puzzle)).toBe(`crossword-${puzzle.dataset_version}`);
   });
 
-  it("counts a win once, under the marker of the board's date", () => {
+  it("counts a win once, under the marker of the board's date", async () => {
     const game = renderGame();
-    act(() => game.result.current.setLetters({ [Object.keys(answers)[0]!]: "Z" }));
-    act(() => { game.result.current.check(); });
+    await act(() => game.result.current.setLetters({ [Object.keys(answers)[0]!]: "Z" }));
+    await act(() => { game.result.current.check(); });
     expect(gameCounts("crossword")).toEqual({ played: 0, won: 0 });
     expect(matchMarkers()).toEqual([]);
 
-    win(game);
+    await win(game);
     expect(gameCounts("crossword")).toEqual({ played: 1, won: 1 });
     expect(loadPlayerStats().games.crossword.lastPlayedDate).toBe(puzzle.reference_date);
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
 
-  it("counts a reveal as played without a win", () => {
+  it("counts a reveal as played without a win", async () => {
     const game = renderGame();
-    act(() => game.result.current.reveal());
+    await act(() => game.result.current.reveal());
     expect(gameCounts("crossword")).toEqual({ played: 1, won: 0 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
@@ -67,32 +67,32 @@ describe("crossword match record", () => {
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
 
-  it("does not count a restarted board finished again", () => {
+  it("does not count a restarted board finished again", async () => {
     const game = renderGame();
-    act(() => game.result.current.reveal());
-    act(() => game.result.current.restart());
-    win(game);
+    await act(() => game.result.current.reveal());
+    await act(() => game.result.current.restart());
+    await win(game);
     expect(gameCounts("crossword")).toEqual({ played: 1, won: 0 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
 
-  it("does not count a round already counted under the legacy per-board marker", () => {
+  it("does not count a round already counted under the legacy per-board marker", async () => {
     localStorage.setItem(`kpop-match-recorded-crossword-crossword-${puzzle.dataset_version}`, "1");
-    win(renderGame());
+    await win(renderGame());
     expect(gameCounts("crossword")).toEqual({ played: 0, won: 0 });
   });
 
-  it("does not count another board once the date's match is counted", () => {
+  it("does not count another board once the date's match is counted", async () => {
     localStorage.setItem(dailyMarker, "1");
-    win(renderGame());
+    await win(renderGame());
     expect(gameCounts("crossword")).toEqual({ played: 0, won: 0 });
   });
 
   // The crossword loader never serves an earlier day's board, so the record
   // does not check for one.
-  it("counts a board noted as served after its day under that day", () => {
+  it("counts a board noted as served after its day under that day", async () => {
     const stale = noteDailyBoard(puzzle, puzzle.reference_date, dayAfter(puzzle.reference_date));
-    win(renderGame(stale));
+    await win(renderGame(stale));
     expect(gameCounts("crossword")).toEqual({ played: 1, won: 1 });
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
