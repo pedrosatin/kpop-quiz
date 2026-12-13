@@ -223,7 +223,7 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
         </div>
       )}
       {pendingImport && (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- o alertdialog trata Escape e Tab para manter o foco dentro dele
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- o alertdialog trata Escape para cancelar a importação pelo teclado
         <div
           id="stats-import-confirm"
           class="stats-reset-confirm stats-import-confirm"
