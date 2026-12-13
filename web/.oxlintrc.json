@@ -1,0 +1,158 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "vitest",
+    "import"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    ".astro/**",
+    "public/**",
+    "coverage/**",
+    "graphify-out/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".scratch/**",
+    "src/data/map-pilot/**"
+  ],
+  "rules": {
+    "eslint/complexity": [
+      "warn",
+      {
+        "max": 15
+      }
+    ],
+    "eslint/max-depth": [
+      "warn",
+      {
+        "max": 4
+      }
+    ],
+    "eslint/max-nested-callbacks": [
+      "warn",
+      {
+        "max": 3
+      }
+    ],
+    "eslint/max-params": [
+      "warn",
+      {
+        "max": 4
+      }
+    ],
+    "eslint/max-lines-per-function": [
+      "warn",
+      {
+        "max": 80,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "eslint/no-underscore-dangle": "off",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": [
+          "**/*.css",
+          "@testing-library/jest-dom/vitest",
+          "@testing-library/jest-dom"
+        ]
+      }
+    ],
+    "vitest/expect-expect": [
+      "warn",
+      {
+        "assertFunctionNames": [
+          "expect",
+          "expect*",
+          "assert*",
+          "refused",
+          "*.findBy*",
+          "findBy*"
+        ]
+      }
+    ],
+    "vitest/no-conditional-expect": "warn",
+    "vitest/no-identical-title": "error",
+    "vitest/no-disabled-tests": "error",
+    "vitest/no-focused-tests": "error",
+    "vitest/valid-expect": [
+      "error",
+      {
+        "maxArgs": 2
+      }
+    ],
+    "eslint/no-control-regex": "warn",
+    "eslint/no-misleading-character-class": "warn",
+    "eslint/no-shadow": "warn",
+    "eslint/no-sparse-arrays": "warn",
+    "eslint/no-unneeded-ternary": "warn",
+    "eslint/no-unused-vars": "warn",
+    "eslint/no-useless-concat": "warn",
+    "typescript/consistent-return": "warn",
+    "typescript/no-base-to-string": "warn",
+    "typescript/no-duplicate-type-constituents": "warn",
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-meaningless-void-operator": "warn",
+    "typescript/no-misused-spread": "warn",
+    "typescript/no-redundant-type-constituents": "warn",
+    "typescript/no-unnecessary-boolean-literal-compare": "warn",
+    "typescript/no-unnecessary-template-expression": "warn",
+    "typescript/no-unnecessary-type-assertion": "warn",
+    "typescript/no-unnecessary-type-conversion": "warn",
+    "typescript/no-unsafe-type-assertion": "warn",
+    "typescript/require-array-sort-compare": "warn",
+    "typescript/restrict-template-expressions": "warn",
+    "typescript/unbound-method": "warn",
+    "unicorn/consistent-function-scoping": "warn",
+    "unicorn/no-array-fill-with-reference-type": "warn",
+    "unicorn/no-array-reverse": "warn",
+    "unicorn/no-array-sort": "warn",
+    "unicorn/no-new-array": "warn",
+    "unicorn/no-useless-fallback-in-spread": "warn",
+    "unicorn/no-useless-spread": "warn",
+    "unicorn/prefer-add-event-listener": "warn",
+    "unicorn/prefer-string-starts-ends-with": "warn",
+    "vitest/require-mock-type-parameters": "warn",
+    "vitest/require-to-throw-message": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "e2e/**"
+      ],
+      "rules": {
+        "eslint/no-empty-pattern": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.{test,spec}.{ts,tsx}",
+        "**/*.pw.ts",
+        "e2e/**",
+        "tests/**",
+        "src/test/**",
+        "src/tests/**"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off",
+        "eslint/max-nested-callbacks": [
+          "warn",
+          {
+            "max": 5
+          }
+        ]
+      }
+    }
+  ]
+}

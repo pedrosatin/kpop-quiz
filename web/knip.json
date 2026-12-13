@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  "ignoreExportsUsedInFile": true,
+  "playwright": {
+    "config": [
+      "playwright.config.ts",
+      "playwright.quiz-layout.config.ts"
+    ]
+  },
+  "ignoreDependencies": [
+    "wrangler"
+  ],
+  "rules": {
+    "exports": "warn",
+    "types": "warn",
+    "nsExports": "warn",
+    "nsTypes": "warn",
+    "duplicates": "warn",
+    "enumMembers": "warn"
+  }
+}

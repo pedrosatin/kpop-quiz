@@ -8,6 +8,11 @@
     "test:web": "npm --prefix web test",
     "build": "npm --prefix web run build",
     "typecheck": "npm --prefix web run typecheck",
-    "check": "python -m compileall -q . && python -m unittest discover -v && npm --prefix web test && npm --prefix web run build"
+    "check": "python -m compileall -q . && python -m unittest discover -v && npm --prefix web test && npm --prefix web run build",
+    "lint": "npm run lint:py && npm run lint:web && npm run lint:dead-code",
+    "lint:py": "uvx --constraints requirements-lint.txt ruff check . --exit-zero",
+    "lint:web": "npm --prefix web run lint",
+    "lint:dead-code": "npm --prefix web run lint:dead-code",
+    "lint:new": "python scripts/static_gate.py"
   }
 }
