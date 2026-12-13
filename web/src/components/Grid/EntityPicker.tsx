@@ -100,12 +100,13 @@ export function EntityPicker({
   };
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Escape já fecha o diálogo pelo teclado; o clique no fundo é atalho de mouse
     <div
       ref={backdropRef}
       class="modal-backdrop grid-picker-backdrop"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div
+      <div /* oxlint-disable-line jsx-a11y/no-noninteractive-element-interactions -- o diálogo delega ao contêiner as setas, Enter e Escape vindos do campo e dos botões internos */
         ref={dialogRef}
         class="modal-card grid-picker"
         role="dialog"
@@ -180,6 +181,7 @@ export function EntityPicker({
           ref={listRef}
           id={listboxId}
           class="picker-candidate-list"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- combobox com listbox: o foco fica no campo e aria-activedescendant aponta a opção
           role="listbox"
           aria-label={messages.gridPickerTitle}
         >
@@ -220,9 +222,11 @@ function CandidateOption({
   onSelect: (candidate: CandidateEntity) => void;
 }) {
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- a opção é acionada por Enter no campo via aria-activedescendant; o clique é só para mouse
     <li
       id={`candidate-opt-${candidate.id}`}
       class={`picker-candidate-item ${active ? "active" : ""} ${badge ? "used" : ""}`}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- opção do listbox gerenciada por aria-activedescendant
       role="option"
       aria-selected={active}
       aria-disabled={badge !== null}

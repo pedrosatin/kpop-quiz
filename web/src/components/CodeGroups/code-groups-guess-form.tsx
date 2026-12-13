@@ -52,6 +52,7 @@ export function CodeGroupsGuessForm({
   const name = (qid: string) => nameByQid.get(qid) ?? qid;
   const next = finished ? -1 : selection.indexOf("");
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter nos botões das casas repete o envio pelo formulário; o onKeyDown só intercepta a repetição
     <form
       id={CODE_GUESS_FORM_ID}
       onKeyDown={(event) => { if (event.key === "Enter") onRepeatKey(event); }}

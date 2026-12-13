@@ -357,7 +357,7 @@ export function MapPilotMap({
 
   return (
     <div class={classes("map-pilot-map-wrap", zoom.zoomed && "is-zoomed")}>
-      <svg
+      <svg /* oxlint-disable-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- o zoom por clique é complementar; países, zoom e ajustes têm controles de teclado próprios */
         ref={svg}
         class={classes("map-pilot-world-map", zoom.zoomFirst && "is-zoomable")}
         viewBox={viewBoxValue(zoom.view)}

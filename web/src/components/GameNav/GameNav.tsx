@@ -141,7 +141,7 @@ export function GamesMenu({ games, locale }: { games: GameNavItem[]; locale: Loc
           {content}
         </a>
       )}
-      <div
+      <div /* oxlint-disable-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Escape já fecha o diálogo pelo teclado; o clique no fundo é atalho de mouse */
         class="games-backdrop modal-enter"
         data-reduced-motion="fade"
         hidden={!open}

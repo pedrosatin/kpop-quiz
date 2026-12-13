@@ -79,11 +79,12 @@ export function GridBoard({
   };
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- as setas do grid são tratadas no contêiner, a partir do botão da célula focada
     <div class="grid-board-wrapper" {...(boardRef ? { ref: boardRef } : {})} onKeyDown={handleKeyDown}>
-      <table class="grid-board-table" role="grid" aria-label={messages.gridTitle}>
+      <table class="grid-board-table" role="grid" aria-label={messages.gridTitle}>{/* oxlint-disable-line jsx-a11y/no-noninteractive-element-to-interactive-role -- tabela com role=grid: padrão ARIA de grade navegável por setas */}
         <caption class="visually-hidden">{messages.gridIntro}</caption>
         <thead>
-          <tr role="row">
+          <tr>
             <th scope="col" class="grid-corner-cell">
               <span class="visually-hidden">{messages.gridAxesHeader}</span>
             </th>
@@ -97,7 +98,7 @@ export function GridBoard({
         </thead>
         <tbody>
           {grid.row_criteria.map((rowCrit, rowIdx) => (
-            <tr key={rowCrit.id} role="row">
+            <tr key={rowCrit.id}>
               <th scope="row" class="grid-row-header" id={`row-header-${rowIdx}`}>
                 <span class="criterion-category">{categoryBadge(rowCrit.category, messages)}</span>
                 <span class="criterion-label">{rowCrit.label[locale]}</span>

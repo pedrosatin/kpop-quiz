@@ -56,7 +56,7 @@ function ImportComparison({
       <caption>{messages.statsImportTotals}</caption>
       <thead>
         <tr>
-          <td />
+          <td aria-hidden="true" />
           <th scope="col">{messages.statsImportLocalColumn}</th>
           <th scope="col">{messages.statsImportFileColumn}</th>
         </tr>
@@ -223,6 +223,7 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
         </div>
       )}
       {pendingImport && (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- o alertdialog trata Escape para cancelar a importação pelo teclado
         <div
           id="stats-import-confirm"
           class="stats-reset-confirm stats-import-confirm"
