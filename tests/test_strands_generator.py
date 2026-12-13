@@ -312,6 +312,91 @@ class TestPlacement(unittest.TestCase):
         with self.assertRaises(ValueError):
             place_strands_paths([9, 9], 9, 9, random.Random(1))
 
+    def test_place_strands_paths_characterization(self) -> None:
+        cases = [
+            (
+                [16, 10, 10, 9, 9, 9, 9, 9],
+                9,
+                9,
+                "char-seed-1",
+                None,
+                4001,
+                0.8624865960063657,
+            ),
+            (
+                [16, 10, 10, 9, 9, 9, 9, 9],
+                9,
+                9,
+                "char-seed-2",
+                [
+                    [8, 16, 7, 6, 15, 23, 24, 33, 32, 42, 34, 43, 52, 61, 70, 79],
+                    [72, 73, 63, 54, 64, 74, 75, 76, 77, 78],
+                    [20, 19, 29, 38, 47, 46, 37, 28, 27, 36],
+                    [0, 1, 9, 18, 10, 11, 21, 30, 39],
+                    [69, 60, 51, 41, 50, 59, 68, 67, 58],
+                    [5, 14, 4, 13, 3, 2, 12, 22, 31],
+                    [80, 71, 62, 53, 44, 35, 25, 26, 17],
+                    [66, 65, 57, 49, 40, 48, 56, 55, 45],
+                ],
+                580,
+                0.31636533338359185,
+            ),
+            (
+                [16, 10, 10, 9, 9, 9, 9, 9],
+                9,
+                9,
+                "seed-5",
+                [
+                    [63, 54, 55, 45, 46, 56, 64, 72, 73, 65, 66, 67, 59, 69, 61, 62],
+                    [27, 36, 28, 37, 47, 57, 58, 48, 38, 29],
+                    [74, 75, 76, 77, 68, 78, 79, 80, 71, 70],
+                    [40, 41, 42, 33, 24, 32, 31, 22, 23],
+                    [0, 1, 9, 18, 10, 2, 3, 11, 19],
+                    [20, 12, 4, 5, 6, 16, 25, 15, 14],
+                    [13, 21, 30, 39, 49, 50, 51, 43, 34],
+                    [60, 52, 53, 44, 35, 26, 17, 8, 7],
+                ],
+                167,
+                0.9148134607838048,
+            ),
+            (
+                [6, 6, 6, 6],
+                4,
+                6,
+                "rect-4x6",
+                [
+                    [6, 7, 8, 15, 10, 5],
+                    [14, 20, 19, 13, 12, 18],
+                    [11, 17, 23, 22, 16, 21],
+                    [0, 1, 2, 3, 4, 9],
+                ],
+                71,
+                0.9991986597964124,
+            ),
+            (
+                [6, 6, 6, 6],
+                6,
+                4,
+                "rect-6x4",
+                [
+                    [0, 4, 9, 13, 18, 22],
+                    [23, 19, 15, 14, 11, 10],
+                    [3, 7, 2, 1, 5, 6],
+                    [8, 12, 16, 17, 20, 21],
+                ],
+                49,
+                0.6258207935104361,
+            ),
+        ]
+        for lengths, rows, cols, seed, expected_paths, expected_nodes, expected_next_rng in cases:
+            with self.subTest(seed=seed):
+                rng = random.Random(seed)
+                stats = strands_generator.PlacementStats()
+                paths = place_strands_paths(lengths, rows, cols, rng, stats=stats)
+                self.assertEqual(paths, expected_paths)
+                self.assertEqual(stats.nodes, expected_nodes)
+                self.assertEqual(rng.random(), expected_next_rng)
+
 
 class TestGenerateStrandsPuzzle(unittest.TestCase):
     def setUp(self) -> None:

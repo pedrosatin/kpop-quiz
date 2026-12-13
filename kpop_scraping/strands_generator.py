@@ -47,7 +47,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, UTC
 from typing import Any
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 from .daily_relevance import (
     daily_target_ids,
@@ -522,6 +522,179 @@ def spans_opposite_sides_idx(path: Sequence[int], rows: int, cols: int) -> bool:
 class _BudgetExceeded(Exception):
     pass
 
+@dataclass(slots=True)
+class _PathPlacer:
+    """Backtracking state for partitioning a Strands grid into non-crossing paths."""
+
+    lengths: Sequence[int]
+    rows: int
+    cols: int
+    rng: random.Random
+    node_budget: int = DEFAULT_PLACEMENT_NODE_BUDGET
+    deadline: float | None = None
+    geometry: _Geometry = field(init=False)
+    owner: list[int] = field(init=False)
+    diagonals: set[int] = field(init=False)
+    result: list[Path | None] = field(init=False)
+    nodes: int = field(init=False, default=0)
+    _spangram_axis: str = field(init=False, default="")
+    _spangram_span: int = field(init=False, default=0)
+
+    def __post_init__(self) -> None:
+        self.geometry = _Geometry(self.rows, self.cols)
+        if sum(self.lengths) != self.geometry.size:
+            raise ValueError("word lengths must add up to the grid area")
+        self.owner = [-1] * self.geometry.size
+        self.diagonals = set()
+        self.result = [None] * len(self.lengths)
+
+    def _tick(self) -> None:
+        _check_deadline(self.deadline)
+        self.nodes += 1
+        if self.nodes > self.node_budget:
+            raise _BudgetExceeded
+
+    def _free_degree(self, cell: int) -> int:
+        return sum(1 for nxt in self.geometry.neighbors[cell] if self.owner[nxt] == -1)
+
+    def _step_allowed(self, a: int, b: int) -> bool:
+        key = self.geometry.crossing_key(a, b)
+        return key is None or key not in self.diagonals
+
+    def _isolates_cell(self, previous: int, head: int, remaining: int) -> bool:
+        stranded = 0
+        for cell in set(self.geometry.neighbors[previous]) | set(self.geometry.neighbors[head]):
+            if self.owner[cell] != -1 or self._free_degree(cell):
+                continue
+            if remaining == 1 and cell in self.geometry.neighbors[head] and stranded == 0:
+                stranded = 1
+                continue
+            return True
+        return False
+
+    def _remaining_lengths(self) -> list[int]:
+        return [self.lengths[i] for i in range(len(self.lengths)) if self.result[i] is None]
+
+    def _regions_ok(self) -> bool:
+        return _can_split(_components(self.geometry, self.owner), self._remaining_lengths(), self.deadline)
+
+    def _spangram_far_side(self, path: Path) -> int:
+        if self._spangram_axis == "horizontal":
+            return max(cell % self.cols for cell in path)
+        return max(cell // self.cols for cell in path)
+
+    def _is_pruned(self, path: Path, index: int) -> bool:
+        if index != 0:
+            return False
+        reached = self._spangram_far_side(path)
+        return (self._spangram_span - 1 - reached) > (self.lengths[0] - len(path))
+
+    def _accept_path(self, path: Path, index: int) -> bool:
+        if index == 0 and self._spangram_far_side(path) != self._spangram_span - 1:
+            return False
+        self.result[index] = list(path)
+        if self._regions_ok() and self._place_next():
+            return True
+        self.result[index] = None
+        return False
+
+    def _next_options(self, head: int, warnsdorff: bool) -> list[int]:
+        options = [
+            nxt
+            for nxt in self.geometry.neighbors[head]
+            if self.owner[nxt] == -1 and self._step_allowed(head, nxt)
+        ]
+        self.rng.shuffle(options)
+        if warnsdorff:
+            options.sort(key=self._free_degree)
+        return options
+
+    def _add_diagonal(self, head: int, nxt: int) -> int | None:
+        if self.geometry.crossing_key(head, nxt) is None:
+            return None
+        key = self.geometry.edge_key(head, nxt)
+        self.diagonals.add(key)
+        return key
+
+    def _try_step(self, path: Path, head: int, nxt: int, index: int) -> bool:
+        path.append(nxt)
+        self.owner[nxt] = index
+        key = self._add_diagonal(head, nxt)
+        ok = (
+            not self._isolates_cell(head, nxt, self.lengths[index] - len(path))
+            and not self._is_pruned(path, index)
+            and self._grow(path, index)
+        )
+        if ok:
+            return True
+        if key is not None:
+            self.diagonals.discard(key)
+        self.owner[nxt] = -1
+        path.pop()
+        return False
+
+    def _grow(self, path: Path, index: int) -> bool:
+        self._tick()
+        if len(path) == self.lengths[index]:
+            return self._accept_path(path, index)
+        head = path[-1]
+        return any(
+            self._try_step(path, head, nxt, index)
+            for nxt in self._next_options(head, warnsdorff=index != 0)
+        )
+
+    def _pick_next_start(self) -> int:
+        empty = [cell for cell in range(self.geometry.size) if self.owner[cell] == -1]
+        degrees = {cell: self._free_degree(cell) for cell in empty}
+        lowest = min(degrees.values())
+        return self.rng.choice([cell for cell in empty if degrees[cell] == lowest])
+
+    def _place_next(self) -> bool:
+        pending = [i for i in range(len(self.lengths)) if self.result[i] is None]
+        if not pending:
+            return True
+        start = self._pick_next_start()
+        tried_lengths: set[int] = set()
+        order = list(pending)
+        self.rng.shuffle(order)
+        for index in order:
+            length = self.lengths[index]
+            if length in tried_lengths:
+                continue
+            tried_lengths.add(length)
+            self.owner[start] = index
+            if self._grow([start], index):
+                return True
+            self.owner[start] = -1
+        return False
+
+    def _spangram_axes(self) -> list[str]:
+        spangram_length = self.lengths[0]
+        axes = []
+        if spangram_length >= self.cols:
+            axes.append("horizontal")
+        if spangram_length >= self.rows:
+            axes.append("vertical")
+        if not axes:
+            raise ValueError("spangram is too short to touch two opposite sides")
+        return axes
+
+    def _place_spangram(self, axes: list[str]) -> bool:
+        for _ in range(4):
+            axis = self.rng.choice(axes)
+            span = self.cols if axis == "horizontal" else self.rows
+            other = self.rows if axis == "horizontal" else self.cols
+            line = self.rng.randrange(other)
+            start = line * self.cols if axis == "horizontal" else line
+            self._spangram_axis = axis
+            self._spangram_span = span
+            self.owner[start] = 0
+            if self._grow([start], 0):
+                return True
+            self.owner[start] = -1
+        return False
+
+
 def place_strands_paths(
     lengths: Sequence[int],
     rows: int,
@@ -537,162 +710,18 @@ def place_strands_paths(
     other paths follow in the returned order of ``lengths``.  Returns ``None``
     when the node budget runs out before a partition is found.
     """
-    geometry = _Geometry(rows, cols)
-    if sum(lengths) != geometry.size:
-        raise ValueError("word lengths must add up to the grid area")
-    owner = [-1] * geometry.size
-    diagonals: set[int] = set()
-    result: list[Path | None] = [None] * len(lengths)
-    nodes = [0]
-
-    def tick() -> None:
-        _check_deadline(deadline)
-        nodes[0] += 1
-        if nodes[0] > node_budget:
-            raise _BudgetExceeded
-
-    def free_degree(cell: int) -> int:
-        return sum(1 for nxt in geometry.neighbors[cell] if owner[nxt] == -1)
-
-    def step_allowed(a: int, b: int) -> bool:
-        key = geometry.crossing_key(a, b)
-        return key is None or key not in diagonals
-
-    def isolates_cell(previous: int, head: int, remaining: int) -> bool:
-        stranded = 0
-        for cell in set(geometry.neighbors[previous]) | set(geometry.neighbors[head]):
-            if owner[cell] != -1 or free_degree(cell):
-                continue
-            if remaining == 1 and cell in geometry.neighbors[head] and stranded == 0:
-                stranded = 1
-                continue
-            return True
-        return False
-
-    def remaining_lengths() -> list[int]:
-        return [lengths[i] for i in range(len(lengths)) if result[i] is None]
-
-    def grow(
-        path: Path,
-        length: int,
-        index: int,
-        accept: Callable[[Path], bool],
-        prune: Callable[[Path], bool],
-        warnsdorff: bool,
-    ) -> bool:
-        tick()
-        if len(path) == length:
-            return accept(path)
-        head = path[-1]
-        options = [
-            nxt
-            for nxt in geometry.neighbors[head]
-            if owner[nxt] == -1 and step_allowed(head, nxt)
-        ]
-        rng.shuffle(options)
-        if warnsdorff:
-            options.sort(key=free_degree)
-        for nxt in options:
-            path.append(nxt)
-            owner[nxt] = index
-            key = None
-            if geometry.crossing_key(head, nxt) is not None:
-                key = geometry.edge_key(head, nxt)
-                diagonals.add(key)
-            ok = (
-                not isolates_cell(head, nxt, length - len(path))
-                and not prune(path)
-                and grow(path, length, index, accept, prune, warnsdorff)
-            )
-            if ok:
-                return True
-            if key is not None:
-                diagonals.discard(key)
-            owner[nxt] = -1
-            path.pop()
-        return False
-
-    def regions_ok() -> bool:
-        return _can_split(_components(geometry, owner), remaining_lengths(), deadline)
-
-    def place_next() -> bool:
-        pending = [i for i in range(len(lengths)) if result[i] is None]
-        if not pending:
-            return True
-        empty = [cell for cell in range(geometry.size) if owner[cell] == -1]
-        degrees = {cell: free_degree(cell) for cell in empty}
-        lowest = min(degrees.values())
-        start = rng.choice([cell for cell in empty if degrees[cell] == lowest])
-        tried_lengths: set[int] = set()
-        order = list(pending)
-        rng.shuffle(order)
-        for index in order:
-            length = lengths[index]
-            if length in tried_lengths:
-                continue
-            tried_lengths.add(length)
-
-            def accept(path: Path, index: int = index) -> bool:
-                result[index] = list(path)
-                if regions_ok() and place_next():
-                    return True
-                result[index] = None
-                return False
-
-            owner[start] = index
-            if grow([start], length, index, accept, lambda _p: False, True):
-                return True
-            owner[start] = -1
-        return False
-
-    spangram_length = lengths[0]
-    axes = []
-    if spangram_length >= cols:
-        axes.append("horizontal")
-    if spangram_length >= rows:
-        axes.append("vertical")
-    if not axes:
-        raise ValueError("spangram is too short to touch two opposite sides")
-
-    def spangram_far_side(path: Path, axis: str) -> int:
-        if axis == "horizontal":
-            return max(cell % cols for cell in path)
-        return max(cell // cols for cell in path)
-
+    placer = _PathPlacer(lengths, rows, cols, rng, node_budget=node_budget, deadline=deadline)
+    axes = placer._spangram_axes()
     try:
-        for _ in range(4):
-            axis = rng.choice(axes)
-            span = cols if axis == "horizontal" else rows
-            other = rows if axis == "horizontal" else cols
-            line = rng.randrange(other)
-            start = line * cols if axis == "horizontal" else line
-
-            def sp_prune(path: Path, axis: str = axis, span: int = span) -> bool:
-                reached = spangram_far_side(path, axis)
-                return (span - 1 - reached) > (spangram_length - len(path))
-
-            def sp_accept(path: Path, axis: str = axis, span: int = span) -> bool:
-                if spangram_far_side(path, axis) != span - 1:
-                    return False
-                result[0] = list(path)
-                if regions_ok() and place_next():
-                    return True
-                result[0] = None
-                return False
-
-            owner[start] = 0
-            if grow([start], spangram_length, 0, sp_accept, sp_prune, False):
-                break
-            owner[start] = -1
-        else:
+        if not placer._place_spangram(axes):
             return None
     except _BudgetExceeded:
         return None
     finally:
         if stats is not None:
-            stats.nodes += nodes[0]
+            stats.nodes += placer.nodes
 
-    paths = [p for p in result if p is not None]
+    paths = [p for p in placer.result if p is not None]
     if len(paths) != len(lengths):
         return None
     _check_deadline(deadline)
