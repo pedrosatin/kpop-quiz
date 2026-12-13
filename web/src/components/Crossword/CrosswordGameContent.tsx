@@ -49,7 +49,7 @@ export function barMessage(
 
 export function CrosswordGameContent({ puzzle, locale, messages, archive = false }: CrosswordGameContentProps) {
   const game = useCrosswordGame(puzzle, locale, { archive });
-  const { values, status, finished } = game;
+  const { values, status, finished, reveal } = game;
   const dailyDone = useDailyMatchDone("crossword", puzzle.reference_date, crosswordMatchId(puzzle), finished);
   const dayDone = dailyDone && !archive;
   const [active, setActive] = useState(0);
@@ -80,8 +80,8 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
     if (!confirmRevealOpenRef.current) return;
     closeRevealConfirm();
     playedHere.current = true;
-    game.reveal();
-  }, [closeRevealConfirm, game.reveal]);
+    reveal();
+  }, [closeRevealConfirm, reveal]);
 
   const selected = puzzle.entries[active] ?? puzzle.entries[0]!;
   const board = useRef<HTMLDivElement>(null);

@@ -69,7 +69,7 @@ export function useCrosswordGame(
 
   const finished = status !== "playing";
   const resumed = initialSave !== null;
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
     {
       game: "crossword",
       locale,
@@ -98,42 +98,42 @@ export function useCrosswordGame(
   const setLetters = useCallback(
     (updates: Record<string, string>) => {
       if (finished) return;
-      analytics.start();
+      startAnalytics();
       setWrongCheck(0);
       setWrongCells((marked) => withoutSquares(marked, Object.keys(updates)));
       setValues((prev) => ({ ...prev, ...updates }));
     },
-    [finished],
+    [finished, startAnalytics],
   );
 
   const check = useCallback(() => {
     if (finished) return false;
-    analytics.start();
+    startAnalytics();
     setChecks((n) => n + 1);
     const wrong = wrongSquares(puzzle, values);
     setWrongCells(wrong.size ? wrong : NO_SQUARES);
     if (!wrong.size) setStatus("won");
     else setWrongCheck((n) => n + 1);
     return !wrong.size;
-  }, [finished, puzzle, values]);
+  }, [finished, puzzle, values, startAnalytics]);
 
   const reveal = useCallback(() => {
     if (finished) return;
-    analytics.start();
+    startAnalytics();
     setWrongCheck(0);
     setWrongCells(NO_SQUARES);
     setStatus("revealed");
-  }, [finished]);
+  }, [finished, startAnalytics]);
 
   const restart = useCallback(() => {
-    analytics.reset();
+    resetAnalytics();
     clearCrosswordSave(puzzle, archive);
     setValues({});
     setStatus("playing");
     setChecks(0);
     setWrongCheck(0);
     setWrongCells(NO_SQUARES);
-  }, [puzzle, archive]);
+  }, [puzzle, archive, resetAnalytics]);
 
   const correctWords = status === "won"
     ? puzzle.entries.length

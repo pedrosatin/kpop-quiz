@@ -209,7 +209,7 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
   const [state, dispatch] = useReducer(nameGuessReducer, undefined, () => restoredState(storageKey, totalHints));
   const { guesses, feedbacks, currentInput, status, errorMessage, highContrast, hintsUsed, revealed } = state;
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
     {
       game: "name-guess",
       locale,
@@ -234,10 +234,10 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
 
   const addLetter = useCallback(
     (char: string) => {
-      if (status === "playing" && /^[a-zA-Z]$/.test(char) && currentInput.length < puzzle.word_length) analytics.start();
+      if (status === "playing" && /^[a-zA-Z]$/.test(char) && currentInput.length < puzzle.word_length) startAnalytics();
       dispatch({ type: "addLetter", char, puzzle });
     },
-    [puzzle, status, currentInput]
+    [puzzle, status, currentInput, startAnalytics]
   );
 
   const removeLetter = useCallback(() => dispatch({ type: "removeLetter" }), []);
@@ -246,24 +246,24 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
 
   const revealHint = useCallback(() => {
     if (status !== "playing" || hintsUsed >= totalHints) return;
-    analytics.start();
+    startAnalytics();
     dispatch({ type: "revealHint", index: hintsUsed, total: totalHints });
-  }, [hintsUsed, status, totalHints]);
+  }, [hintsUsed, status, totalHints, startAnalytics]);
 
   const giveUp = useCallback(() => {
-    if (status === "playing") analytics.start();
+    if (status === "playing") startAnalytics();
     dispatch({ type: "giveUp" });
-  }, [status]);
+  }, [status, startAnalytics]);
 
   const toggleHighContrast = useCallback(() => dispatch({ type: "toggleHighContrast" }), []);
 
   const finishReveal = useCallback((row: number) => dispatch({ type: "finishReveal", row }), []);
 
   const resetGame = useCallback(() => {
-    analytics.reset();
+    resetAnalytics();
     dispatch({ type: "reset" });
     removeLocalStorageItem(storageKey);
-  }, [storageKey]);
+  }, [storageKey, resetAnalytics]);
 
   const settled = prefersReducedMotion() ? guesses.length : revealed;
 

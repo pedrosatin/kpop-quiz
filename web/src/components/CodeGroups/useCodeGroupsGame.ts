@@ -61,7 +61,7 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
 
   const won = isRoundWon(history);
   const finished = isRoundFinished(puzzle, history, gaveUp);
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
     {
       game: "code",
       locale,
@@ -84,11 +84,11 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
   const selectValue = useCallback(
     (index: number, qid: string) => {
       if (finished) return;
-      analytics.start();
+      startAnalytics();
       setFeedback(null);
       setSelection((prev) => withSlot(prev, index, qid));
     },
-    [finished],
+    [finished, startAnalytics],
   );
 
   const pickGroup = useCallback(
@@ -99,12 +99,12 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
         setFeedback({ kind: "slotsFull" });
         return;
       }
-      analytics.start();
+      startAnalytics();
       setFeedback(null);
       setSelection(pick.selection);
       setLastPick({ kind: pick.kind, qid, index: pick.index, n: ++picks.current });
     },
-    [finished, selection],
+    [finished, selection, startAnalytics],
   );
 
   const clearSlot = useCallback(
@@ -125,31 +125,31 @@ export function useCodeGroupsGame(puzzle: CodeGroupsPuzzle, locale: Locale, arch
       setFeedback({ kind: rejection });
       return;
     }
-    analytics.start();
+    startAnalytics();
     submitLocked.current = true;
     const guess = scoreGuess(puzzle, selection);
     setFeedback({ kind: "attempt", attempt: guess });
     setHistory((prev) => [...prev, guess]);
     if (guessEndsRound(puzzle, guess, history.length)) setSelection([...EMPTY_SELECTION]);
-  }, [finished, history, puzzle, selection]);
+  }, [finished, history, puzzle, selection, startAnalytics]);
 
   const giveUp = useCallback(() => {
     if (finished) return;
-    analytics.start();
+    startAnalytics();
     setFeedback(null);
     setSelection([...EMPTY_SELECTION]);
     setGaveUp(true);
-  }, [finished]);
+  }, [finished, startAnalytics]);
 
   const restart = useCallback(() => {
     submitLocked.current = false;
-    analytics.reset();
+    resetAnalytics();
     clearCodeGroupsSave(puzzle, archive);
     setHistory([]);
     setGaveUp(false);
     setSelection([...EMPTY_SELECTION]);
     setFeedback(null);
-  }, [puzzle, archive]);
+  }, [puzzle, archive, resetAnalytics]);
 
   return {
     selection,

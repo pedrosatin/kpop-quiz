@@ -70,7 +70,7 @@ function useRevealAnswer({ key: answerKey, feature: answerFeature }: ShownAnswer
     shown.current = answerKey;
     const anchor = answerFeature === null ? undefined : anchorOf(answerFeature);
     if (view && anchor && !viewContains(view, anchor)) zoomOut();
-  }, [answerKey, answerFeature, view]);
+  }, [answerKey, answerFeature, view, zoomOut]);
 }
 
 /**

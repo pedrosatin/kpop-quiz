@@ -19,6 +19,7 @@ import type { QuizLoadContext, QuizPlayContext } from "../Quiz/types";
 import { useQuizAnalytics } from "../Quiz/useQuizAnalytics";
 import { useQuizFocus } from "../Quiz/useQuizFocus";
 import { useQuizMatch } from "../Quiz/useQuizMatch";
+import { useQuizRoundLoad } from "../Quiz/useQuizRoundLoad";
 import { useGroupQuizSettings } from "../Quiz/useQuizSettings";
 import { useQuizTimer } from "../Quiz/useQuizTimer";
 
@@ -85,13 +86,7 @@ export function GroupQuizGame({ slug, locale, baseUrl, startLabel, startBlurb }:
   };
 
   useEffect(() => setHydrated(true), []);
-  useEffect(() => {
-    load();
-    return () => {
-      match.loadRequestRef.current += 1;
-      stopTimer();
-    };
-  }, [slug, locale]);
+  useQuizRoundLoad(`${locale}|${slug}`, load, match.loadRequestRef, stopTimer);
 
   const focus = useQuizFocus(match);
 

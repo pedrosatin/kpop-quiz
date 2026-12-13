@@ -52,7 +52,7 @@ export function useWordSearchGame(
     storeProgress(storageKey, { foundWordIds, elapsedSeconds, status, easyMode });
   }, [storageKey, foundWordIds, elapsedSeconds, status, easyMode]);
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics } = useGameAnalytics(
     {
       game: "word-search",
       locale,
@@ -68,7 +68,7 @@ export function useWordSearchGame(
     (start: CellCoord, end: CellCoord) => {
       const path = getLinearPath(start, end);
       if (status !== "in_progress" || path.length < 2) return null;
-      analytics.start();
+      startAnalytics();
       const verdict = judgeSelection(puzzle, foundWordIdsRef.current, start, end, locale);
       if (verdict.kind === "found") {
         const nextFound = [...foundWordIdsRef.current, verdict.wordId];
@@ -80,7 +80,7 @@ export function useWordSearchGame(
       }
       return verdict;
     },
-    [puzzle, locale, status, flash]
+    [puzzle, locale, status, flash, startAnalytics]
   );
 
   const selection = useSelection({
@@ -107,11 +107,11 @@ export function useWordSearchGame(
 
   const giveUp = useCallback(() => {
     if (status !== "in_progress") return;
-    analytics.start();
+    startAnalytics();
     cancelSelection();
     setEasyMode(true);
     setStatus("completed");
-  }, [cancelSelection, status]);
+  }, [cancelSelection, status, startAnalytics]);
 
   return {
     foundWordIds,

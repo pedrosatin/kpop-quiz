@@ -16,5 +16,5 @@ export function useFocusOnChange<T extends HTMLElement>(
 ): void {
   useEffect(() => {
     if (active) ref.current?.focus({ preventScroll: true });
-  }, [active, step]);
+  }, [active, step, ref]);
 }

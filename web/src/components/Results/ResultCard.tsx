@@ -95,6 +95,16 @@ function titleDescribedBy(scoreId: string, describedBy?: string, describeScore?:
   return describeScore ? `${scoreId} ${describedBy}` : describedBy;
 }
 
+function useRevealOnMount(enter: boolean) {
+  const slot = useRef<HTMLDivElement>(null);
+  const enterOnMount = useRef(enter);
+  useEffect(() => {
+    if (!enterOnMount.current || !slot.current) return;
+    return revealResult(slot.current);
+  }, []);
+  return slot;
+}
+
 export function ResultCard({
   game,
   locale,
@@ -116,17 +126,12 @@ export function ResultCard({
 }: ResultCardProps) {
   const t = messages.resultCard;
   const fallbackTitleId = useId();
-  const slot = useRef<HTMLDivElement>(null);
+  const slot = useRevealOnMount(enter);
   const scoreId = useId();
   const headingId = titleId ?? fallbackTitleId;
   const number = referenceDate ? dailyChallengeNumber(game, referenceDate) : null;
   const date = referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate) ? resultCardDate(referenceDate, locale) : null;
   const shown = metrics?.filter((metric) => metric.value !== "") ?? [];
-
-  useEffect(() => {
-    if (!enter || !slot.current) return;
-    return revealResult(slot.current);
-  }, []);
 
   return (
     <div class="result-card-slot" ref={slot}>

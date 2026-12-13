@@ -59,7 +59,7 @@ export function useTimelineGame(
   const [score, setScore] = useState<number>(start.score);
   const [results, setResults] = useState<boolean[]>(start.results);
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics } = useGameAnalytics(
     {
       game: "timeline",
       locale,
@@ -102,43 +102,43 @@ export function useTimelineGame(
   const moveUp = useCallback(
     (index: number) => {
       if (!canMoveUp(index)) return;
-      analytics.start();
+      startAnalytics();
       movedHere.current = true;
       setOrderedEventIds((prev) => swapItems(prev, index, index - 1));
     },
-    [canMoveUp]
+    [canMoveUp, startAnalytics]
   );
 
   const moveDown = useCallback(
     (index: number) => {
       if (!canMoveDown(index)) return;
-      analytics.start();
+      startAnalytics();
       movedHere.current = true;
       setOrderedEventIds((prev) => swapItems(prev, index, index + 1));
     },
-    [canMoveDown]
+    [canMoveDown, startAnalytics]
   );
 
   const setOrder = useCallback(
     (eventIds: string[]) => {
       if (!isNewTimelineOrder(gameStatus, eventIds, orderedEventIds, puzzle)) return;
-      analytics.start();
+      startAnalytics();
       movedHere.current = true;
       setOrderedEventIds(eventIds);
     },
-    [gameStatus, puzzle, orderedEventIds]
+    [gameStatus, puzzle, orderedEventIds, startAnalytics]
   );
 
   const submit = useCallback((abandoned = false) => {
     if (gameStatus !== "in_progress") return;
-    analytics.start();
+    startAnalytics();
     const evaluation = calculateScore(orderedEvents, canonicalOrder);
     setGaveUp(abandoned);
     setScore(evaluation.score);
     setResults(evaluation.results);
     setGameStatus("submitted");
     saveTimelineState(storageKey, submittedTimelineState(puzzle, orderedEventIds, evaluation, abandoned));
-  }, [gameStatus, orderedEvents, canonicalOrder, storageKey, puzzle, orderedEventIds]);
+  }, [gameStatus, orderedEvents, canonicalOrder, storageKey, puzzle, orderedEventIds, startAnalytics]);
 
   const shareText = useMemo(() => {
     if (gameStatus !== "submitted") return "";

@@ -216,7 +216,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
   const [usedEntityIds, setUsedEntityIds] = useState<Set<string>>(new Set());
   const [uniquenessError, setUniquenessError] = useState<string | null>(null);
 
-  const analytics = useGameAnalytics(
+  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
     {
       game: "grid",
       locale,
@@ -259,11 +259,11 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
       setErrorKind(err instanceof GridArtifactError ? err.kind : "invalid");
       setStatus("error");
     }
-  }, [locale, baseUrl, archiveDate]);
+  }, [baseUrl, archiveDate]);
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [loadData, locale]);
 
   const cells = useMemo(() => nameCells(storedCells, grid, locale), [storedCells, grid, locale]);
 
@@ -300,7 +300,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
     const where = { row: selectedCell.row, col: selectedCell.col, name: displayName };
     if (outcome === "already_tried") return { success: false, reason: "already_tried" as const, ...where };
 
-    analytics.start();
+    startAnalytics();
     const { isCorrect, cells: updatedCells } = outcome;
     const newGuesses = guessesUsed + 1;
     const newUsed = new Set(usedEntityIds);
@@ -332,19 +332,19 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
           }
         : {}),
     };
-  }, [selectedCell, grid, usedEntityIds, locale, guessesUsed, storedCells]);
+  }, [selectedCell, grid, usedEntityIds, locale, guessesUsed, storedCells, startAnalytics]);
 
   const giveUp = useCallback(() => {
     if (!grid || status === "complete") return;
-    analytics.start();
+    startAnalytics();
     setSelectedCell(null);
     setUniquenessError(null);
     setGaveUp(true);
     setStatus("complete");
-  }, [grid, status]);
+  }, [grid, status, startAnalytics]);
 
   const restartGame = useCallback(() => {
-    analytics.reset();
+    resetAnalytics();
     if (grid && challengeDate) {
       removeLocalStorageItem(gridStorageKey(grid, challengeDate));
     }
@@ -355,7 +355,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
     setSelectedCell(null);
     setUniquenessError(null);
     setStatus("ready");
-  }, [grid, challengeDate]);
+  }, [grid, challengeDate, resetAnalytics]);
 
   return {
     corrected,

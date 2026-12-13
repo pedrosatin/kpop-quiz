@@ -93,7 +93,7 @@ export function ConnectionsBoard({
       active = false;
       observer?.disconnect();
     };
-  }, [itemKey, locale]);
+  }, [itemKey, locale, grid]);
 
   return (
     <div
