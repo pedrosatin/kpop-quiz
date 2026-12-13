@@ -262,7 +262,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
   }, [baseUrl, archiveDate]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData, locale]);
 
   const cells = useMemo(() => nameCells(storedCells, grid, locale), [storedCells, grid, locale]);

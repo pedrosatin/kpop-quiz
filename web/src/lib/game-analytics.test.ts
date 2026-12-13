@@ -62,16 +62,24 @@ function useConnectionsRound() {
   return game;
 }
 type ConnectionsResult = { current: ReturnType<typeof useConnectionsGame> };
-function submitGroup(result: ConnectionsResult, ids: string[]) {
-  act(() => result.current.clearSelection());
-  ids.forEach((id) => act(() => result.current.toggleSelectItem(id)));
-  act(() => { result.current.submitGuess(); });
+async function submitGroup(result: ConnectionsResult, ids: string[]) {
+  await act(() => result.current.clearSelection());
+  for (const id of ids) {
+    await act(() => result.current.toggleSelectItem(id));
+  }
+  await act(() => { result.current.submitGuess(); });
 }
-const solveConnections = (result: ConnectionsResult) =>
-  connections.categories.forEach((category) => submitGroup(result, category.item_ids));
+async function solveConnections(result: ConnectionsResult) {
+  for (const category of connections.categories) {
+    await submitGroup(result, category.item_ids);
+  }
+}
 // One item of each category is never a group, and four such guesses use up the mistakes.
-const failConnections = (result: ConnectionsResult) =>
-  [0, 1, 2, 3].forEach((index) => submitGroup(result, connections.categories.map((category) => category.item_ids[index]!)));
+async function failConnections(result: ConnectionsResult) {
+  for (const index of [0, 1, 2, 3]) {
+    await submitGroup(result, connections.categories.map((category) => category.item_ids[index]!));
+  }
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -118,12 +126,12 @@ describe("consented game measurement", () => {
     });
   });
 
-  it("consumes pre-consent start, emits only new completion, and never replays after reacceptance", () => {
+  it("consumes pre-consent start, emits only new completion, and never replays after reacceptance", async () => {
     setGameAnalyticsConsent("G-TEST", false);
     const { result, rerender } = renderHook(({ finished }) => useGameAnalytics(round, finished), { initialProps: { finished: false } });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     setGameAnalyticsConsent("G-TEST", true);
-    act(() => result.current.start());
+    await act(() => result.current.start());
     expect(gtag).not.toHaveBeenCalled();
     rerender({ finished: true });
     expect(names()).toEqual(["game_complete"]);
@@ -133,38 +141,38 @@ describe("consented game measurement", () => {
     expect(names()).toEqual(["game_complete"]);
   });
 
-  it("does not emit restored results and permits a fresh replay", () => {
+  it("does not emit restored results and permits a fresh replay", async () => {
     const { result, rerender } = renderHook(({ finished }) => useGameAnalytics(round, finished, finished), { initialProps: { finished: true } });
     expect(gtag).not.toHaveBeenCalled();
-    act(() => result.current.reset());
+    await act(() => result.current.reset());
     rerender({ finished: false });
-    act(() => { result.current.start(); result.current.start(); });
+    await act(() => { result.current.start(); result.current.start(); });
     rerender({ finished: true });
     expect(names()).toEqual(["game_start", "game_complete"]);
   });
 
-  it("resume() treats a restored result as not played here, so the round played after it completes once", () => {
+  it("resume() treats a restored result as not played here, so the round played after it completes once", async () => {
     // A finished round played in the visit, then a saved result restored.
     const { result, rerender } = renderHook(({ finished }) => useGameAnalytics(round, finished), { initialProps: { finished: false } });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     rerender({ finished: true });
     expect(names()).toEqual(["game_start", "game_complete"]);
     gtag.mockClear();
     rerender({ finished: false });
-    act(() => result.current.resume());
+    await act(() => result.current.resume());
     rerender({ finished: true });
     expect(names()).toEqual([]);
 
     // The saved round continues and ends: it was started on an earlier visit.
     rerender({ finished: false });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     rerender({ finished: true });
     expect(names()).toEqual(["game_complete"]);
   });
 
-  it("drops completion during revoked consent and does not replay it", () => {
+  it("drops completion during revoked consent and does not replay it", async () => {
     const { result, rerender } = renderHook(({ finished }) => useGameAnalytics(round, finished), { initialProps: { finished: false } });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     setGameAnalyticsConsent("G-TEST", false);
     rerender({ finished: true });
     setGameAnalyticsConsent("G-TEST", true);
@@ -174,30 +182,30 @@ describe("consented game measurement", () => {
 });
 
 describe("real game lifecycle", () => {
-  it("counts Connections interaction, give-up and replay once each, with no reload replay", () => {
+  it("counts Connections interaction, give-up and replay once each, with no reload replay", async () => {
     const first = renderHook(() => useConnectionsGame(connections, "en"));
     expect(gtag).not.toHaveBeenCalled();
-    act(() => first.result.current.toggleSelectItem(connections.items[0]!.id));
-    act(() => first.result.current.toggleSelectItem(connections.items[1]!.id));
-    act(() => first.result.current.giveUp());
+    await act(() => first.result.current.toggleSelectItem(connections.items[0]!.id));
+    await act(() => first.result.current.toggleSelectItem(connections.items[1]!.id));
+    await act(() => first.result.current.giveUp());
     expect(names()).toEqual(["game_start", "game_complete"]);
     first.unmount();
     const restored = renderHook(() => useConnectionsGame(connections, "en"));
     expect(restored.result.current.gameStatus).toBe("lost");
     expect(names()).toEqual(["game_start", "game_complete"]);
-    act(() => restored.result.current.restartGame());
-    act(() => restored.result.current.giveUp());
+    await act(() => restored.result.current.restartGame());
+    await act(() => restored.result.current.giveUp());
     expect(names()).toEqual(["game_start", "game_complete", "game_start", "game_complete"]);
   });
 
-  it("does not count asynchronous Guess restore as completion; partial reload consumes start", () => {
+  it("does not count asynchronous Guess restore as completion; partial reload consumes start", async () => {
     const first = renderHook(() => useNameGuessGame(guess, "en"));
-    act(() => { "AESPA".split("").forEach(first.result.current.addLetter); });
-    act(() => first.result.current.submitGuess());
+    await act(() => { "AESPA".split("").forEach(first.result.current.addLetter); });
+    await act(() => first.result.current.submitGuess());
     expect(names()).toEqual(["game_start"]);
     first.unmount();
     const resumed = renderHook(() => useNameGuessGame(guess, "en"));
-    act(() => resumed.result.current.giveUp());
+    await act(() => resumed.result.current.giveUp());
     expect(names()).toEqual(["game_start", "game_complete"]);
     resumed.unmount();
     renderHook(() => useNameGuessGame(guess, "en"));
@@ -206,15 +214,15 @@ describe("real game lifecycle", () => {
 });
 
 describe("restart after a restored save", () => {
-  it("emits game_start again for the next round before its game_complete", () => {
+  it("emits game_start again for the next round before its game_complete", async () => {
     const { result, rerender } = renderHook(
       ({ finished }) => useGameAnalytics(round, finished, true),
       { initialProps: { finished: true } },
     );
     expect(names()).toEqual([]);
-    act(() => result.current.reset());
+    await act(() => result.current.reset());
     rerender({ finished: false });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     expect(names()).toEqual(["game_start"]);
     rerender({ finished: true });
     expect(names()).toEqual(["game_start", "game_complete"]);
@@ -245,20 +253,20 @@ describe("return bands", () => {
 });
 
 describe("round parameters", () => {
-  const play = (outcome: GameRoundContext["outcome"], overrides: Partial<GameRoundContext> = {}) => {
+  const play = async (outcome: GameRoundContext["outcome"], overrides: Partial<GameRoundContext> = {}) => {
     const { result, rerender, unmount } = renderHook(
       ({ finished }) => useGameAnalytics({ ...round, ...overrides, outcome: finished ? outcome : null }, finished),
       { initialProps: { finished: false } },
     );
-    act(() => result.current.start());
+    await act(() => result.current.start());
     rerender({ finished: true });
     unmount();
   };
 
-  it("sends daily on the start, and daily, outcome and return bands on the completion, and nothing else", () => {
+  it("sends daily on the start, and daily, outcome and return bands on the completion, and nothing else", async () => {
     setToday("2026-11-09");
     seedStats("quiz", { lastPlayedDate: "2026-11-08", currentStreak: 5 });
-    play("loss");
+    await play("loss");
     expect(gtag.mock.calls).toEqual([
       ["event", "game_start", { game: "quiz", locale: "en", mode: "expert", daily: "yes", send_to: "G-TEST" }],
       ["event", "game_complete", {
@@ -270,7 +278,7 @@ describe("round parameters", () => {
 
   it.each(["before", "after"] as const)(
     "reads the last date from before the result and the streak from after it, when stats save %s the completion effect",
-    (order) => {
+    async (order) => {
       setToday("2026-11-09");
       seedStats("quiz", { lastPlayedDate: "2026-11-08", currentStreak: 1 });
       const useSavedResult = (finished: boolean) => useEffect(() => {
@@ -282,77 +290,77 @@ describe("round parameters", () => {
         if (order === "after") useSavedResult(finished);
         return analytics;
       }, { initialProps: { finished: false } });
-      act(() => result.current.start());
+      await act(() => result.current.start());
       rerender({ finished: true });
       expect(completion()).toMatchObject({ days_since_last: "1", streak_bucket: "2-3" });
     },
   );
 
-  it("counts the days in Sao Paulo, where the daily boards turn", () => {
+  it("counts the days in Sao Paulo, where the daily boards turn", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-10T02:30:00Z"));
     seedStats("quiz", { lastPlayedDate: "2026-11-08", currentStreak: 2 });
-    play("win");
+    await play("win");
     expect(completion().days_since_last).toBe("1");
   });
 
-  it("reports a first-ever game and leaves out the days band when the clock moved back", () => {
+  it("reports a first-ever game and leaves out the days band when the clock moved back", async () => {
     setToday("2026-11-09");
-    play("win");
+    await play("win");
     expect(completion()).toMatchObject({ days_since_last: "first", streak_bucket: "0" });
     gtag.mockClear();
     seedStats("quiz", { lastPlayedDate: "2026-12-01", currentStreak: 3 });
-    play("win");
+    await play("win");
     expect(completion()).not.toHaveProperty("days_since_last");
     expect(completion()).toMatchObject({ streak_bucket: "2-3" });
   });
 
-  it("sends no return bands for the Map, which keeps no stats", () => {
-    play("win", { game: "map", locale: "en" });
+  it("sends no return bands for the Map, which keeps no stats", async () => {
+    await play("win", { game: "map", locale: "en" });
     expect(completion()).toMatchObject({ game: "map", daily: "yes", outcome: "win" });
     expect(completion()).not.toHaveProperty("days_since_last");
     expect(completion()).not.toHaveProperty("streak_bucket");
   });
 
-  it("omits return bands when omitReturnBands is set (group-page free play)", () => {
+  it("omits return bands when omitReturnBands is set (group-page free play)", async () => {
     setToday("2026-11-09");
     seedStats("quiz", { lastPlayedDate: "2026-11-08", currentStreak: 5 });
-    play("win", { omitReturnBands: true, isDaily: () => false });
+    await play("win", { omitReturnBands: true, isDaily: () => false });
     expect(completion()).toMatchObject({ game: "quiz", daily: "no", outcome: "win" });
     expect(completion()).not.toHaveProperty("days_since_last");
     expect(completion()).not.toHaveProperty("streak_bucket");
   });
 
-  it("decides daily once per round, when it begins", () => {
+  it("decides daily once per round, when it begins", async () => {
     const isDaily = vi.fn(() => true);
     const { result, rerender } = renderHook(
       ({ finished }) => useGameAnalytics({ ...round, isDaily, outcome: finished ? "win" : null }, finished),
       { initialProps: { finished: false } },
     );
-    act(() => { result.current.start(); result.current.start(); });
+    await act(() => { result.current.start(); result.current.start(); });
     isDaily.mockReturnValue(false);
     rerender({ finished: true });
     expect(isDaily).toHaveBeenCalledTimes(1);
     expect(completion().daily).toBe("yes");
-    act(() => result.current.reset());
+    await act(() => result.current.reset());
     rerender({ finished: false });
-    act(() => result.current.start());
+    await act(() => result.current.start());
     expect(gtag.mock.calls.at(-1)![2].daily).toBe("no");
   });
 
-  it("sends none of it without consent, and after a rejection in another tab", () => {
+  it("sends none of it without consent, and after a rejection in another tab", async () => {
     setGameAnalyticsConsent("G-TEST", false);
-    play("win");
+    await play("win");
     expect(gtag).not.toHaveBeenCalled();
     setGameAnalyticsConsent("G-TEST", true);
     localStorage.setItem("kpop-quiz-consent", "rejected");
-    play("win");
+    await play("win");
     expect(gtag).not.toHaveBeenCalled();
   });
 
-  it("carries only fixed labels, never an identifier, an answer or a name", () => {
+  it("carries only fixed labels, never an identifier, an answer or a name", async () => {
     const { result } = renderHook(useConnectionsRound);
-    solveConnections(result);
+    await solveConnections(result);
     const allowed = ["game", "locale", "mode", "daily", "outcome", "days_since_last", "streak_bucket", "send_to"];
     expect(names()).toEqual(["game_start", "game_complete"]);
     for (const [, , params] of gtag.mock.calls) {
@@ -371,12 +379,12 @@ describe("round parameters", () => {
 describe("daily challenge against free play", () => {
   const summary = () => gtag.mock.calls.map(([, name, params]) => [name, params.daily, params.days_since_last]);
 
-  it("marks the first round as daily and a replay as free play, on both events", () => {
+  it("marks the first round as daily and a replay as free play, on both events", async () => {
     setToday(connections.reference_date);
     const { result } = renderHook(useConnectionsRound);
-    act(() => result.current.giveUp());
-    act(() => result.current.restartGame());
-    act(() => result.current.giveUp());
+    await act(() => result.current.giveUp());
+    await act(() => result.current.restartGame());
+    await act(() => result.current.giveUp());
     expect(summary()).toEqual([
       ["game_start", "yes", undefined],
       ["game_complete", "yes", "first"],
@@ -385,20 +393,20 @@ describe("daily challenge against free play", () => {
     ]);
   });
 
-  it("keeps a saved first round daily and a saved replay free, without another start", () => {
+  it("keeps a saved first round daily and a saved replay free, without another start", async () => {
     setToday(connections.reference_date);
     const first = renderHook(useConnectionsRound);
-    submitGroup(first.result, connections.categories.map((category) => category.item_ids[0]!));
+    await submitGroup(first.result, connections.categories.map((category) => category.item_ids[0]!));
     first.unmount();
     const resumedFirst = renderHook(useConnectionsRound);
-    act(() => resumedFirst.result.current.giveUp());
+    await act(() => resumedFirst.result.current.giveUp());
     expect(summary()).toEqual([["game_start", "yes", undefined], ["game_complete", "yes", "first"]]);
 
-    act(() => resumedFirst.result.current.restartGame());
-    submitGroup(resumedFirst.result, connections.categories.map((category) => category.item_ids[0]!));
+    await act(() => resumedFirst.result.current.restartGame());
+    await submitGroup(resumedFirst.result, connections.categories.map((category) => category.item_ids[0]!));
     resumedFirst.unmount();
     const resumedReplay = renderHook(useConnectionsRound);
-    act(() => resumedReplay.result.current.giveUp());
+    await act(() => resumedReplay.result.current.giveUp());
     expect(summary().slice(2)).toEqual([["game_start", "no", undefined], ["game_complete", "no", "0"]]);
     resumedReplay.unmount();
 
@@ -408,89 +416,101 @@ describe("daily challenge against free play", () => {
 });
 
 describe("outcome of each game", () => {
-  function outcomeOf(playRound: () => void) {
+  async function outcomeOf(playRound: () => Promise<void>) {
     localStorage.clear();
     gtag.mockClear();
-    playRound();
+    await playRound();
     expect(names()).toEqual(["game_start", "game_complete"]);
     return completion().outcome;
   }
 
-  it("tells Connections wins, losses and give-ups apart", () => {
-    const play = (moves: (result: ConnectionsResult) => void) => outcomeOf(() => {
+  it("tells Connections wins, losses and give-ups apart", async () => {
+    const play = (moves: (result: ConnectionsResult) => Promise<void>) => outcomeOf(async () => {
       const { result, unmount } = renderHook(useConnectionsRound);
-      moves(result);
+      await moves(result);
       unmount();
     });
-    expect(play(solveConnections)).toBe("win");
-    expect(play(failConnections)).toBe("loss");
-    expect(play((result) => act(() => result.current.giveUp()))).toBe("give_up");
+    expect(await play(solveConnections)).toBe("win");
+    expect(await play(failConnections)).toBe("loss");
+    expect(await play((result) => act(() => result.current.giveUp()))).toBe("give_up");
   });
 
-  it("tells Guess wins, losses and give-ups apart", () => {
-    const type = (result: { current: ReturnType<typeof useNameGuessGame> }, word: string) => {
-      act(() => { word.split("").forEach(result.current.addLetter); });
-      act(() => result.current.submitGuess());
+  it("tells Guess wins, losses and give-ups apart", async () => {
+    const type = async (result: { current: ReturnType<typeof useNameGuessGame> }, word: string) => {
+      await act(() => { word.split("").forEach(result.current.addLetter); });
+      await act(() => result.current.submitGuess());
     };
     const wrong = guess.valid_guesses.filter((word) => word !== guess.target.normalized_name);
-    const play = (moves: (result: { current: ReturnType<typeof useNameGuessGame> }) => void) => outcomeOf(() => {
+    const play = (moves: (result: { current: ReturnType<typeof useNameGuessGame> }) => Promise<void>) => outcomeOf(async () => {
       const { result, unmount } = renderHook(() => useNameGuessGame(guess, "en"));
-      moves(result);
+      await moves(result);
       unmount();
     });
-    expect(play((result) => type(result, guess.target.normalized_name))).toBe("win");
-    expect(play((result) => wrong.slice(0, guess.max_attempts).forEach((word) => type(result, word)))).toBe("loss");
-    expect(play((result) => {
-      type(result, wrong[0]!);
-      act(() => result.current.giveUp());
+    expect(await play((result) => type(result, guess.target.normalized_name))).toBe("win");
+    expect(await play(async (result) => {
+      for (const word of wrong.slice(0, guess.max_attempts)) {
+        await type(result, word);
+      }
+    })).toBe("loss");
+    expect(await play(async (result) => {
+      await type(result, wrong[0]!);
+      await act(() => result.current.giveUp());
     })).toBe("give_up");
   });
 
-  it("tells Timeline wins, losses and give-ups apart, even with a correct board at give-up", () => {
-    const play = (moves: (result: { current: ReturnType<typeof useTimelineGame> }) => void) => outcomeOf(() => {
+  it("tells Timeline wins, losses and give-ups apart, even with a correct board at give-up", async () => {
+    const play = (moves: (result: { current: ReturnType<typeof useTimelineGame> }) => Promise<void>) => outcomeOf(async () => {
       const { result, unmount } = renderHook(() => useTimelineGame(timeline, "en"));
-      moves(result);
+      await moves(result);
       unmount();
     });
     const solve = (result: { current: ReturnType<typeof useTimelineGame> }) =>
       act(() => result.current.setOrder(result.current.canonicalOrder.map((event) => event.id)));
-    expect(play((result) => { solve(result); act(() => result.current.submit()); })).toBe("win");
-    expect(play((result) => act(() => result.current.submit()))).toBe("loss");
-    expect(play((result) => { solve(result); act(() => result.current.submit(true)); })).toBe("give_up");
+    expect(await play(async (result) => {
+      await solve(result);
+      await act(() => result.current.submit());
+    })).toBe("win");
+    expect(await play((result) => act(() => result.current.submit()))).toBe("loss");
+    expect(await play(async (result) => {
+      await solve(result);
+      await act(() => result.current.submit(true));
+    })).toBe("give_up");
   });
 
-  it("tells Word Search wins and give-ups apart", () => {
-    const play = (moves: (result: { current: ReturnType<typeof useWordSearchGame> }) => void) => outcomeOf(() => {
+  it("tells Word Search wins and give-ups apart", async () => {
+    const play = (moves: (result: { current: ReturnType<typeof useWordSearchGame> }) => Promise<void>) => outcomeOf(async () => {
       const { result, unmount } = renderHook(() => useWordSearchGame(wordSearch, "en"));
-      moves(result);
+      await moves(result);
       unmount();
     });
-    expect(play((result) => {
+    expect(await play(async (result) => {
       for (const word of wordSearch.words) {
-        act(() => result.current.handleCellPointerDown(word.start_row, word.start_col));
-        act(() => result.current.handleCellPointerEnter(word.end_row, word.end_col));
-        act(() => result.current.handleCellPointerUp(word.end_row, word.end_col));
+        await act(() => result.current.handleCellPointerDown(word.start_row, word.start_col));
+        await act(() => result.current.handleCellPointerEnter(word.end_row, word.end_col));
+        await act(() => result.current.handleCellPointerUp(word.end_row, word.end_col));
       }
     })).toBe("win");
-    expect(play((result) => act(() => result.current.giveUp()))).toBe("give_up");
+    expect(await play((result) => act(() => result.current.giveUp()))).toBe("give_up");
   });
 
-  it("tells Code wins and losses apart", () => {
-    const play = (guesses: string[][]) => outcomeOf(() => {
+  it("tells Code wins and losses apart", async () => {
+    const play = (guesses: string[][]) => outcomeOf(async () => {
       const { result, unmount } = renderHook(() => useCodeGroupsGame(code, "en"));
       for (const ids of guesses) {
-        ids.forEach((id, index) => act(() => result.current.selectValue(index, id)));
-        act(() => result.current.submit());
+        for (const [index, id] of ids.entries()) {
+          await act(() => result.current.selectValue(index, id));
+        }
+        await act(() => result.current.submit());
       }
       unmount();
     });
     const secret = code.secret as string[];
-    expect(play([secret])).toBe("win");
+    expect(await play([secret])).toBe("win");
     // A repeated guess costs nothing, so the loss takes distinct wrong guesses.
     const orders = (ids: string[]): string[][] =>
       ids.length <= 1 ? [ids] : ids.flatMap((id, i) => orders(ids.filter((_, j) => j !== i)).map((rest) => [id, ...rest]));
     const wrong = orders(secret).filter((ids) => ids.join() !== secret.join());
-    expect(play(wrong.slice(0, code.max_attempts))).toBe("loss");
+    expect(await play(wrong.slice(0, code.max_attempts))).toBe("loss");
   });
 });
 

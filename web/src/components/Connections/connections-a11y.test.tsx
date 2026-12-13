@@ -286,11 +286,11 @@ describe("ConnectionsBoard text fitting", () => {
   });
 
   function stubFonts() {
-    let resolve!: () => void;
-    const ready = new Promise<void>((r) => (resolve = r));
+    let finish!: () => void;
+    const ready = new Promise<void>((resolve) => { finish = resolve; });
     Object.defineProperty(document, "fonts", { configurable: true, value: { status: "loading", ready } });
     return () => {
-      resolve();
+      finish();
       return ready.then(() => undefined);
     };
   }

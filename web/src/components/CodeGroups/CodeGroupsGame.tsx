@@ -56,7 +56,7 @@ export function CodeGroupsGame({
           aria-live="polite"
         >
           <p class="state-error">{errorMsg}</p>
-          <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={() => { void reload(); }}>
+          <button type="button" class="btn btn-primary" data-testid="game-retry" onClick={reload}>
             {messages.retry}
           </button>
         </section>

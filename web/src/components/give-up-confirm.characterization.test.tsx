@@ -223,7 +223,7 @@ describe.each(games)("$name give-up confirmation", (game) => {
     await game.mount("pt-BR");
     const confirm = within(await openConfirm("pt-BR")).getByRole("button", { name: copy["pt-BR"].confirm });
 
-    act(() => {
+    await act(() => {
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -239,7 +239,7 @@ describe.each(games)("$name give-up confirmation", (game) => {
     const cancel = within(dialog).getByRole("button", { name: copy["pt-BR"].cancel });
     const confirm = within(dialog).getByRole("button", { name: copy["pt-BR"].confirm });
 
-    act(() => {
+    await act(() => {
       cancel.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -252,7 +252,7 @@ describe.each(games)("$name give-up confirmation", (game) => {
     await game.mount("pt-BR");
     const confirm = within(await openConfirm("pt-BR")).getByRole("button", { name: copy["pt-BR"].confirm });
 
-    act(() => {
+    await act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });

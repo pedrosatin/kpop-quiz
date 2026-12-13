@@ -14,28 +14,28 @@ it("names the match after the puzzle id", () => {
   expect(codeGroupsMatchId(puzzle)).toBe(`code-${puzzle.puzzle_id}`);
 });
 
-it("counts same-turn duplicate submission once and refuses a later repeat without an attempt", () => {
+it("counts same-turn duplicate submission once and refuses a later repeat without an attempt", async () => {
   const puzzle = fixture as CodeGroupsPuzzle;
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
   const guess = [...puzzle.secret].reverse();
-  act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
-  act(() => {
+  await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
+  await act(() => {
     result.current.submit();
     result.current.submit();
   });
   expect(result.current.history).toHaveLength(1);
-  act(() => result.current.submit());
+  await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(1);
   expect(result.current.feedback).toEqual({ kind: "alreadyGuessed" });
   // Changing one slot makes it a new guess again.
-  act(() => result.current.selectValue(0, guess[1]!));
-  act(() => result.current.selectValue(1, guess[0]!));
-  act(() => result.current.submit());
+  await act(() => result.current.selectValue(0, guess[1]!));
+  await act(() => result.current.selectValue(1, guess[0]!));
+  await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(2);
   expect(result.current.feedback?.kind).toBe("attempt");
 });
 
-it("plays a guess without a save when localStorage throws", () => {
+it("plays a guess without a save when localStorage throws", async () => {
   const puzzle = fixture as CodeGroupsPuzzle;
   localStorage.setItem(codeGroupsStorageKey("2000-01-01"), "{}");
   throwOnLocalStorage();
@@ -44,7 +44,7 @@ it("plays a guess without a save when localStorage throws", () => {
   expect(() => clearCodeGroupsSave(puzzle)).not.toThrow();
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
   const guess = [...puzzle.secret].reverse();
-  act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
-  act(() => result.current.submit());
+  await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
+  await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(1);
 });

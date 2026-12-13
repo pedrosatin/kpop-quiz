@@ -96,9 +96,9 @@ describe("GamesMenu", () => {
     expect(screen.getByRole("link", { name: /^Quiz,\s?10 perguntas com fonte$/ })).toBeInTheDocument();
   });
 
-  it("marks the game whose result just showed", () => {
+  it("marks the game whose result just showed", async () => {
     render(<GamesMenu games={games} locale="pt-BR" />);
-    act(() => {
+    await act(() => {
       window.dispatchEvent(new CustomEvent(DAILY_DONE_EVENT, { detail: "grid" }));
     });
     expect(screen.getByTestId("games-menu-button")).toHaveTextContent("1/10");

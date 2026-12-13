@@ -356,9 +356,9 @@ type MapBox = typeof PHONE_MAP;
 const layout = {
   narrow: true,
   listeners: new Set<() => void>(),
-  set(narrow: boolean) {
+  async set(narrow: boolean) {
     this.narrow = narrow;
-    act(() => this.listeners.forEach((listener) => listener()));
+    await act(() => this.listeners.forEach((listener) => listener()));
   },
 };
 
@@ -623,17 +623,17 @@ describe("map pilot zoom on narrow screens", () => {
     expect(worldMap(view).getAttribute("viewBox")).toBe(zoomed);
   });
 
-  it("drops the zoom when the screen turns wide, and does not bring it back", () => {
+  it("drops the zoom when the screen turns wide, and does not bring it back", async () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     tapWorld(view, 600, 150);
     expect(view.getByRole("button", { name: "Mapa inteiro" })).toBeTruthy();
-    layout.set(false);
+    await layout.set(false);
     expect(worldMap(view).getAttribute("viewBox")).toBe("0 20 1200 480");
     expect(view.queryByRole("button", { name: "Mapa inteiro" })).toBeNull();
     // Wide: a tap on the map selects.
     tap(countryPath(view, "França"));
     expect(countryPath(view, "França").getAttribute("aria-pressed")).toBe("true");
-    layout.set(true);
+    await layout.set(true);
     expect(worldMap(view).getAttribute("viewBox")).toBe("0 20 1200 480");
     expect(view.getByText("Toque no mapa para aproximar")).toBeTruthy();
   });

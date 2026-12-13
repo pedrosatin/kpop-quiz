@@ -9,12 +9,12 @@ import { connectionsMatchId, loadSavedState, useConnectionsGame } from "./useCon
 
 const puzzle = validPuzzleJson as unknown as ConnectionsPuzzle;
 
-function submitIds(result: { current: ReturnType<typeof useConnectionsGame> }, ids: string[]) {
-  act(() => {
+async function submitIds(result: { current: ReturnType<typeof useConnectionsGame> }, ids: string[]) {
+  await act(() => {
     ids.forEach((id) => result.current.toggleSelectItem(id));
   });
   let res;
-  act(() => {
+  await act(() => {
     res = result.current.submitGuess();
   });
   return res;
@@ -37,54 +37,54 @@ describe("useConnectionsGame state machine", () => {
     expect(result.current.boardItemIds).toHaveLength(16);
   });
 
-  it("selects items up to 4 and deselects on toggle", () => {
+  it("selects items up to 4 and deselects on toggle", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const [id0, id1, id2, id3, id4] = puzzle.items.map((i) => i.id);
 
-    act(() => {
+    await act(() => {
       result.current.toggleSelectItem(id0!);
       result.current.toggleSelectItem(id1!);
     });
     expect(result.current.selectedItemIds).toEqual([id0, id1]);
 
-    act(() => { result.current.toggleSelectItem(id0!); });
+    await act(() => { result.current.toggleSelectItem(id0!); });
     expect(result.current.selectedItemIds).toEqual([id1]);
 
-    act(() => {
+    await act(() => {
       result.current.toggleSelectItem(id0!);
       result.current.toggleSelectItem(id2!);
       result.current.toggleSelectItem(id3!);
     });
     expect(result.current.selectedItemIds).toHaveLength(4);
 
-    act(() => { result.current.toggleSelectItem(id4!); });
+    await act(() => { result.current.toggleSelectItem(id4!); });
     expect(result.current.selectedItemIds).toHaveLength(4);
     expect(result.current.selectedItemIds).not.includes(id4);
   });
 
-  it("clears selection with clearSelection", () => {
+  it("clears selection with clearSelection", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
-    act(() => {
+    await act(() => {
       result.current.toggleSelectItem(puzzle.items[0]!.id);
       result.current.toggleSelectItem(puzzle.items[1]!.id);
     });
     expect(result.current.selectedItemIds).toHaveLength(2);
-    act(() => { result.current.clearSelection(); });
+    await act(() => { result.current.clearSelection(); });
     expect(result.current.selectedItemIds).toEqual([]);
   });
 
-  it("shuffles board items with shuffleItems", () => {
+  it("shuffles board items with shuffleItems", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const initialOrder = [...result.current.boardItemIds];
-    act(() => { result.current.shuffleItems(); });
+    await act(() => { result.current.shuffleItems(); });
     expect(result.current.boardItemIds).toHaveLength(16);
     expect(new Set(result.current.boardItemIds)).toEqual(new Set(initialOrder));
   });
 
-  it("correctly identifies a solved category", () => {
+  it("correctly identifies a solved category", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const jypCategory = puzzle.categories.find((c) => c.id === "cat_jyp")!;
-    const guessResult = submitIds(result, jypCategory.item_ids);
+    const guessResult = await submitIds(result, jypCategory.item_ids);
 
     expect(guessResult).toEqual({ success: true, oneAway: false, category: jypCategory });
     expect(result.current.solvedCategoryIds).toEqual(["cat_jyp"]);
@@ -93,31 +93,31 @@ describe("useConnectionsGame state machine", () => {
     expect(result.current.mistakesRemaining).toBe(4);
   });
 
-  it("detects one-away proximity feedback on incorrect guess", () => {
+  it("detects one-away proximity feedback on incorrect guess", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const jypCategory = puzzle.categories.find((c) => c.id === "cat_jyp")!;
     const oneSm = puzzle.categories.find((c) => c.id === "cat_sm")!.item_ids[0]!;
     const guess = [...jypCategory.item_ids.slice(0, 3), oneSm];
 
-    const guessResult = submitIds(result, guess);
+    const guessResult = await submitIds(result, guess);
     expect(guessResult).toEqual({ success: false, oneAway: true });
     expect(result.current.mistakesRemaining).toBe(3);
   });
 
-  it("handles duplicate guesses without deducting additional mistakes", () => {
+  it("handles duplicate guesses without deducting additional mistakes", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const wrong = [puzzle.items[0]!.id, puzzle.items[4]!.id, puzzle.items[8]!.id, puzzle.items[12]!.id];
 
-    submitIds(result, wrong);
+    await submitIds(result, wrong);
     expect(result.current.mistakesRemaining).toBe(3);
 
     let duplicate: ReturnType<typeof result.current.submitGuess> | undefined;
-    act(() => { duplicate = result.current.submitGuess(); });
+    await act(() => { duplicate = result.current.submitGuess(); });
     expect(duplicate).toMatchObject({ alreadyGuessed: true });
     expect(result.current.mistakesRemaining).toBe(3);
   });
 
-  it("ends in defeat and reveals all categories when 4 mistakes are exhausted", () => {
+  it("ends in defeat and reveals all categories when 4 mistakes are exhausted", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const wrong = [
       [puzzle.items[0]!.id, puzzle.items[4]!.id, puzzle.items[8]!.id, puzzle.items[12]!.id],
@@ -127,8 +127,8 @@ describe("useConnectionsGame state machine", () => {
     ];
 
     for (let i = 0; i < 4; i++) {
-      act(() => { result.current.clearSelection(); });
-      submitIds(result, wrong[i]!);
+      await act(() => { result.current.clearSelection(); });
+      await submitIds(result, wrong[i]!);
     }
 
     expect(result.current.mistakesRemaining).toBe(0);
@@ -137,23 +137,23 @@ describe("useConnectionsGame state machine", () => {
     expect(result.current.boardItemIds).toHaveLength(0);
   });
 
-  it("ends in victory when all 4 categories are solved", () => {
+  it("ends in victory when all 4 categories are solved", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     for (const cat of puzzle.categories) {
-      act(() => { result.current.clearSelection(); });
-      submitIds(result, cat.item_ids);
+      await act(() => { result.current.clearSelection(); });
+      await submitIds(result, cat.item_ids);
     }
     expect(result.current.gameStatus).toBe("won");
     expect(result.current.solvedCategoryIds).toHaveLength(4);
     expect(result.current.boardItemIds).toHaveLength(0);
   });
 
-  it("persists game progress to localStorage and restores it", () => {
+  it("persists game progress to localStorage and restores it", async () => {
     const key = `kpop-connections-${puzzle.puzzle_id}`;
     const { result, unmount } = renderHook(() => useConnectionsGame(puzzle));
     const jypCategory = puzzle.categories.find((c) => c.id === "cat_jyp")!;
 
-    submitIds(result, jypCategory.item_ids);
+    await submitIds(result, jypCategory.item_ids);
     expect(localStorage.getItem(key)).not.toBeNull();
     unmount();
 
@@ -162,13 +162,13 @@ describe("useConnectionsGame state machine", () => {
     expect(newResult.current.boardItemIds).toHaveLength(12);
   });
 
-  it("resets state on restartGame", () => {
+  it("resets state on restartGame", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const jypCategory = puzzle.categories.find((c) => c.id === "cat_jyp")!;
-    submitIds(result, jypCategory.item_ids);
+    await submitIds(result, jypCategory.item_ids);
     expect(result.current.solvedCategoryIds).toHaveLength(1);
 
-    act(() => { result.current.restartGame(); });
+    await act(() => { result.current.restartGame(); });
     expect(result.current.solvedCategoryIds).toEqual([]);
     expect(result.current.mistakesRemaining).toBe(4);
     expect(result.current.gameStatus).toBe("in_progress");
@@ -228,18 +228,18 @@ describe("useConnectionsGame state machine", () => {
     expect(loadSavedState(key)).toEqual(won);
   });
 
-  it("reports a repeated guess without counting a mistake", () => {
+  it("reports a repeated guess without counting a mistake", async () => {
     const { result } = renderHook(() => useConnectionsGame(puzzle));
     const ids = [...puzzle.categories[0]!.item_ids.slice(0, 3), puzzle.categories[1]!.item_ids[0]!];
-    submitIds(result, ids);
+    await submitIds(result, ids);
     expect(result.current.mistakesRemaining).toBe(3);
     let res;
-    act(() => { res = result.current.submitGuess(); });
+    await act(() => { res = result.current.submitGuess(); });
     expect(res).toEqual({ success: false, oneAway: false, alreadyGuessed: true });
     expect(result.current.mistakesRemaining).toBe(3);
   });
 
-  it("plays a round to the win and records it when localStorage throws", () => {
+  it("plays a round to the win and records it when localStorage throws", async () => {
     throwOnLocalStorage();
     expect(loadSavedState(`kpop-connections-${puzzle.puzzle_id}`)).toBeNull();
     const { result } = renderHook(() => {
@@ -253,10 +253,12 @@ describe("useConnectionsGame state machine", () => {
       );
       return game;
     });
-    puzzle.categories.forEach((category) => submitIds(result, category.item_ids));
+    for (const category of puzzle.categories) {
+      await submitIds(result, category.item_ids);
+    }
     expect(result.current.gameStatus).toBe("won");
     expect(loadPlayerStats()).toEqual(createInitialPlayerStats());
-    act(() => result.current.restartGame());
+    await act(() => result.current.restartGame());
     expect(result.current.gameStatus).toBe("in_progress");
   });
 });

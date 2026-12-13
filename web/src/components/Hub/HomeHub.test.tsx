@@ -43,17 +43,17 @@ describe("HomeHub", () => {
     expect(html).not.toContain('href="/pt-br/"');
   });
 
-  it("steps aside while the quiz is played and comes back under the result", () => {
+  it("steps aside while the quiz is played and comes back under the result", async () => {
     const games = gameNavItems("en", enMessages, "", "quiz");
     render(<HomeHub locale="en" games={games} />);
     const hub = screen.getByTestId("home-hub");
     expect(screen.getByTestId("hub-meta")).toHaveTextContent(/ · 0 of 10 done$/);
 
-    act(() => stageListeners.at(-1)!("play"));
+    await act(() => stageListeners.at(-1)!("play"));
     expect(hub).toHaveAttribute("data-stage", "play");
     expect(screen.getByRole("heading", { level: 1, name: "K-pop quiz and games" })).toBeInTheDocument();
 
-    act(() => stageListeners.at(-1)!("after"));
+    await act(() => stageListeners.at(-1)!("after"));
     expect(hub).toHaveAttribute("data-stage", "after");
     expect(screen.getByRole("link", { name: /^Grid,/ })).toHaveAttribute("href", "/en/grid/");
   });

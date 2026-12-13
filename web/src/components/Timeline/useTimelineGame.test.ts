@@ -116,7 +116,7 @@ describe("useTimelineGame and timeline utils", () => {
     expect(sorted.map((e) => e.id)).toEqual(["event-c", "event-a", "event-b"]);
   });
 
-  it("swaps items on moveUp and moveDown and respects boundaries", () => {
+  it("swaps items on moveUp and moveDown and respects boundaries", async () => {
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     const original = [...result.current.orderedEventIds];
 
@@ -127,38 +127,38 @@ describe("useTimelineGame and timeline utils", () => {
     expect(result.current.canMoveDown(4)).toBe(false);
     expect(result.current.canMoveDown(5)).toBe(false);
 
-    act(() => result.current.moveUp(0));
+    await act(() => result.current.moveUp(0));
     expect(result.current.orderedEventIds).toEqual(original);
 
-    act(() => result.current.moveDown(1));
+    await act(() => result.current.moveDown(1));
     expect(result.current.orderedEventIds[1]).toBe(original[2]);
     expect(result.current.orderedEventIds[2]).toBe(original[1]);
 
-    act(() => result.current.moveUp(2));
+    await act(() => result.current.moveUp(2));
     expect(result.current.orderedEventIds).toEqual(original);
   });
 
-  it("updates ordering via setOrder and rejects invalid arrays", () => {
+  it("updates ordering via setOrder and rejects invalid arrays", async () => {
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     const reversed = [...puzzle.events].map((e) => e.id).reverse();
 
-    act(() => result.current.setOrder(reversed));
+    await act(() => result.current.setOrder(reversed));
     expect(result.current.orderedEventIds).toEqual(reversed);
 
-    act(() => result.current.setOrder(["invalid-id"]));
+    await act(() => result.current.setOrder(["invalid-id"]));
     expect(result.current.orderedEventIds).toEqual(reversed);
 
-    act(() => result.current.setOrder([...reversed.slice(0, 4), reversed[0]!]));
+    await act(() => result.current.setOrder([...reversed.slice(0, 4), reversed[0]!]));
     expect(result.current.orderedEventIds).toEqual(reversed);
   });
 
-  it("evaluates score and booleans on submit", () => {
+  it("evaluates score and booleans on submit", async () => {
     const { result } = renderHook(() => useTimelineGame(reversedPuzzle, "pt-BR"));
     const canonicalIds = result.current.canonicalOrder.map((e) => e.id);
     const partialOrder = [canonicalIds[0]!, canonicalIds[1]!, canonicalIds[4]!, canonicalIds[3]!, canonicalIds[2]!];
 
-    act(() => result.current.setOrder(partialOrder));
-    act(() => result.current.submit());
+    await act(() => result.current.setOrder(partialOrder));
+    await act(() => result.current.submit());
 
     expect(result.current.gameStatus).toBe("submitted");
     expect(result.current.score).toBe(3);
@@ -167,31 +167,31 @@ describe("useTimelineGame and timeline utils", () => {
     expect(result.current.shareText).toContain("🟩 🟩 🟥 🟩 🟥");
   });
 
-  it("treats actions as no-ops once submitted", () => {
+  it("treats actions as no-ops once submitted", async () => {
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     const canonicalIds = result.current.canonicalOrder.map((e) => e.id);
-    act(() => result.current.setOrder(canonicalIds));
-    act(() => result.current.submit());
+    await act(() => result.current.setOrder(canonicalIds));
+    await act(() => result.current.submit());
 
     const submittedIds = [...result.current.orderedEventIds];
     expect(result.current.canMoveUp(1)).toBe(false);
     expect(result.current.canMoveDown(1)).toBe(false);
 
-    act(() => result.current.moveUp(1));
-    act(() => result.current.moveDown(1));
-    act(() => result.current.setOrder([...submittedIds].reverse()));
-    act(() => result.current.submit());
+    await act(() => result.current.moveUp(1));
+    await act(() => result.current.moveDown(1));
+    await act(() => result.current.setOrder([...submittedIds].reverse()));
+    await act(() => result.current.submit());
 
     expect(result.current.orderedEventIds).toEqual(submittedIds);
     expect(result.current.gameStatus).toBe("submitted");
   });
 
-  it("restores completed game state from localStorage without reshuffling", () => {
+  it("restores completed game state from localStorage without reshuffling", async () => {
     const key = `kpop-timeline-${puzzle.puzzle_id}`;
     const { result: firstRun } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     const canonicalIds = firstRun.current.canonicalOrder.map((e) => e.id);
-    act(() => firstRun.current.setOrder(canonicalIds));
-    act(() => firstRun.current.submit());
+    await act(() => firstRun.current.setOrder(canonicalIds));
+    await act(() => firstRun.current.submit());
 
     const { result: secondRun } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     expect(secondRun.current.gameStatus).toBe("submitted");
@@ -201,12 +201,12 @@ describe("useTimelineGame and timeline utils", () => {
     expect(localStorage.getItem(key)).not.toBeNull();
   });
 
-  it("saves the order on each move and restores it before the submit", () => {
+  it("saves the order on each move and restores it before the submit", async () => {
     const key = `kpop-timeline-${puzzle.puzzle_id}`;
     const { result: firstRun, unmount } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
     expect(localStorage.getItem(key)).toBeNull();
 
-    act(() => firstRun.current.moveDown(0));
+    await act(() => firstRun.current.moveDown(0));
     const moved = [...firstRun.current.orderedEventIds];
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
       puzzleId: puzzle.puzzle_id,
@@ -222,15 +222,15 @@ describe("useTimelineGame and timeline utils", () => {
     expect(secondRun.current.orderedEventIds).toEqual(moved);
 
     const reversed = [...moved].reverse();
-    act(() => secondRun.current.setOrder(reversed));
+    await act(() => secondRun.current.setOrder(reversed));
     expect(loadTimelineDraft(key, puzzle)).toEqual(reversed);
   });
 
-  it("replaces the draft with the submitted save", () => {
+  it("replaces the draft with the submitted save", async () => {
     const key = `kpop-timeline-${puzzle.puzzle_id}`;
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
-    act(() => result.current.moveUp(1));
-    act(() => result.current.submit());
+    await act(() => result.current.moveUp(1));
+    await act(() => result.current.submit());
 
     expect(loadTimelineDraft(key, puzzle)).toBeNull();
     expect(loadTimelineSavedState(key, puzzle)?.orderedEventIds).toEqual(result.current.orderedEventIds);
@@ -276,9 +276,9 @@ describe("useTimelineGame and timeline utils", () => {
     expect(JSON.parse(localStorage.getItem(key)!).puzzleId).toBe("timeline-other");
   });
 
-  it("leaves an untouched new game below a perfect score", () => {
+  it("leaves an untouched new game below a perfect score", async () => {
     const { result } = renderHook(() => useTimelineGame(puzzle, "pt-BR"));
-    act(() => result.current.submit());
+    await act(() => result.current.submit());
     expect(result.current.gameStatus).toBe("submitted");
     expect(result.current.score).toBeLessThan(5);
   });
@@ -425,7 +425,7 @@ describe("useTimelineGame and timeline utils", () => {
   describe("when localStorage throws", () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it("reads no save, writes nothing and still submits", () => {
+    it("reads no save, writes nothing and still submits", async () => {
       throwOnLocalStorage();
       const key = "kpop-timeline-test";
       expect(loadTimelineDraft(key, puzzle)).toBeNull();
@@ -440,7 +440,7 @@ describe("useTimelineGame and timeline utils", () => {
         results: [],
       })).not.toThrow();
       const { result } = renderHook(() => useTimelineGame(reversedPuzzle, "pt-BR"));
-      act(() => result.current.submit());
+      await act(() => result.current.submit());
       expect(result.current.gameStatus).toBe("submitted");
     });
   });

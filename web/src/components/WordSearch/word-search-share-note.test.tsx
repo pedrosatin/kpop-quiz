@@ -15,15 +15,15 @@ function renderNote(note: ShareNote | null) {
 }
 
 describe("useShareNote", () => {
-  it("counts every share, copied or failed", () => {
+  it("counts every share, copied or failed", async () => {
     const { result } = renderHook(() => useShareNote());
     expect(result.current.shareNote).toBeNull();
 
-    act(() => result.current.onCopied());
+    await act(() => result.current.onCopied());
     expect(result.current.shareNote).toEqual({ kind: "copied", n: 1 });
-    act(() => result.current.onShareFailed());
+    await act(() => result.current.onShareFailed());
     expect(result.current.shareNote).toEqual({ kind: "shareFailed", n: 2 });
-    act(() => result.current.onCopied());
+    await act(() => result.current.onCopied());
     expect(result.current.shareNote).toEqual({ kind: "copied", n: 3 });
   });
 });

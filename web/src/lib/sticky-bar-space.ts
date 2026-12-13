@@ -120,8 +120,7 @@ function revealIfCovered(target: Element, bar: HTMLElement | null, doc: Document
   if (motion.length > 0) {
     Promise.all(motion.map((animation) => animation.finished)).then(
       () => revealIfCovered(target, bar, doc, view),
-      () => undefined,
-    );
+    ).catch(() => undefined);
     return;
   }
   const edge = Math.min(bar.getBoundingClientRect().top, bannerTop(doc, view));

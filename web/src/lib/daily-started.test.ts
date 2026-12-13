@@ -63,15 +63,15 @@ describe("daily started marker", () => {
     expect(states.quiz).toBe("todo");
   });
 
-  it("is written by the first move of a daily round, not by free play", () => {
+  it("is written by the first move of a daily round, not by free play", async () => {
     const today = dailyReferenceDate();
     const free = renderHook(() => useGameAnalytics(round(false), false));
-    act(() => free.result.current.start());
+    await act(() => free.result.current.start());
     expect(startedDailyGames(today)).toEqual(new Set());
 
     const daily = renderHook(() => useGameAnalytics(round(true), false));
-    act(() => daily.result.current.start());
-    act(() => daily.result.current.start());
+    await act(() => daily.result.current.start());
+    await act(() => daily.result.current.start());
     expect(startedDailyGames(today)).toEqual(new Set(["connections"]));
   });
 });

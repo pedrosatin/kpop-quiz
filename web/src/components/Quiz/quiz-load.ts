@@ -110,5 +110,5 @@ export function loadRound(ctx: QuizLoadContext): void {
   const pending = settings.theme === "daily"
     ? loadPublished(ctx, request, null, "setup", skipResume)
     : loadCatalogRound(ctx, request, skipResume);
-  void pending.catch((error) => showLoadFailure(match, request, error));
+  void pending.catch((error: unknown) => showLoadFailure(match, request, error));
 }

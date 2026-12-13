@@ -66,20 +66,20 @@ describe.each(Object.entries(FETCHED_ISLANDS))("reserva de altura: %s", (_patter
 });
 
 describe("reserva de altura: dados locais sem fetch", () => {
-  it("Mapa entrega map-pilot-loading no HTML do servidor e solta a classe na hidratação", () => {
+  it("Mapa entrega map-pilot-loading no HTML do servidor e solta a classe na hidratação", async () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     try {
       host.innerHTML = renderToString(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />);
       expect(host.firstElementChild).toHaveClass("map-pilot-loading");
 
-      act(() => {
+      await act(() => {
         hydrate(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />, host);
       });
       expect(host.firstElementChild).not.toHaveClass("map-pilot-loading");
       expect(host.querySelector(".map-pilot-loading")).toBeNull();
     } finally {
-      act(() => {
+      await act(() => {
         preactRender(null, host);
       });
       host.remove();

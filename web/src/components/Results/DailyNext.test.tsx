@@ -83,12 +83,12 @@ describe("DailyNext", () => {
     render(<DailyNext game="grid" locale="pt-BR" />);
     expect(await screen.findByText("Novo desafio em 00:00:02")).toHaveAttribute("aria-live", "off");
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(screen.getByText("Novo desafio em 00:00:01")).toBeInTheDocument();
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(screen.queryByText(/Novo desafio em/)).toBeNull();

@@ -70,7 +70,7 @@ export function IntersectionGrid({
     return (
       <section id="grid" class="game-card game-card--wide state" data-testid="game-missing" aria-live="polite">
         <p>{errorMsg}</p>
-        <button class="btn btn-primary" type="button" data-testid="game-retry" onClick={reload}>
+        <button class="btn btn-primary" type="button" data-testid="game-retry" onClick={() => { void reload(); }}>
           {messages.retry}
         </button>
       </section>

@@ -515,7 +515,7 @@ describe("Quiz", () => {
     expect(selected).toHaveLength(1);
     const checked = selected[0]!.querySelector<HTMLInputElement>("input:checked");
     expect(checked?.value).toBe("expert");
-    act(() => preactRender(null, container));
+    await act(() => preactRender(null, container));
     container.remove();
   });
 
@@ -537,7 +537,7 @@ describe("Quiz", () => {
     expect(details.open).toBe(true);
     expect(container.querySelector("[data-testid=setup-customize-summary]")).toHaveTextContent("Modo Especialista · 20 segundos por pergunta");
     expect(container.querySelector<HTMLInputElement>(".timer-choice input")?.checked).toBe(true);
-    act(() => preactRender(null, container));
+    await act(() => preactRender(null, container));
     container.remove();
   });
 
@@ -861,7 +861,7 @@ describe("Quiz", () => {
     await screen.findByRole("heading", { name: ptSession.questions[0]!.prompt });
     fireEvent.click(screen.getByRole("button", { name: "Desistir" }));
     const confirm = screen.getByRole("button", { name: "Sim, desistir" });
-    act(() => {
+    await act(() => {
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       confirm.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });

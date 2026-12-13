@@ -57,12 +57,12 @@ describe("quiz feedback", () => {
     await waitFor(() => expect(document.activeElement).toBe(input));
   });
   it("does not steal focus when the player moves elsewhere while the vote is pending", async () => {
-    let resolve!: (value: unknown) => void;
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise(r => { resolve = r; })));
+    let respond!: (value: unknown) => void;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise((resolve) => { respond = resolve; })));
     render(<><button type="button">Elsewhere</button><Feedback locale="en" site="k_test" /></>);
     const vote = await screen.findByText("Yes"); vote.focus(); fireEvent.click(vote);
     const elsewhere = screen.getByText("Elsewhere"); elsewhere.focus();
-    resolve(reply(201, {ok:true,id:"vote-id"}));
+    respond(reply(201, {ok:true,id:"vote-id"}));
     await screen.findByLabelText("Optional comment");
     await drainRenderFrame();
     expect(document.activeElement).toBe(elsewhere);
@@ -96,13 +96,13 @@ describe("quiz feedback", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("aborts and ignores a response when the result is left", async () => {
-    let resolve!: (value: unknown) => void;
-    const fetcher = vi.fn().mockImplementation(() => new Promise(r => { resolve = r; })); vi.stubGlobal("fetch",fetcher);
+    let respond!: (value: unknown) => void;
+    const fetcher = vi.fn().mockImplementation(() => new Promise((resolve) => { respond = resolve; })); vi.stubGlobal("fetch",fetcher);
     const view = render(<Feedback locale="en" site="k_test" />);
     fireEvent.click(await screen.findByText("Yes"));
     const signal = fetcher.mock.calls[0]![1].signal as AbortSignal;
     view.unmount(); expect(signal.aborted).toBe(true);
-    resolve(reply(201,{ok:true,id:"late"}));
+    respond(reply(201,{ok:true,id:"late"}));
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   });
 });

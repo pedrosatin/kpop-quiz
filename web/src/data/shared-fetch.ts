@@ -39,7 +39,7 @@ export function fetchShared(url: string): Promise<Response> {
     request.then((response) => {
       if (response.ok) created.settledAt = Date.now();
       else drop();
-    }, drop);
+    }).catch(drop);
   }
   return entry.request.then((response) => response.clone());
 }
