@@ -6,14 +6,8 @@ import type { Messages } from "./catalog-types";
 
 export type {
   SeoRouteKey,
-  ArchiveGameKey,
   SkipLinkKey,
-  SeoMeta,
-  NameGuessMessages,
-  WordSearchMessages,
-  StrandsMessages,
   Messages,
-  ReportAnswerMessages,
 } from "./catalog-types";
 
 provideMessages("pt-BR", messagesPt);

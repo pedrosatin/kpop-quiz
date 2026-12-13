@@ -12,8 +12,8 @@
     "wrangler"
   ],
   "rules": {
-    "exports": "warn",
-    "types": "warn",
+    "exports": "error",
+    "types": "error",
     "nsExports": "error",
     "nsTypes": "error",
     "duplicates": "error",
