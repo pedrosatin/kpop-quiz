@@ -15,7 +15,7 @@ const board = {
 };
 
 function renderGrid() {
-  const onCellPointerEnter = vi.fn();
+  const onCellPointerEnter = vi.fn<(row: number, col: number, pointerId: number) => void>();
   render(
     <WordSearchGrid
       board={board}

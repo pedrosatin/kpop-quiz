@@ -90,12 +90,12 @@ function pointerDrag(from: number, to: number, pointerId = 1) {
 
 /** The text the share button copies, read from a clipboard stub once the click guard is over. */
 async function copiedShareText(locale: Locale): Promise<string> {
-  const writeText = vi.fn().mockResolvedValue(undefined);
+  const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   vi.spyOn(performance, "now").mockReturnValue(1000 + RESULT_GUARD_MS);
   fireEvent.click(screen.getByRole("button", { name: shareLabels[locale] }));
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-  return writeText.mock.calls[0]![0] as string;
+  return writeText.mock.calls[0]![0];
 }
 
 /** Enter on a button as a browser delivers it: keydown, then click unless prevented. */

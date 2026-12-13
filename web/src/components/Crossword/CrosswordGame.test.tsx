@@ -300,7 +300,7 @@ describe("CrosswordGame", () => {
   });
 
   it("reports revealing the board as a give-up", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     analytics.setGameAnalyticsConsent("G-TEST", true);
     const { result } = renderHook(() => useCrosswordGame(puzzle, "en"));
@@ -318,7 +318,7 @@ describe("CrosswordGame", () => {
   });
 
   it("sends game_start once and game_complete on the finish of this visit, with consent", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     analytics.setGameAnalyticsConsent("G-TEST", true);
     serve();

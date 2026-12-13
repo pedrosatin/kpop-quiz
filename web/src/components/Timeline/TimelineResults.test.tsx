@@ -134,7 +134,7 @@ describe("TimelineResults", () => {
   }
 
   it("shares through navigator.share when available", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
+    const shareMock = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share: shareMock });
     renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
@@ -142,7 +142,7 @@ describe("TimelineResults", () => {
   });
 
   it("handles AbortError without displaying share error", async () => {
-    const shareMock = vi.fn().mockRejectedValue(new DOMException("Abort", "AbortError"));
+    const shareMock = vi.fn<Navigator["share"]>().mockRejectedValue(new DOMException("Abort", "AbortError"));
     vi.stubGlobal("navigator", { share: shareMock });
     renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
@@ -153,8 +153,8 @@ describe("TimelineResults", () => {
 
   it("falls back to navigator.clipboard.writeText when navigator.share throws non-abort error", async () => {
     const notAllowedError = new DOMException("Permission denied", "NotAllowedError");
-    const shareMock = vi.fn().mockRejectedValue(notAllowedError);
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const shareMock = vi.fn<Navigator["share"]>().mockRejectedValue(notAllowedError);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share: shareMock, clipboard: { writeText } });
     renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
@@ -164,8 +164,8 @@ describe("TimelineResults", () => {
   });
 
   it("copies with navigator.clipboard.writeText when navigator.share is undefined", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    const onCopied = vi.fn();
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
+    const onCopied = vi.fn<() => void>();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderShare({ onCopied });
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
@@ -175,8 +175,8 @@ describe("TimelineResults", () => {
   });
 
   it("renders manual copy textarea when clipboard fails and calls onShareFailed", async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
-    const onShareFailed = vi.fn();
+    const writeText = vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("Denied"));
+    const onShareFailed = vi.fn<() => void>();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderShare({ onShareFailed });
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
@@ -187,7 +187,7 @@ describe("TimelineResults", () => {
   });
 
   it("announces failure message in aria-live region when clipboard fails", async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
+    const writeText = vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("Denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const { unmount } = renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
@@ -200,7 +200,7 @@ describe("TimelineResults", () => {
   });
 
   it("announces copy success in aria-live region and updates key on repeated copy", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
@@ -218,7 +218,7 @@ describe("TimelineResults", () => {
     expect((await axe.run(container)).violations).toEqual([]);
 
     unmount();
-    const writeText = vi.fn().mockRejectedValue(new Error("Denied"));
+    const writeText = vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("Denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const { container: fallbackContainer } = renderShare();
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));

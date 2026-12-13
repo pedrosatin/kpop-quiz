@@ -718,7 +718,7 @@ describe("map pilot saved progress", () => {
   });
 
   it("measures completion after resuming the final answered date without another start", () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     save({ events: eventIds, answers: rightAnswers, index: round.length - 1 });
@@ -736,7 +736,7 @@ describe("map pilot saved progress", () => {
   });
 
   it("measures a loss", () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
@@ -746,7 +746,7 @@ describe("map pilot saved progress", () => {
   });
 
   it("keeps a replay saved before Play again was removed as free play", () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     localStorage.setItem(mapPilotStorageKey(DATE), JSON.stringify({ events: eventIds, answers: [], index: 0, replay: true }));
@@ -1010,8 +1010,8 @@ describe("map pilot result", () => {
   });
 
   it("uses the share sheet first and does not copy", async () => {
-    const shareFn = vi.fn().mockResolvedValue(undefined);
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const shareFn = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", shareFn);
     setNavigator("clipboard", { writeText });
     const view = finished();
@@ -1024,7 +1024,7 @@ describe("map pilot result", () => {
 
   it("treats a closed share sheet as no error", async () => {
     setNavigator("share", vi.fn().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" })));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const view = finished();
     await share(view);
@@ -1034,7 +1034,7 @@ describe("map pilot result", () => {
   });
 
   it("copies the result when there is no share sheet and announces it", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const view = finished();
     await share(view);
@@ -1044,7 +1044,7 @@ describe("map pilot result", () => {
   });
 
   it("shows the text to copy by hand when the clipboard refuses", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     const view = finished();
     await share(view);
     const failed = "Não deu para copiar. Selecione o texto abaixo e copie.";
@@ -1056,7 +1056,7 @@ describe("map pilot result", () => {
   });
 
   it("ignores the result buttons for 300 ms and a held Enter", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     playRound(view);

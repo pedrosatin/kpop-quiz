@@ -138,7 +138,7 @@ describe("code-groups next/ fallback when the main file is missing", () => {
 
   it("loads next/ after midnight when its reference_date is today", async () => {
     const today = daily.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(daily), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -163,7 +163,7 @@ describe("code-groups next/ fallback when the main file is missing", () => {
   });
 
   it("keeps missing when next/ is also 404", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetch);
     await expect(loadCodeGroupsPuzzle("/base", daily.reference_date)).rejects.toEqual(
       new CodeGroupsArtifactError("missing"),

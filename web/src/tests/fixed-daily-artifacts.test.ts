@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import {
   FIXED_REFERENCE_DATE,
   FIXED_REPLACED_GRID_ID,
@@ -101,14 +101,20 @@ describe("frozen E2E daily artifacts", () => {
   });
 });
 
+type FulfillRoute = (options: NonNullable<Parameters<Route["fulfill"]>[0]>) => void;
+type FakeRouteHandler = (route: {
+  fulfill: FulfillRoute;
+  request: () => { url: () => string };
+}) => unknown;
+
 describe("fixed daily route contract", () => {
   function pageHarness() {
-    const routes = new Map<string, (route: { fulfill: ReturnType<typeof vi.fn>; request: () => { url: () => string } }) => unknown>();
+    const routes = new Map<string, FakeRouteHandler>();
     const context = {};
     const page = {
-      clock: { install: vi.fn(), setFixedTime: vi.fn() },
+      clock: { install: vi.fn<Page["clock"]["install"]>(), setFixedTime: vi.fn<Page["clock"]["setFixedTime"]>() },
       context: () => context,
-      route: vi.fn(async (pattern: string, handler: (route: { fulfill: ReturnType<typeof vi.fn>; request: () => { url: () => string } }) => unknown) => {
+      route: vi.fn<(pattern: string, handler: FakeRouteHandler) => Promise<void>>(async (pattern, handler) => {
         routes.set(pattern, handler);
       }),
     };
@@ -121,7 +127,7 @@ describe("fixed daily route contract", () => {
     const served = await serveFixedQuiz(page as unknown as Page, { tomorrow: true });
     expect(page.clock.install).toHaveBeenCalledWith({ time: new Date("2026-09-18T18:00:00.000Z") });
     expect(routes.has("**/data/next/manifest-v2.json*")).toBe(true);
-    const fulfill = vi.fn();
+    const fulfill = vi.fn<FulfillRoute>();
     await routes.get("**/data/next/manifest-v2.json*")!({ fulfill, request: () => ({ url: () => "https://example.test/data/next/manifest-v2.json" }) });
     const payload = fulfill.mock.calls[0]![0].json as { sessions: Record<string, { path: string }> };
     const nextDaily = payload.sessions["daily.pt-BR.standard"];
@@ -137,7 +143,7 @@ describe("fixed daily route contract", () => {
     expect(page.clock.install).toHaveBeenCalledWith({ time: new Date(`${FIXED_REFERENCE_DATE}T18:00:00Z`) });
     const responses = new Map<string, unknown>();
     for (const [pattern, handler] of routes) {
-      const fulfill = vi.fn((response) => responses.set(pattern, response));
+      const fulfill = vi.fn<FulfillRoute>((response) => { responses.set(pattern, response); });
       await handler({ fulfill, request: () => ({ url: () => `https://example.test/data/${pattern}` }) });
     }
     expect(responses.get("**/data/grid.daily.json*")).toEqual({ json: fixedGrid });
@@ -151,7 +157,7 @@ describe("fixed daily route contract", () => {
     await serveFixedGrid(page as unknown as Page, { guardClock: false, replaces: [FIXED_REPLACED_GRID_ID] });
     expect(page.clock.setFixedTime).toHaveBeenCalledWith(new Date(`${FIXED_REFERENCE_DATE}T18:00:00Z`));
     expect(page.clock.install).not.toHaveBeenCalled();
-    const fulfill = vi.fn();
+    const fulfill = vi.fn<FulfillRoute>();
     await routes.get(`**/data/grid-publication.${FIXED_REFERENCE_DATE}.json*`)!({
       fulfill,
       request: () => ({ url: () => "" }),
@@ -180,10 +186,10 @@ describe("fixed daily route contract", () => {
       const served = await item.serve(page as unknown as Page);
       expect(served).toBe(item.artifact);
       expect(page.clock.install).toHaveBeenCalled();
-      const fulfill = vi.fn();
+      const fulfill = vi.fn<FulfillRoute>();
       await routes.get(`**/data/${item.file}*`)!({ fulfill, request: () => ({ url: () => "" }) });
       expect(fulfill).toHaveBeenCalledWith({ json: item.artifact });
-      await routes.get(`**/data/next/${item.file}*`)!({ fulfill: vi.fn(), request: () => ({ url: () => "" }) });
+      await routes.get(`**/data/next/${item.file}*`)!({ fulfill: vi.fn<FulfillRoute>(), request: () => ({ url: () => "" }) });
       const viaEntry = await serveFixedDaily(page as unknown as Page, item.game);
       expect(viaEntry).toBe(item.artifact);
     }
@@ -194,17 +200,19 @@ describe("fixed daily route contract", () => {
     const manifest = await serveFixedQuiz(page as unknown as Page);
     expect(manifest).toBe(fixedQuizManifest);
     expect(page.clock.install).toHaveBeenCalledWith({ time: new Date(`${FIXED_REFERENCE_DATE}T18:00:00Z`) });
-    const fulfill = vi.fn();
+    const fulfill = vi.fn<FulfillRoute>();
     await routes.get("**/data/manifest-v2.json*")!({ fulfill, request: () => ({ url: () => "" }) });
     expect(fulfill).toHaveBeenCalledWith({ json: fixedQuizManifest });
     const entry = fixedQuizManifest.sessions["daily.pt-BR.standard"]!;
-    const sessionFulfill = vi.fn();
+    const sessionFulfill = vi.fn<FulfillRoute>();
     await routes.get("**/data/session.*")!({
       fulfill: sessionFulfill,
       request: () => ({ url: () => `https://example.test/data/${entry.path}` }),
     });
-    expect(sessionFulfill.mock.calls[0]![0].status).toBe(200);
-    expect(JSON.parse(sessionFulfill.mock.calls[0]![0].body as string).session_id).toBe(entry.session_id);
+    const { body, status } = sessionFulfill.mock.calls[0]![0];
+    expect(status).toBe(200);
+    if (typeof body !== "string") throw new TypeError("Expected a JSON session body");
+    expect(JSON.parse(body).session_id).toBe(entry.session_id);
   });
 
   it("rejects an unknown game at the serveFixedDaily entry", async () => {
@@ -217,10 +225,10 @@ describe("fixed daily route contract", () => {
     const daily = await serveFixedCrossword(page as unknown as Page);
     expect(daily.reference_date).toBe(FIXED_CROSSWORD_DATE);
     expect(page.clock.install).toHaveBeenCalledWith({ time: new Date(`${FIXED_CROSSWORD_DATE}T18:00:00Z`) });
-    const fulfill = vi.fn();
+    const fulfill = vi.fn<FulfillRoute>();
     await routes.get("**/data/crossword.daily.json*")!({ fulfill, request: () => ({ url: () => "" }) });
     expect(fulfill).toHaveBeenCalledWith({ json: daily });
-    await routes.get("**/data/next/crossword.daily.json*")!({ fulfill: vi.fn(), request: () => ({ url: () => "" }) });
+    await routes.get("**/data/next/crossword.daily.json*")!({ fulfill: vi.fn<FulfillRoute>(), request: () => ({ url: () => "" }) });
     const viaEntry = await serveFixedDaily(page as unknown as Page, "crossword");
     expect((viaEntry as { reference_date: string }).reference_date).toBe(FIXED_CROSSWORD_DATE);
   });
@@ -237,13 +245,13 @@ describe("fixed daily route contract", () => {
 
 describe("crossword fixed-day helper", () => {
   function pageHarness() {
-    const routes = new Map<string, (route: { fulfill: ReturnType<typeof vi.fn>; request: () => { url: () => string } }) => unknown>();
+    const routes = new Map<string, FakeRouteHandler>();
     const context = {};
     const page = {
-      clock: { install: vi.fn(), setFixedTime: vi.fn() },
+      clock: { install: vi.fn<Page["clock"]["install"]>(), setFixedTime: vi.fn<Page["clock"]["setFixedTime"]>() },
       context: () => context,
-      goto: vi.fn(),
-      route: vi.fn(async (pattern: string, handler: (route: { fulfill: ReturnType<typeof vi.fn>; request: () => { url: () => string } }) => unknown) => {
+      goto: vi.fn<Page["goto"]>(),
+      route: vi.fn<(pattern: string, handler: FakeRouteHandler) => Promise<void>>(async (pattern, handler) => {
         routes.set(pattern, handler);
       }),
     };
@@ -263,10 +271,10 @@ describe("crossword fixed-day helper", () => {
     expect(page.clock.install).toHaveBeenCalledWith({ time: new Date(`${FIXED_CROSSWORD_DATE}T18:00:00Z`) });
     await freezeCrosswordClock(page as unknown as Page);
     expect(page.clock.install).toHaveBeenCalledTimes(1);
-    const fulfill = vi.fn();
+    const fulfill = vi.fn<FulfillRoute>();
     await routes.get("**/data/crossword.daily.json")!({ fulfill, request: () => ({ url: () => "" }) });
     expect(fulfill.mock.calls[0]![0].json.reference_date).toBe(FIXED_CROSSWORD_DATE);
-    const next = vi.fn();
+    const next = vi.fn<FulfillRoute>();
     await routes.get("**/data/next/crossword.daily.json")!({ fulfill: next, request: () => ({ url: () => "" }) });
     expect(next).toHaveBeenCalledWith({ status: 404, body: "" });
   });
@@ -274,7 +282,7 @@ describe("crossword fixed-day helper", () => {
   it("routes on a BrowserContext without touching a page clock", async () => {
     const routes = new Map<string, unknown>();
     const context = {
-      route: vi.fn(async (pattern: string, handler: unknown) => {
+      route: vi.fn<(pattern: string, handler: Parameters<Page["route"]>[1]) => Promise<void>>(async (pattern: string, handler: unknown) => {
         routes.set(pattern, handler);
       }),
     };

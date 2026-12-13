@@ -20,7 +20,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("loads a validated grid below Astro base path", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(validGrid)));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(JSON.stringify(validGrid)));
     stubLegacy(fetch);
 
     const result = await loadIntersectionGrid("/base", validGrid.reference_date);
@@ -31,7 +31,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("keeps a reused grid from an earlier day and stamps today's challenge date", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(null, { status: 404 })
         : new Response(JSON.stringify(validGrid), { headers: { "content-type": "application/json" } })
@@ -47,7 +47,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("shows a reused legacy grid with the formation wording and keeps its identity", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(null, { status: 404 })
         : new Response(JSON.stringify(legacyMain), { headers: { "content-type": "application/json" } })
@@ -67,7 +67,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("shows a legacy grid served from next/ the same way", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(legacyNext), { headers: { "content-type": "application/json" } })
         : new Response(JSON.stringify(legacyMain), { headers: { "content-type": "application/json" } })
@@ -102,7 +102,7 @@ describe("published intersection grid loader and validator", () => {
 
   it("falls back to data/next/ when root artifact is 404 and next reference date matches today", async () => {
     const today = validGrid.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(validGrid), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -119,7 +119,7 @@ describe("published intersection grid loader and validator", () => {
 
   it("falls back to data/next/ when root artifact returns HTML fallback", async () => {
     const today = validGrid.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(validGrid), { headers: { "content-type": "application/json" } })
         : new Response("<!DOCTYPE html><html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
@@ -131,7 +131,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("throws missing when both root artifact and next/ return 404", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
     stubLegacy(fetch);
 
     await expect(loadIntersectionGrid("/base", "2026-03-30")).rejects.toEqual(
@@ -144,7 +144,7 @@ describe("published intersection grid loader and validator", () => {
   it("does not prematurely serve future grid from next/ when root artifact is 404", async () => {
     const futureGrid = structuredClone(validGrid);
     futureGrid.reference_date = "2026-03-31";
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(futureGrid), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -160,7 +160,7 @@ describe("published intersection grid loader and validator", () => {
 
   it("throws missing when root artifact is 404 and next/ has invalid schema", async () => {
     const invalidGrid = { not: "a valid grid" };
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(invalidGrid), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -173,7 +173,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("throws missing when root artifact is 404 and next/ has malformed JSON", async () => {
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response("{ malformed", { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -186,7 +186,7 @@ describe("published intersection grid loader and validator", () => {
   });
 
   it("throws missing when root artifact is 404 and next/ fetch throws a network error", async () => {
-    const fetch = vi.fn(async (url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) => {
       if (url.includes("/next/")) {
         throw new Error("Network offline");
       }

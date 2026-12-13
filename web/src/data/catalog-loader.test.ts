@@ -60,7 +60,7 @@ async function alterShard(world: World, key: string, change: (shard: TestShard) 
 }
 
 function serve(world: World, overrides: Record<string, () => Response> = {}) {
-  const fetchMock = vi.fn(async (input: string) => {
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (input: string) => {
     const name = input.split("/data/")[1]!;
     if (overrides[name]) return overrides[name]();
     if (name === "catalog-manifest-v1.json") return new Response(JSON.stringify(world.manifest));
@@ -157,7 +157,7 @@ describe("published question catalog", () => {
 
   describe("absent or unreadable artifacts", () => {
     it("reports a missing manifest as missing, never as an empty catalog", async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+      const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
       vi.stubGlobal("fetch", fetchMock);
       await refused(loadQuizCatalog("en", "standard", "/"), "missing", /manifest not published/);
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -192,7 +192,7 @@ describe("published question catalog", () => {
     });
 
     it("never falls back to sessions or another manifest", async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+      const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
       vi.stubGlobal("fetch", fetchMock);
       await expect(loadQuizCatalog("en", "standard", "/")).rejects.toBeInstanceOf(CatalogArtifactError);
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/data/catalog-manifest-v1.json"]);

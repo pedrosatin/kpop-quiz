@@ -16,7 +16,7 @@ const puzzle = validPuzzleJson as unknown as WordSearchPuzzle;
 const storageKey = `kpop-word-search-${puzzle.puzzle_id}`;
 const word = (text: string) => puzzle.words.find((w) => w.word === text)!;
 
-let gtag = vi.fn();
+let gtag = vi.fn<NonNullable<Window["gtag"]>>();
 
 function describeFocus(): string {
   const element = document.activeElement;
@@ -133,7 +133,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   vi.setSystemTime(new Date(`${puzzle.reference_date}T15:00:00Z`));
   Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value() {} });
-  gtag = vi.fn();
+  gtag = vi.fn<NonNullable<Window["gtag"]>>();
   vi.stubGlobal("gtag", gtag);
   setGameAnalyticsConsent("G-TEST", true);
   setNavigator("share", undefined);
@@ -255,7 +255,7 @@ describe("word search characterization", () => {
     await tick(5);
     expect(capture(container)).toMatchSnapshot("24 input after the win");
 
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     await pressShare();
     expect(capture(container)).toMatchSnapshot("25 share copied");
@@ -263,7 +263,7 @@ describe("word search characterization", () => {
     expect(capture(container)).toMatchSnapshot("26 share copied again");
     expect(writeText.mock.calls).toMatchSnapshot("26 clipboard text");
 
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await pressShare();
     expect(capture(container)).toMatchSnapshot("27 share failed");
 
@@ -296,7 +296,7 @@ describe("word search characterization", () => {
     await settle();
     expect(capture(container)).toMatchSnapshot("04 given up with the words revealed");
 
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     await pressShare();
     expect(capture(container)).toMatchSnapshot("05 shared with the share sheet");

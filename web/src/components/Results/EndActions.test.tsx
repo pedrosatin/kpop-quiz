@@ -49,12 +49,12 @@ describe("EndActions", () => {
     ["pt-BR", pt],
     ["en", en],
   ] as const)("labels the share button from canShare in %s", (locale, messages) => {
-    vi.stubGlobal("navigator", { share: vi.fn(), clipboard: { writeText: vi.fn() } });
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>(), clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     renderActions({ locale, messages });
     expect(screen.getByTestId("end-actions-share")).toHaveTextContent(messages.share);
     cleanup();
 
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn() } });
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     renderActions({ locale, messages });
     expect(screen.getByTestId("end-actions-share")).toHaveTextContent(messages.copyResult);
   });
@@ -99,8 +99,8 @@ describe("EndActions", () => {
   });
 
   it("shares the whole text through the share sheet", async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     renderActions();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: pt.share }));
@@ -110,8 +110,8 @@ describe("EndActions", () => {
   });
 
   it("copies, swaps the label and announces it when asked to", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    const onCopied = vi.fn();
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
+    const onCopied = vi.fn<() => void>();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderActions({ announce: true, onCopied });
     await act(async () => {
@@ -128,7 +128,7 @@ describe("EndActions", () => {
   });
 
   it("leaves announcing to the game when announce is off", async () => {
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined) } });
     renderActions();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: pt.copyResult }));
@@ -137,7 +137,7 @@ describe("EndActions", () => {
   });
 
   it("opens the manual copy box when neither share nor clipboard takes the text", async () => {
-    const onShareFailed = vi.fn();
+    const onShareFailed = vi.fn<() => void>();
     vi.stubGlobal("navigator", {});
     renderActions({ onShareFailed });
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -152,8 +152,8 @@ describe("EndActions", () => {
   });
 
   it("keeps an aborted share sheet silent", async () => {
-    const share = vi.fn().mockRejectedValue(Object.assign(new Error("Abort"), { name: "AbortError" }));
-    const writeText = vi.fn();
+    const share = vi.fn<Navigator["share"]>().mockRejectedValue(Object.assign(new Error("Abort"), { name: "AbortError" }));
+    const writeText = vi.fn<Clipboard["writeText"]>();
     vi.stubGlobal("navigator", { share, clipboard: { writeText } });
     renderActions({ announce: true });
     await act(async () => {
@@ -165,7 +165,7 @@ describe("EndActions", () => {
   });
 
   it("ignores a tap right after the result replaces the controls when guarded", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderActions({ guard: true });
     await act(async () => {
@@ -181,10 +181,10 @@ describe("EndActions", () => {
   });
 
   it("reports the share to GA4 with the game context", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
-    vi.stubGlobal("navigator", { share: vi.fn().mockResolvedValue(undefined) });
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>().mockResolvedValue(undefined) });
     renderActions({ analytics: { game: "quiz", locale: "pt-BR", mode: "standard", daily: "yes" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: pt.share }));

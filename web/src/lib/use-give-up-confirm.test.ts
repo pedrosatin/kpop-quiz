@@ -5,7 +5,7 @@ import { useGiveUpConfirm } from "./use-give-up-confirm";
 describe("useGiveUpConfirm", () => {
   it("opens on request and shuts on close without giving up", async () => {
     const { result } = renderHook(() => useGiveUpConfirm());
-    const giveUp = vi.fn();
+    const giveUp = vi.fn<() => void>();
     expect(result.current.confirmGiveUpOpen).toBe(false);
 
     await act(() => result.current.requestGiveUp());
@@ -22,7 +22,7 @@ describe("useGiveUpConfirm", () => {
     await act(() => result.current.requestGiveUp());
     const { confirmGiveUp } = result.current;
     // A give-up that confirms again finds the dialog shut.
-    const giveUp = vi.fn(() => confirmGiveUp(giveUp));
+    const giveUp = vi.fn<() => void>(() => confirmGiveUp(giveUp));
 
     await act(() => confirmGiveUp(giveUp));
 
@@ -32,7 +32,7 @@ describe("useGiveUpConfirm", () => {
 
   it("gives up once for two confirms in the same tick", async () => {
     const { result } = renderHook(() => useGiveUpConfirm());
-    const giveUp = vi.fn();
+    const giveUp = vi.fn<() => void>();
     await act(() => result.current.requestGiveUp());
 
     await act(() => {
@@ -45,7 +45,7 @@ describe("useGiveUpConfirm", () => {
 
   it("ignores a confirm in the same tick as a close", async () => {
     const { result } = renderHook(() => useGiveUpConfirm());
-    const giveUp = vi.fn();
+    const giveUp = vi.fn<() => void>();
     await act(() => result.current.requestGiveUp());
 
     await act(() => {

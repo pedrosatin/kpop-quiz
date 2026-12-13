@@ -36,8 +36,8 @@ function renderResults(overrides: Partial<Parameters<typeof GridResults>[0]> = {
     challengeDate: validGrid.reference_date,
     cellStates: sampleCellStates([[0, 0]]),
     guessesUsed: 3,
-    onCopied: vi.fn(),
-    onShareFailed: vi.fn(),
+    onCopied: vi.fn<() => void>(),
+    onShareFailed: vi.fn<() => void>(),
     locale: "pt-BR" as const,
     messages: ptMessages,
     ...overrides,
@@ -101,7 +101,7 @@ describe("GridResults component", () => {
   });
 
   it("shares the high-contrast text once the box is checked", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderResults();
 
@@ -109,29 +109,29 @@ describe("GridResults component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    const text = writeText.mock.calls[0]![0] as string;
+    const text = writeText.mock.calls[0]![0];
     expect(text).toContain("■");
     expect(text).toContain("□");
     expect(text).not.toContain("🟩");
   });
 
   it("copies share text to clipboard when there is no share sheet and says so", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const props = renderResults();
 
     fireEvent.click(screen.getByRole("button", { name: "Copiar resultado" }));
 
     await waitFor(() => expect(props.onCopied).toHaveBeenCalledTimes(1));
-    const copiedContent = writeText.mock.calls[0]![0] as string;
+    const copiedContent = writeText.mock.calls[0]![0];
     expect(copiedContent).toContain("K-pop Quiz #1 · Grade");
     expect(copiedContent).toContain("1/9 acertos (3 palpites)");
     expect(screen.getByRole("button", { name: "Resultado copiado." })).toBeInTheDocument();
   });
 
   it("invokes navigator.share when supported and stops there", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    const writeText = vi.fn();
+    const shareMock = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>();
     vi.stubGlobal("navigator", { share: shareMock, clipboard: { writeText } });
     renderResults();
 
@@ -148,8 +148,8 @@ describe("GridResults component", () => {
 
   it("does not fall back when the player closes the share sheet", async () => {
     const abort = Object.assign(new Error("closed"), { name: "AbortError" });
-    const writeText = vi.fn();
-    vi.stubGlobal("navigator", { share: vi.fn().mockRejectedValue(abort), clipboard: { writeText } });
+    const writeText = vi.fn<Clipboard["writeText"]>();
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>().mockRejectedValue(abort), clipboard: { writeText } });
     const props = renderResults();
 
     fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));
@@ -161,8 +161,8 @@ describe("GridResults component", () => {
   });
 
   it("copies when the share sheet fails, and shows the text to copy when the clipboard fails too", async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
-    vi.stubGlobal("navigator", { share: vi.fn().mockRejectedValue(new Error("boom")), clipboard: { writeText } });
+    const writeText = vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied"));
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>().mockRejectedValue(new Error("boom")), clipboard: { writeText } });
     const props = renderResults();
 
     fireEvent.click(screen.getByRole("button", { name: "Compartilhar resultado" }));

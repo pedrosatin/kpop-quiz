@@ -33,8 +33,8 @@ function renderBar(props: Partial<AnswerFeedbackProps> = {}) {
       evidence={sampleEvidence}
       messages={messages}
       isLastQuestion={false}
-      onSubmit={vi.fn()}
-      onAdvance={vi.fn()}
+      onSubmit={vi.fn<() => void>()}
+      onAdvance={vi.fn<() => void>()}
       {...props}
     />
   );
@@ -92,7 +92,7 @@ describe("AnswerFeedback", () => {
   });
 
   it("keeps the explanation and source behind a toggle next to Next", () => {
-    const onAdvance = vi.fn();
+    const onAdvance = vi.fn<() => void>();
     renderBar({ onAdvance });
     expect(screen.getByRole("status")).toHaveTextContent("Você acertou.");
     const toggle = screen.getByRole("button", { name: "Ver fonte" });
@@ -147,7 +147,7 @@ describe("AnswerFeedback", () => {
   });
 
   it("brings the bar into view when the source opens", () => {
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
       renderBar();
@@ -208,17 +208,17 @@ describe("AnswerFeedback", () => {
 
   it("keeps the primary button first, where Next replaces Submit, and give-up last", () => {
     const buttons = () => [...document.querySelectorAll(".quiz-actions-buttons > button")].map((button) => button.textContent);
-    const { unmount } = renderBar({ answered: false, onGiveUp: vi.fn() });
+    const { unmount } = renderBar({ answered: false, onGiveUp: vi.fn<() => void>() });
     expect(buttons()).toEqual(["Responder", "Desistir"]);
     unmount();
-    renderBar({ onGiveUp: vi.fn() });
+    renderBar({ onGiveUp: vi.fn<() => void>() });
     expect(buttons()[0]).toBe("Próxima pergunta");
     expect(screen.getByRole("button", { name: "Ver fonte" })).toBe(document.querySelectorAll(".quiz-actions-buttons > button")[1]);
     expect(buttons()[2]).toBe("Desistir");
   });
 
   it("advances on a single click once the guard window has passed", () => {
-    const onAdvance = vi.fn();
+    const onAdvance = vi.fn<() => void>();
     renderBar({ onAdvance });
     advanceClock();
     fireEvent.click(screen.getByRole("button", { name: "Próxima pergunta" }), { detail: 1 });
@@ -226,7 +226,7 @@ describe("AnswerFeedback", () => {
   });
 
   it("does not skip the verdict when a double click on Submit lands on Next", () => {
-    const onAdvance = vi.fn();
+    const onAdvance = vi.fn<() => void>();
     render(<StatefulBar onAdvance={onAdvance} />);
     fireEvent.click(screen.getByRole("button", { name: "Responder" }), { detail: 1 });
     advanceClock(120);
@@ -236,7 +236,7 @@ describe("AnswerFeedback", () => {
   });
 
   it("ignores a repeated Enter from a held key on Next", () => {
-    const onAdvance = vi.fn();
+    const onAdvance = vi.fn<() => void>();
     renderBar({ onAdvance });
     advanceClock();
     pressEnter(screen.getByRole("button", { name: "Próxima pergunta" }), true);
@@ -244,7 +244,7 @@ describe("AnswerFeedback", () => {
   });
 
   it("advances on a fresh Enter on Next after the guard window", () => {
-    const onAdvance = vi.fn();
+    const onAdvance = vi.fn<() => void>();
     renderBar({ onAdvance });
     advanceClock();
     pressEnter(screen.getByRole("button", { name: "Próxima pergunta" }));

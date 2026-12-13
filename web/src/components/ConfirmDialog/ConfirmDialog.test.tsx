@@ -15,8 +15,8 @@ describe("ConfirmDialog", () => {
         body="Body"
         confirmLabel="Confirm"
         cancelLabel="Cancel"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
+        onCancel={vi.fn<() => void>()}
       />
     );
     expect(container.firstChild).toBeNull();
@@ -30,8 +30,8 @@ describe("ConfirmDialog", () => {
         body="Você perde o progresso desta partida."
         confirmLabel="Sim, desistir"
         cancelLabel="Cancelar"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
+        onCancel={vi.fn<() => void>()}
       />
     );
 
@@ -41,7 +41,7 @@ describe("ConfirmDialog", () => {
   });
 
   it("focuses Cancel by default and restores focus on cancel", async () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     const trigger = document.createElement("button");
     trigger.textContent = "Open";
     document.body.appendChild(trigger);
@@ -54,7 +54,7 @@ describe("ConfirmDialog", () => {
         body="Body"
         confirmLabel="Confirm"
         cancelLabel="Cancel"
-        onConfirm={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
         onCancel={onCancel}
       />
     );
@@ -71,7 +71,7 @@ describe("ConfirmDialog", () => {
         body="Body"
         confirmLabel="Confirm"
         cancelLabel="Cancel"
-        onConfirm={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
         onCancel={onCancel}
       />
     );
@@ -80,7 +80,7 @@ describe("ConfirmDialog", () => {
   });
 
   it("calls onCancel on Escape and backdrop click", () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     const { container } = render(
       <ConfirmDialog
         isOpen={true}
@@ -88,7 +88,7 @@ describe("ConfirmDialog", () => {
         body="Body"
         confirmLabel="Confirm"
         cancelLabel="Cancel"
-        onConfirm={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
         onCancel={onCancel}
       />
     );
@@ -101,7 +101,7 @@ describe("ConfirmDialog", () => {
   });
 
   it("confirms only once on repeated clicks", () => {
-    const onConfirm = vi.fn();
+    const onConfirm = vi.fn<() => void>();
     render(
       <ConfirmDialog
         isOpen={true}
@@ -110,7 +110,7 @@ describe("ConfirmDialog", () => {
         confirmLabel="Confirm"
         cancelLabel="Cancel"
         onConfirm={onConfirm}
-        onCancel={vi.fn()}
+        onCancel={vi.fn<() => void>()}
       />
     );
 
@@ -128,8 +128,8 @@ describe("ConfirmDialog", () => {
         body="Body"
         confirmLabel="Confirm"
         cancelLabel="Cancel"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
+        onConfirm={vi.fn<() => void>()}
+        onCancel={vi.fn<() => void>()}
       />
     );
 

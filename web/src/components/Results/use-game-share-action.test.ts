@@ -15,7 +15,7 @@ afterEach(() => {
 describe("useGameShareAction reentry", () => {
   it("allows one share at a time and releases the lock after cancellation", async () => {
     let cancel!: (reason: unknown) => void;
-    const share = vi.fn(() => new Promise<void>((_resolve, reject) => { cancel = reject; }));
+    const share = vi.fn<Navigator["share"]>(() => new Promise<void>((_resolve, reject) => { cancel = reject; }));
     vi.stubGlobal("navigator", { share });
     const { result } = renderHook(() => useGameShareAction());
     let pending!: Promise<void>;
@@ -39,13 +39,13 @@ describe("useGameShareAction outcomes", () => {
   });
 
   it("tracks native share and leaves copied/failed clear on success", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     vi.spyOn(shareText, "shareTextToUser").mockResolvedValue("shared");
 
-    const onCopied = vi.fn();
-    const onShareFailed = vi.fn();
+    const onCopied = vi.fn<() => void>();
+    const onShareFailed = vi.fn<() => void>();
     const { result } = renderHook(() =>
       useGameShareAction({
         analytics: { game: "grid", locale: "pt-BR", daily: "yes" },
@@ -74,12 +74,12 @@ describe("useGameShareAction outcomes", () => {
   });
 
   it("sets copied for clipboard success, tracks analytics, and clears after COPIED_FEEDBACK_MS", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     vi.spyOn(shareText, "shareTextToUser").mockResolvedValue("copied");
 
-    const onCopied = vi.fn();
+    const onCopied = vi.fn<() => void>();
     const { result } = renderHook(() =>
       useGameShareAction({
         analytics: { game: "quiz", locale: "en", mode: "expert" },
@@ -111,12 +111,12 @@ describe("useGameShareAction outcomes", () => {
   });
 
   it("ignores aborted shares without analytics or failure flags", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     vi.spyOn(shareText, "shareTextToUser").mockResolvedValue("aborted");
 
-    const onShareFailed = vi.fn();
+    const onShareFailed = vi.fn<() => void>();
     const { result } = renderHook(() =>
       useGameShareAction({
         analytics: { game: "quiz", locale: "en" },
@@ -135,12 +135,12 @@ describe("useGameShareAction outcomes", () => {
   });
 
   it("sets shareFailed and skips analytics when transport fails", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
     setGameAnalyticsConsent("G-TEST", true);
     vi.spyOn(shareText, "shareTextToUser").mockResolvedValue("failed");
 
-    const onShareFailed = vi.fn();
+    const onShareFailed = vi.fn<() => void>();
     const { result } = renderHook(() =>
       useGameShareAction({
         analytics: { game: "quiz", locale: "en" },

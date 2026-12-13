@@ -30,7 +30,7 @@ import type { WordSearchPuzzle } from "./word-search-types";
 
 const context = { game: "quiz", locale: "en", mode: "expert" } as const;
 const round: GameRoundContext = { ...context, isDaily: () => true, outcome: null };
-const gtag = vi.fn();
+const gtag = vi.fn<(command: "event", name: string, params: Record<string, string>) => void>();
 const connections = connectionsJson as unknown as ConnectionsPuzzle;
 const guess = guessJson as unknown as NameGuessPuzzle;
 const code = codeJson;
@@ -331,7 +331,7 @@ describe("round parameters", () => {
   });
 
   it("decides daily once per round, when it begins", async () => {
-    const isDaily = vi.fn(() => true);
+    const isDaily = vi.fn<() => boolean>(() => true);
     const { result, rerender } = renderHook(
       ({ finished }) => useGameAnalytics({ ...round, isDaily, outcome: finished ? "win" : null }, finished),
       { initialProps: { finished: false } },
@@ -515,8 +515,8 @@ describe("outcome of each game", () => {
 
 describe("successful sharing", () => {
   it("tracks native success and clipboard fallback, excludes cancellation/failure and text", async () => {
-    const native = vi.fn().mockResolvedValue(undefined);
-    const copy = vi.fn().mockResolvedValue(undefined);
+    const native = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const copy = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share: native, clipboard: { writeText: copy } });
     const { result } = renderHook(() => useGameShareAction({ analytics: context }));
     await act(async () => { await result.current.handleShare("private result"); });
@@ -551,8 +551,8 @@ describe("daily set and share daily flag", () => {
   });
 
   it("includes daily on share when the context carries it", async () => {
-    const native = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { share: native, clipboard: { writeText: vi.fn() } });
+    const native = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share: native, clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     const { result } = renderHook(() =>
       useGameShareAction({ analytics: { game: "quiz", locale: "en", mode: "expert", daily: "yes" } }),
     );
@@ -564,8 +564,8 @@ describe("daily set and share daily flag", () => {
   });
 
   it("keeps the daily set share off the quiz game_result dimensions", async () => {
-    const native = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { share: native, clipboard: { writeText: vi.fn() } });
+    const native = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share: native, clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     const { result } = renderHook(() =>
       useGameShareAction({
         analytics: {

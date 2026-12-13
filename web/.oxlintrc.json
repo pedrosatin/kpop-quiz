@@ -85,7 +85,7 @@
         ]
       }
     ],
-    "vitest/no-conditional-expect": "warn",
+    "vitest/no-conditional-expect": "error",
     "vitest/no-identical-title": "error",
     "vitest/no-disabled-tests": "error",
     "vitest/no-focused-tests": "error",
@@ -126,8 +126,8 @@
     "unicorn/no-useless-spread": "warn",
     "unicorn/prefer-add-event-listener": "warn",
     "unicorn/prefer-string-starts-ends-with": "warn",
-    "vitest/require-mock-type-parameters": "warn",
-    "vitest/require-to-throw-message": "warn",
+    "vitest/require-mock-type-parameters": "error",
+    "vitest/require-to-throw-message": "error",
     "react/react-in-jsx-scope": "off",
     "react/no-unknown-property": "off",
     "react/style-prop-object": "off",

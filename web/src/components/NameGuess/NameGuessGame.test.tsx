@@ -257,7 +257,7 @@ describe("NameGuessGame component", () => {
   });
 
   it("plays winning game and displays results card with clues and copy", async () => {
-    const clipboardSpy = vi.fn().mockResolvedValue(undefined);
+    const clipboardSpy = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     Object.assign(navigator, {
       clipboard: { writeText: clipboardSpy },
     });
@@ -366,7 +366,7 @@ describe("NameGuessGame component", () => {
     typeGuess("TWICE");
     expect(screen.getByRole("heading", { name: "Você acertou!" })).toBeVisible();
     expect(screen.getByText("2 pistas usadas")).toBeVisible();
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     try {
@@ -481,7 +481,7 @@ describe("NameGuessGame component", () => {
   });
 
   it("does not submit or restart on a physical Enter while the result title or Share has focus", () => {
-    const clipboardSpy = vi.fn().mockResolvedValue(undefined);
+    const clipboardSpy = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText: clipboardSpy } });
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
@@ -539,11 +539,11 @@ describe("NameGuessGame component", () => {
     const turning = new Promise<void>((resolve) => {
       finishTurn = resolve;
     });
-    const getAnimations = vi.fn(function (this: Element) {
+    const getAnimations = vi.fn<(this: Element) => Animation[]>(function (this: Element) {
       return this.hasAttribute("data-reveal") ? [{ finished: turning } as unknown as Animation] : [];
     });
     Object.defineProperty(Element.prototype, "getAnimations", { value: getAnimations, configurable: true });
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     try {
       render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
@@ -578,7 +578,7 @@ describe("NameGuessGame component", () => {
   });
 
   it("does not vibrate, animate the title or turn the rows when a finished game reopens", () => {
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     try {
       const first = render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
@@ -700,7 +700,7 @@ describe("NameGuessGame component", () => {
   });
 
   it("ignores a tap on the result buttons right after they replace the keyboard", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
@@ -1057,8 +1057,8 @@ describe("NameGuess share", () => {
   });
 
   it("opens the share sheet with the result and does not copy", async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
@@ -1075,8 +1075,8 @@ describe("NameGuess share", () => {
   });
 
   it("treats a closed share sheet as no error and does not copy", async () => {
-    const share = vi.fn().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
@@ -1089,7 +1089,7 @@ describe("NameGuess share", () => {
 
   it("falls back to the clipboard when the share sheet fails", async () => {
     setNavigator("share", vi.fn().mockRejectedValue(Object.assign(new Error("no"), { name: "NotAllowedError" })));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     await winAndShare();
 
@@ -1098,7 +1098,7 @@ describe("NameGuess share", () => {
   });
 
   it("copies the result and announces it again on a second copy", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const { container } = await winAndShare();
 
@@ -1123,7 +1123,7 @@ describe("NameGuess share", () => {
   });
 
   it("shows the text to copy by hand and says so when the clipboard refuses", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await winAndShare();
 
     expect(liveMessage()).toHaveTextContent(tPt.shareFailed);
@@ -1160,7 +1160,7 @@ describe("NameGuess share", () => {
   it("stops the Copied timer when the result goes away", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      setNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
+      setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined) });
       const { unmount } = await winAndShare();
       expect(vi.getTimerCount()).toBeGreaterThan(0);
       unmount();

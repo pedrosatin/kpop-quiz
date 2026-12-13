@@ -29,8 +29,8 @@ describe("Connections archive paths and dates", () => {
 
   it("refuses a date that is not a calendar day", () => {
     for (const date of ["2026-02-30", "2026-9-01", "daily", "../x"]) {
-      expect(() => connectionsArchiveFilename(date)).toThrow();
-      expect(() => connectionsArchiveDayPath(date, "pt-BR")).toThrow();
+      expect(() => connectionsArchiveFilename(date)).toThrow(`invalid archive date: ${date}`);
+      expect(() => connectionsArchiveDayPath(date, "pt-BR")).toThrow(`invalid archive date: ${date}`);
     }
   });
 

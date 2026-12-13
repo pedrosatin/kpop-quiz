@@ -736,7 +736,7 @@ describe("WordSearch share", () => {
   });
 
   it("copies the result and announces it again on a second copy", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const { container } = await finishAndShare();
 
@@ -759,8 +759,8 @@ describe("WordSearch share", () => {
   });
 
   it("uses the share sheet first and does not copy", async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     setNavigator("clipboard", { writeText });
     await finishAndShare();
@@ -770,8 +770,8 @@ describe("WordSearch share", () => {
   });
 
   it("treats a closed share sheet as no error", async () => {
-    const share = vi.fn().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator["share"]>().mockRejectedValue(Object.assign(new Error("closed"), { name: "AbortError" }));
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("share", share);
     setNavigator("clipboard", { writeText });
     const { container } = await finishAndShare();
@@ -783,7 +783,7 @@ describe("WordSearch share", () => {
 
   it("falls back to the clipboard when the share sheet fails", async () => {
     setNavigator("share", vi.fn().mockRejectedValue(Object.assign(new Error("no"), { name: "NotAllowedError" })));
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     const { container } = await finishAndShare();
 
@@ -792,7 +792,7 @@ describe("WordSearch share", () => {
   });
 
   it("shows the text to copy by hand and says so when the clipboard refuses", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     const { container } = await finishAndShare();
 
     expect(liveRegion(container)).toHaveTextContent(pt.shareFailed);
@@ -813,7 +813,7 @@ describe("WordSearch share", () => {
   it("stops the Copied timer when the result goes away", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      setNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
+      setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined) });
       const { unmount } = await finishAndShare();
       expect(vi.getTimerCount()).toBeGreaterThan(0);
       unmount();

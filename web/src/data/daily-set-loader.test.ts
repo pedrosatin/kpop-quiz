@@ -19,7 +19,7 @@ function record(referenceDate: string, omitted: Record<string, string> = {}) {
 }
 
 function routeFetch(routes: Record<string, unknown | number>) {
-  return vi.fn(async (url: string) => {
+  return vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
     if (!(url in routes)) return new Response(null, { status: 404 });
     const body = routes[url];
     if (typeof body === "number") return new Response(null, { status: body });

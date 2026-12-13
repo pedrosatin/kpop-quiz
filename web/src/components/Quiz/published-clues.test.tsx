@@ -47,6 +47,57 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+type PublishedQuestion = QuizSession["questions"][number];
+
+function renderQuestion(question: PublishedQuestion, locale: Locale, mode: PlayMode) {
+  const messages = getMessages(locale);
+  const onRevealClue = vi.fn<() => void>();
+  const renderTray = (revealedClues: string[]) => (
+    <HintTray
+      questionId={question.id}
+      playMode={mode}
+      cluesAvailable={question.clues_available}
+      cluesShown={question.clues_shown}
+      revealedClues={revealedClues}
+      hintCost={question.hint_cost}
+      answered={false}
+      onRevealClue={onRevealClue}
+      messages={messages}
+    />
+  );
+  render(
+    <QuestionCard
+      prompt={question.prompt}
+      options={question.options}
+      selectedOptionId={null}
+      onSelectOption={vi.fn<(id: string) => void>()}
+      answered={false}
+      correctOptionId={question.answer_option_id}
+      legendLabel={messages.chooseAnswer}
+    >
+      {renderTray([])}
+    </QuestionCard>,
+  );
+  const answer = question.options.find((option) => option.id === question.answer_option_id);
+  if (!answer) throw new Error(`Missing answer for question ${question.id}`);
+  expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(question.prompt);
+  expect(screen.getByText(answer.label)).toBeInTheDocument();
+  return { renderTray, onRevealClue };
+}
+
+const clueButton = /pista|clue/i;
+
+const publishedSessions = PUBLISHED_KEYS.map(({ key, dir, locale, mode }) => ({
+  label: dir.endsWith("next") ? `next/${key}` : key,
+  locale,
+  mode,
+  session: loadSession(dir, key),
+}));
+
+const publishedQuestions = publishedSessions.flatMap(({ label, locale, mode, session }) =>
+  session.questions.map((question) => ({ label, locale, mode, question })),
+);
+
 describe("published quiz sessions: clue, notice, cost and answer", () => {
   it("lists the 18 sessions the pairwise matrix covers", () => {
     expect(PUBLISHED_KEYS).toHaveLength(18);
@@ -56,90 +107,63 @@ describe("published quiz sessions: clue, notice, cost and answer", () => {
     }
   });
 
-  for (const { key, dir, locale, mode } of PUBLISHED_KEYS) {
-    const label = dir.endsWith("next") ? `next/${key}` : key;
-    it(`${label}: every question shows the published clue state, cost and answer`, () => {
-      const session = loadSession(dir, key);
-      expect(session.config.language).toBe(locale);
-      expect(session.config.play_mode).toBe(mode);
-      const messages = getMessages(locale);
+  it.each(publishedSessions)("$label publishes questions for the requested locale and mode", ({ session, locale, mode }) => {
+    expect(session.config.language).toBe(locale);
+    expect(session.config.play_mode).toBe(mode);
+    expect(session.questions.length).toBeGreaterThan(0);
+  });
 
-      for (const question of session.questions) {
-        const answer = question.options.find((option) => option.id === question.answer_option_id);
-        expect(answer, `answer of ${question.id}`).toBeDefined();
+  it.each(publishedQuestions.filter(({ mode }) => mode === "expert"))(
+    "$label: question $question.id hides the clue tray in expert mode",
+    ({ locale, question }) => {
+      renderQuestion(question, locale, "expert");
+      expect(question.clues_available).toEqual([]);
+      expect(screen.queryByTestId("quiz-no-clue")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: clueButton })).not.toBeInTheDocument();
+    },
+  );
 
-        render(
-          <QuestionCard
-            prompt={question.prompt}
-            options={question.options}
-            selectedOptionId={null}
-            onSelectOption={vi.fn()}
-            answered={false}
-            correctOptionId={question.answer_option_id}
-            legendLabel={messages.chooseAnswer}
-          >
-            <HintTray
-              questionId={question.id}
-              playMode={mode}
-              cluesAvailable={question.clues_available}
-              cluesShown={question.clues_shown}
-              revealedClues={[]}
-              hintCost={question.hint_cost}
-              answered={false}
-              onRevealClue={vi.fn()}
-              messages={messages}
-            />
-          </QuestionCard>,
-        );
+  it.each(publishedQuestions.filter(({ mode, question }) => mode !== "expert" && question.clues_available.length === 0))(
+    "$label: question $question.id shows the missing clue notice",
+    ({ locale, mode, question }) => {
+      renderQuestion(question, locale, mode);
+      expect(question.clues_available).toEqual([]);
+      expect(screen.getByTestId("quiz-no-clue")).toHaveTextContent(
+        locale === "pt-BR" ? "Sem pista nesta pergunta." : "No clue for this question.",
+      );
+      expect(screen.queryByRole("button", { name: clueButton })).not.toBeInTheDocument();
+    },
+  );
 
-        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(question.prompt);
-        expect(screen.getByText(answer!.label)).toBeInTheDocument();
+  it.each(publishedQuestions.filter(({ mode, question }) => mode === "standard" && question.clues_available.length > 0))(
+    "$label: question $question.id shows the cost and reveals the clue in standard mode",
+    ({ locale, question }) => {
+      const clue = question.clues_available[0];
+      if (!clue) throw new Error(`Missing clue for question ${question.id}`);
+      const { renderTray, onRevealClue } = renderQuestion(question, locale, "standard");
+      const name = locale === "pt-BR"
+        ? `Ver pista (-${question.hint_cost} pontos)`
+        : `Show clue (-${question.hint_cost} points)`;
+      expect(screen.queryByTestId("quiz-no-clue")).not.toBeInTheDocument();
+      expect(screen.queryByText(clue.text)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(onRevealClue).toHaveBeenCalledOnce();
+      // The parent stores the clue id after the reveal action.
+      cleanup();
+      render(renderTray([clue.id]));
+      expect(screen.getByText(clue.text)).toBeInTheDocument();
+    },
+  );
 
-        if (mode === "expert") {
-          expect(question.clues_available).toEqual([]);
-          expect(screen.queryByTestId("quiz-no-clue")).not.toBeInTheDocument();
-          expect(screen.queryByRole("button", { name: /pista|clue/i })).not.toBeInTheDocument();
-        } else if (question.clues_available.length === 0) {
-          expect(screen.getByTestId("quiz-no-clue")).toHaveTextContent(
-            locale === "pt-BR" ? "Sem pista nesta pergunta." : "No clue for this question.",
-          );
-          expect(screen.queryByRole("button", { name: /pista|clue/i })).not.toBeInTheDocument();
-        } else {
-          const clue = question.clues_available[0]!;
-          expect(screen.queryByTestId("quiz-no-clue")).not.toBeInTheDocument();
-          if (mode === "assisted") {
-            expect(screen.getByText(clue.text)).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: /pista|clue/i })).not.toBeInTheDocument();
-          } else {
-            const open = screen.getByRole("button", {
-              name:
-                locale === "pt-BR"
-                  ? `Ver pista (-${question.hint_cost} pontos)`
-                  : `Show clue (-${question.hint_cost} points)`,
-            });
-            expect(screen.queryByText(clue.text)).not.toBeInTheDocument();
-            fireEvent.click(open);
-            // The tray itself does not reveal on click; the parent stores the id.
-            // Re-render with the clue marked shown, as QuizRound does after onRevealClue.
-            cleanup();
-            render(
-              <HintTray
-                questionId={question.id}
-                playMode={mode}
-                cluesAvailable={question.clues_available}
-                cluesShown={question.clues_shown}
-                revealedClues={[clue.id]}
-                hintCost={question.hint_cost}
-                answered={false}
-                onRevealClue={vi.fn()}
-                messages={messages}
-              />,
-            );
-            expect(screen.getByText(clue.text)).toBeInTheDocument();
-          }
-        }
-        cleanup();
-      }
-    });
-  }
+  it.each(publishedQuestions.filter(({ mode, question }) => mode === "assisted" && question.clues_available.length > 0))(
+    "$label: question $question.id shows the clue in assisted mode",
+    ({ locale, question }) => {
+      const clue = question.clues_available[0];
+      if (!clue) throw new Error(`Missing clue for question ${question.id}`);
+      renderQuestion(question, locale, "assisted");
+      expect(screen.queryByTestId("quiz-no-clue")).not.toBeInTheDocument();
+      expect(screen.getByText(clue.text)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: clueButton })).not.toBeInTheDocument();
+    },
+  );
 });

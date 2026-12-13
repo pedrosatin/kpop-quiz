@@ -1,10 +1,10 @@
 import { render } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, type EffectCallback } from "preact/hooks";
 import { expect, it, vi } from "vitest";
 import { drainRenderFrame } from "./drain-render-frame";
 
 it("finishes native after-paint work before the DOM environment is removed", async () => {
-  const effect = vi.fn();
+  const effect = vi.fn<EffectCallback>();
   const cancel = vi.spyOn(globalThis, "cancelAnimationFrame");
   const container = document.createElement("div");
   function Probe() {
@@ -29,7 +29,7 @@ it("finishes native after-paint work before the DOM environment is removed", asy
 });
 
 it("runs mounted effects rather than discarding pending work", async () => {
-  const effect = vi.fn();
+  const effect = vi.fn<EffectCallback>();
   const container = document.createElement("div");
   function Probe() {
     useEffect(effect, []);

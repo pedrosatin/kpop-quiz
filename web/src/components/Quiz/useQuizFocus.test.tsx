@@ -37,8 +37,8 @@ describe("useQuizFocus", () => {
   });
 
   it("focuses the setup title without scrolling, then scrolls the setup card to the start", () => {
-    const focus = vi.fn();
-    const scrollIntoView = vi.fn();
+    const focus = vi.fn<HTMLElement["focus"]>();
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
     HTMLHeadingElement.prototype.focus = focus;
     Element.prototype.scrollIntoView = scrollIntoView;
 
@@ -49,8 +49,8 @@ describe("useQuizFocus", () => {
   });
 
   it("clears the setup focus flag after running once", () => {
-    HTMLHeadingElement.prototype.focus = vi.fn();
-    Element.prototype.scrollIntoView = vi.fn();
+    HTMLHeadingElement.prototype.focus = vi.fn<(options?: FocusOptions) => void>();
+    Element.prototype.scrollIntoView = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
     const focusSetupRef = { current: true };
     render(<Harness match={matchStub({ focusSetupRef })} />);
     expect(focusSetupRef.current).toBe(false);

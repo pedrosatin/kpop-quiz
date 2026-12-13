@@ -42,7 +42,7 @@ describe("QuizResult score reading", () => {
         score={correct * 100}
         messages={pt}
         locale="pt-BR"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={10}
         correctCount={correct}
         feedbackEligible={false}
@@ -57,7 +57,7 @@ describe("QuizResult score reading", () => {
         score={correct * 100}
         messages={en}
         locale="en"
-        onRestart={vi.fn()}
+        onRestart={vi.fn<() => void>()}
         totalQuestions={10}
         correctCount={correct}
         feedbackEligible={false}

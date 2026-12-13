@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
-import { staleDailyDate } from "../../data/daily-artifact";
+import { dayAfter, onDay, serveDailyBoard } from "../../test/stale-daily";
 import { ACCEPT_FLASH_MS } from "../WordSearch/use-accept-flash";
 import { StrandsGame } from "./StrandsGame";
 import { pathFromCells } from "./trail";
@@ -294,18 +294,25 @@ describe("StrandsGame load states", () => {
     expect(screen.getByTestId("game-missing")).toHaveAttribute("data-error-kind", "invalid");
   });
 
-  it("shows the stale-board notice when the loaded day is not today", () => {
-    render(<StrandsGame locale="pt-BR" puzzle={puzzle} daily />);
-    if (staleDailyDate(puzzle)) {
-      expect(screen.getByTestId("stale-daily-notice")).toBeInTheDocument();
-    } else {
-      expect(screen.queryByTestId("stale-daily-notice")).not.toBeInTheDocument();
+  it.each([
+    { day: puzzle.reference_date, showsNotice: false },
+    { day: dayAfter(puzzle.reference_date), showsNotice: true },
+  ])("shows the stale-board notice on $day: $showsNotice", async ({ day, showsNotice }) => {
+    onDay(day);
+    serveDailyBoard(puzzle);
+    try {
+      render(<StrandsGame locale="pt-BR" baseUrl="http://localhost:3000" />);
+      await screen.findByTestId("found-counter");
+      expect(screen.queryByTestId("stale-daily-notice") !== null).toBe(showsNotice);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
     }
   });
 
   it("retries after a missing load", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<(url: string, options?: RequestInit) => Promise<Response>>()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValue(new Response(JSON.stringify(puzzle)));
@@ -360,8 +367,8 @@ describe("StrandsGame accept feedback", () => {
       vi.fn((query: string) => ({
         matches: reduced && query === "(prefers-reduced-motion: reduce)",
         media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
+        addEventListener: vi.fn<MediaQueryList["addEventListener"]>(),
+        removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
       })),
     );
   }
@@ -369,7 +376,7 @@ describe("StrandsGame accept feedback", () => {
   it("marks accepted letters with is-just-accepted and clears the flash timer", async () => {
     expect(ACCEPT_FLASH_MS).toBe(180);
     stubMotion(false);
-    vi.stubGlobal("navigator", { vibrate: vi.fn(() => true) });
+    vi.stubGlobal("navigator", { vibrate: vi.fn<Navigator["vibrate"]>(() => true) });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     const { unmount } = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
@@ -407,7 +414,7 @@ describe("StrandsGame accept feedback", () => {
 
   it("calls navigator.vibrate when supported and reduced motion is off", async () => {
     stubMotion(false);
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     vi.stubGlobal("navigator", { vibrate });
 
     render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
@@ -427,7 +434,7 @@ describe("StrandsGame accept feedback", () => {
 
   it("does not vibrate with prefers-reduced-motion but still announces and marks letters", async () => {
     stubMotion(true);
-    const vibrate = vi.fn(() => true);
+    const vibrate = vi.fn<Navigator["vibrate"]>(() => true);
     vi.stubGlobal("navigator", { vibrate });
 
     render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);

@@ -132,7 +132,7 @@ describe("DailyNext", () => {
     for (const id of ALL_GAME_IDS) recordGameFinish(id, true, TODAY);
     localStorage.setItem(mapPilotStorageKey(TODAY), JSON.stringify({ events: ["a"], answers: ["x"], index: 1 }));
     rememberLinesExcept("crossword", TODAY);
-    const vibrate = vi.fn();
+    const vibrate = vi.fn<Navigator["vibrate"]>();
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
 
     const first = render(
@@ -177,7 +177,7 @@ describe("DailyNext", () => {
   });
 
   it("brings in the copied label inside the day share button", async () => {
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined) } });
     try {
       finishAllBut("crossword", TODAY);
       rememberLinesExcept("crossword", TODAY);
@@ -197,9 +197,9 @@ describe("DailyNext", () => {
   });
 
   it("reports the day share to GA4 as daily_set, not as the quiz result", async () => {
-    const gtag = vi.fn();
+    const gtag = vi.fn<NonNullable<Window["gtag"]>>();
     vi.stubGlobal("gtag", gtag);
-    vi.stubGlobal("navigator", { share: vi.fn().mockResolvedValue(undefined), clipboard: { writeText: vi.fn() } });
+    vi.stubGlobal("navigator", { share: vi.fn<Navigator["share"]>().mockResolvedValue(undefined), clipboard: { writeText: vi.fn<Clipboard["writeText"]>() } });
     setGameAnalyticsConsent("G-TEST", true);
     try {
       finishAllBut("crossword", TODAY);
@@ -251,11 +251,11 @@ describe("DailyNext", () => {
   });
 
   it("tells the tabs that the game is done", async () => {
-    const done = vi.fn();
+    const done = vi.fn<(event: Event) => void>();
     window.addEventListener(DAILY_DONE_EVENT, done);
     render(<DailyNext game="timeline" locale="pt-BR" />);
     await waitFor(() => expect(done).toHaveBeenCalled());
     window.removeEventListener(DAILY_DONE_EVENT, done);
-    expect((done.mock.calls[0]![0] as CustomEvent).detail).toBe("timeline");
+    expect(done.mock.calls[0]![0]).toMatchObject({ detail: "timeline" });
   });
 });

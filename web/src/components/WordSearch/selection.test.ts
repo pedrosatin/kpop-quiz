@@ -1,3 +1,4 @@
+import type { CellCoord } from "./types";
 import { describe, expect, it, vi } from "vitest";
 import validPuzzle from "../../tests/fixtures/word-search.daily.json";
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
@@ -118,10 +119,10 @@ describe("handleWordSearchKeyDown", () => {
     focusedCell: { row: 0, col: 11 },
     anchorCell,
     dimensions: dims,
-    setFocusedCell: vi.fn(),
-    setCurrentHoverCell: vi.fn(),
-    tap: vi.fn(),
-    cancel: vi.fn(),
+    setFocusedCell: vi.fn<(cell: CellCoord) => void>(),
+    setCurrentHoverCell: vi.fn<(cell: CellCoord | null) => void>(),
+    tap: vi.fn<(cell: CellCoord) => void>(),
+    cancel: vi.fn<() => void>(),
   });
   const key = (name: string) => new KeyboardEvent("keydown", { key: name, cancelable: true });
 

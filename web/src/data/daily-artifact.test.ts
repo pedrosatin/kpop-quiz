@@ -16,7 +16,7 @@ const isDated = (value: unknown): value is Dated =>
   typeof value === "object" && value !== null && typeof (value as Dated).reference_date === "string";
 
 function routeFetch(routes: Record<string, unknown>) {
-  return vi.fn(async (url: string) => {
+  return vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
     if (!(url in routes)) return new Response(null, { status: 404 });
     const body = routes[url];
     // jsdom and Node use different Uint8Array realms, so check with isView.

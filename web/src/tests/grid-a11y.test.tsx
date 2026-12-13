@@ -8,7 +8,7 @@ import { GridResults } from "../components/Grid/GridResults";
 import { GridReview } from "../components/Grid/GridReview";
 import { IntersectionGrid } from "../components/Grid/IntersectionGrid";
 import { getMessages } from "../i18n/catalog";
-import type { IntersectionGrid as IntersectionGridType } from "../lib/quiz-types";
+import type { IntersectionGrid as IntersectionGridType, CandidateEntity } from "../lib/quiz-types";
 import validGridJson from "./fixtures/grid.daily.json";
 import { cellKey, type GridCellState } from "../components/Grid/types";
 
@@ -51,7 +51,7 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         grid={validGrid}
         cellStates={sampleCellStates()}
         selectedCell={{ row: 1, col: 1 }}
-        onSelectCell={vi.fn()}
+        onSelectCell={vi.fn<(row: number, col: number, event: MouseEvent) => void>()}
         disabled={false}
         locale="pt-BR"
         messages={ptMessages}
@@ -71,7 +71,7 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         cellState={{ solved: false, failed: false }}
         isSelected={false}
         disabled={false}
-        onSelect={vi.fn()}
+        onSelect={vi.fn<(event: MouseEvent) => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -90,7 +90,7 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         cellState={{ solved: true, failed: false, entityName: "TWICE" }}
         isSelected={false}
         disabled={false}
-        onSelect={vi.fn()}
+        onSelect={vi.fn<(event: MouseEvent) => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -109,7 +109,7 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         cellState={{ solved: false, failed: true, lastAttempt: "SHINee" }}
         isSelected={false}
         disabled={false}
-        onSelect={vi.fn()}
+        onSelect={vi.fn<(event: MouseEvent) => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -125,8 +125,8 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         usedEntityIds={new Set(["Q21461452"])}
         rowLabel="Formado nos anos 2010"
         colLabel="JYP Entertainment"
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />
@@ -141,8 +141,8 @@ describe("Automated accessibility audits with axe-core for Intersection Grid", (
         candidatePool={validGrid.candidate_pool}
         usedEntityIds={new Set(["Q21461452"])}
         uniquenessError="TWICE"
-        onSelectCandidate={vi.fn()}
-        onClose={vi.fn()}
+        onSelectCandidate={vi.fn<(candidate: CandidateEntity) => void>()}
+        onClose={vi.fn<() => void>()}
         locale="pt-BR"
         messages={ptMessages}
       />

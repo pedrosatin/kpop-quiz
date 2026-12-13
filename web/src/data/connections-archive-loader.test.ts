@@ -6,7 +6,7 @@ describe("archived Connections board loader", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("loads the dated board of the day below the base path", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(validPuzzle)));
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(JSON.stringify(validPuzzle)));
     vi.stubGlobal("fetch", fetchMock);
     const board = await loadConnectionsArchivePuzzle(validPuzzle.reference_date, "/base/");
     expect(board.puzzle_id).toBe(validPuzzle.puzzle_id);

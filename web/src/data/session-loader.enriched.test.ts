@@ -57,7 +57,7 @@ async function enrichedWorld(mutate?: (bytes: Uint8Array<ArrayBuffer>) => Uint8A
 }
 
 function routeFetch(routes: Record<string, Response | (() => Response)>) {
-  return vi.fn(async (url: string) => {
+  return vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
     const route = routes[url];
     if (route === undefined) return new Response(null, { status: 404 });
     return typeof route === "function" ? route() : route.clone();

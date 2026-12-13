@@ -14,7 +14,7 @@ describe("published word search puzzle loader and validator", () => {
   });
 
   it("loads a validated puzzle below Astro base path", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(validPuzzle)));
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(JSON.stringify(validPuzzle)));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await loadWordSearchPuzzle("/base");
@@ -34,7 +34,7 @@ describe("published word search puzzle loader and validator", () => {
 
   it("falls back to data/next/ when the main file is 404 and next/ is today", async () => {
     const today = validPuzzle.reference_date;
-    const fetch = vi.fn(async (url: string) =>
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) =>
       url.includes("/next/")
         ? new Response(JSON.stringify(validPuzzle), { headers: { "content-type": "application/json" } })
         : new Response(null, { status: 404 })
@@ -59,7 +59,7 @@ describe("published word search puzzle loader and validator", () => {
   });
 
   it("keeps missing when next/ is also 404", async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockResolvedValue(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetch);
     await expect(loadWordSearchPuzzle("/base", validPuzzle.reference_date)).rejects.toEqual(
       new WordSearchArtifactError("missing"),

@@ -769,7 +769,7 @@ describe("IntersectionGrid orchestrator component", () => {
     // Grid saves its stats in a child component, whose effects run before the
     // measurement in its parent: the last played date is already overwritten.
     function measure() {
-      const gtag = vi.fn();
+      const gtag = vi.fn<NonNullable<Window["gtag"]>>();
       vi.stubGlobal("gtag", gtag);
       setGameAnalyticsConsent("G-TEST", true);
       vi.useFakeTimers({ toFake: ["Date"] });

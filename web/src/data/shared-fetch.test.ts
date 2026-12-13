@@ -10,7 +10,7 @@ describe("fetchShared", () => {
   it("shares one request between callers while it is in flight, each with its own body", async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    const fetch = vi.fn(async (_url: string) => {
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (_url: string) => {
       await gate;
       return new Response(JSON.stringify({ ok: 1 }));
     });
@@ -28,7 +28,7 @@ describe("fetchShared", () => {
   });
 
   it("keeps a good answer for a minute, so an island that hydrates later reads it too", async () => {
-    const fetch = vi.fn(async () => new Response("{}"));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetch);
 
     await (await fetchShared("/data/daily-set.json")).json();
@@ -37,7 +37,7 @@ describe("fetchShared", () => {
   });
 
   it("asks again a minute after a good answer, so a file published later reaches an open tab", async () => {
-    const fetch = vi.fn(async () => new Response("{}"));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetch);
     vi.useFakeTimers({ toFake: ["Date"] });
 
@@ -52,7 +52,7 @@ describe("fetchShared", () => {
   });
 
   it("asks again on a new day", async () => {
-    const fetch = vi.fn(async () => new Response("{}"));
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetch);
     vi.useFakeTimers({ toFake: ["Date"] });
 
@@ -64,7 +64,7 @@ describe("fetchShared", () => {
   });
 
   it("asks again after a missing file or a network error", async () => {
-    const fetch = vi.fn()
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValue(new Response("{}"));

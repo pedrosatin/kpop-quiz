@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe("quiz feedback", () => {
   it("does nothing without a key and remembers dismissal", async () => {
-    const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>(); vi.stubGlobal("fetch", fetcher);
     const view = render(<Feedback locale="en" site="" />);
     expect(screen.queryByText("Did you enjoy this game?")).toBeNull();
     view.rerender(<Feedback locale="en" site="k_test" />);
@@ -28,7 +28,7 @@ describe("quiz feedback", () => {
     expect(await screen.findByText(notice)).not.toHaveTextContent(/TBBC/);
   });
   it("sends only generic metadata and retries a failed comment with the same nonce and vote", async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(reply(201, {ok:true,id:"vote-id"})).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(reply(200,{ok:true,id:"vote-id"}));
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>().mockResolvedValueOnce(reply(201, {ok:true,id:"vote-id"})).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(reply(200,{ok:true,id:"vote-id"}));
     vi.stubGlobal("fetch", fetcher);
     render(<Feedback locale="pt-BR" site="k_test" />);
     fireEvent.click(await screen.findByText("Gostei"));
@@ -44,6 +44,7 @@ describe("quiz feedback", () => {
     const [url, options] = fetcher.mock.calls[0]!;
     expect(url).toBe("https://tbbc.app/api/rating");
     expect(options.credentials).toBe("omit"); expect(options.referrerPolicy).toBe("no-referrer");
+    if (typeof options.body !== "string") throw new TypeError("Expected a JSON request body");
     expect(JSON.parse(options.body)).toEqual({site:"k_test",vote:1,section:"quiz-result",app:"ponder-club",lang:"pt-BR"});
     expect(fetcher.mock.calls[1]![0]).toBe("https://tbbc.app/api/rating/vote-id");
     expect(fetcher.mock.calls[1]![1].body).toBe(fetcher.mock.calls[2]![1].body);
@@ -57,7 +58,7 @@ describe("quiz feedback", () => {
     await waitFor(() => expect(document.activeElement).toBe(input));
   });
   it("does not steal focus when the player moves elsewhere while the vote is pending", async () => {
-    let respond!: (value: unknown) => void;
+    let respond!: (value: ReturnType<typeof reply>) => void;
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise((resolve) => { respond = resolve; })));
     render(<><button type="button">Elsewhere</button><Feedback locale="en" site="k_test" /></>);
     const vote = await screen.findByText("Yes"); vote.focus(); fireEvent.click(vote);
@@ -88,7 +89,7 @@ describe("quiz feedback", () => {
     expect(screen.queryByText("Did you enjoy this game?")).toBeNull();
   });
   it("does not confirm an invalid response or retry votes automatically", async () => {
-    const fetcher = vi.fn().mockResolvedValue(reply(201,{ok:true})); vi.stubGlobal("fetch",fetcher);
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>().mockResolvedValue(reply(201,{ok:true})); vi.stubGlobal("fetch",fetcher);
     render(<Feedback locale="en" site="k_test" />);
     fireEvent.click(await screen.findByText("No"));
     await screen.findByRole("alert");
@@ -96,12 +97,12 @@ describe("quiz feedback", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("aborts and ignores a response when the result is left", async () => {
-    let respond!: (value: unknown) => void;
-    const fetcher = vi.fn().mockImplementation(() => new Promise((resolve) => { respond = resolve; })); vi.stubGlobal("fetch",fetcher);
+    let respond!: (value: ReturnType<typeof reply>) => void;
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<ReturnType<typeof reply>>>().mockImplementation(() => new Promise((resolve) => { respond = resolve; })); vi.stubGlobal("fetch",fetcher);
     const view = render(<Feedback locale="en" site="k_test" />);
     fireEvent.click(await screen.findByText("Yes"));
-    const signal = fetcher.mock.calls[0]![1].signal as AbortSignal;
-    view.unmount(); expect(signal.aborted).toBe(true);
+    const signal = fetcher.mock.calls[0]![1].signal;
+    view.unmount(); expect(signal?.aborted).toBe(true);
     respond(reply(201,{ok:true,id:"late"}));
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   });

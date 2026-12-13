@@ -25,7 +25,7 @@ describe("HintTray", () => {
         revealedClues={[]}
         hintCost={15}
         answered={false}
-        onRevealClue={vi.fn()}
+        onRevealClue={vi.fn<() => void>()}
         messages={messages}
       />
     );
@@ -34,7 +34,7 @@ describe("HintTray", () => {
   });
 
   it("reveals clue in standard mode on click", () => {
-    const onReveal = vi.fn();
+    const onReveal = vi.fn<() => void>();
     render(
       <HintTray
         questionId="q-1"
@@ -63,7 +63,7 @@ describe("HintTray", () => {
         revealedClues={[]}
         hintCost={15}
         answered={false}
-        onRevealClue={vi.fn()}
+        onRevealClue={vi.fn<() => void>()}
         messages={messages}
       />
     );
@@ -82,7 +82,7 @@ describe("HintTray", () => {
           revealedClues={[]}
           hintCost={15}
           answered={answered}
-          onRevealClue={vi.fn()}
+          onRevealClue={vi.fn<() => void>()}
           messages={getMessages(locale)}
         />
       );
@@ -123,7 +123,7 @@ describe("HintTray", () => {
           revealedClues={[]}
           hintCost={15}
           answered={true}
-          onRevealClue={vi.fn()}
+          onRevealClue={vi.fn<() => void>()}
           messages={messages}
         />
       );
@@ -146,7 +146,7 @@ describe("HintTray", () => {
           revealedClues={[]}
           hintCost={15}
           answered={false}
-          onRevealClue={vi.fn()}
+          onRevealClue={vi.fn<() => void>()}
           messages={messages}
         />
       );
@@ -168,7 +168,7 @@ describe("HintTray", () => {
         revealedClues={[]}
         hintCost={15}
         answered={false}
-        onRevealClue={vi.fn()}
+        onRevealClue={vi.fn<() => void>()}
         messages={messages}
       />
     );

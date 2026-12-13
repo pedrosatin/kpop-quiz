@@ -41,7 +41,7 @@ const GAMES = [
 ];
 
 describe("share text header by kind of match", () => {
-  const writeText = vi.fn(async (_text: string) => {});
+  const writeText = vi.fn<Clipboard["writeText"]>(async (_text: string) => {});
 
   beforeEach(() => {
     writeText.mockClear();

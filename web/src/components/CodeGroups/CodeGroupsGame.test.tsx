@@ -600,7 +600,7 @@ describe("CodeGroups share", () => {
   });
 
   it("copies the result text through the clipboard and announces it", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
     await winAndShare();
     expect(writeText).toHaveBeenCalledWith(
@@ -610,7 +610,7 @@ describe("CodeGroups share", () => {
   });
 
   it("shows the text to copy by hand when the clipboard refuses", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await winAndShare();
     const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     expect(field).toHaveAttribute("readonly");
@@ -618,7 +618,7 @@ describe("CodeGroups share", () => {
   });
 
   it("selects the whole text to copy by hand on focus and on click", async () => {
-    setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    setNavigator("clipboard", { writeText: vi.fn<Clipboard["writeText"]>().mockRejectedValue(new Error("denied")) });
     await winAndShare();
     const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     const select = vi.spyOn(field, "select");
