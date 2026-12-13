@@ -82,8 +82,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from kpop_scraping import rebuild_cache, wikidata_lag, workflow_commands
-from kpop_scraping.exit_codes import EXIT_DETERMINISTIC, EXIT_OK, EXIT_TRANSIENT
+from kpop_scraping import rebuild_cache, wikidata_lag, workflow_commands  # noqa: E402 - direct script invocation needs the repo root on sys.path
+from kpop_scraping.exit_codes import EXIT_DETERMINISTIC, EXIT_OK, EXIT_TRANSIENT  # noqa: E402 - direct script invocation needs the repo root on sys.path
 
 DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_ATTEMPT_TIMEOUT_SECONDS = 30 * 60.0

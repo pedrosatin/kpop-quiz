@@ -236,9 +236,8 @@ class StorageTest(unittest.TestCase):
 
             with patch.object(
                 store, "_sync_directory", side_effect=OSError("I/O error")
-            ):
-                with self.assertRaisesRegex(OSError, "I/O error"):
-                    store.write("wikipedia", "en", 10, 77, b'{"pageid":10}')
+            ), self.assertRaisesRegex(OSError, "I/O error"):
+                store.write("wikipedia", "en", 10, 77, b'{"pageid":10}')
 
             target = raw_dir / "wikipedia" / "en" / "10" / "77.json.gz"
             self.assertTrue(target.is_file())
@@ -254,9 +253,8 @@ class StorageTest(unittest.TestCase):
 
             with patch(
                 "kpop_scraping.storage.os.fsync", side_effect=OSError("I/O error")
-            ):
-                with self.assertRaisesRegex(OSError, "I/O error"):
-                    store.write("wikipedia", "en", 10, 77, b'{"pageid":10}')
+            ), self.assertRaisesRegex(OSError, "I/O error"):
+                store.write("wikipedia", "en", 10, 77, b'{"pageid":10}')
 
             self.assertEqual(list(target_dir.iterdir()), [])
 
@@ -271,9 +269,8 @@ class StorageTest(unittest.TestCase):
                 repository.snapshots,
                 "_sync_directory",
                 side_effect=OSError("I/O error"),
-            ):
-                with self.assertRaisesRegex(OSError, "I/O error"):
-                    repository.save_pages(run_id, [page])
+            ), self.assertRaisesRegex(OSError, "I/O error"):
+                repository.save_pages(run_id, [page])
 
             self.assertEqual(
                 repository.connection.execute(
@@ -307,10 +304,9 @@ class StorageTest(unittest.TestCase):
             patch(
                 "kpop_scraping.storage.os.fsync", side_effect=OSError("I/O error")
             ),
-            patch("kpop_scraping.storage.os.close") as close_mock,
+            patch("kpop_scraping.storage.os.close") as close_mock,self.assertRaisesRegex(OSError, "I/O error")
         ):
-            with self.assertRaisesRegex(OSError, "I/O error"):
-                SnapshotStore._sync_directory(Path("/tmp/snapshot-directory"))
+            SnapshotStore._sync_directory(Path("/tmp/snapshot-directory"))
 
         close_mock.assert_called_once_with(directory_fd)
 

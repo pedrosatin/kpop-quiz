@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 import unittest
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from tests import quiz_file_cache
@@ -138,10 +138,8 @@ class QuizFileCacheProcessTests(unittest.TestCase):
         def poll() -> None:
             path = self.directory / "same-key.pickle"
             while not done.is_set():
-                try:
+                with suppress(FileNotFoundError):
                     seen.append(hashlib.sha256(path.read_bytes()).hexdigest())
-                except FileNotFoundError:
-                    pass
                 time.sleep(0.001)
 
         reader = threading.Thread(target=poll)

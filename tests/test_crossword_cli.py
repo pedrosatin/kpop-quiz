@@ -54,10 +54,14 @@ class CrosswordCliTests(unittest.TestCase):
                 p['entries'][0]['matching_qids'].append('Q123')
             if change == 'bounds':
                 p['rows'] = 10
-            if change == 'date': p['reference_date'] = '2026-02-31'
-            if change == 'checksum': p['dataset_version'] = '0'*64
-            if change == 'revision': p['entries'][0]['sources'][0]['locator'] = p['entries'][0]['sources'][0]['locator'].replace('revid=', 'revid=9')
-            if change != 'checksum': checksum(p)
+            if change == 'date':
+                p['reference_date'] = '2026-02-31'
+            if change == 'checksum':
+                p['dataset_version'] = '0'*64
+            if change == 'revision':
+                p['entries'][0]['sources'][0]['locator'] = p['entries'][0]['sources'][0]['locator'].replace('revid=', 'revid=9')
+            if change != 'checksum':
+                checksum(p)
             with self.subTest(change=change), tempfile.TemporaryDirectory() as d:
                 artifact = Path(d) / 'pilot.json'
                 artifact.write_text(json.dumps(p))
@@ -93,7 +97,8 @@ class CrosswordCliTests(unittest.TestCase):
                     if target:
                         c.execute('INSERT INTO entities VALUES(?,?,?,?)', (target_id, f'Q{target_id}', s['value'], 'person'))
                     c.execute('INSERT INTO facts VALUES(?,?,?,?,?,?,?)', (fact_id, entity_id, target, s['predicate'], 'accepted', s['value'] if target is None else None, s['statement_id']))
-                    url=urlparse(s['url']);query=parse_qs(url.query)
+                    url = urlparse(s['url'])
+                    query = parse_qs(url.query)
                     c.execute('INSERT INTO source_pages VALUES(?,?,?)',(fact_id,url.hostname.split('.')[0],int(query['curid'][0])))
                     c.execute('INSERT INTO source_revisions VALUES(?,?,?)', (fact_id,int(query['oldid'][0]),fact_id))
                     c.execute('INSERT INTO fact_evidence VALUES(?,?,?,?,?)', (fact_id, fact_id, 'wikipedia_revision', s['locator'], s['snippet']))
@@ -109,12 +114,14 @@ class CrosswordCliTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), first)
             self.assertEqual(database.read_bytes(), before)
             self.assertNotEqual(self.run_cli('--database',database,'--output',database).returncode,0)
-            alias = Path(d)/'database-link';alias.symlink_to(database)
+            alias = Path(d) / 'database-link'
+            alias.symlink_to(database)
             self.assertNotEqual(self.run_cli('--database',database,'--output',alias).returncode,0)
             self.assertEqual(database.read_bytes(),before)
             c=sqlite3.connect(database)
             c.execute("INSERT INTO facts SELECT 999,subject_entity_id,value_entity_id,predicate,'conflict',value_time,statement_id||'-conflict' FROM facts WHERE id=2")
-            c.commit();c.close()
+            c.commit()
+            c.close()
             self.assertNotEqual(self.run_cli('--database',database,'--output',output).returncode,0)
             c = sqlite3.connect(database)
             c.execute("UPDATE facts SET status='rejected' WHERE id=1")

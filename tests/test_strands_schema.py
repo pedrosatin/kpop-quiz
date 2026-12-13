@@ -83,7 +83,7 @@ def _entry(word: str, cells: list[list[int]], index: int, spangram: bool = False
 def _assemble(rows: int, cols: int, words: list[dict]) -> dict:
     grid = [["?"] * cols for _ in range(rows)]
     for entry in words:
-        for (r, c), letter in zip(entry["cells"], entry["word"]):
+        for (r, c), letter in zip(entry["cells"], entry["word"], strict=True):
             grid[r][c] = letter
     assert all(cell != "?" for row in grid for cell in row), "fixture must cover the grid"
     puzzle = {
@@ -128,7 +128,7 @@ def make_vertical_spangram_puzzle() -> dict:
         "CHARLIECLOUDSNOW",
         "DELTARAINBOWMIST",
     ]
-    for idx, (row, word) in enumerate(zip((0, 2, 4, 6), snake_words), start=1):
+    for idx, (row, word) in enumerate(zip((0, 2, 4, 6), snake_words, strict=True), start=1):
         words.append(_entry(word, _snake(row, 1, 8), idx))
     words.append(_entry("ECHOFALL", [[8, c] for c in range(1, 9)], 5))
     return _assemble(9, 9, words)
@@ -505,9 +505,8 @@ class TestStrandsEvidenceOrder(unittest.TestCase):
                 self.assertRejects(evidence, message)
 
     def test_invalid_calendar_date_raises_directly_even_when_require_is_patched(self):
-        with patch.object(strands_schema, "_require") as require:
-            with self.assertRaises(ValueError) as caught:
-                strands_schema._require_date("2026-02-30", "reference_date")
+        with patch.object(strands_schema, "_require") as require, self.assertRaises(ValueError) as caught:
+            strands_schema._require_date("2026-02-30", "reference_date")
         self.assertEqual(
             str(caught.exception),
             "Invalid strands puzzle schema: reference_date is not a calendar date",
@@ -566,7 +565,7 @@ class TestStrandsPathHelpers(unittest.TestCase):
         cells = alpha["cells"]
         self.assertEqual(cells[4:8], [[0, 4], [0, 5], [1, 5], [1, 4]])
         cells[4:8] = [[0, 4], [1, 5], [0, 5], [1, 4]]
-        for (r, c), ch in zip(cells, alpha["word"]):
+        for (r, c), ch in zip(cells, alpha["word"], strict=True):
             puzzle["grid"][r][c] = ch
         self.assertInvalid(puzzle, "crosses another diagonal step")
 
@@ -583,7 +582,7 @@ class TestStrandsPathHelpers(unittest.TestCase):
             [[1, 0]] + [[2, c] for c in range(1, 6)] + [[3, c] for c in range(5, -1, -1)]
         )
         for entry in (alpha, bravo):
-            for (r, c), letter in zip(entry["cells"], entry["word"]):
+            for (r, c), letter in zip(entry["cells"], entry["word"], strict=True):
                 puzzle["grid"][r][c] = letter
         rehash(puzzle)
         self.assertInvalid(puzzle, r"crosses another diagonal step")

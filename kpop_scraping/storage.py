@@ -1386,8 +1386,10 @@ class Repository:
             elif page.is_extract_oversize:
                 issues.append((
                     run_id, page.page_id, page.title, EXTRACT_OVERSIZE,
-                    f"Extract of revision {page.revision_id} has {page.extract_bytes} "
-                    f"UTF-8 bytes; the limit is {MAX_EXTRACT_BYTES}",
+                    (
+                        f"Extract of revision {page.revision_id} has {page.extract_bytes} "
+                        f"UTF-8 bytes; the limit is {MAX_EXTRACT_BYTES}"
+                    ),
                 ))
             else:
                 regular_pages.append(page)

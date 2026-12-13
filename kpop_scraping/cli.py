@@ -218,7 +218,7 @@ def _person_pages_due(repository: Repository, max_age_days: int | None) -> bool:
     return False
 
 def _print_birth_coverage(totals) -> None:
-    for before, after in zip(totals.birth_before, totals.birth_after):
+    for before, after in zip(totals.birth_before, totals.birth_after, strict=True):
         print(
             f"Birth coverage {before.predicate}: "
             f"{_coverage(before)} -> {_coverage(after)}"

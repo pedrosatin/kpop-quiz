@@ -134,16 +134,16 @@ class StageNameRuleTests(unittest.TestCase):
 
     def test_current_stage_name_is_not_replaced(self) -> None:
         cases = (
-            ("Seo Chang-bin (Korean: 서창빈; born August 11, 1999), known mononymously as "
-             "Changbin, is a South Korean rapper.", ("Changbin", "SpearB"), "Changbin"),
-            ("Han Ji-sung (Korean: 한지성; born September 14, 2000), known as Han, is a "
-             "South Korean rapper.", ("Han", "J.One"), "Han"),
-            ("Kim Hyun-ah (Korean: 김현아; born June 6, 1992), known professionally as Hyuna "
-             "(stylized as HyunA), is a South Korean singer.", ("Hyuna", "Kim Hyun-a"), "Hyuna"),
-            ("Kwon Ji-yong (Korean: 권지용; born August 18, 1988), best known as G-Dragon "
-             "(지드래곤), is a South Korean rapper.", ("G-Dragon", "G-dragon"), "G-Dragon"),
-            ("Roseanne Park (born 11 February 1997), known mononymously as Rosé (Korean: 로제), "
-             "is a New Zealand and South Korean singer.", ("Rosé", "Rosie"), "ROSÉ"),
+            (("Seo Chang-bin (Korean: 서창빈; born August 11, 1999), known mononymously as "
+             "Changbin, is a South Korean rapper."), ("Changbin", "SpearB"), "Changbin"),
+            (("Han Ji-sung (Korean: 한지성; born September 14, 2000), known as Han, is a "
+             "South Korean rapper."), ("Han", "J.One"), "Han"),
+            (("Kim Hyun-ah (Korean: 김현아; born June 6, 1992), known professionally as Hyuna "
+             "(stylized as HyunA), is a South Korean singer."), ("Hyuna", "Kim Hyun-a"), "Hyuna"),
+            (("Kwon Ji-yong (Korean: 권지용; born August 18, 1988), best known as G-Dragon "
+             "(지드래곤), is a South Korean rapper."), ("G-Dragon", "G-dragon"), "G-Dragon"),
+            (("Roseanne Park (born 11 February 1997), known mononymously as Rosé (Korean: 로제), "
+             "is a New Zealand and South Korean singer."), ("Rosé", "Rosie"), "ROSÉ"),
         )
         for lead, names, current in cases:
             with self.subTest(current=current):
@@ -176,18 +176,18 @@ class StageNameRuleTests(unittest.TestCase):
 
     def test_old_names_side_names_and_regional_names_are_refused(self) -> None:
         cases = (
-            ("Kim Jae-joong (Korean: 김재중; born January 26, 1986), also known mononymously as "
-             "Jaejoong in South Korea and Jejung/J-Jun (ジェジュン) in Japan, is a singer.",
+            (("Kim Jae-joong (Korean: 김재중; born January 26, 1986), also known mononymously as "
+             "Jaejoong in South Korea and Jejung/J-Jun (ジェジュン) in Japan, is a singer."),
              ("Jaejoong", "Hero Jaejoong"), "Kim Jae-joong"),
-            ("Park Yoo-chun (born June 4, 1986), formerly known as Micky Yoochun and better "
-             "known by the mononym Yoochun, is a Korean-American singer.",
+            (("Park Yoo-chun (born June 4, 1986), formerly known as Micky Yoochun and better "
+             "known by the mononym Yoochun, is a Korean-American singer."),
              ("Micky Yoochun", "Yoochun"), "Park Yoo-chun"),
-            ("Kang Eun-hye (Korean: 강은혜; born March 28, 1988), better known by her stage name "
-             " Viki, or Baek Da-eun  is a South Korean singer.", ("Viki",), "Vicky"),
-            ("Jung Whee-in (Korean: 정휘인; born April 17, 1995), known as Whee In or Wheein, "
-             "is a South Korean singer.", ("Whee In", "Wheein"), "Jung Whee-in"),
-            ("Kim Myung-soo (born March 13, 1992) is a South Korean singer known professionally "
-             "as L.", ("L",), "Kim Myung-soo"),
+            (("Kang Eun-hye (Korean: 강은혜; born March 28, 1988), better known by her stage name "
+             " Viki, or Baek Da-eun  is a South Korean singer."), ("Viki",), "Vicky"),
+            (("Jung Whee-in (Korean: 정휘인; born April 17, 1995), known as Whee In or Wheein, "
+             "is a South Korean singer."), ("Whee In", "Wheein"), "Jung Whee-in"),
+            (("Kim Myung-soo (born March 13, 1992) is a South Korean singer known professionally "
+             "as L."), ("L",), "Kim Myung-soo"),
         )
         for lead, names, current in cases:
             with self.subTest(current=current):
@@ -195,10 +195,10 @@ class StageNameRuleTests(unittest.TestCase):
 
     def test_romanizations_of_the_civil_name_are_refused(self) -> None:
         cases = (
-            ("Doh Kyung-soo (born January 12, 1993), known professionally as Do Gyeongsu, "
-             "is a singer.", ("Do Gyeongsu",), "Doh Kyung-soo"),
-            ("Ock Joo-hyun (born March 20, 1980), known professionally as Ok Chuhyon, "
-             "is a singer.", ("Ok Chuhyon",), "Ock Joo-hyun"),
+            (("Doh Kyung-soo (born January 12, 1993), known professionally as Do Gyeongsu, "
+             "is a singer."), ("Do Gyeongsu",), "Doh Kyung-soo"),
+            (("Ock Joo-hyun (born March 20, 1980), known professionally as Ok Chuhyon, "
+             "is a singer."), ("Ok Chuhyon",), "Ock Joo-hyun"),
             ("Jo A-ram (born 1989), known professionally as Jo Aram, is a singer.",
              ("Jo Aram",), "Jo A-ram"),
             ("Seo Kang-jun (born October 12, 1993), better known as Seo Kang-joon, is an actor.",
@@ -210,15 +210,15 @@ class StageNameRuleTests(unittest.TestCase):
 
     def test_professional_names_are_accepted_with_their_spelling(self) -> None:
         cases = (
-            ("Choi Seung-cheol (Korean: 최승철; born 8 August 1995), known by his stage name "
-             "S.Coups (에스쿱스), is a South Korean rapper.", ("S.Coups",), "Choi Seung-cheol",
+            (("Choi Seung-cheol (Korean: 최승철; born 8 August 1995), known by his stage name "
+             "S.Coups (에스쿱스), is a South Korean rapper."), ("S.Coups",), "Choi Seung-cheol",
              "S.Coups"),
-            ("Kang Young-hyun (Korean: 강영현; born December 19, 1993), known professionally as "
-             "Young K, is a South Korean musician.", ("Young K",), "Kang Young-hyun", "Young K"),
-            ("Song Min-ho (Korean: 송민호; born March 30, 1993), better known by the stage name "
-             "Mino, is a South Korean rapper.", ("Mino",), "Song Min-ho", "Mino"),
-            ("Choi Hyo-jung (Korean: 최효정; born on July 28, 1994), better known mononymously as "
-             "Hyojung is a South Korean singer.", ("Hyojung",), "Choi Hyo-jung", "Hyojung"),
+            (("Kang Young-hyun (Korean: 강영현; born December 19, 1993), known professionally as "
+             "Young K, is a South Korean musician."), ("Young K",), "Kang Young-hyun", "Young K"),
+            (("Song Min-ho (Korean: 송민호; born March 30, 1993), better known by the stage name "
+             "Mino, is a South Korean rapper."), ("Mino",), "Song Min-ho", "Mino"),
+            (("Choi Hyo-jung (Korean: 최효정; born on July 28, 1994), better known mononymously as "
+             "Hyojung is a South Korean singer."), ("Hyojung",), "Choi Hyo-jung", "Hyojung"),
         )
         for lead, names, current, expected in cases:
             with self.subTest(current=current):

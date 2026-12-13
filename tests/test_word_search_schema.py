@@ -152,8 +152,8 @@ def _plant_copy(puzzle: dict, entry: dict, used: set, reverse: bool) -> bool:
                     continue
                 cells = [(row + dr * i, col + dc * i) for i in range(len(word))]
                 if all(cell not in used or puzzle["grid"][cell[0]][cell[1]] == letter
-                       for cell, letter in zip(cells, word)):
-                    for (r, c), letter in zip(cells, word):
+                       for cell, letter in zip(cells, word, strict=True)):
+                    for (r, c), letter in zip(cells, word, strict=True):
                         puzzle["grid"][r][c] = letter
                     return True
     return False

@@ -139,8 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "check":
             references = list(args.reference)
-            for path in args.reference_file:
-                references.append(path.read_text(encoding="utf-8"))
+            references.extend(path.read_text(encoding="utf-8") for path in args.reference_file)
             validate_hint(args.hint, references)
             print("hint ok")
         elif args.command == "review":

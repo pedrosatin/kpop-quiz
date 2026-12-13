@@ -35,9 +35,11 @@ def refused_entries(directory: Path, *, suffix: str | None = None, only: Sequenc
     refused = []
     for folder, subfolders, names in os.walk(directory):
         base = Path(folder)
-        for name in subfolders:
-            if (base / name).is_symlink():
-                refused.append((base / name).relative_to(directory).as_posix())
+        refused.extend(
+            (base / name).relative_to(directory).as_posix()
+            for name in subfolders
+            if (base / name).is_symlink()
+        )
         subfolders[:] = [name for name in subfolders if not (base / name).is_symlink()]
         for name in names:
             path = base / name

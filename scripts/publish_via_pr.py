@@ -43,7 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from kpop_scraping import workflow_commands  # noqa: E402
+from kpop_scraping import workflow_commands  # noqa: E402 - direct script invocation needs the repo root on sys.path
 
 GH_TIMEOUT_SECONDS = 120
 LIST_LIMIT = 100

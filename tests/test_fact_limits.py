@@ -244,34 +244,36 @@ class FactLimitsPipelineTest(unittest.TestCase):
             if page["wikidata_id"] == WONDER_GIRLS:
                 page["extract"] = "Wonder Girls was a South Korean girl group."
         huge = WONDER_GIRLS_WIKITEXT + ("padding " * 5000)
-        with patch("kpop_scraping.fact_limits.MAX_INFOBOX_WIKITEXT_BYTES", 200):
-            with patch("kpop_scraping.fact_pipeline.cap_pages_wikitext", wraps=cap_pages_wikitext):
-                with self.repository() as repository:
-                    build_catalog(repository, fixture)
-                    totals = extract_facts(
-                        repository,
-                        FixtureWikidataClient(fixture),
-                        wikitext_client=FixtureWikitextClient(fixture, {page_id: huge}),
-                    )
-                    sunye = repository.connection.execute(
+        with (
+            patch("kpop_scraping.fact_limits.MAX_INFOBOX_WIKITEXT_BYTES", 200),
+            patch("kpop_scraping.fact_pipeline.cap_pages_wikitext", wraps=cap_pages_wikitext),
+            self.repository() as repository,
+        ):
+            build_catalog(repository, fixture)
+            totals = extract_facts(
+                repository,
+                FixtureWikidataClient(fixture),
+                wikitext_client=FixtureWikitextClient(fixture, {page_id: huge}),
+            )
+            sunye = repository.connection.execute(
+                """
+                    SELECT f.status, f.status_reason
+                    FROM facts f
+                    JOIN entities s ON s.id = f.subject_entity_id
+                    JOIN entities v ON v.id = f.value_entity_id
+                    WHERE f.predicate = 'has_member'
+                      AND s.wikidata_id = ? AND v.wikidata_id = ?
+                    """,
+                (WONDER_GIRLS, SUNYE),
+            ).fetchone()
+            issues = list(
+                repository.connection.execute(
+                    """
+                        SELECT issue_code FROM fact_issues
+                        WHERE issue_code = 'fact_cap_infobox_wikitext'
                         """
-                        SELECT f.status, f.status_reason
-                        FROM facts f
-                        JOIN entities s ON s.id = f.subject_entity_id
-                        JOIN entities v ON v.id = f.value_entity_id
-                        WHERE f.predicate = 'has_member'
-                          AND s.wikidata_id = ? AND v.wikidata_id = ?
-                        """,
-                        (WONDER_GIRLS, SUNYE),
-                    ).fetchone()
-                    issues = list(
-                        repository.connection.execute(
-                            """
-                            SELECT issue_code FROM fact_issues
-                            WHERE issue_code = 'fact_cap_infobox_wikitext'
-                            """
-                        )
-                    )
+                )
+            )
         self.assertTrue(any(t.kind == "infobox_wikitext" for t in totals.truncations))
         self.assertTrue(issues)
         self.assertEqual(tuple(sunye), ("rejected", "missing_evidence"))
@@ -428,7 +430,7 @@ class FactLimitsPipelineTest(unittest.TestCase):
         other = shared["subject_profile"][WONDER_GIRLS]
         extra = copy.deepcopy(yeri_claim)
         extra["id"] = f"{WONDER_GIRLS}$P527$shared-yeri"
-        other["claims"]["P527"] = list(other["claims"].get("P527") or []) + [extra]
+        other["claims"]["P527"] = [*list(other["claims"].get("P527") or []), extra]
         removed = copy.deepcopy(shared)
         group = removed["subject_profile"][WONDER_GIRLS]
         group["claims"]["P527"] = [
@@ -511,7 +513,7 @@ class FactLimitsPipelineTest(unittest.TestCase):
                 """,
                 (RED_VELVET, YERI),
             ).fetchone()
-            self.assertEqual(tuple(yeri_has_member)[0], "accepted")
+            self.assertEqual(yeri_has_member[0], "accepted")
             person_before = {
                 row[0]: (row[1], row[2])
                 for row in repository.connection.execute(
@@ -577,7 +579,7 @@ class FactLimitsPipelineTest(unittest.TestCase):
                 )
             )
         self.assertTrue(any(t.kind == "members_per_run" for t in totals.truncations))
-        self.assertEqual(tuple(yeri_after)[0], "accepted")
+        self.assertEqual(yeri_after[0], "accepted")
         self.assertEqual(rejected_missing, [])
         self.assertEqual(person_after, person_before)
         self.assertNotIn("stale", {status for status, _reason in person_after.values()})

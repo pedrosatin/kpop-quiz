@@ -270,11 +270,8 @@ def evaluate_group_criteria(
     group_evidence: dict[tuple[str, str], list[Evidence]] = defaultdict(list)
     all_criteria: dict[str, dict[str, Any]] = {}
 
-    for decade_id, decade_def in DECADE_CRITERIA.items():
-        all_criteria[decade_id] = decade_def
-
-    for member_id, member_def in MEMBER_COUNT_CRITERIA.items():
-        all_criteria[member_id] = member_def
+    all_criteria.update(DECADE_CRITERIA)
+    all_criteria.update(MEMBER_COUNT_CRITERIA)
 
     for fact in facts:
         if fact.predicate != "formed_on":

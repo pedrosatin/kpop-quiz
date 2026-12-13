@@ -314,12 +314,11 @@ def build_strands_themes(entities: dict[int, Entity], facts: list[Fact]) -> list
     viable = extract_viable_themes(
         entities, facts, rows=16, cols=16, min_candidates=STRANDS_MIN_WORDS - 1
     )
-    themes: list[StrandsTheme] = []
-    for theme in viable:
-        if theme.category == "has_member":
-            themes.append(_build_theme(theme, facts))
-        elif theme.category == "formed_on" and int(theme.target_id) in STRANDS_DECADES:
-            themes.append(_build_theme(theme, facts))
+    themes = [
+        _build_theme(theme, facts)
+        for theme in viable
+        if theme.category == "has_member" or (theme.category == "formed_on" and int(theme.target_id) in STRANDS_DECADES)
+    ]
     themes.sort(key=lambda t: (t.category, t.theme_id))
     return themes
 
@@ -892,14 +891,14 @@ def solve_strands_grid(
             for indexes in by_length.values():
                 targets = list(indexes)
                 rng.shuffle(targets)
-                for word_idx, path_idx in zip(indexes, targets):
+                for word_idx, path_idx in zip(indexes, targets, strict=True):
                     assignment[word_idx] = list(paths[path_idx])
             for path in assignment:
                 if rng.random() < 0.5:
                     path.reverse()
             letters = [""] * (rows * cols)
-            for word, path in zip(words, assignment):
-                for letter, cell in zip(word, path):
+            for word, path in zip(words, assignment, strict=True):
+                for letter, cell in zip(word, path, strict=True):
                     letters[cell] = letter
             grid = [letters[r * cols:(r + 1) * cols] for r in range(rows)]
             try:
@@ -943,7 +942,7 @@ def build_strands_payload(
 ) -> dict[str, Any]:
     spangram = require_present(theme.spangram, "theme.spangram is required", ValueError)
     entries = [_word_entry(spangram, solved.paths[0], cols, theme.spangram_kind)]
-    rest = sorted(zip(chosen, solved.paths[1:]), key=lambda item: item[0].word)
+    rest = sorted(zip(chosen, solved.paths[1:], strict=True), key=lambda item: item[0].word)
     entries.extend(_word_entry(word, path, cols, None) for word, path in rest)
     payload: dict[str, Any] = {
         "schema_version": STRANDS_SCHEMA_VERSION,
@@ -1108,27 +1107,25 @@ def describe_themes(
 ) -> list[dict[str, Any]]:
     """Summarize each theme's words, spangram, discards and feasibility."""
     size_list = list(sizes)
-    report = []
-    for theme in themes:
-        report.append(
-            {
-                "theme_id": theme.theme_id,
-                "theme": theme.theme["en"],
-                "spangram": theme.spangram.word if theme.spangram else None,
-                "spangram_kind": theme.spangram_kind,
-                "spangram_problem": theme.spangram_problem,
-                "words": len(theme.words),
-                "letters": sum(len(w.word) for w in theme.words),
-                "discarded": [
-                    {"id": d.entity_id, "name": d.name, "reason": d.reason}
-                    for d in theme.discarded
-                ],
-                "feasibility": {
-                    f"{r}x{c}": (lambda a: "ok" if a.feasible else a.reason)(
-                        assess_theme(theme, r, c)
-                    )
-                    for r, c in size_list
-                },
-            }
-        )
-    return report
+    return [
+        {
+            "theme_id": theme.theme_id,
+            "theme": theme.theme["en"],
+            "spangram": theme.spangram.word if theme.spangram else None,
+            "spangram_kind": theme.spangram_kind,
+            "spangram_problem": theme.spangram_problem,
+            "words": len(theme.words),
+            "letters": sum(len(w.word) for w in theme.words),
+            "discarded": [
+                {"id": d.entity_id, "name": d.name, "reason": d.reason}
+                for d in theme.discarded
+            ],
+            "feasibility": {
+                f"{r}x{c}": (lambda a: "ok" if a.feasible else a.reason)(
+                    assess_theme(theme, r, c)
+                )
+                for r, c in size_list
+            },
+        }
+        for theme in themes
+    ]

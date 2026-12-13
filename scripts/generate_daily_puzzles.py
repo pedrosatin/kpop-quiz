@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from kpop_scraping.daily_puzzles_cli import main
+from kpop_scraping.daily_puzzles_cli import main  # noqa: E402 - direct script invocation needs the repo root on sys.path
 
 if __name__ == "__main__":
     raise SystemExit(main())

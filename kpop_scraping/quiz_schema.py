@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import tempfile
@@ -148,18 +149,18 @@ def validate_session(payload: dict[str, Any]) -> None:
     _require(isinstance(config.get("seed"), str), "config.seed")
     _require(
         config.get("theme") is None
-        or isinstance(config["theme"], str) and bool(config["theme"]),
+        or (isinstance(config["theme"], str) and bool(config["theme"])),
         "config.theme",
     )
     _require(
         config.get("group_id") is None
-        or isinstance(config["group_id"], str) and bool(config["group_id"]),
+        or (isinstance(config["group_id"], str) and bool(config["group_id"])),
         "config.group_id",
     )
     _require(config.get("play_mode") in {"assisted", "standard", "expert"}, "config.play_mode")
     _require(config.get("decade") is None or config["decade"] in {1990, 2000, 2010, 2020}, "config.decade")
     timer = config.get("timer_seconds")
-    _require(timer is None or type(timer) is int and timer > 0, "config.timer_seconds")
+    _require(timer is None or (type(timer) is int and timer > 0), "config.timer_seconds")
     questions = payload.get("questions")
     _require(isinstance(questions, list) and len(questions) == 10, "questions")
     ids: set[str] = set()
@@ -277,10 +278,8 @@ def write_json_atomic(path: Path, payload: dict[str, Any], validator: Any) -> by
         finally:
             os.close(directory)
     except BaseException:
-        try:
+        with contextlib.suppress(FileNotFoundError):
             os.unlink(temporary)
-        except FileNotFoundError:
-            pass
         raise
     return content
 
@@ -343,7 +342,7 @@ def _validate_question_metadata(question: dict[str, Any]) -> None:
         )
     relevance = question.get("group_relevance_score")
     _require(
-        relevance is None or type(relevance) is int and 0 <= relevance <= 10_000,
+        relevance is None or (type(relevance) is int and 0 <= relevance <= 10_000),
         "group_relevance_score",
     )
 

@@ -181,11 +181,10 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(entry["state"], "candidate")
 
     def test_same_wikidata_revision_cannot_change_p31(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                repository.save_type_check("Q1", 77, ["Q215380"])
-                with self.assertRaisesRegex(SnapshotIntegrityError, "changed P31"):
-                    repository.save_type_check("Q1", 77, ["Q5"])
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            repository.save_type_check("Q1", 77, ["Q215380"])
+            with self.assertRaisesRegex(SnapshotIntegrityError, "changed P31"):
+                repository.save_type_check("Q1", 77, ["Q5"])
 
     def test_remote_failure_rolls_back_local_rejections(self):
         class FailingTypeClient:

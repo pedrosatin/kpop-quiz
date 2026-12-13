@@ -45,10 +45,7 @@ def resolve_artifact(relative_path: str, artifact_map: dict[str, Any] | None = N
 
 
 def list_json_files(data_root: Path) -> list[str]:
-    paths: list[str] = []
-    for path in sorted(data_root.rglob("*.json")):
-        paths.append(path.relative_to(data_root).as_posix())
-    return paths
+    return [path.relative_to(data_root).as_posix() for path in sorted(data_root.rglob("*.json"))]
 
 
 def classify_directory(

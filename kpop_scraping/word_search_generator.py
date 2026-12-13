@@ -303,7 +303,7 @@ def _assign_clues(
         frequency.update({_text_key(option.text) for option in options})
 
     result: list[WordCandidate] = []
-    for (cand, _options), options in zip(pairs, usable):
+    for (cand, _options), options in zip(pairs, usable, strict=True):
         if not options:
             result.append(cand._replace(clue=None, clue_evidence=()))
             continue
@@ -584,11 +584,12 @@ def place_words_on_grid(
 
         candidate_positions: list[tuple[int, int, int, int]] = []
         for dr, dc in sorted_dirs:
-            dir_positions: list[tuple[int, int, int, int]] = []
-            for r in range(rows):
-                for c in range(cols):
-                    if can_place(word, r, c, dr, dc):
-                        dir_positions.append((r, c, dr, dc))
+            dir_positions = [
+                (r, c, dr, dc)
+                for r in range(rows)
+                for c in range(cols)
+                if can_place(word, r, c, dr, dc)
+            ]
             rng.shuffle(dir_positions)
             candidate_positions.extend(dir_positions)
 
@@ -636,7 +637,7 @@ def fill_empty_cells_and_verify(
             [cell if cell is not None else "" for cell in row] for row in grid
         ]
         drawn_letters = rng.choices(_WEIGHTED_LETTERS, weights=_WEIGHTS_LIST, k=len(empty_cells))
-        for (r, c), char in zip(empty_cells, drawn_letters):
+        for (r, c), char in zip(empty_cells, drawn_letters, strict=True):
             completed[r][c] = char
 
         spurious = not all(
@@ -790,11 +791,6 @@ def generate_word_search_puzzle_with_fallback(
         if high_ids is not None
         else list(viable_themes)
     )
-    theme_pools = (
-        [preferred_themes, viable_themes]
-        if high_ids is not None and preferred_themes
-        else [viable_themes]
-    )
     if high_ids is not None and not preferred_themes:
         log_relevance_fallback(
             "word-search",
@@ -847,7 +843,7 @@ def generate_word_search_puzzle_with_fallback(
     ordered_placed = sorted(final_placed, key=lambda item: item.candidate.word)
     final_candidates = _drop_uninformative_clues([p.candidate for p in ordered_placed])
     words_payload: list[dict[str, Any]] = []
-    for p, candidate in zip(ordered_placed, final_candidates):
+    for p, candidate in zip(ordered_placed, final_candidates, strict=True):
         word_entry: dict[str, Any] = {
             "id": candidate.id,
             "word": candidate.word,

@@ -129,11 +129,13 @@ class StoredPseudonymTest(unittest.TestCase):
             )
             repository.connection.execute(insert, (entity_id, "Loey", "pseudonym", "P742", snapshot_id))
             for alias_type, source_property in (("pseudonym", None), ("pseudonym", "P1449"), ("nickname", None)):
-                with self.subTest(alias_type=alias_type, source_property=source_property):
-                    with self.assertRaises(sqlite3.IntegrityError):
-                        repository.connection.execute(
-                            insert, (entity_id, "X", alias_type, source_property, snapshot_id)
-                        )
+                with (
+                    self.subTest(alias_type=alias_type, source_property=source_property),
+                    self.assertRaises(sqlite3.IntegrityError),
+                ):
+                    repository.connection.execute(
+                        insert, (entity_id, "X", alias_type, source_property, snapshot_id)
+                    )
 
     def test_database_at_migration_13_keeps_its_aliases_and_accepts_pseudonyms(self):
         database = self.root / "v13.db"

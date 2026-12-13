@@ -116,17 +116,16 @@ def sample_intersection_grid() -> dict:
         (2, 2): ["Q25056705", "Q483257"],    # 4 members + YG: BLACKPINK, 2NE1
     }
 
-    cells = []
-    for r in range(3):
-        for c in range(3):
-            cells.append(
-                {
-                    "row_index": r,
-                    "col_index": c,
-                    "valid_entity_ids": cell_answers[(r, c)],
-                    "evidence": [sample_evidence(f"fb-{r}-{c}")],
-                }
-            )
+    cells = [
+        {
+            "row_index": r,
+            "col_index": c,
+            "valid_entity_ids": cell_answers[(r, c)],
+            "evidence": [sample_evidence(f"fb-{r}-{c}")],
+        }
+        for r in range(3)
+        for c in range(3)
+    ]
 
     candidate_pool = [
         {

@@ -75,9 +75,8 @@ class CrosswordSchemaTest(unittest.TestCase):
     def test_shared_cases_are_rejected(self):
         self.assertGreaterEqual(len(self.cases), 20)
         for case in self.cases:
-            with self.subTest(case=case["name"]):
-                with self.assertRaises(ValueError):
-                    crossword_cli.validate(apply_case(self.published, case))
+            with self.subTest(case=case["name"]), self.assertRaises(ValueError):
+                crossword_cli.validate(apply_case(self.published, case))
 
     @unittest.skipIf(fastjsonschema is None, "fastjsonschema not installed")
     def test_schema_rejects_structural_cases(self):
@@ -97,9 +96,8 @@ class CrosswordSchemaTest(unittest.TestCase):
         for case in self.cases:
             if case["name"] not in structural:
                 continue
-            with self.subTest(case=case["name"]):
-                with self.assertRaises(fastjsonschema.JsonSchemaException):
-                    validator(apply_case(self.published, case))
+            with self.subTest(case=case["name"]), self.assertRaises(fastjsonschema.JsonSchemaException):
+                validator(apply_case(self.published, case))
 
 
 if __name__ == "__main__":

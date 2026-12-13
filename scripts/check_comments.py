@@ -126,11 +126,7 @@ class CommentHit:
 
 def is_test_path(rel: str) -> bool:
     return (
-        rel.startswith("tests/")
-        or rel.startswith("web/e2e/")
-        or rel.startswith("web/tests/")
-        or ".test." in Path(rel).name
-        or ".spec." in Path(rel).name
+        rel.startswith(("tests/", "web/e2e/", "web/tests/")) or ".test." in Path(rel).name or ".spec." in Path(rel).name
     )
 
 def in_scope_files(scope: str) -> list[str]:
@@ -172,9 +168,7 @@ def in_scope_files(scope: str) -> list[str]:
             or (
                 rel.endswith(".py")
                 and (
-                    rel.startswith("kpop_scraping/")
-                    or rel.startswith("scripts/")
-                    or rel.startswith("tests/")
+                    rel.startswith(("kpop_scraping/", "scripts/", "tests/"))
                 )
             )
         )
@@ -182,11 +176,7 @@ def in_scope_files(scope: str) -> list[str]:
             rel.endswith((".ts", ".tsx", ".js", ".mjs", ".astro", ".css", ".sh"))
             or rel in JSONC_CONFIGS
         )
-        if scope == "python" and is_py:
-            selected.append(rel)
-        elif scope == "web" and is_web:
-            selected.append(rel)
-        elif scope == "all" and (is_py or is_web):
+        if (scope == "python" and is_py) or (scope == "web" and is_web) or (scope == "all" and (is_py or is_web)):
             selected.append(rel)
     return selected
 
@@ -205,12 +195,10 @@ def _python_docstring_spans(src: str, is_test: bool) -> dict[tuple[int, int], bo
                 expr_val = node.body[0].value
                 if isinstance(expr_val, ast.Constant) and isinstance(expr_val.value, str):
                     end_line = expr_val.end_lineno or expr_val.lineno
-                    is_public = False
-                    if not is_test:
-                        if isinstance(node, ast.Module):
-                            is_public = True
-                        elif not in_func and not parent_private and not is_private_name(node.name):
-                            is_public = True
+                    is_public = not is_test and (
+                        isinstance(node, ast.Module)
+                        or (not in_func and not parent_private and not is_private_name(node.name))
+                    )
                     spans[(expr_val.lineno, end_line)] = is_public
 
             next_in_func = in_func or isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -453,9 +441,13 @@ def _public_export_lines(lines: list[str]) -> tuple[set[int], set[int]]:
             if re.match(r"^export\s+(?:(?:abstract\s+)?class|interface|type|enum)\b|^interface\s+Props\b", stripped):
                 in_public_container = True
                 container_depth = block_depth
-        elif in_public_container and block_depth == container_depth + 1:
-            if stripped and not stripped.startswith(("private ", "#")):
-                public_member_lines.add(idx)
+        elif (
+            in_public_container
+            and block_depth == container_depth + 1
+            and stripped
+            and not stripped.startswith(("private ", "#"))
+        ):
+            public_member_lines.add(idx)
 
         in_str = ""
         k = 0
@@ -508,9 +500,7 @@ def _is_public_jsdoc(
         return False
     if next_ln in export_decl_lines or next_ln in public_member_lines:
         return True
-    if is_astro_frontmatter and re.match(r"^(?:export\s+)?interface\s+Props\b", lines[next_ln - 1].strip()):
-        return True
-    return False
+    return bool(is_astro_frontmatter and re.match(r"^(?:export\s+)?interface\s+Props\b", lines[next_ln - 1].strip()))
 
 def scan_js_ts(rel: str, src: str, line_offset: int = 0, is_astro_frontmatter: bool = False) -> list[CommentHit]:
     lines = src.splitlines()
@@ -594,7 +584,7 @@ def scan_astro(rel: str, src: str) -> list[CommentHit]:
     body_start = 0
     body_line = 1
 
-    if src.startswith("---\n") or src.startswith("---\r\n"):
+    if src.startswith(("---\n", "---\r\n")):
         first_nl = src.find("\n") + 1
         end_fm = re.search(r"(?m)^---\s*$", src[first_nl:])
         if end_fm:
@@ -675,12 +665,11 @@ def scan_shell(src: str) -> list[CommentHit]:
                 in_sq = not in_sq
             elif c == '"' and not in_sq:
                 in_dq = not in_dq
-            elif c == "#" and not in_sq and not in_dq:
-                if i == 0 or raw[i - 1].isspace():
-                    txt = raw[i:]
-                    exempt = "license" if ln <= 5 and LICENSE_HEADER_RE.search(txt) else None
-                    hits.append(CommentHit(line=ln, end_line=ln, text=txt, category="hash", exempt_reason=exempt))
-                    break
+            elif c == "#" and not in_sq and not in_dq and (i == 0 or raw[i - 1].isspace()):
+                txt = raw[i:]
+                exempt = "license" if ln <= 5 and LICENSE_HEADER_RE.search(txt) else None
+                hits.append(CommentHit(line=ln, end_line=ln, text=txt, category="hash", exempt_reason=exempt))
+                break
             i += 1
     return hits
 
@@ -715,10 +704,9 @@ def scan_yaml(rel: str, src: str) -> list[CommentHit]:
             elif c == "\\" and in_dq:
                 i += 2
                 continue
-            elif c == "#" and not in_sq and not in_dq:
-                if i == 0 or raw[i - 1].isspace():
-                    comment_idx = i
-                    break
+            elif c == "#" and not in_sq and not in_dq and (i == 0 or raw[i - 1].isspace()):
+                comment_idx = i
+                break
             i += 1
 
         if comment_idx >= 0:

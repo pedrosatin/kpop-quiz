@@ -518,7 +518,7 @@ def _time_alternatives(fact: Fact, candidates: list[Fact]) -> tuple[tuple[str, s
     )
     if len(values) < 4:
         return None
-    selected = [fact.value_time or ""] + [value for value in values if value != fact.value_time][:3]
+    selected = [fact.value_time or "", *[value for value in values if value != fact.value_time][:3]]
     return tuple((value, "time") for value in selected)
 
 def _year_alternatives(fact: Fact, candidates: list[Fact]) -> tuple[tuple[str, str], ...] | None:
@@ -529,7 +529,7 @@ def _year_alternatives(fact: Fact, candidates: list[Fact]) -> tuple[tuple[str, s
     )
     if len(values) < 4:
         return None
-    selected = [answer] + [value for value in values if value != answer][:3]
+    selected = [answer, *[value for value in values if value != answer][:3]]
     return tuple((value, "time") for value in selected)
 
 def _numeric_alternatives(value: int, values: list[int]) -> tuple[tuple[str, str], ...] | None:

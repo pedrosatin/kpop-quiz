@@ -76,7 +76,9 @@ def measure(connection: sqlite3.Connection, raw_root: Path, size: int = 4) -> di
             path = (raw_root / row["snapshot_path"]).resolve()
             if not path.is_relative_to(raw_root.resolve()):
                 raise ValueError("snapshot_outside_raw_root")
-            content = gzip.open(path, "rb").read() if path.suffix == ".gz" else path.read_bytes()
+            open_snapshot = gzip.open if path.suffix == ".gz" else open
+            with open_snapshot(path, "rb") as snapshot_file:
+                content = snapshot_file.read()
             if hashlib.sha256(content).hexdigest() != row["content_sha256"]:
                 raise ValueError("snapshot_hash_mismatch")
             snapshot = json.loads(content)
@@ -128,7 +130,7 @@ def measure(connection: sqlite3.Connection, raw_root: Path, size: int = 4) -> di
             "semantics": SEMANTICS, "period": "each_source_revision_only",
             "pairs": [{"person_id": p, "person_name": by_qid[p].canonical_name,
                        "group_id": g, "group_name": by_qid[g].canonical_name,
-                       "evidence": rosters[g]["members"][p]} for g, p in zip(groups, people)],
+                       "evidence": rosters[g]["members"][p]} for g, p in zip(groups, people, strict=True)],
             "matrix": [{"person_id": p, "group_id": g,
                         "state": "true" if p in rosters[g]["members"] else "false",
                         "evidence": rosters[g]["evidence"]} for p in people for g in groups],

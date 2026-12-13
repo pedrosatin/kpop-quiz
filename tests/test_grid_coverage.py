@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 from kpop_scraping.evidence import WikipediaPage
 from kpop_scraping.facts import group_fact_candidates
@@ -96,7 +97,7 @@ def as_fact(group: Entity, label: Entity, decision) -> Fact:
 class ProvenInclusionTest(unittest.TestCase):
     """Aespa lists SM, Warner and Capitol in the infobox; a trailing comment hid them."""
 
-    NAMES = {
+    NAMES: ClassVar[dict[str, tuple[str, ...]]] = {
         "Q100877982": ("Aespa",),
         SM: ("SM Entertainment",),
         WARNER_RECORDS: ("Warner Records",),

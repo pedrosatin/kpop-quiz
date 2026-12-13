@@ -28,6 +28,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -48,7 +49,7 @@ TYPE_PROPS = "claims|info"
 
 
 class _Response(io.BytesIO):
-    headers: dict = {}
+    headers: ClassVar[dict[str, str]] = {}
 
     def __enter__(self):
         return self

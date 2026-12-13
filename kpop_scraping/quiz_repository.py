@@ -109,7 +109,7 @@ def _load_facts(
         subject = entities.get(int(row["subject_entity_id"]))
         value_id = row["value_entity_id"]
         value_entity = entities.get(int(value_id)) if value_id is not None else None
-        if subject is None or value_id is not None and value_entity is None:
+        if subject is None or (value_id is not None and value_entity is None):
             rejected["missing_entity"] += 1
             continue
         accepted.append(

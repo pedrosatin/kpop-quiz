@@ -277,9 +277,9 @@ class PartialPublicationTests(unittest.TestCase):
         self.assertEqual(
             warnings,
             [
-                "::warning title=Daily name guess missing::Day 2026-09-18 published without "
+                ("::warning title=Daily name guess missing::Day 2026-09-18 published without "
                 "name-guess.daily.json because generation failed: "
-                "bad label 100%25 ::add-mask::secret end"
+                "bad label 100%25 ::add-mask::secret end")
             ],
         )
         self.assertFalse(any(line.startswith("::") for line in stderr.getvalue().splitlines()))
@@ -559,7 +559,7 @@ class OmissionReasonTests(unittest.TestCase):
     def test_cancellation_is_not_swallowed(self):
         for error in (KeyboardInterrupt(), SystemExit(3)):
             with self.subTest(error=type(error).__name__), self.assertRaises(type(error)):
-                daily_puzzles_runner._isolated("quiz", DAY, lambda: (_ for _ in ()).throw(error))
+                daily_puzzles_runner._isolated("quiz", DAY, lambda error=error: (_ for _ in ()).throw(error))
 
 
 if __name__ == "__main__":

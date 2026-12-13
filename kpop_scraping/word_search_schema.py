@@ -117,9 +117,12 @@ def find_word_occurrences(grid: list[list[str]], word: str) -> list[tuple[int, i
             for dr, dc in DIRECTIONS:
                 end_r = r + (length - 1) * dr
                 end_c = c + (length - 1) * dc
-                if 0 <= end_r < rows and 0 <= end_c < cols:
-                    if all(grid[r + i * dr][c + i * dc] == word[i] for i in range(length)):
-                        occurrences.append((r, c, end_r, end_c))
+                if (
+                    0 <= end_r < rows
+                    and 0 <= end_c < cols
+                    and all(grid[r + i * dr][c + i * dc] == word[i] for i in range(length))
+                ):
+                    occurrences.append((r, c, end_r, end_c))
 
     return occurrences
 

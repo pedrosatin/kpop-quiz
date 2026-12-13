@@ -6,21 +6,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKIP_REASON = "jsonschema is not installed (install via requirements-ci.txt)"
-
-try:
-    from jsonschema import Draft202012Validator, FormatChecker, ValidationError
-    from referencing import Registry, Resource
-except ImportError:
-    jsonschema_available = False
-    Draft202012Validator = None  # type: ignore[assignment, misc]
-    FormatChecker = None  # type: ignore[assignment, misc]
-    ValidationError = Exception  # type: ignore[assignment, misc]
-    Registry = None  # type: ignore[assignment, misc]
-    Resource = None  # type: ignore[assignment, misc]
-else:
-    jsonschema_available = True
-
 from kpop_scraping.web_publish import (
     CODE_GROUPS_DAILY_FILENAME,
     CONNECTIONS_DAILY_FILENAME,
@@ -41,6 +26,21 @@ from tests.published_schema_map import (
 )
 from tests.test_grid_schema import sample_intersection_grid
 from tests.test_web_publish import build_code_groups_puzzle
+
+SKIP_REASON = "jsonschema is not installed (install via requirements-ci.txt)"
+
+try:
+    from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+    from referencing import Registry, Resource
+except ImportError:
+    jsonschema_available = False
+    Draft202012Validator = None  # type: ignore[assignment, misc]
+    FormatChecker = None  # type: ignore[assignment, misc]
+    ValidationError = Exception  # type: ignore[assignment, misc]
+    Registry = None  # type: ignore[assignment, misc]
+    Resource = None  # type: ignore[assignment, misc]
+else:
+    jsonschema_available = True
 
 FIXTURES = Path(__file__).parent / "fixtures" / "web_publish"
 PUBLISHED = Path(__file__).resolve().parents[1] / "web" / "public" / "data"

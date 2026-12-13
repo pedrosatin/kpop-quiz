@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--user-agent", required=True)
     args = parser.parse_args(argv)
-    if args.days < 1 or args.limit is not None and args.limit < 1:
+    if args.days < 1 or (args.limit is not None and args.limit < 1):
         parser.error("--days and --limit must be positive")
     try:
         with Repository(args.database) as repository:

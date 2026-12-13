@@ -316,7 +316,7 @@ class TestTimelineSchema(unittest.TestCase):
             ("2016", 2016),
             ("2018", 2018),
         )
-        for event, (date_str, year) in zip(payload["events"], dates_years):
+        for event, (date_str, year) in zip(payload["events"], dates_years, strict=True):
             event["date"] = date_str
             event["year"] = year
         # Year-only "2015" spans the whole year, so 2015-10-20 falls inside it.
@@ -334,7 +334,7 @@ class TestTimelineSchema(unittest.TestCase):
 
     def test_year_only_dates_with_distinct_years_accepted(self) -> None:
         payload = sample_timeline_puzzle()
-        for event, year in zip(payload["events"], (2007, 2010, 2013, 2016, 2020)):
+        for event, year in zip(payload["events"], (2007, 2010, 2013, 2016, 2020), strict=True):
             event["date"] = str(year)
             event["year"] = year
         try:
@@ -351,7 +351,7 @@ class TestTimelineSchema(unittest.TestCase):
             ("2014-06-01", 2014),
             ("2016-09-09", 2016),
         )
-        for event, (date_str, year) in zip(payload["events"], dates_years):
+        for event, (date_str, year) in zip(payload["events"], dates_years, strict=True):
             event["date"] = date_str
             event["year"] = year
         with self.assertRaisesRegex(ValueError, "distinct years"):

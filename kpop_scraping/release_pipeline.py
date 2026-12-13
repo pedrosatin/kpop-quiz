@@ -108,7 +108,7 @@ def _collect(
     batches = 0
     requested = sorted(candidate_rows)
     release_batches = _split(requested, batch_size)
-    for batch, response in zip(release_batches, entity_batches(client, release_batches, SUBJECT_PROFILE)):
+    for batch, response in zip(release_batches, entity_batches(client, release_batches, SUBJECT_PROFILE), strict=True):
         batches += 1
         found = {doc.requested_id: doc for doc in response.documents}
         update_params = []

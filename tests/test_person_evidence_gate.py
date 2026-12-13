@@ -355,9 +355,11 @@ class PredicateScopeTest(GateTestCase):
 
     def assertStoredCheckRefused(self, directory, pattern):
         before = facts(directory / "kpop.db")
-        with patch("socket.socket.connect", side_effect=AssertionError("network used")):
-            with self.assertRaisesRegex(PersonEvidenceUnavailable, pattern):
-                self.run_facts(directory, predicates={"born_on"})
+        with (
+            patch("socket.socket.connect", side_effect=AssertionError("network used")),
+            self.assertRaisesRegex(PersonEvidenceUnavailable, pattern),
+        ):
+            self.run_facts(directory, predicates={"born_on"})
         self.assertEqual(facts(directory / "kpop.db"), before)
 
     def test_stored_check_fails_when_the_kept_page_of_an_accepted_fact_is_gone(self):
@@ -504,9 +506,8 @@ class CliActivationTest(unittest.TestCase):
         extract = self.run_main(["--database", str(self.database), "--facts"])
         self.assertEqual(extract.call_args.kwargs["person_predicates"], ())
         for value in ("member_of", "born_on,", "born_on;born_in"):
-            with self.subTest(value=value), contextlib.redirect_stderr(io.StringIO()):
-                with self.assertRaises(SystemExit):
-                    main(["--database", str(self.database), "--facts", f"--person-evidence={value}"])
+            with self.subTest(value=value), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(["--database", str(self.database), "--facts", f"--person-evidence={value}"])
 
     def test_the_default_database_needs_the_confirmation_and_takes_only_born_on(self):
         confirm = "--person-evidence-on-default-database"
@@ -532,9 +533,8 @@ class CliActivationTest(unittest.TestCase):
             ["--facts", "--person-pages-max-age", "7"],
             ["--facts", "--person-evidence-on-default-database"],
         ):
-            with self.subTest(arguments=arguments):
-                with self.assertRaisesRegex(SystemExit, "need --person-evidence"):
-                    main(["--database", str(self.database), *arguments])
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(SystemExit, "need --person-evidence"):
+                main(["--database", str(self.database), *arguments])
         with self.assertRaisesRegex(SystemExit, "greater than zero"):
             main(["--database", str(self.database), "--facts", "--person-evidence",
                   "--person-pages-max-age", "0"])

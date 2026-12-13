@@ -148,9 +148,11 @@ class ResponseLimitTest(unittest.TestCase):
 
     def test_a_body_without_length_above_the_limit_is_refused(self) -> None:
         response = http_response("HTTP/1.1 200 OK\r\nConnection: close", b"x" * 11)
-        with self.fetch(response, 10) as bounded:
-            with self.assertRaisesRegex(ResponseRefusedError, "example.org has at least 11 bytes, above the 10-byte limit"):
-                bounded.read()
+        with (
+            self.fetch(response, 10) as bounded,
+            self.assertRaisesRegex(ResponseRefusedError, "example.org has at least 11 bytes, above the 10-byte limit"),
+        ):
+            bounded.read()
 
     def test_a_read_without_length_asks_for_one_byte_past_the_limit(self) -> None:
         class Recording(io.BytesIO):
@@ -170,9 +172,8 @@ class ResponseLimitTest(unittest.TestCase):
         self.assertEqual(small.sizes, [11])
 
         large = Recording(b"x" * 1000)
-        with self.fetch(large, 10) as bounded:
-            with self.assertRaisesRegex(ResponseRefusedError, "at least 11 bytes"):
-                bounded.read()
+        with self.fetch(large, 10) as bounded, self.assertRaisesRegex(ResponseRefusedError, "at least 11 bytes"):
+            bounded.read()
         self.assertEqual(large.sizes, [11])
         self.assertTrue(large.closed)
 
@@ -208,9 +209,8 @@ class ResponseLimitTest(unittest.TestCase):
 
     def test_a_body_cut_short_still_raises_incomplete_read(self) -> None:
         response = http_response("HTTP/1.1 200 OK\r\nContent-Length: 10", b"abc")
-        with self.fetch(response, 100) as bounded:
-            with self.assertRaises(http.client.IncompleteRead):
-                bounded.read()
+        with self.fetch(response, 100) as bounded, self.assertRaises(http.client.IncompleteRead):
+            bounded.read()
 
     def test_the_limit_applies_to_what_enter_returns(self) -> None:
         inner = io.BytesIO(b"x" * 11)
@@ -222,9 +222,8 @@ class ResponseLimitTest(unittest.TestCase):
             def __exit__(self, *_exc: object) -> None:
                 return None
 
-        with self.fetch(Wrapper(), 10) as bounded:
-            with self.assertRaises(ResponseRefusedError):
-                bounded.read()
+        with self.fetch(Wrapper(), 10) as bounded, self.assertRaises(ResponseRefusedError):
+            bounded.read()
 
     def test_the_default_limit_holds_the_largest_measured_response(self) -> None:
         # 17 MB: the country-v1 entity snapshots of 2026-11-14 in one batch.

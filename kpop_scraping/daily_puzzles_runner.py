@@ -43,6 +43,7 @@ keeps or promotes it; earlier days are not rebuilt.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -729,10 +730,8 @@ def _copy_files(source_dir: Path, output_dir: Path, prune: bool = False) -> None
                 os.fsync(dst.fileno())
             os.replace(temp_path, target_path)
         except BaseException:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 os.unlink(temp_path)
-            except FileNotFoundError:
-                pass
             raise
     if prune:
         for stale in output_dir.iterdir():

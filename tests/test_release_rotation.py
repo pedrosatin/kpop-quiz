@@ -105,30 +105,29 @@ class CatalogCountAndDiscoveryBatchTest(unittest.TestCase):
     def test_count_and_rotated_batches_cover_catalog_qids(self):
         qids = [f"Q{i}" for i in range(1, 58)]  # 57 groups → 3 batches of 25
         limit = 25
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "quiz.db") as repository:
-                _seed_accepted_groups(repository, qids)
-                self.assertEqual(count_accepted_catalog_groups(repository.connection), 57)
-                ordered = [
-                    row[0]
-                    for row in repository.connection.execute(
-                        """
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "quiz.db") as repository:
+            _seed_accepted_groups(repository, qids)
+            self.assertEqual(count_accepted_catalog_groups(repository.connection), 57)
+            ordered = [
+                row[0]
+                for row in repository.connection.execute(
+                    """
                         SELECT DISTINCT e.wikidata_id FROM entities e
                         JOIN catalog_entity_links cel ON cel.entity_id=e.id
                         JOIN catalog_entries ce ON ce.source_page_id=cel.source_page_id
                         WHERE e.entity_type='group' AND ce.state='accepted'
                         ORDER BY e.wikidata_id
                         """
-                    )
-                ]
-                self.assertEqual(ordered, sorted(qids))
-                seen: set[str] = set()
-                start = date(2026, 1, 1)
-                for day in range(release_batch_count(57, limit)):
-                    offset = rotated_release_group_offset(57, limit, start + timedelta(days=day))
-                    batch = ordered[offset : offset + limit]
-                    seen.update(batch)
-                self.assertEqual(seen, set(qids))
+                )
+            ]
+            self.assertEqual(ordered, sorted(qids))
+            seen: set[str] = set()
+            start = date(2026, 1, 1)
+            for day in range(release_batch_count(57, limit)):
+                offset = rotated_release_group_offset(57, limit, start + timedelta(days=day))
+                batch = ordered[offset : offset + limit]
+                seen.update(batch)
+            self.assertEqual(seen, set(qids))
 
 
 class ReleaseRotateCliTest(unittest.TestCase):

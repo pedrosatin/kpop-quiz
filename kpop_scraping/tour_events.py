@@ -98,9 +98,9 @@ def assess_tour_event_candidate(
     if has_legacy_event_status and has_schedule_status:
         issues.append("conflicting_status_fields")
     if has_schedule_status:
-        for field in ("source_locator", "source_checked_at"):
-            if field not in payload:
-                issues.append(f"missing_field:{field}")
+        issues.extend(
+            f"missing_field:{field}" for field in ("source_locator", "source_checked_at") if field not in payload
+        )
     if missing:
         return TourEventAssessment(None, tuple(issues), False)
 
@@ -135,14 +135,16 @@ def assess_tour_event_candidate(
     if not QID_PATTERN.fullmatch(group_id):
         issues.append("invalid_subject_wikidata_id")
 
-    for field in (
-        "artist_musicbrainz_mbid",
-        "event_mbid",
-        "place_mbid",
-        "city_area_mbid",
-    ):
-        if not _is_canonical_mbid(string_values[field]):
-            issues.append(f"invalid_{field}")
+    issues.extend(
+        f"invalid_{field}"
+        for field in (
+            "artist_musicbrainz_mbid",
+            "event_mbid",
+            "place_mbid",
+            "city_area_mbid",
+        )
+        if not _is_canonical_mbid(string_values[field])
+    )
 
     event_id = string_values["event_mbid"]
     artist_id = string_values["artist_musicbrainz_mbid"]

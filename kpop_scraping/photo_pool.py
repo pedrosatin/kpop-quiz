@@ -403,9 +403,12 @@ def _run(args: argparse.Namespace) -> int:
                 raise SystemExit(f"no candidate URL for {record['source_url']}")
             destination = args.assets_dir / Path(record["asset_url"]).name
             checksum = destination.with_name(destination.name + ".sha256")
-            if destination.is_file() and checksum.is_file():
-                if hashlib.sha256(destination.read_bytes()).hexdigest() == checksum.read_text().strip():
-                    continue
+            if (
+                destination.is_file()
+                and checksum.is_file()
+                and hashlib.sha256(destination.read_bytes()).hexdigest() == checksum.read_text().strip()
+            ):
+                continue
             download_asset(entry["file_url"], destination)
             count += 1
         print(f"pool download: {count} new files, {len(records)} records -> {args.assets_dir}")

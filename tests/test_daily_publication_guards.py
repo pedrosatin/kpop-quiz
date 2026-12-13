@@ -55,9 +55,11 @@ class PublicationGuardTests(unittest.TestCase):
                 if Path(src).name == "snapshot":
                     raise OSError("interrupted swap")
                 return original(src, dst)
-            with patch("kpop_scraping.daily_puzzles_runner.os.replace", side_effect=replace):
-                with self.assertRaises(OSError):
-                    _install_files(source, output)
+            with (
+                patch("kpop_scraping.daily_puzzles_runner.os.replace", side_effect=replace),
+                self.assertRaises(OSError),
+            ):
+                _install_files(source, output)
             self.assertEqual((output / "a.json").read_text(), "old")
             self.assertEqual((output / "b.json").read_text(), "old")
 

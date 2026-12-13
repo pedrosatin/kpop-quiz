@@ -377,7 +377,7 @@ def _boundaries(side: _Side) -> tuple:
     return side.candidate.valid_from, side.candidate.valid_to
 
 def _compatible(first: _Side, second: _Side) -> bool:
-    for mine, theirs in zip(_boundaries(first), _boundaries(second)):
+    for mine, theirs in zip(_boundaries(first), _boundaries(second), strict=True):
         if mine is not None and theirs is not None and not mine.compatible_with(theirs):
             return False
     return True
@@ -385,11 +385,11 @@ def _compatible(first: _Side, second: _Side) -> bool:
 def _shared_boundaries(first: _Side, second: _Side) -> int:
     return sum(
         mine is not None and theirs is not None
-        for mine, theirs in zip(_boundaries(first), _boundaries(second))
+        for mine, theirs in zip(_boundaries(first), _boundaries(second), strict=True)
     )
 
 def _asymmetric(first: _Side, second: _Side) -> bool:
     return any(
         (mine is None) != (theirs is None)
-        for mine, theirs in zip(_boundaries(first), _boundaries(second))
+        for mine, theirs in zip(_boundaries(first), _boundaries(second), strict=True)
     )

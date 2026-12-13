@@ -155,9 +155,11 @@ class WebPublishTests(unittest.TestCase):
                     raise OSError("simulated write failure")
                 return original_write(*args, **kwargs)
 
-            with patch("kpop_scraping.web_publish.write_json_atomic", side_effect=fail_during_session_writes):
-                with self.assertRaisesRegex(OSError, "simulated"):
-                    publish(output, sessions)
+            with (
+                patch("kpop_scraping.web_publish.write_json_atomic", side_effect=fail_during_session_writes),
+                self.assertRaisesRegex(OSError, "simulated"),
+            ):
+                publish(output, sessions)
             self.assertEqual((output / "manifest-v2.json").read_bytes(), previous_manifest)
             verify(output)
 
@@ -315,9 +317,8 @@ class WebPublishTests(unittest.TestCase):
         with patch(
             "kpop_scraping.web_publish.create_session",
             side_effect=ValueError("invalid session"),
-        ):
-            with self.assertRaisesRegex(ValueError, "invalid session"):
-                create_decade_sessions({}, "test-seed")
+        ), self.assertRaisesRegex(ValueError, "invalid session"):
+            create_decade_sessions({}, "test-seed")
 
     def test_manifest_and_publish_with_base_and_daily_sessions(self):
         connection = build_quiz_database()

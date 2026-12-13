@@ -225,9 +225,11 @@ class TestUniqueness(unittest.TestCase):
             verify_strands_uniqueness(payload, node_budget=1)
 
     def test_deadline_checked_inside_prefix_search(self) -> None:
-        with patch.object(strands_generator.time, "monotonic", side_effect=[0, 0, 2]):
-            with self.assertRaisesRegex(StrandsGenerationError, "time limit"):
-                find_word_paths([list("ABC")], "ABC", deadline=1)
+        with (
+            patch.object(strands_generator.time, "monotonic", side_effect=[0, 0, 2]),
+            self.assertRaisesRegex(StrandsGenerationError, "time limit"),
+        ):
+            find_word_paths([list("ABC")], "ABC", deadline=1)
 
     def test_verify_rejects_ambiguous_payload(self) -> None:
         payload = {
@@ -272,17 +274,21 @@ class TestPlacement(unittest.TestCase):
         self.assertIsNone(find_crossing([[divmod(c, 9) for c in p] for p in paths]))
 
     def test_deadline_checked_during_placement(self) -> None:
-        with patch.object(strands_generator.time, "monotonic", side_effect=[0, 2]):
-            with self.assertRaisesRegex(StrandsGenerationError, "time limit"):
-                place_strands_paths([3, 3], 2, 3, random.Random(0), deadline=1)
+        with (
+            patch.object(strands_generator.time, "monotonic", side_effect=[0, 2]),
+            self.assertRaisesRegex(StrandsGenerationError, "time limit"),
+        ):
+            place_strands_paths([3, 3], 2, 3, random.Random(0), deadline=1)
 
     def test_path_cap_is_recorded_as_unproved_not_ambiguous(self) -> None:
         stats = strands_generator.PlacementStats()
-        with patch.object(strands_generator, "place_strands_paths", return_value=[[0, 1, 2], [3, 4, 5]]):
-            with patch.object(strands_generator, "count_strands_solutions", side_effect=AmbiguityLimitExceeded("ABC")):
-                result = strands_generator.solve_strands_grid(
-                    ["ABC", "DEF"], 2, 3, random.Random(0), attempts=1, stats=stats,
-                )
+        with (
+            patch.object(strands_generator, "place_strands_paths", return_value=[[0, 1, 2], [3, 4, 5]]),
+            patch.object(strands_generator, "count_strands_solutions", side_effect=AmbiguityLimitExceeded("ABC")),
+        ):
+            result = strands_generator.solve_strands_grid(
+                ["ABC", "DEF"], 2, 3, random.Random(0), attempts=1, stats=stats,
+            )
         self.assertIsNone(result)
         self.assertEqual(stats.ambiguous, 0)
         self.assertTrue(any("not proved" in event for event in stats.events))
@@ -294,11 +300,13 @@ class TestPlacement(unittest.TestCase):
             clock[0] = 2.0
             return 1
 
-        with patch.object(strands_generator.time, "monotonic", side_effect=lambda: clock[0]):
-            with patch.object(strands_generator, "place_strands_paths", return_value=[[0, 1, 2], [3, 4, 5]]):
-                with patch.object(strands_generator, "count_strands_solutions", side_effect=late_count):
-                    with self.assertRaisesRegex(StrandsGenerationError, "time limit"):
-                        strands_generator.solve_strands_grid(["ABC", "DEF"], 2, 3, random.Random(0), deadline=1)
+        with (
+            patch.object(strands_generator.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(strands_generator, "place_strands_paths", return_value=[[0, 1, 2], [3, 4, 5]]),
+            patch.object(strands_generator, "count_strands_solutions", side_effect=late_count),
+            self.assertRaisesRegex(StrandsGenerationError, "time limit"),
+        ):
+            strands_generator.solve_strands_grid(["ABC", "DEF"], 2, 3, random.Random(0), deadline=1)
 
     def test_lengths_must_match_area(self) -> None:
         with self.assertRaises(ValueError):
@@ -362,9 +370,11 @@ class TestGenerateStrandsPuzzle(unittest.TestCase):
             generate_strands_puzzle(self.conn, seed="x", theme_filter="no-such-theme")
 
     def test_ambiguous_grids_are_rejected(self) -> None:
-        with patch.object(strands_generator, "count_strands_solutions", return_value=2):
-            with self.assertRaisesRegex(StrandsGenerationError, "no unique 9x9 grid"):
-                self._generate("strands-ambiguous", attempts=3, subsets_per_theme=1)
+        with (
+            patch.object(strands_generator, "count_strands_solutions", return_value=2),
+            self.assertRaisesRegex(StrandsGenerationError, "no unique 9x9 grid"),
+        ):
+            self._generate("strands-ambiguous", attempts=3, subsets_per_theme=1)
 
     def test_time_limit_fails_explicitly(self) -> None:
         with self.assertRaisesRegex(StrandsGenerationError, "time limit"):
@@ -380,10 +390,12 @@ class TestGenerateStrandsPuzzle(unittest.TestCase):
         def finish_after_deadline(*args, **kwargs):
             clock[0] = 2.0
 
-        with patch.object(strands_generator.time, "monotonic", side_effect=lambda: clock[0]):
-            with patch.object(strands_generator, "verify_strands_uniqueness", side_effect=finish_after_deadline):
-                with self.assertRaisesRegex(StrandsGenerationError, "time limit"):
-                    self._generate("strands-valid", time_limit_seconds=1)
+        with (
+            patch.object(strands_generator.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(strands_generator, "verify_strands_uniqueness", side_effect=finish_after_deadline),
+            self.assertRaisesRegex(StrandsGenerationError, "time limit"),
+        ):
+            self._generate("strands-valid", time_limit_seconds=1)
 
     def test_invalid_dimensions(self) -> None:
         with self.assertRaises(ValueError):

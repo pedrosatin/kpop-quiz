@@ -304,9 +304,11 @@ class QuizGeneratorTest(unittest.TestCase):
                 named, f"no prompt pattern matched: {question['prompt']}"
             )
             named_types.add(question["type"])
-            for option in question["options"]:
-                if _label_mentions(option["label"], named):
-                    echoes.append((question["type"], question["prompt"], option["label"]))
+            echoes.extend(
+                (question["type"], question["prompt"], option["label"])
+                for option in question["options"]
+                if _label_mentions(option["label"], named)
+            )
         self.assertEqual(echoes, [])
         self.assertEqual(named_types, _NAMED_PROMPT_TYPES)
 
@@ -819,7 +821,7 @@ class QuizGeneratorTest(unittest.TestCase):
         columns = [description[0] for description in self.connection.execute(
             "SELECT * FROM facts LIMIT 0"
         ).description]
-        values = dict(zip(columns, original))
+        values = dict(zip(columns, original, strict=True))
         values.pop("id")
         values["statement_id"] = "released-1-duplicate"
         cursor = self.connection.execute(
@@ -1145,7 +1147,7 @@ class QuizGeneratorTest(unittest.TestCase):
     def test_decade_clue_never_isolates_one_time_option(self):
         dataset, _report = generate_dataset(self.connection)
         for question in dataset["questions"]:
-            for clue in question["clues_available"]:
+            for _clue in question["clues_available"]:
                 if question["options"][0]["value_type"] != "time":
                     continue
                 answer = next(
@@ -1335,7 +1337,7 @@ class QuizGeneratorTest(unittest.TestCase):
 
 def _named_prompt_patterns():
     """Per-type regexes that capture the entity each prompt names."""
-    prompts = {
+    return {
         "age_on_date": (
             r"How old was (.+) on .+", r"Quantos anos (.+) tinha em .+",
         ),
@@ -1374,7 +1376,6 @@ def _named_prompt_patterns():
             r"In which year was (?:the (?:album|single) )?(.+) released\?", r"Em que ano (?:o (?:álbum|single) )?(.+) foi lançado\?",
         ),
     }
-    return prompts
 
 
 def _entity_named_in_prompt(question):
