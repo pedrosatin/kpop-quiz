@@ -348,7 +348,7 @@ describe("TimelineBoard", () => {
     { release: "drop", reduced: true, settleY: null },
   ] as const)("settles a touch drag on $release with reduced motion set to $reduced", ({ release, reduced, settleY }) => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" }));
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
     render(
       <>
         <style>{":root { --duration-ui: 200ms; --ease-in-out: ease-in-out; --ease-out: ease-out; }"}</style>
@@ -357,8 +357,8 @@ describe("TimelineBoard", () => {
     );
     mockCardLayout();
     const [card, neighbor] = screen.getAllByRole("listitem");
-    const settle = vi.fn();
-    const slide = vi.fn();
+    const settle = vi.fn<Element["animate"]>();
+    const slide = vi.fn<Element["animate"]>();
     card!.animate = settle;
     neighbor!.animate = slide;
     const handle = card!.querySelector(".timeline-drag-handle")!;
@@ -392,7 +392,7 @@ describe("TimelineBoard", () => {
   });
 
   it("catches a card mid-settle from its visual position and ignores secondary mouse clicks", () => {
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
     const { container } = render(<TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />);
     mockCardLayout();
     const board = container.querySelector(".timeline-board-wrapper")!;
@@ -425,7 +425,7 @@ describe("TimelineBoard", () => {
   });
 
   it("cancels an active drag if the board becomes submitted mid-drag", () => {
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<(fromIndex: number, toIndex: number) => void>();
     const { container, rerender } = render(<TimelineBoard events={events} locale="pt-BR" onReorder={onReorder} />);
     mockCardLayout();
     const board = container.querySelector(".timeline-board-wrapper")!;
