@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { ResultMarkIcon } from "../Results/ResultMarkIcon";
 import { SourceDisclosureLabel } from "../Source/SourceDisclosureLabel";
 import type { GridCellData, IntersectionGrid, Locale } from "../../lib/quiz-types";
@@ -42,7 +43,7 @@ export function cellSources(
   const displayNames = buildLocalizedDisplayNames(grid.candidate_pool, locale);
   const groups = new Map<string, GroupSources>();
   for (const evidence of cell.evidence) {
-    const qid = evidence.fact_base_id.split("$")[0]!;
+    const qid = evidence.fact_base_id.split("$")[0] ?? "";
     let group = groups.get(qid);
     if (!group) {
       const candidate = grid.candidate_pool.find((c) => c.id === qid);
@@ -93,7 +94,7 @@ export function readableLocator(locator: string, messages: Messages): string {
   const wikitext = /^wikitext\[(\d+):(\d+)\]$/.exec(place);
   if (wikitext) return messages.gridLocatorWikitext(Number(wikitext[1]), Number(wikitext[2]));
   const claim = /^claims\/(P\d+)(?:\/|$)/.exec(place);
-  if (claim) return messages.gridLocatorClaim(claim[1]!);
+  if (claim?.[1]) return messages.gridLocatorClaim(claim[1]);
   return place || locator;
 }
 
@@ -111,8 +112,8 @@ export function GridReview({ grid, cellStates, locale, messages }: GridReviewPro
           const { row_index, col_index, valid_entity_ids } = cell;
           const key = cellKey(row_index, col_index);
           const state = cellStates[key] || { solved: false, failed: false };
-          const rowCrit = grid.row_criteria[row_index]!;
-          const colCrit = grid.col_criteria[col_index]!;
+          const rowCrit = requireDefined(grid.row_criteria[row_index], "Missing grid row criterion");
+          const colCrit = requireDefined(grid.col_criteria[col_index], "Missing grid column criterion");
           const sources = cellSources(grid, cell, locale, state.solved ? state.entityId : undefined);
           const lineCount = sources.reduce((n, g) => n + g.lines.length, 0);
 

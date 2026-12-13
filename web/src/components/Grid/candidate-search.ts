@@ -96,11 +96,12 @@ function keyRank(key: string, norm: string): number {
  */
 export function namedMatchIndex(matches: CandidateMatch[], query: string): number {
   if (!normalizeSearch(query)) return -1;
-  if (matches.length === 1) return isAliasPiece(matches[0]!) ? -1 : 0;
+  const [first] = matches;
+  if (matches.length === 1 && first) return isAliasPiece(first) ? -1 : 0;
   const shown = matches.findIndex((m) => m.rank === 0 && m.alias === null);
   if (shown >= 0) return shown;
   const byAlias = matches.flatMap((m, i) => (m.rank === 0 ? [i] : []));
-  return byAlias.length === 1 ? byAlias[0]! : -1;
+  return byAlias.length === 1 ? (byAlias[0] ?? -1) : -1;
 }
 
 function isAliasPiece(match: CandidateMatch): boolean {

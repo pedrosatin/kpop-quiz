@@ -103,14 +103,13 @@ export function GridBoard({
                 <span class="criterion-category">{categoryBadge(rowCrit.category, messages)}</span>
                 <span class="criterion-label">{rowCrit.label[locale]}</span>
               </th>
-              {[0, 1, 2].map((colIdx) => {
+              {grid.col_criteria.map((colCrit, colIdx) => {
                 const key = cellKey(rowIdx, colIdx);
                 const cellState = cellStates[key] || { solved: false, failed: false };
                 const isSelected = selectedCell?.row === rowIdx && selectedCell?.col === colIdx;
-                const colCrit = grid.col_criteria[colIdx]!;
 
                 return (
-                  <td key={colIdx} class="grid-cell-wrapper" role="gridcell">
+                  <td key={colCrit.id} class="grid-cell-wrapper" role="gridcell">
                     <GridCell
                       row={rowIdx}
                       col={colIdx}

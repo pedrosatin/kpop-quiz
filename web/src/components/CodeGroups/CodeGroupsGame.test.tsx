@@ -14,7 +14,7 @@ import { chooseCode, codeChip, codeSlots, findCodeSlots } from "../../test/code-
 
 // The committed pilot artifact is the fixed example and carries a valid
 // identity hash, so it doubles as the frozen fixture of these tests.
-const puzzle = validPuzzleJson as unknown as CodeGroupsPuzzle;
+const puzzle = validPuzzleJson;
 const pt = getMessages("pt-BR");
 const STORAGE_KEY = `kpop-code-${puzzle.reference_date}`;
 
@@ -35,7 +35,7 @@ function guess(ids: string[]) {
 function wrongGuesses(count: number): string[][] {
   const orders = (ids: string[]): string[][] =>
     ids.length <= 1 ? [ids] : ids.flatMap((id, i) => orders(ids.filter((_, j) => j !== i)).map((rest) => [id, ...rest]));
-  const secret = puzzle.secret as string[];
+  const secret = puzzle.secret;
   return orders(secret).filter((ids) => ids.join() !== secret.join()).slice(0, count);
 }
 
@@ -113,8 +113,8 @@ describe("CodeGroupsGame", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
     await findCodeSlots();
-    const [a, b, c, d] = puzzle.secret as string[];
-    const names = new Map(puzzle.symbols.map((s) => [s.qid, codeChip(s.qid).textContent!]));
+    const [a, b, c, d] = puzzle.secret;
+    const names = new Map(puzzle.symbols.map((s) => [s.qid, codeChip(s.qid).textContent]));
     fireEvent.click(codeChip(a!));
     fireEvent.click(codeChip(b!));
     expect(codeSlots()[0]).toHaveAccessibleName(pt.codeSlotLabel(1, names.get(a!)!));
@@ -146,7 +146,7 @@ describe("CodeGroupsGame", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
     await findCodeSlots();
-    const [a, b] = puzzle.secret as string[];
+    const [a, b] = puzzle.secret;
     fireEvent.click(codeChip(b!));
     fireEvent.click(codeChip(a!));
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).selection).toEqual([b, a, "", ""]);
@@ -161,7 +161,7 @@ describe("CodeGroupsGame", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
     renderGame();
     await findCodeSlots();
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
 
     const title = screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" });
     expect(title).toHaveAttribute("data-feedback", "result");
@@ -299,7 +299,7 @@ describe("CodeGroupsGame", () => {
   });
 
   it.each([
-    ["won", () => [puzzle.secret as string[]]],
+    ["won", () => [puzzle.secret]],
     ["lost", () => wrongGuesses(puzzle.max_attempts)],
   ] as const)("locks the form the moment the round is %s, as a reload shows it", async (_, guesses) => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(puzzle)))));
@@ -382,7 +382,7 @@ describe("CodeGroupsGame", () => {
     fireEvent.click(screen.getByRole("button", { name: pt.codeSubmit }));
     expect(screen.getByRole("status")).toHaveTextContent(pt.codeAlreadyGuessed);
     expect(document.querySelectorAll(".code-history li")).toHaveLength(2);
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
     expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toBeInTheDocument();
   });
 
@@ -418,7 +418,7 @@ describe("CodeGroupsGame", () => {
     expect(await screen.findByText(pt.codeGuessSummary(0, 4))).toBeInTheDocument();
     expect(screen.getByTestId("code-remaining")).toHaveTextContent("9");
     // The resumed board is playable and finishing it works.
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
     expect(screen.getByRole("heading", { level: 2, name: "Você quebrou o código!" })).toBeInTheDocument();
   });
 
@@ -509,7 +509,7 @@ describe("CodeGroupsGame republished day", () => {
     serve(puzzle);
     renderGame();
     await findCodeSlots();
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
     await settle();
     const before = loadPlayerStats();
     expect(before.games.code).toMatchObject({ played: 1, won: 1, currentStreak: 1 });
@@ -548,7 +548,7 @@ describe("CodeGroups share", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(puzzle))));
     renderGame();
     await findCodeSlots();
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
     clock += RESULT_GUARD_MS + 1;
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: pt.copyResult }));
@@ -612,15 +612,15 @@ describe("CodeGroups share", () => {
   it("shows the text to copy by hand when the clipboard refuses", async () => {
     setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
     await winAndShare();
-    const field = screen.getByRole("textbox", { name: pt.shareTextLabel });
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     expect(field).toHaveAttribute("readonly");
-    expect((field as HTMLTextAreaElement).value).toContain("K-pop Quiz · Código");
+    expect(field.value).toContain("K-pop Quiz · Código");
   });
 
   it("selects the whole text to copy by hand on focus and on click", async () => {
     setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
     await winAndShare();
-    const field = screen.getByRole("textbox", { name: pt.shareTextLabel }) as HTMLTextAreaElement;
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     const select = vi.spyOn(field, "select");
     fireEvent.focus(field);
     fireEvent.click(field);
@@ -643,7 +643,7 @@ describe("CodeGroups board from an earlier day", () => {
   async function playLoadedBoard() {
     render(<CodeGroupsGame locale="pt-BR" />);
     await findCodeSlots();
-    guess(puzzle.secret as string[]);
+    guess(puzzle.secret);
   }
 
   it("shows the board's date and counts no daily match when today's is not out", async () => {

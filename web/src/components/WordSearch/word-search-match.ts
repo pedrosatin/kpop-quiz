@@ -32,13 +32,14 @@ export function acceptedNames(word: WordSearchWord, locale: Locale): string[] {
     word.labels?.[locale],
     word.labels?.["pt-BR"],
     word.labels?.["en"],
-  ].filter(Boolean) as string[];
+  ].filter(Boolean);
 
   for (const name of published) {
     addNormalized(names, name);
     const tokens = name.trim().split(/[\s-]+/);
     if (tokens.length < 2) continue;
-    addNormalized(names, tokens[tokens.length - 1]!);
+    const last = tokens.at(-1);
+    if (last !== undefined) addNormalized(names, last);
     addNormalized(names, tokens.slice(1).join(""));
   }
 

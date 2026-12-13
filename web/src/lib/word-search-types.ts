@@ -165,7 +165,7 @@ function isValidWordEntry(
 function isLetterGrid(value: unknown, rows: number, cols: number): value is string[][] {
   if (!Array.isArray(value) || value.length !== rows) return false;
   for (let r = 0; r < rows; r++) {
-    const row = value[r];
+    const row: unknown = value[r];
     if (!Array.isArray(row) || row.length !== cols) return false;
     for (let c = 0; c < cols; c++) {
       if (!matchesPattern(row[c], SINGLE_LETTER_REGEX)) return false;

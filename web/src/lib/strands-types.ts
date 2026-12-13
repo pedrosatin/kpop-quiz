@@ -1,5 +1,6 @@
 import type { GridEvidence } from "./quiz-types";
 import {
+  requireDefined,
   ISO_DATE_PATTERN,
   hasExactKeys,
   isHash,
@@ -115,18 +116,18 @@ function spansOppositeSides(cells: StrandsCell[], rows: number, cols: number): b
 function findCrossing(paths: StrandsCell[][]): boolean {
   const steps = new Set<string>();
   const key = (a: StrandsCell, b: StrandsCell) => {
-    const ordered = a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? [a, b] : [b, a];
-    return `${ordered[0]![0]},${ordered[0]![1]}|${ordered[1]![0]},${ordered[1]![1]}`;
+    const [first, second] = a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? [a, b] : [b, a];
+    return `${first[0]},${first[1]}|${second[0]},${second[1]}`;
   };
   for (const path of paths) {
-    for (let i = 0; i < path.length - 1; i++) {
-      steps.add(key(path[i]!, path[i + 1]!));
+    for (const [i, a] of path.slice(0, -1).entries()) {
+      const b = requireDefined(path[i + 1], "Missing next cell in strands path");
+      steps.add(key(a, b));
     }
   }
   for (const path of paths) {
-    for (let i = 0; i < path.length - 1; i++) {
-      const a = path[i]!;
-      const b = path[i + 1]!;
+    for (const [i, a] of path.slice(0, -1).entries()) {
+      const b = requireDefined(path[i + 1], "Missing next cell in strands path");
       if (a[0] !== b[0] && a[1] !== b[1]) {
         const other = key([a[0], b[1]], [b[0], a[1]]);
         if (steps.has(other)) return true;
@@ -139,7 +140,7 @@ function findCrossing(paths: StrandsCell[][]): boolean {
 function isLetterGrid(value: unknown, rows: number, cols: number): value is string[][] {
   if (!Array.isArray(value) || value.length !== rows) return false;
   for (let r = 0; r < rows; r++) {
-    const row = value[r];
+    const row: unknown = value[r];
     if (!Array.isArray(row) || row.length !== cols) return false;
     for (let c = 0; c < cols; c++) {
       if (!matchesPattern(row[c], SINGLE_LETTER_REGEX)) return false;
@@ -159,7 +160,8 @@ function isCellPath(
   let previous: StrandsCell | null = null;
   for (const cell of value) {
     if (!Array.isArray(cell) || cell.length !== 2) return false;
-    const [row, col] = cell;
+    const coordinates: unknown[] = cell;
+    const [row, col] = coordinates;
     if (!isIntegerInRange(row, 0, rows - 1) || !isIntegerInRange(col, 0, cols - 1)) return false;
     const id = `${row},${col}`;
     if (seen.has(id)) return false;
@@ -196,7 +198,7 @@ function isValidWordEntry(
   if (!isBilingualText(labels) || typeof isSpangram !== "boolean") return false;
   if (!isCellPath(cells, rows, cols, word.length)) return false;
 
-  const letters = cells.map(([r, c]) => grid[r]![c]).join("");
+  const letters = cells.map(([r, c]) => requireDefined(grid[r], "Missing strands grid row")[c]).join("");
   if (letters !== word) return false;
 
   const normalized = {

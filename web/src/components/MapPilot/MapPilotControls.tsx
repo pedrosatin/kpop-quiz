@@ -63,7 +63,7 @@ export function MapPilotPickForm({
         aria-label={copy.countryChoices}
         value={listChoice}
         onChange={(event) => {
-          onListChoice((event.currentTarget as HTMLSelectElement).value);
+          onListChoice((event.currentTarget).value);
           onClearPickPrompt();
         }}
       >

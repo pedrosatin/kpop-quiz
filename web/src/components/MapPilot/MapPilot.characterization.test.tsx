@@ -175,7 +175,7 @@ function measuredMap(map: typeof PHONE_MAP, narrow: boolean) {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     if (!this.classList.contains("map-pilot-world-map")) return measure.call(this);
     const { left, top, width, height } = map;
-    return { left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) } as DOMRect;
+    return { left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) };
   });
 }
 

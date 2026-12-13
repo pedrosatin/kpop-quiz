@@ -24,7 +24,6 @@ import connectionsJson from "../tests/fixtures/connections.daily.json";
 import guessJson from "../tests/fixtures/name-guess.daily.json";
 import timelineJson from "../tests/fixtures/timeline.daily.json";
 import wordSearchJson from "../tests/fixtures/word-search.daily.json";
-import type { CodeGroupsPuzzle } from "../data/code-groups";
 import type { ConnectionsPuzzle, NameGuessPuzzle } from "./quiz-types";
 import type { TimelinePuzzle } from "./timeline-types";
 import type { WordSearchPuzzle } from "./word-search-types";
@@ -34,7 +33,7 @@ const round: GameRoundContext = { ...context, isDaily: () => true, outcome: null
 const gtag = vi.fn();
 const connections = connectionsJson as unknown as ConnectionsPuzzle;
 const guess = guessJson as unknown as NameGuessPuzzle;
-const code = codeJson as unknown as CodeGroupsPuzzle;
+const code = codeJson;
 const timeline = timelineJson as unknown as TimelinePuzzle;
 const wordSearch = wordSearchJson as unknown as WordSearchPuzzle;
 function names() { return gtag.mock.calls.map((call) => call[1]); }
@@ -504,7 +503,7 @@ describe("outcome of each game", () => {
       }
       unmount();
     });
-    const secret = code.secret as string[];
+    const secret = code.secret;
     expect(await play([secret])).toBe("win");
     // A repeated guess costs nothing, so the loss takes distinct wrong guesses.
     const orders = (ids: string[]): string[][] =>

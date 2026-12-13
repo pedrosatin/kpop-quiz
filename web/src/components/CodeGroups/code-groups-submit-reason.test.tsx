@@ -1,12 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import validPuzzleJson from "../../../public/data/code-groups.pilot.json";
-import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import { getMessages } from "../../i18n/catalog";
 import { chooseCode, codeChip, findCodeSlots } from "../../test/code-picks";
 import { CodeGroupsGame } from "./CodeGroupsGame";
 
-const puzzle = validPuzzleJson as unknown as CodeGroupsPuzzle;
+const puzzle = validPuzzleJson;
 
 describe("Code submit button", () => {
   afterEach(() => {

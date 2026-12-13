@@ -1,3 +1,4 @@
+import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
 import type { QuizTheme } from "../components/Quiz/url-params";
 import type { QuizDecadeSelection, QuizDecadeValue } from "../components/Quiz/url-params";
@@ -168,17 +169,18 @@ async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue
     }
   }
   if (questions.length !== 10) throw new QuizArtifactError("invalid");
+  const first = requireDefined(sessions[0], "Missing first quiz session");
   const identity = JSON.stringify({
-    dataset_version: sessions[0]!.dataset_version,
+    dataset_version: first.dataset_version,
     decades,
     source_sessions: sessions.map(({ session_id }) => session_id),
     question_ids: questions.map(({ id }) => id),
   });
   const id = await sha256(new TextEncoder().encode(identity).buffer);
   return {
-    ...sessions[0]!,
+    ...first,
     session_id: id,
-    config: { ...sessions[0]!.config, decade: null, seed: id },
+    config: { ...first.config, decade: null, seed: id },
     questions,
   };
 }
@@ -211,9 +213,12 @@ async function loadFromManifest(
     const resolved = selected.filter((decade) => Boolean(manifest.sessions[`decade.${decade}.${locale}.${playMode}`]));
     if (resolved.length) {
       const sessions = await Promise.all(resolved.map((decade) => readSession(
-        manifest.sessions[`decade.${decade}.${locale}.${playMode}`]!, manifest, locale, playMode, decade, effectiveBaseUrl,
+        requireDefined(manifest.sessions[`decade.${decade}.${locale}.${playMode}`], "Missing selected quiz session"),
+        manifest, locale, playMode, decade, effectiveBaseUrl,
       )));
-      const session = sessions.length === 1 ? sessions[0]! : await combineSessions(sessions, resolved);
+      const session = sessions.length === 1
+        ? requireDefined(sessions[0], "Missing quiz session")
+        : await combineSessions(sessions, resolved);
       return { session, availableDecades: available, decades: resolved };
     }
   }

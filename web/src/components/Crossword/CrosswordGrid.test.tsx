@@ -19,7 +19,7 @@ function Grid({ wrongCells = new Set<string>() }: { wrongCells?: ReadonlySet<str
     <div class="crossword-actions" style={{ position: 'sticky' }} />
   </section>;
 }
-const square = (row: number, col: number) => screen.getByRole('textbox', { name: new RegExp(`^Row ${row}, column ${col}\\.`) }) as HTMLInputElement;
+const square = (row: number, col: number) => screen.getByRole<HTMLInputElement>('textbox', { name: new RegExp(`^Row ${row}, column ${col}\\.`) });
 const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 afterEach(() => vi.restoreAllMocks());
 

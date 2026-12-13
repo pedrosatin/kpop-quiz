@@ -1,3 +1,4 @@
+import { cloneSessionManifest } from "../../test/session-manifest";
 import { createHash } from "node:crypto";
 import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { hydrate, render as preactRender } from "preact";
@@ -13,6 +14,7 @@ import assistedSession from "../../tests/fixtures/session.pt-BR.assisted.fa5f191
 import expertSession from "../../tests/fixtures/session.pt-BR.expert.987d0b408ebba093fcebd95e04199ff967a4af740d1a2a82e1307b8ba4cba591.json";
 import dailyPtSession from "../../tests/fixtures/session.daily.pt-BR.standard.8c1ff312324883f8b724318e6bf7c132293eb9ee53ff8f8e0e5c2072562738f4.json";
 import manifest from "../../tests/fixtures/manifest-v2.json";
+import catalogFixture from "../../tests/fixtures/catalog/catalog-manifest-v1.json";
 import { clearCatalogCache } from "../../data/catalog-loader";
 import {
   buildQuizProgressEnvelope,
@@ -27,7 +29,8 @@ import { isGameMatchRecorded, loadPlayerStats, PLAYER_STATS_STORAGE_KEY } from "
 import { StatsModal } from "../Stats/StatsModal";
 
 const CATALOG_DIR = path.resolve(__dirname, "../../tests/fixtures/catalog");
-const catalogManifest = JSON.parse(fs.readFileSync(path.join(CATALOG_DIR, "catalog-manifest-v1.json"), "utf-8"));
+
+const catalogManifest = { ...catalogFixture, shards: new Map(Object.entries(catalogFixture.shards)) };
 
 async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
   const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
@@ -41,9 +44,9 @@ async function mockCatalogFetchWithTenEligible() {
   for (const name of fs.readdirSync(CATALOG_DIR)) {
     files.set(name, fs.readFileSync(path.join(CATALOG_DIR, name)));
   }
-  const catalogMan = structuredClone(catalogManifest) as Record<string, any>;
+  const catalogMan = structuredClone(catalogManifest);
   const key = "pt-BR.standard";
-  const entry = catalogMan.shards[key];
+  const entry = catalogMan.shards.get(key)!;
   const shard = JSON.parse(Buffer.from(files.get(entry.path) as Buffer).toString("utf-8"));
   shard.questions = shard.questions.slice(0, 10);
   shard.pools = {
@@ -64,14 +67,14 @@ async function mockCatalogFetchWithTenEligible() {
   const versionLines = [
     "kpop-quiz-catalog-manifest-v1",
     catalogMan.dataset_version,
-    ...Object.keys(catalogMan.shards).sort().map((shardKey) => `${shardKey}:${catalogMan.shards[shardKey].sha256}`),
+    ...[...catalogMan.shards].map(([shardKey, shardEntry]) => `${shardKey}:${shardEntry.sha256}`).sort(),
   ];
   catalogMan.catalog_version = await sha256Hex(versionLines.join("\n"));
-  const legacyManifest = structuredClone(manifest) as Record<string, any>;
+  const legacyManifest = cloneSessionManifest();
 
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const name = url.split("/data/")[1] ?? "";
-    if (name === "catalog-manifest-v1.json") return new Response(JSON.stringify(catalogMan));
+    if (name === "catalog-manifest-v1.json") return new Response(JSON.stringify({ ...catalogMan, shards: Object.fromEntries(catalogMan.shards) }));
     if (files.has(name)) {
       const body = files.get(name)!;
       return new Response(typeof body === "string" ? body : new Uint8Array(body));
@@ -85,8 +88,8 @@ async function mockCatalogFetchWithTenEligible() {
   }));
 }
 
-function mockSessionFetch(customPtSession?: any) {
-  const testManifest = structuredClone(manifest) as Record<string, any>;
+function mockSessionFetch(customPtSession?: { session_id: string; questions: readonly { prompt: string }[] }) {
+  const testManifest = cloneSessionManifest();
   if (customPtSession) {
     const raw = `${JSON.stringify(customPtSession)}\n`;
     const hash = createHash("sha256").update(raw).digest("hex");
@@ -96,8 +99,8 @@ function mockSessionFetch(customPtSession?: any) {
       session_id: customPtSession.session_id,
     };
   }
-  for (const locale of ["pt-BR", "en"]) {
-    for (const mode of ["assisted", "standard", "expert"]) {
+  for (const locale of ["pt-BR", "en"] as const) {
+    for (const mode of ["assisted", "standard", "expert"] as const) {
       testManifest.sessions[`daily.${locale}.${mode}`] = {
         path: `session.daily.${locale}.${mode}.${testManifest.sessions[`${locale}.${mode}`].sha256}.json`,
         sha256: testManifest.sessions[`${locale}.${mode}`].sha256,
@@ -124,7 +127,7 @@ async function waitForSetupReady(title = "Monte sua partida") {
   await vi.waitFor(() => expect(screen.getByTestId("game-start")).toBeEnabled());
 }
 
-async function renderReady(locale: "pt-BR" | "en" = "pt-BR", customPtSession?: any) {
+async function renderReady(locale: "pt-BR" | "en" = "pt-BR", customPtSession?: { session_id: string; questions: readonly { prompt: string }[] }) {
   mockSessionFetch(customPtSession);
   render(<Quiz locale={locale} />);
   expect(screen.getByTestId("game-setup")).toHaveAttribute("aria-busy", "true");
@@ -162,12 +165,12 @@ function mockCatalogFetch() {
   for (const name of fs.readdirSync(CATALOG_DIR)) {
     files.set(name, fs.readFileSync(path.join(CATALOG_DIR, name)));
   }
-  const testManifest = structuredClone(manifest) as Record<string, any>;
+  const testManifest = cloneSessionManifest();
   // Point daily entries at the fixture daily session bytes, matching mockSessionFetch.
   const dailyRaw = `${JSON.stringify(dailyPtSession)}\n`;
   const dailyHash = createHash("sha256").update(dailyRaw).digest("hex");
-  for (const locale of ["pt-BR", "en"]) {
-    for (const mode of ["assisted", "standard", "expert"]) {
+  for (const locale of ["pt-BR", "en"] as const) {
+    for (const mode of ["assisted", "standard", "expert"] as const) {
       testManifest.sessions[`daily.${locale}.${mode}`] = {
         path: `session.daily.${locale}.${mode}.${dailyHash}.json`,
         sha256: dailyHash,
@@ -178,7 +181,7 @@ function mockCatalogFetch() {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const name = url.split("/data/")[1] ?? "";
     if (name === "catalog-manifest-v1.json") {
-      return new Response(JSON.stringify(catalogManifest));
+      return new Response(JSON.stringify(catalogFixture));
     }
     if (files.has(name)) return new Response(new Uint8Array(files.get(name)!));
     if (url.endsWith("manifest-v3.json")) return new Response(null, { status: 404 });
@@ -626,7 +629,7 @@ describe("Quiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Responder" }));
     const frozenValue = screen.getByRole("timer").textContent;
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1_100)); });
-    expect(screen.getByRole("timer")).toHaveTextContent(frozenValue!);
+    expect(screen.getByRole("timer")).toHaveTextContent(frozenValue);
   });
 
   it("shows the missing state and retries the publication", async () => {
@@ -954,8 +957,8 @@ describe("Quiz", () => {
     window.localStorage.setItem("kpop-quiz-timer-enabled", "true");
     render(<Quiz locale="pt-BR" />);
     await waitForSetupReady();
-    const expertRadio = screen.getByRole("radio", { name: /Especialista/ }) as HTMLInputElement;
-    const timerCheckbox = screen.getByRole("checkbox", { name: "Limitar cada pergunta a 20 segundos" }) as HTMLInputElement;
+    const expertRadio = screen.getByRole<HTMLInputElement>("radio", { name: /Especialista/ });
+    const timerCheckbox = screen.getByRole<HTMLInputElement>("checkbox", { name: "Limitar cada pergunta a 20 segundos" });
     expect(expertRadio.checked).toBe(true);
     expect(timerCheckbox.checked).toBe(true);
 
@@ -1025,7 +1028,7 @@ describe("Quiz", () => {
     render(<Quiz locale="pt-BR" />);
     await waitForSetupReady();
 
-    const fetchedUrls = fetch.mock.calls.map((call) => call[0] as string);
+    const fetchedUrls = fetch.mock.calls.map((call) => call[0]);
     expect(fetchedUrls.some((url) => url.includes("session") && url.includes("standard"))).toBe(false);
     expect(fetchedUrls.some((url) => url.includes("expert"))).toBe(true);
   });
@@ -1099,7 +1102,7 @@ describe("Quiz", () => {
     expect(requested.some((url) => url.includes("catalog.pt-BR.standard"))).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Começar partida" }));
-    const firstPrompt = (await screen.findByRole("heading", { level: 2 })).textContent!;
+    const firstPrompt = (await screen.findByRole("heading", { level: 2 })).textContent;
     for (let index = 0; index < 10; index += 1) {
       fireEvent.click(screen.getAllByRole("radio")[0]!);
       fireEvent.click(screen.getByRole("button", { name: "Responder" }));
@@ -1118,9 +1121,9 @@ describe("Quiz", () => {
     window.history.replaceState(null, "", "/?theme=daily&mode=standard");
     const dailyRaw = `${JSON.stringify(dailyPtSession)}\n`;
     const dailyHash = createHash("sha256").update(dailyRaw).digest("hex");
-    const testManifest = structuredClone(manifest) as Record<string, any>;
-    for (const locale of ["pt-BR", "en"]) {
-      for (const mode of ["assisted", "standard", "expert"]) {
+    const testManifest = cloneSessionManifest();
+    for (const locale of ["pt-BR", "en"] as const) {
+      for (const mode of ["assisted", "standard", "expert"] as const) {
         testManifest.sessions[`daily.${locale}.${mode}`] = {
           path: `session.daily.${locale}.${mode}.${dailyHash}.json`,
           sha256: dailyHash,

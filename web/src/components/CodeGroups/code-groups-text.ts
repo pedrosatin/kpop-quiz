@@ -16,7 +16,7 @@ export function groupNamesByQid(puzzle: CodeGroupsPuzzle): Map<string, string> {
   const symbolNames = resolveDisplayLabels(
     puzzle.symbols.map((s) => ({ label: s.name, canonical: s.name })),
   );
-  return new Map(puzzle.symbols.map((s, index) => [s.qid, symbolNames[index]!] as const));
+  return new Map(puzzle.symbols.map((s, index) => [s.qid, symbolNames[index] ?? s.name] as const));
 }
 
 /** One share row: green for exact, yellow for misplaced, white for the rest. */

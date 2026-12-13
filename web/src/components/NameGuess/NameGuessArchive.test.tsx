@@ -66,11 +66,11 @@ describe("NameGuess archive day", () => {
     const after = loadPlayerStats();
     expect(after.overall).toEqual({ ...before.overall, played: 13, won: before.overall.won });
     expect(after.games["name-guess"]).toMatchObject({
-      currentStreak: before.games["name-guess"]!.currentStreak,
-      maxStreak: before.games["name-guess"]!.maxStreak,
-      lastPlayedDate: before.games["name-guess"]!.lastPlayedDate,
+      currentStreak: before.games["name-guess"].currentStreak,
+      maxStreak: before.games["name-guess"].maxStreak,
+      lastPlayedDate: before.games["name-guess"].lastPlayedDate,
       played: 9,
-      won: before.games["name-guess"]!.won,
+      won: before.games["name-guess"].won,
     });
     expect(after.dailySetsCompleted).toBe(before.dailySetsCompleted);
     expect(after.lastDailySetDate).toBe(before.lastDailySetDate);

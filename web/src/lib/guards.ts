@@ -65,9 +65,11 @@ export function isIntegerInRange(value: unknown, min: number, max = Infinity): v
  */
 export function isIsoDate(value: unknown): value is string {
   if (!matchesPattern(value, ISO_DATE_PATTERN)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const parsed = new Date(Date.UTC(year!, month! - 1, day!));
-  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month! - 1 && parsed.getUTCDate() === day;
+  const year = Number(value.slice(0, 4));
+  const monthIndex = Number(value.slice(5, 7)) - 1;
+  const day = Number(value.slice(8));
+  const parsed = new Date(Date.UTC(year, monthIndex, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === monthIndex && parsed.getUTCDate() === day;
 }
 
 /**
@@ -100,6 +102,12 @@ export function isStringList(
 /** Whether no item appears twice, by SameValueZero as a Set compares. */
 export function hasDistinctItems(values: readonly unknown[]): boolean {
   return new Set(values).size === values.length;
+}
+
+/** Read a value whose presence is guaranteed by an invariant checked elsewhere. */
+export function requireDefined<T>(value: T | null | undefined, message: string): T {
+  if (value === null || value === undefined) throw new Error(message);
+  return value;
 }
 
 /** Exhaustiveness guard for discriminated unions. */

@@ -53,18 +53,17 @@ export function resolveDisplayLabels(
   }>,
   locale?: Locale,
 ): string[] {
-  const raw = entries.map(({ label, canonical }) =>
-    stripZeroWidth((label ?? "").trim() || canonical),
-  );
-  const stripped = raw.map(stripTrailingDisambiguator);
+  const names = entries.map(({ id, label, canonical }) => {
+    const raw = stripZeroWidth((label ?? "").trim() || canonical);
+    return { id, raw, stripped: stripTrailingDisambiguator(raw) };
+  });
   const counts = new Map<string, number>();
-  for (const value of stripped) {
-    const key = caseKey(value);
+  for (const { stripped } of names) {
+    const key = caseKey(stripped);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return entries.map(({ id }, index) => {
-    const chosen =
-      (counts.get(caseKey(stripped[index]!)) ?? 0) > 1 ? raw[index]! : stripped[index]!;
+  return names.map(({ id, raw, stripped }) => {
+    const chosen = (counts.get(caseKey(stripped)) ?? 0) > 1 ? raw : stripped;
     return applyDisplayOverride(chosen, id, locale);
   });
 }
@@ -107,7 +106,7 @@ export function buildLocalizedDisplayNames(
   );
   const map = new Map<string, string>();
   items.forEach((item, index) => {
-    map.set(item.id, resolved[index]!);
+    map.set(item.id, resolved[index] ?? item.canonical_name);
   });
   return map;
 }

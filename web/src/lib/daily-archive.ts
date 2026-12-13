@@ -93,10 +93,10 @@ export function archiveDates(game: ArchiveGame, names: Iterable<string>): string
   const pattern = archiveFilePattern(game);
   const dates = new Set<string>();
   for (const name of names) {
-    const match = pattern.exec(name);
-    if (!match) continue;
+    const date = pattern.exec(name)?.[1];
+    if (date === undefined) continue;
     try {
-      dates.add(checkedDate(match[1]!));
+      dates.add(checkedDate(date));
     } catch {
     }
   }

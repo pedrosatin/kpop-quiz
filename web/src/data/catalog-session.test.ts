@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCatalogCache, type QuizCatalog } from "./catalog-loader";
+import { clearCatalogCache, type QuizCatalog, type CatalogManifest } from "./catalog-loader";
 import {
   CatalogSelectionError,
   buildCatalogSession,
@@ -15,9 +15,14 @@ import type { QuizQuestion } from "../lib/quiz-types";
 
 const DIR = path.resolve(__dirname, "../tests/fixtures/catalog");
 const read = (name: string) => fs.readFileSync(path.join(DIR, name));
-const manifestFixture = JSON.parse(read("catalog-manifest-v1.json").toString("utf-8"));
+type TestManifest = Omit<CatalogManifest, "schema_version"> & { schema_version: string };
 
-type Json = Record<string, any>;
+const manifestFixture: TestManifest = JSON.parse(read("catalog-manifest-v1.json").toString("utf-8"));
+
+interface TestShard {
+  questions: QuizQuestion[];
+  pools: { all: number[] } & Record<string, number[]>;
+}
 
 async function hash(bytes: Uint8Array | string): Promise<string> {
   const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
@@ -25,15 +30,15 @@ async function hash(bytes: Uint8Array | string): Promise<string> {
   return Array.from(new Uint8Array(digestBytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function catalogVersion(manifest: Json): Promise<string> {
+async function catalogVersion(manifest: TestManifest): Promise<string> {
   const lines = ["kpop-quiz-catalog-manifest-v1", manifest.dataset_version,
-    ...Object.keys(manifest.shards).sort().map((key) => `${key}:${manifest.shards[key].sha256}`)];
+    ...Object.keys(manifest.shards).sort().map((key) => `${key}:${manifest.shards[key]!.sha256}`)];
   return hash(lines.join("\n"));
 }
 
 interface World {
   files: Map<string, Uint8Array | string>;
-  manifest: Json;
+  manifest: TestManifest;
 }
 
 function publishedWorld(): World {
@@ -42,16 +47,16 @@ function publishedWorld(): World {
   return { files, manifest: structuredClone(manifestFixture) };
 }
 
-async function alterShard(world: World, key: string, change: (shard: Json) => void) {
-  const entry = world.manifest.shards[key];
-  const shard = JSON.parse(Buffer.from(world.files.get(entry.path) as Uint8Array).toString("utf-8"));
+async function alterShard(world: World, key: string, change: (shard: TestShard) => void) {
+  const entry = world.manifest.shards[key]!;
+  const shard: TestShard = JSON.parse(Buffer.from(world.files.get(entry.path) as Uint8Array).toString("utf-8"));
   change(shard);
   const bytes = new TextEncoder().encode(`${JSON.stringify(shard)}\n`);
   entry.sha256 = await hash(bytes);
   entry.path = `catalog.${key}.${entry.sha256}.json`;
   entry.questions = shard.questions.length;
   entry.pools = Object.fromEntries(
-    Object.entries(shard.pools).map(([pool, indexes]) => [pool, (indexes as number[]).length]),
+    Object.entries(shard.pools).map(([pool, indexes]) => [pool, indexes.length]),
   );
   world.files.set(entry.path, bytes);
   world.manifest.catalog_version = await catalogVersion(world.manifest);
@@ -219,9 +224,9 @@ describe("catalog session selection", () => {
 
   it("shuffles options with the session seed while keeping the answer id", async () => {
     const world = publishedWorld();
-    const entry = world.manifest.shards["en.standard"];
-    const shard = JSON.parse(Buffer.from(world.files.get(entry.path) as Uint8Array).toString("utf-8"));
-    const question = shard.questions[0] as QuizQuestion;
+    const entry = world.manifest.shards["en.standard"]!;
+    const shard: TestShard = JSON.parse(Buffer.from(world.files.get(entry.path) as Uint8Array).toString("utf-8"));
+    const question = shard.questions[0]!;
     const shuffled = await sessionQuestion(question, "seed-one");
     expect(shuffled.answer_option_id).toBe(question.answer_option_id);
     expect(new Set(shuffled.options.map((o) => o.id))).toEqual(new Set(question.options.map((o) => o.id)));

@@ -83,7 +83,7 @@ describe("TimelineGame", () => {
   it("moves cards and transitions to TimelineResults on submit", async () => {
     render(<TimelineGame locale="pt-BR" puzzle={puzzle} />);
     const cards = screen.getAllByRole("listitem");
-    const movedTitle = within(cards[1]!).getByRole("heading").textContent!;
+    const movedTitle = within(cards[1]!).getByRole("heading").textContent;
     const upBtn = within(cards[1]!).getByRole("button", { name: `Mover "${movedTitle}" para cima` });
 
     fireEvent.click(upBtn);

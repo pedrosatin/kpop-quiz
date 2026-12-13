@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../../public/data/code-groups.pilot.json";
-import type { CodeGroupsGuess, CodeGroupsPuzzle } from "../../data/code-groups";
+import type { CodeGroupsGuess } from "../../data/code-groups";
 import {
   EMPTY_SELECTION,
   guessEndsRound,
@@ -16,8 +16,8 @@ import {
   withSlot,
 } from "./code-groups-state";
 
-const puzzle = fixture as unknown as CodeGroupsPuzzle;
-const secret = puzzle.secret as string[];
+const puzzle = fixture;
+const secret = puzzle.secret;
 const unused = puzzle.symbols.map((s) => s.qid).filter((id) => !secret.includes(id));
 const rotated = secret.slice(1).concat(secret.slice(0, 1));
 

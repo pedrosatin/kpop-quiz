@@ -25,7 +25,7 @@ const WIKIDATA_HOSTS = new Set(["www.wikidata.org", "wikidata.org", "m.wikidata.
 
 function siteOf(hostname: string): SourceSite {
   const wikipedia = WIKIPEDIA_HOST.exec(hostname);
-  if (wikipedia) return { kind: "wikipedia", language: wikipedia[1]! };
+  if (wikipedia?.[1]) return { kind: "wikipedia", language: wikipedia[1] };
   if (WIKIDATA_HOSTS.has(hostname)) return { kind: "wikidata" };
   return { kind: "other", host: hostname };
 }
@@ -74,6 +74,6 @@ export function sourcePlace(locator: string): SourcePlace {
   if (/^extract\[\d+:\d+\]$/.test(place)) return { kind: "summary" };
   if (/^wikitext\[\d+:\d+\]$/.test(place)) return { kind: "infobox" };
   const statement = /^claims[/.](P\d+)(?:\/|$)/.exec(place);
-  if (statement) return { kind: "statement", property: statement[1]! };
+  if (statement?.[1]) return { kind: "statement", property: statement[1] };
   return { kind: "unknown" };
 }

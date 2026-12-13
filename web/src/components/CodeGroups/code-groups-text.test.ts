@@ -4,7 +4,7 @@ import type { CodeGroupsGuess, CodeGroupsPuzzle } from "../../data/code-groups";
 import { getMessages } from "../../i18n/catalog";
 import { feedbackMessage, groupNamesByQid, sharePegs } from "./code-groups-text";
 
-const puzzle = fixture as unknown as CodeGroupsPuzzle;
+const puzzle = fixture;
 const pt = getMessages("pt-BR");
 const en = getMessages("en");
 

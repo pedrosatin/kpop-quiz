@@ -152,8 +152,8 @@ export function EndActions({
             value={shareText}
             aria-label={messages.shareTextLabel}
             aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
+            onFocus={(event) => (event.currentTarget).select()}
+            onClick={(event) => (event.currentTarget).select()}
           />
         </div>
       ) : null}

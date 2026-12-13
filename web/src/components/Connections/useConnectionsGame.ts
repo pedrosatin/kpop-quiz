@@ -1,5 +1,6 @@
+import { loadSavedState } from "./connections-save";
 import { useGameAnalytics } from "../../lib/game-analytics";
-import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
+import { removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { ConnectionsPuzzle, Locale } from "../../lib/quiz-types";
 import { isDailyBoardRound } from "../../lib/player-stats";
@@ -11,42 +12,21 @@ export function connectionsMatchId(puzzle: ConnectionsPuzzle): string {
   return `connections-${puzzle.puzzle_id}`;
 }
 
-function shuffleArray<T>(array: T[]): T[] {
+function shuffleArray(array: string[]): string[] {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    const temp = result[i]!;
-    result[i] = result[j]!;
-    result[j] = temp;
+    const current = result[i];
+    const target = result[j];
+    if (current === undefined || target === undefined) continue;
+    result[i] = target;
+    result[j] = current;
   }
   return result;
 }
 
 function unsolvedCategoryIds(puzzle: ConnectionsPuzzle, solved: string[]): string[] {
   return puzzle.categories.filter((cat) => !solved.includes(cat.id)).map((cat) => cat.id);
-}
-
-export function loadSavedState(key: string | null): ConnectionsStoredState | null {
-  if (!key) return null;
-  const saved = getLocalStorageItem(key);
-  if (!saved) return null;
-  try {
-    const p: ConnectionsStoredState = JSON.parse(saved);
-    if (
-      !Array.isArray(p.boardItemIds) ||
-      !Array.isArray(p.solvedCategoryIds) ||
-      !Array.isArray(p.guessHistory) ||
-      typeof p.mistakesRemaining !== "number"
-    ) {
-      return null;
-    }
-    if (p.gameStatus === "in_progress") return p.boardItemIds.length > 0 ? p : null;
-    if (p.gameStatus !== "won" && p.gameStatus !== "lost") return null;
-    if (p.boardItemIds.length > 0) return null;
-    if (p.gameStatus === "won" && new Set(p.solvedCategoryIds).size !== 4) return null;
-    return p;
-  } catch {}
-  return null;
 }
 
 export function useConnectionsGame(puzzle: ConnectionsPuzzle | null, _locale: Locale = "pt-BR", archive = false) {

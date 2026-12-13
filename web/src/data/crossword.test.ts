@@ -43,13 +43,13 @@ async function applyCase(payload: unknown, testCase: (typeof cases)[number]): Pr
   for (const op of testCase.ops) {
     const parents = op.path.slice(0, -1);
     const last = op.path[op.path.length - 1]!;
-    let target = result as Record<string | number, unknown>;
+    let target = result;
     for (const key of parents) target = target[key] as Record<string | number, unknown>;
     if (op.op === "set") target[last] = op.value;
     else (target[last] as unknown[]).push(op.value);
   }
   if (testCase.rehash ?? true) {
-    (result as unknown as CrosswordPuzzle).dataset_version = await crosswordChecksum(result as unknown as CrosswordPuzzle);
+    (result as unknown as CrosswordPuzzle).dataset_version = await crosswordChecksum(result);
   }
   return result;
 }

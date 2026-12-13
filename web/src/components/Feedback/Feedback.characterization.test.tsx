@@ -91,7 +91,7 @@ describe("feedback characterization", () => {
     expect(capture(container)).toMatchSnapshot("04 vote retry");
 
     call(1).resolve(reply(201, { ok: true, id: "vote-id" }));
-    const input = (await screen.findByLabelText(l.comment)) as HTMLTextAreaElement;
+    const input = await screen.findByLabelText(l.comment);
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(capture(container)).toMatchSnapshot("05 voted");
 

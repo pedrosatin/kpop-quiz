@@ -163,7 +163,7 @@ export function seoOgImageAlt(
 /** Short share tag of a game: the last segment of its English path. */
 export function seoShareCampaign(key: SeoRouteKey): string {
   const segments = seoRoute(key, "en").path.split("/").filter(Boolean);
-  return segments.length > 1 ? segments[segments.length - 1]! : "quiz";
+  return segments.length > 1 ? (segments.at(-1) ?? "quiz") : "quiz";
 }
 
 /**

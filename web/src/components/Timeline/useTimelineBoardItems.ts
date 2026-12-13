@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { prefersReducedMotion } from "../../lib/motion";
 import type { Locale, TimelineEvent } from "../../lib/quiz-types";
@@ -67,7 +68,7 @@ export function useTimelineBoardItems({
       const targetIndex = buttonMoveTarget(index, direction, items.length);
       if (targetIndex === null) return;
       prepareSlide(byPointer);
-      const currentItem = items[index]!;
+      const currentItem = requireDefined(items[index], "Missing timeline item at source index");
       const nextItems = swapItems(items, index, targetIndex);
       setItems(nextItems);
 
@@ -86,7 +87,7 @@ export function useTimelineBoardItems({
   const moveByDrag = useCallback(
     (from: number, targetIndex: number, release?: DragReleaseMotion) => {
       if (!isBoardIndex(targetIndex, items.length) || !isBoardIndex(from, items.length)) return;
-      const currentItem = items[from]!;
+      const currentItem = requireDefined(items[from], "Missing dragged timeline item");
       if (release) {
         slideFrom.current = prefersReducedMotion() ? null : release.neighborBefore;
         pendingSettle.current = prefersReducedMotion()

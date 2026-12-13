@@ -66,7 +66,7 @@ export function deriveMapTurn(
   const questionIndex = game.index;
   const isComplete = round.length > 0 && questionIndex >= round.length;
   const current = isComplete ? undefined : round[questionIndex];
-  const selectedFeature = game.answers.length > questionIndex ? game.answers[questionIndex]! : null;
+  const selectedFeature = game.answers[questionIndex] ?? null;
   return {
     questionIndex,
     isComplete,

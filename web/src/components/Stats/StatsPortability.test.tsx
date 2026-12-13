@@ -57,8 +57,8 @@ describe("StatsPortability", () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(4, 4)));
     const createObjectURL = vi.fn((_blob: unknown) => "blob:mock-url");
     const revokeObjectURL = vi.fn();
-    URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL as unknown as typeof URL.revokeObjectURL;
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
     let download: string | null = null;
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement
@@ -70,7 +70,7 @@ describe("StatsPortability", () => {
     fireEvent.click(screen.getByText("Exportar estatísticas"));
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
-    const blob = createObjectURL.mock.calls[0]?.[0] as unknown as Blob;
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
     expect(blob).toBeInstanceOf(Blob);
     expect(await blob.text()).toContain('"version": 1');
     expect(download).toBe("kpop-quiz-stats.json");

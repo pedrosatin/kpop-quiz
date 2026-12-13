@@ -15,9 +15,9 @@ import { chooseCode, codeChip, codeSlots, findCodeSlots } from "../../test/code-
 // and the analytics events of every Code state, so splitting the game can be
 // checked against the code it replaces.
 
-const puzzle = validPuzzleJson as unknown as CodeGroupsPuzzle;
+const puzzle = validPuzzleJson;
 const storageKey = `kpop-code-${puzzle.reference_date}`;
-const secret = puzzle.secret as string[];
+const secret = puzzle.secret;
 const unused = puzzle.symbols.map((s) => s.qid).filter((id) => !secret.includes(id));
 
 let clock = 1000;
@@ -120,7 +120,7 @@ beforeEach(() => {
   vi.spyOn(performance, "now").mockImplementation(() => clock);
   vi.spyOn(window, "scrollBy").mockImplementation(((x: number, y: number) => {
     scrolls.push(["scrollBy", x, y]);
-  }) as typeof window.scrollBy);
+  }));
   Object.defineProperty(Element.prototype, "scrollIntoView", {
     configurable: true,
     value(this: Element, options: unknown) {

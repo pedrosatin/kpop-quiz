@@ -38,7 +38,7 @@ function layOutCells() {
   return vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     const x = Number(this.dataset.col ?? 0) * PITCH;
     const y = Number(this.dataset.row ?? 0) * PITCH;
-    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) } as DOMRect;
+    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) };
   });
 }
 

@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { useCallback, useLayoutEffect, useRef } from "preact/hooks";
 import {
   mapPilotCountryLabel,
@@ -163,7 +164,7 @@ function PlayPaths({
             key={feature.id}
             feature={feature}
             state={pathState(feature.id, playable, ctx)}
-            label={playable ? mapPilotCountryLabel(countryByFeature.get(feature.id)!, locale) : undefined}
+            label={playable ? mapPilotCountryLabel(requireDefined(countryByFeature.get(feature.id), "Missing playable country"), locale) : undefined}
             onClick={onClick}
             onPick={onPick}
             onFocus={onFocus}
@@ -323,14 +324,12 @@ export function MapPilotMap({
       ).catch(() => {});
     }
 
-    const continueFlip = viewChanged && flipOrigin.current && flipAnim.current && !prefersReducedMotion();
-    const startFlip = viewChanged && player && previous && !prefersReducedMotion();
+    const canFlip = viewChanged && !prefersReducedMotion();
+    const startFlip = canFlip && player ? previous : null;
+    const origin = startFlip ?? (canFlip && flipAnim.current ? flipOrigin.current : null);
 
-    if (startFlip || continueFlip) {
-      if (startFlip && previous) {
-        flipOrigin.current = { view: previous.view, rect: previous.rect };
-      }
-      const origin = flipOrigin.current!;
+    if (origin) {
+      flipOrigin.current = origin;
       // A fresh player gesture starts the FLIP at 0: the previous animation was
       // just finished/cancelled, and its currentTime (already at the duration)
       // would make the new FLIP end instantly.

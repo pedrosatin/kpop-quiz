@@ -197,7 +197,11 @@ export function selectMapPilotRound(
   for (let index = shuffled.length - 1; index > 0; index--) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     const target = state % (index + 1);
-    [shuffled[index], shuffled[target]] = [shuffled[target]!, shuffled[index]!];
+    const current = shuffled[index];
+    const replacement = shuffled[target];
+    if (current === undefined || replacement === undefined) continue;
+    shuffled[index] = replacement;
+    shuffled[target] = current;
   }
   return shuffled.slice(0, Math.min(size, shuffled.length));
 }

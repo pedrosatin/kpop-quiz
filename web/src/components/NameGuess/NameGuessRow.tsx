@@ -17,8 +17,10 @@ interface NameGuessRowProps {
 
 export function revealDelays(length: number): number[] {
   const delays = [0];
+  let delay = 0;
   for (let gap = 70; delays.length < length; gap = Math.max(30, gap - 10)) {
-    delays.push(delays[delays.length - 1]! + gap);
+    delay += gap;
+    delays.push(delay);
   }
   return delays;
 }

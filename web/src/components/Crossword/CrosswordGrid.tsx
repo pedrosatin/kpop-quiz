@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import {
@@ -43,7 +44,8 @@ export function lettersFrom(raw: string, key: string, wordCells: readonly string
   const offset = wordCells.indexOf(key);
   const updates: Record<string, string> = {};
   for (let i = 0; i < Math.max(1, letters.length) && offset + i < wordCells.length; i++) {
-    updates[wordCells[offset + i]!] = letters[i] ?? "";
+    const cell = wordCells[offset + i] ?? key;
+    updates[cell] = letters[i] ?? "";
   }
   return updates;
 }
@@ -97,7 +99,8 @@ function keepSquareInFrame(input: HTMLInputElement): void {
   const grid = input.closest<HTMLElement>('.crossword-grid');
   const frame = grid?.parentElement;
   if (!grid || !frame || grid.scrollWidth <= grid.clientWidth) return;
-  const square = input.parentElement!.getBoundingClientRect();
+  const cell = requireDefined(input.parentElement, "Missing crossword square for input");
+  const square = cell.getBoundingClientRect();
   const fade = parseFloat(getComputedStyle(frame, '::after').width) || 0;
   const offset = sidewaysOffset(square, frame.getBoundingClientRect(), fade);
   if (offset) grid.scrollBy({ left: offset, behavior: 'instant' });
@@ -137,7 +140,7 @@ function eraseSquare(key: string, input: HTMLInputElement, wordCells: readonly s
   const target = input.value ? key : wordCells[wordCells.indexOf(key) - 1];
   if (!target) return;
   onLetters({ [target]: '' });
-  const square = inputs[target]!;
+  const square = requireDefined(inputs[target], "Missing input for crossword square");
   square.value = '';
   square.focus();
   keepSquareVisible(square);
@@ -205,14 +208,15 @@ export function CrosswordGrid({ puzzle, messages, values, finished, selected, in
     onLetters(updates);
     keepSquareVisible(input);
     if (!typed) return;
-    const next = selectedCells[Math.min(selectedCells.indexOf(key) + typed, selectedCells.length - 1)]!;
+    const nextIndex = Math.min(selectedCells.indexOf(key) + typed, selectedCells.length - 1);
+    const next = requireDefined(selectedCells[nextIndex], "Missing crossword square for typed letters");
     inputs.current?.[next]?.focus();
   };
 
   const onKeyDown = (row: number, col: number, event: KeyboardEvent) => {
     if (event.key === 'Backspace') {
       event.preventDefault();
-      eraseSquare(cellKey(row, col), event.currentTarget as HTMLInputElement, selectedCells, inputs.current!, onLetters);
+      eraseSquare(cellKey(row, col), event.currentTarget as HTMLInputElement, selectedCells, requireDefined(inputs.current, "Missing crossword inputs"), onLetters);
       return;
     }
     const delta = ARROWS[event.key];
@@ -254,7 +258,10 @@ export function CrosswordGrid({ puzzle, messages, values, finished, selected, in
               onFocus={(input) => {
                 cursor.current = k;
                 input.select();
-                if (!clues.includes(selected)) onSelectEntry(puzzle.entries.indexOf(clues[0]!));
+                if (!clues.includes(selected)) {
+                  const firstClue = requireDefined(clues[0], "Missing clue for crossword square");
+                  onSelectEntry(puzzle.entries.indexOf(firstClue));
+                }
                 keepSquareVisible(input);
               }}
               onClick={() => toggle.click(k, clues)}

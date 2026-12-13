@@ -172,7 +172,7 @@ export function installStickyBarSpace(doc: Document = document): () => void {
     const now = measure(bar);
     const scroll = followGrowth ? growthScroll(last, now) : 0;
     publish(now.height);
-    if (scroll > 0) view!.scrollBy(0, scroll);
+    if (scroll > 0) view?.scrollBy(0, scroll);
     last = measure(bar);
   }
 

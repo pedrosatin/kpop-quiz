@@ -158,8 +158,8 @@ function brokenHeaderWords(page: Page) {
       const text = node.textContent ?? "";
       for (const match of text.matchAll(/\S+/g)) {
         const range = document.createRange();
-        range.setStart(node, match.index!);
-        range.setEnd(node, match.index! + match[0].length);
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
         const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
         if (tops.size > 1) broken.push(match[0]);
       }

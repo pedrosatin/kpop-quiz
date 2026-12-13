@@ -1,8 +1,8 @@
 export function measureStrandsLayout() {
-  const actionsEl = document.querySelector(".word-search-actions, .game-actions") as HTMLElement | null;
+  const actionsEl = document.querySelector(".word-search-actions, .game-actions");
   const messageEl = document.querySelector(
     ".word-search-actions .word-search-message:not(.visually-hidden), .game-actions .game-actions-message:not(.visually-hidden)",
-  ) as HTMLElement | null;
+  );
   const rows = [...document.querySelectorAll(".word-search-row")];
   const firstRow = rows[0]?.getBoundingClientRect();
   const lastRow = rows[rows.length - 1]?.getBoundingClientRect();

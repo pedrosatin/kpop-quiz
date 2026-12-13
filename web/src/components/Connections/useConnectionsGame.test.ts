@@ -5,7 +5,8 @@ import type { ConnectionsPuzzle } from "../../lib/quiz-types";
 import { createInitialPlayerStats, loadPlayerStats } from "../../lib/player-stats";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { throwOnLocalStorage } from "../../test/throwing-storage";
-import { connectionsMatchId, loadSavedState, useConnectionsGame } from "./useConnectionsGame";
+import { loadSavedState } from "./connections-save";
+import { connectionsMatchId, useConnectionsGame } from "./useConnectionsGame";
 
 const puzzle = validPuzzleJson as unknown as ConnectionsPuzzle;
 

@@ -6,7 +6,12 @@ import type { FeedbackState } from "./feedback-state";
 import { FeedbackVoteButtons } from "./feedback-vote-buttons";
 import { useFeedback } from "./useFeedback";
 
-export function Feedback({ locale, site = import.meta.env.PUBLIC_TBBC_SITE_KEY || "" }: { locale: Locale; site?: string }) {
+function defaultSiteKey(): string {
+  const key: unknown = import.meta.env.PUBLIC_TBBC_SITE_KEY;
+  return typeof key === "string" ? key : "";
+}
+
+export function Feedback({ locale, site = defaultSiteKey() }: { locale: Locale; site?: string }) {
   const t = feedbackCopy[locale];
   const { visible, state, value, setValue, commentInput, vote, comment, dismiss } = useFeedback(locale, site);
   if (!visible || !site) return null;

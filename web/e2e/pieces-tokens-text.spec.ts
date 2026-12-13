@@ -122,7 +122,7 @@ for (const width of [360, 390]) {
             range.setStart(text, match.index);
             range.setEnd(text, match.index + match[0].length);
             const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-            if (lines.size > 1) found.push(text.parentElement!.textContent!.trim().slice(0, 60));
+            if (lines.size > 1) found.push(text.parentElement.textContent.trim().slice(0, 60));
           }
         }
         return found;

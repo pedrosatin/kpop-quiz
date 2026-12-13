@@ -24,7 +24,7 @@ function parseJson(raw: string): unknown {
 function isRoundEvents(events: unknown, round: readonly MapPilotEvent[]): events is string[] {
   return Array.isArray(events)
     && events.length === round.length
-    && events.every((id, i) => id === round[i]!.event_mbid);
+    && events.every((id, i) => id === round[i]?.event_mbid);
 }
 
 function isPlayableAnswers(answers: unknown, playableFeatures: ReadonlySet<string>): answers is string[] {

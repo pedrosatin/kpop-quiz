@@ -15,8 +15,9 @@ export function measureBoardMetrics(list: HTMLElement): BoardMetrics {
     return { top: rect.top - listTop, height: rect.height };
   });
   let gap = 0;
-  if (metrics.length > 1) {
-    gap = Math.max(0, metrics[1]!.top - (metrics[0]!.top + metrics[0]!.height));
+  const [first, second] = metrics;
+  if (first && second) {
+    gap = Math.max(0, second.top - (first.top + first.height));
   } else if (typeof getComputedStyle === "function") {
     const parsed = parseFloat(getComputedStyle(list).rowGap);
     if (Number.isFinite(parsed) && parsed > 0) gap = parsed;
@@ -25,12 +26,8 @@ export function measureBoardMetrics(list: HTMLElement): BoardMetrics {
 }
 
 export function insertionIndex(pointerRelY: number, metrics: readonly CardMetric[], gap: number): number {
-  if (metrics.length <= 1) return 0;
-  for (let i = 0; i < metrics.length - 1; i++) {
-    const metric = metrics[i]!;
-    if (pointerRelY < metric.top + metric.height + gap / 2) return i;
-  }
-  return metrics.length - 1;
+  const index = metrics.findIndex((metric) => pointerRelY < metric.top + metric.height + gap / 2);
+  return index < 0 ? Math.max(0, metrics.length - 1) : index;
 }
 
 export function neighborShift(index: number, fromIndex: number, targetIndex: number, draggedSpan: number): number {

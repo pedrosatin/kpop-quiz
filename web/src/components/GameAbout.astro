@@ -3,7 +3,7 @@ import type { Locale } from "../lib/quiz-types";
 import type { GameAboutKey } from "../i18n/game-about";
 import { getMessages } from "../i18n/catalog";
 import type { SeoRouteKey } from "../i18n/catalog";
-import { SEO_ROUTES } from "../lib/seo-routes";
+import { seoRoute } from "../lib/seo-routes";
 import { hyphenParts } from "../lib/no-break-hyphen";
 
 interface Props {
@@ -27,9 +27,7 @@ const relatedGames = {
   strands: ["wordSearch", "crossword"],
 } as const satisfies Record<GameAboutKey, readonly SeoRouteKey[]>;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const routes = relatedGames[game].map((key) =>
-  SEO_ROUTES.find((route) => route.key === key && route.locale === locale)!
-);
+const routes = relatedGames[game].map((key) => ({ key, path: seoRoute(key, locale).path }));
 ---
 <div class="game-about" data-testid="game-about">
   <section aria-labelledby={id("play")}>

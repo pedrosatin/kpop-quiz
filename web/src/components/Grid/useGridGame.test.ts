@@ -21,7 +21,7 @@ import reusedGridJson from "../../tests/fixtures/grid.reused-20261112.json";
 
 const today = "2026-11-14";
 const reuseDay = publication13.reference_date; // 2026-11-13
-const originDay = publication13.grid_reference_date!; // 2026-11-12
+const originDay = publication13.grid_reference_date; // 2026-11-12
 const reusedGrid = reusedGridJson as unknown as IntersectionGrid;
 
 function board(gridId: string, referenceDate = today): IntersectionGrid {

@@ -52,10 +52,10 @@ function runVerify(dir: string, ...args: string[]) {
 
 const logger = { info: () => {} };
 
-async function buildWithBase(base: string, dir: string) {
+function buildWithBase(base: string, dir: string) {
   const integration = stagingCsp();
-  await (integration.hooks["astro:config:done"] as any)({ config: { base } });
-  await (integration.hooks["astro:build:done"] as any)({ dir: pathToFileURL(`${dir}/`), logger });
+  integration.hooks["astro:config:done"]({ config: { base } });
+  integration.hooks["astro:build:done"]({ dir: pathToFileURL(`${dir}/`), logger });
 }
 
 describe("csp-verify", () => {
@@ -167,9 +167,9 @@ describe("staging meta policy", () => {
       .toBe("script-src 'none'; object-src 'none'");
   });
 
-  it("adds the meta policy before every script in a build with a base path", async () => {
+  it("adds the meta policy before every script in a build with a base path", () => {
     const dir = site(`/*\n  Content-Security-Policy: ${POLICY}\n`, { "index.html": PAGE, "en/index.html": PAGE });
-    await buildWithBase("/kpop-quiz/", dir);
+    buildWithBase("/kpop-quiz/", dir);
     for (const page of ["index.html", "en/index.html"]) {
       const html = readFileSync(join(dir, page), "utf8");
       expect(pageMetaPolicy(html)).toBe(stagingMetaPolicy(POLICY));
@@ -179,18 +179,18 @@ describe("staging meta policy", () => {
     expect(verifyDist(dir, { requireMeta: true })).toEqual([]);
   });
 
-  it("leaves the production build, served from the root, untouched", async () => {
+  it("leaves the production build, served from the root, untouched", () => {
     const dir = site(`/*\n  Content-Security-Policy: ${POLICY}\n`);
-    await buildWithBase("/", dir);
+    buildWithBase("/", dir);
     expect(readFileSync(join(dir, "index.html"), "utf8")).toBe(PAGE);
   });
 
-  it("fails the staging build when the policy would block one of its scripts", async () => {
+  it("fails the staging build when the policy would block one of its scripts", () => {
     const dir = site(`/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n`);
-    await expect(buildWithBase("/kpop-quiz", dir)).rejects.toThrow(/missing from script-src/);
+    expect(() => buildWithBase("/kpop-quiz", dir)).toThrow(/missing from script-src/);
   });
 
-  it("checks a page with a meta policy against the meta, which drops the analytics hosts", async () => {
+  it("checks a page with a meta policy against the meta, which drops the analytics hosts", () => {
     const gtag = withScript("https://www.googletagmanager.com/gtag/js?id=G-TEST123");
     const dir = site(`/*\n  Content-Security-Policy: ${GTM_POLICY}\n`, {
       "header-only.html": gtag,
@@ -200,7 +200,7 @@ describe("staging meta policy", () => {
       `${join(dir, "with-meta.html")}: external script https://www.googletagmanager.com/gtag/js?id=G-TEST123 is not allowed by script-src in the meta Content-Security-Policy`,
     ]);
     const staging = site(`/*\n  Content-Security-Policy: ${GTM_POLICY}\n`, { "index.html": gtag });
-    await expect(buildWithBase("/kpop-quiz/", staging)).rejects.toThrow(/gtag\/js.*in the meta Content-Security-Policy/);
+    expect(() => buildWithBase("/kpop-quiz/", staging)).toThrow(/gtag\/js.*in the meta Content-Security-Policy/);
   });
 
   it("rejects a meta policy that differs from _headers or follows a script", () => {

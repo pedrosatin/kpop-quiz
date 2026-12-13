@@ -109,7 +109,7 @@ describe("map pilot game", () => {
       answer(view, event.country_iso_3166_1);
       expect(view.container.querySelector(".game-actions.is-correct")).toHaveAttribute("data-feedback", "correct");
       expect(getByRole("status").textContent).toContain("Resposta correta.");
-      const links = Array.from(document.querySelectorAll(".map-pilot-evidence a")) as HTMLAnchorElement[];
+      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".map-pilot-evidence a"));
       expect(links.map((link) => link.href)).toContain(event.source_url);
       expect(links.map((link) => link.href)).toContain(event.musicbrainz_event_url);
       next(view, index === round.length - 1 ? "Ver resultado" : "Próxima data");
@@ -238,7 +238,7 @@ describe("map pilot next date guard", () => {
 describe("map pilot country list and select", () => {
   it("lists the countries in alphabetical order of the page's language", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
-    const names = Array.from(view.container.querySelectorAll(".map-pilot-country")).map((button) => button.textContent!);
+    const names = Array.from(view.container.querySelectorAll(".map-pilot-country")).map((button) => button.textContent);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "pt-BR")));
     const options = Array.from(view.container.querySelectorAll(".map-pilot-select option")).slice(1).map((option) => option.textContent);
     expect(options).toEqual(names);
@@ -381,7 +381,7 @@ function measuredMap(map: MapBox, narrow: boolean) {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     if (!this.classList.contains("map-pilot-world-map")) return measure.call(this);
     const { left, top, width, height } = map;
-    return { left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) } as DOMRect;
+    return { left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) };
   });
 }
 
@@ -682,7 +682,7 @@ describe("map pilot on wide screens", () => {
 describe("map pilot action bar", () => {
   function barButtons(view: View): string[] {
     const bar = view.container.querySelector(".map-pilot-actions") as HTMLElement;
-    return Array.from(bar.querySelectorAll("button")).map((button) => button.textContent!.trim());
+    return Array.from(bar.querySelectorAll("button")).map((button) => button.textContent.trim());
   }
 
   it("shows Answer and Desistir before the answer and only Next after it", () => {
@@ -1049,9 +1049,9 @@ describe("map pilot result", () => {
     await share(view);
     const failed = "Não deu para copiar. Selecione o texto abaixo e copie.";
     expect(liveRegion(view.container)).toHaveTextContent(failed);
-    const field = view.getByRole("textbox", { name: "Texto do resultado" }) as HTMLTextAreaElement;
+    const field = view.getByRole("textbox", { name: "Texto do resultado" });
     expect(field).toHaveAttribute("readonly");
-    expect(field.value).toBe(mapShareText(DATE, round, oneWrong, "pt-BR"));
+    expect(field).toHaveValue(mapShareText(DATE, round, oneWrong, "pt-BR"));
     expect(field).toHaveAccessibleDescription(failed);
   });
 
@@ -1088,7 +1088,7 @@ describe("map pilot result", () => {
     const toggle = view.getByRole("button", { name: "Ocultar fonte" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    const items = Array.from(panel.querySelectorAll("li.review-item")) as HTMLElement[];
+    const items = Array.from(panel.querySelectorAll<HTMLLIElement>("li.review-item"));
     expect(items).toHaveLength(round.length);
     for (const [index, event] of round.entries()) {
       expect(items[index]).toHaveTextContent(`País correto: ${label(event.country_iso_3166_1)}`);
@@ -1132,7 +1132,7 @@ describe("map pilot result", () => {
     expect(toggle).toHaveAccessibleName("Ocultar fonte");
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(panel).not.toHaveAttribute("hidden");
-    const items = Array.from(panel.querySelectorAll("li.review-item")) as HTMLElement[];
+    const items = Array.from(panel.querySelectorAll<HTMLLIElement>("li.review-item"));
     expect(items).toHaveLength(10);
 
     const wrongEvent = round[1]!;

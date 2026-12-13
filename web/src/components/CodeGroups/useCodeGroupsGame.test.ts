@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import fixture from "../../../public/data/code-groups.pilot.json";
-import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import { throwOnLocalStorage } from "../../test/throwing-storage";
 import { clearCodeGroupsSave, codeGroupsStorageKey, loadCodeGroupsSave, storeCodeGroupsSave } from "./code-groups-save";
 import { codeGroupsMatchId, useCodeGroupsGame } from "./useCodeGroupsGame";
@@ -10,12 +9,12 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 it("names the match after the puzzle id", () => {
-  const puzzle = fixture as CodeGroupsPuzzle;
+  const puzzle = fixture;
   expect(codeGroupsMatchId(puzzle)).toBe(`code-${puzzle.puzzle_id}`);
 });
 
 it("counts same-turn duplicate submission once and refuses a later repeat without an attempt", async () => {
-  const puzzle = fixture as CodeGroupsPuzzle;
+  const puzzle = fixture;
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
   const guess = [...puzzle.secret].reverse();
   await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
@@ -36,7 +35,7 @@ it("counts same-turn duplicate submission once and refuses a later repeat withou
 });
 
 it("plays a guess without a save when localStorage throws", async () => {
-  const puzzle = fixture as CodeGroupsPuzzle;
+  const puzzle = fixture;
   localStorage.setItem(codeGroupsStorageKey("2000-01-01"), "{}");
   throwOnLocalStorage();
   expect(loadCodeGroupsSave(puzzle)).toBeNull();

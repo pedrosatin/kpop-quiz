@@ -118,14 +118,13 @@ export function DailyNext({
 
   const secondsLeft = Math.ceil((plan.deadline - now) / 1000);
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const shareBlock = plan.setShareText ? (
+  const { setShareText } = plan;
+  const shareBlock = setShareText ? (
     <div class="daily-set-share">
       <button
         type="button"
         class="btn btn-primary"
-        onClick={() => {
-          void handleShare(plan.setShareText!);
-        }}
+        onClick={() => { void handleShare(setShareText); }}
       >
         {copied ? <span class="share-label" data-copied="" data-reduced-motion="fade">{messages.copiedToClipboard}</span> : messages.dailySetShare}
       </button>
@@ -137,11 +136,11 @@ export function DailyNext({
             class="share-preview"
             readOnly
             rows={6}
-            value={plan.setShareText}
+            value={setShareText}
             aria-label={messages.shareTextLabel}
             aria-describedby={shareFailedId}
-            onFocus={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
-            onClick={(event) => (event.currentTarget as HTMLTextAreaElement).select()}
+            onFocus={(event) => (event.currentTarget).select()}
+            onClick={(event) => (event.currentTarget).select()}
           />
         </div>
       ) : null}

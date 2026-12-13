@@ -89,7 +89,7 @@ for (const row of crosswordMatrix) {
         // Scroll, then return through a native tap/click and edit the last square.
         await page.mouse.wheel(0, 280);
         await last.scrollIntoViewIfNeeded();
-        if (width! < 600) { await last.tap(); await last.tap(); } else { await last.click(); await last.click(); }
+        if (width < 600) { await last.tap(); await last.tap(); } else { await last.click(); await last.click(); }
         await page.keyboard.type('7');
         await expect(last).toHaveValue('7');
         expect((await geometry(last)).visible).toBe(true);

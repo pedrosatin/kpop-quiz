@@ -1,3 +1,4 @@
+import { cloneSessionManifest } from "../test/session-manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadQuizSession, loadQuizSessionWithAvailability, QuizArtifactError } from "./session-loader";
 import type { QuizSession } from "../lib/quiz-types";
@@ -50,7 +51,7 @@ describe("published session loader", () => {
     const bytes = new TextEncoder().encode(`${JSON.stringify(changed)}\n`);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const changedManifest = structuredClone(manifest);
+    const changedManifest = cloneSessionManifest();
     changedManifest.sessions["pt-BR.standard"].sha256 = sha256;
     vi.stubGlobal("fetch", legacyWorld()
       .mockResolvedValueOnce(new Response(JSON.stringify(changedManifest)))
@@ -59,7 +60,7 @@ describe("published session loader", () => {
   });
 
   it("rejects a manifest path that attempts directory traversal", async () => {
-    const changedManifest = structuredClone(manifest) as Record<string, any>;
+    const changedManifest = cloneSessionManifest();
     changedManifest.sessions["en.standard"].path = `../session.en.standard.${changedManifest.sessions["en.standard"].sha256}.json`;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(changedManifest))));
     await expect(loadQuizSession("en", "standard")).rejects.toEqual(new QuizArtifactError("invalid"));
@@ -75,12 +76,12 @@ describe("published session loader", () => {
   });
 
   it("rejects evidence that does not identify its fact", async () => {
-    const changed = structuredClone(ptSession) as Record<string, any>;
-    delete changed.questions[0].evidence[0].fact_base_id;
+    const changed = structuredClone(ptSession);
+    Reflect.deleteProperty(changed.questions[0]!.evidence[0]!, "fact_base_id");
     const bytes = new TextEncoder().encode(`${JSON.stringify(changed)}\n`);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const changedManifest = structuredClone(manifest);
+    const changedManifest = cloneSessionManifest();
     changedManifest.sessions["pt-BR.standard"].sha256 = sha256;
     vi.stubGlobal("fetch", legacyWorld()
       .mockResolvedValueOnce(new Response(JSON.stringify(changedManifest)))
@@ -89,7 +90,7 @@ describe("published session loader", () => {
   });
 
   it("loads a daily session when theme is daily", async () => {
-    const dailyManifest = structuredClone(manifest) as Record<string, any>;
+    const dailyManifest = cloneSessionManifest();
     dailyManifest.sessions["daily.pt-BR.standard"] = structuredClone(dailyManifest.sessions["pt-BR.standard"]);
     dailyManifest.sessions["daily.pt-BR.standard"].path = `session.daily.pt-BR.standard.${dailyManifest.sessions["pt-BR.standard"].sha256}.json`;
     for (const mode of ["assisted", "expert"]) {
@@ -99,7 +100,7 @@ describe("published session loader", () => {
         session_id: "0".repeat(64),
       };
     }
-    for (const mode of ["assisted", "standard", "expert"]) {
+    for (const mode of ["assisted", "standard", "expert"] as const) {
       dailyManifest.sessions[`daily.en.${mode}`] = {
         path: `session.daily.en.${mode}.${"0".repeat(64)}.json`,
         sha256: "0".repeat(64),
@@ -126,7 +127,7 @@ describe("published session loader", () => {
   });
 
   it("continues combining after an index contains only duplicate questions", async () => {
-    const combinedManifest = structuredClone(manifest) as Record<string, any>;
+    const combinedManifest = cloneSessionManifest();
     const artifacts = new Map<string, string>();
     for (const decade of [1990, 2010]) {
       const session = structuredClone(ptSession) as unknown as QuizSession;

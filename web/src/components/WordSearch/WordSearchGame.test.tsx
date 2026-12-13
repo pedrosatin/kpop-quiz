@@ -42,7 +42,7 @@ function layOutCells(): () => void {
     const col = Number(this.dataset.col ?? 0);
     const x = col * PITCH;
     const y = row * PITCH;
-    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) } as DOMRect;
+    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) };
   });
   return () => spy.mockRestore();
 }
@@ -378,20 +378,20 @@ describe("WordSearch action bar", () => {
       tap(7, 10);
       tap(4, 10);
       expect(region).toHaveTextContent(t.partialFeedback("SHIN"));
-      messages.add(region.textContent!);
+      messages.add(region.textContent);
 
       // (0, 0) then (1, 2): not on one line, so (1, 2) becomes the start.
       tap(0, 0);
       tap(1, 2);
       expect(region).toHaveTextContent(t.offLineFeedback("L", puzzle.grid[1]![2]!));
       expect(at(1, 2)).toHaveClass("is-anchor");
-      messages.add(region.textContent!);
+      messages.add(region.textContent);
 
       tap(1, 2);
       tap(0, 1);
       tap(0, 3);
       expect(region).toHaveTextContent(t.missFeedback("HTA"));
-      messages.add(region.textContent!);
+      messages.add(region.textContent);
 
       expect(messages.size).toBe(3);
     });
@@ -667,7 +667,7 @@ describe("WordSearch end of puzzle", () => {
     const title = screen.getByRole("heading", { level: 2, name: "Achou todas!" });
     const summary = document.getElementById(title.getAttribute("aria-describedby")!)!;
     expect(summary).toHaveClass("word-search-result-summary");
-    expect(title).toHaveAccessibleDescription(summary.textContent!);
+    expect(title).toHaveAccessibleDescription(summary.textContent);
   });
 });
 

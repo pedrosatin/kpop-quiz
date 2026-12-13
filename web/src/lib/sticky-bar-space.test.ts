@@ -14,7 +14,7 @@ const boxes = new Map<Element, Box>();
 
 function rectOf(el: Element): DOMRect {
   const box = boxes.get(el) ?? { top: 0, height: 0 };
-  return { top: box.top, bottom: box.top + box.height, height: box.height, left: 0, right: 100, width: 100, x: 0, y: box.top, toJSON() {} } as DOMRect;
+  return { top: box.top, bottom: box.top + box.height, height: box.height, left: 0, right: 100, width: 100, x: 0, y: box.top, toJSON() {} };
 }
 
 /** jsdom has no ResizeObserver: this one lets a test report a resize. */

@@ -143,7 +143,7 @@ async function expectTouchTarget(page: Page, id: string) {
 async function barControls(page: Page): Promise<string[]> {
   return page.locator(".map-pilot-actions").evaluate((bar) => [...bar.querySelectorAll<HTMLElement>("button, select")]
     .filter((el) => el.getClientRects().length > 0)
-    .map((el) => (el.tagName === "SELECT" ? "select" : el.textContent!.trim())));
+    .map((el) => (el.tagName === "SELECT" ? "select" : el.textContent.trim())));
 }
 
 /** Every control of the bar sits inside the bar's padding. */
@@ -155,7 +155,7 @@ async function expectBarControlsInside(page: Page) {
     const right = rect.right - parseFloat(style.paddingRight);
     return [...bar.querySelectorAll<HTMLElement>("button, select")]
       .filter((el) => el.getClientRects().length > 0)
-      .map((el) => ({ el: el.textContent!.trim().slice(0, 20), rect: el.getBoundingClientRect() }))
+      .map((el) => ({ el: el.textContent.trim().slice(0, 20), rect: el.getBoundingClientRect() }))
       .filter(({ rect: box }) => box.left < left - 0.5 || box.right > right + 0.5)
       .map(({ el, rect: box }) => `${el}: ${box.left.toFixed(1)}-${box.right.toFixed(1)} outside ${left.toFixed(1)}-${right.toFixed(1)}`);
   });

@@ -99,7 +99,7 @@ function save({
 const CATALOG_VERSION = "catalog-test-v1";
 
 function catalogSession(base: QuizSession = general): QuizSession {
-  const session = structuredClone(base) as QuizSession;
+  const session = structuredClone(base);
   session.catalog_version = CATALOG_VERSION;
   return session;
 }
@@ -172,7 +172,7 @@ describe("findFinishedDailySave", () => {
   });
 
   it("ignores a finished save from an earlier board of the same date", () => {
-    const oldBoard = structuredClone(daily) as QuizSession;
+    const oldBoard = structuredClone(daily);
     oldBoard.session_id = "old-board-session";
     oldBoard.dataset_version = "old-board-dataset";
     saveQuizProgress(save({
@@ -202,7 +202,7 @@ describe("checkOtherLocaleSaveCompatibility", () => {
   const buildCatalog = vi.mocked(buildCatalogSession);
 
   it("returns ok when the live published session still matches the save", async () => {
-    const live = structuredClone(general) as QuizSession;
+    const live = structuredClone(general);
     live.config = { ...live.config, language: "en" };
     const enSave = save({ session: live, locale: "en", questionIndex: 2 });
     loadLive.mockResolvedValue({ session: live, availableDecades: [], decades: [] });
@@ -212,10 +212,10 @@ describe("checkOtherLocaleSaveCompatibility", () => {
   });
 
   it("returns incompatible when the live session id drifted", async () => {
-    const live = structuredClone(general) as QuizSession;
+    const live = structuredClone(general);
     live.config = { ...live.config, language: "en" };
     const enSave = save({ session: live, locale: "en", questionIndex: 2 });
-    const drifted = structuredClone(live) as QuizSession;
+    const drifted = structuredClone(live);
     drifted.session_id = "b".repeat(64);
     loadLive.mockResolvedValue({ session: drifted, availableDecades: [], decades: [] });
 
@@ -256,7 +256,7 @@ describe("checkOtherLocaleSaveCompatibility", () => {
 
   it("maps a missing published artifact to incompatible", async () => {
     const enSave = save({
-      session: { ...structuredClone(general) as QuizSession, config: { ...general.config, language: "en" } },
+      session: { ...structuredClone(general), config: { ...general.config, language: "en" } },
       locale: "en",
       questionIndex: 1,
     });
@@ -267,7 +267,7 @@ describe("checkOtherLocaleSaveCompatibility", () => {
 
   it("maps an invalid published artifact to invalid", async () => {
     const enSave = save({
-      session: { ...structuredClone(general) as QuizSession, config: { ...general.config, language: "en" } },
+      session: { ...structuredClone(general), config: { ...general.config, language: "en" } },
       locale: "en",
       questionIndex: 1,
     });
@@ -316,7 +316,7 @@ describe("checkOtherLocaleSaveCompatibility", () => {
 
   it("rethrows a network or TypeError from the live load", async () => {
     const enSave = save({
-      session: { ...structuredClone(general) as QuizSession, config: { ...general.config, language: "en" } },
+      session: { ...structuredClone(general), config: { ...general.config, language: "en" } },
       locale: "en",
       questionIndex: 1,
     });

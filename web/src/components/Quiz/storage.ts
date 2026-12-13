@@ -283,8 +283,7 @@ export function progressMatchesSession(save: QuizProgressSave): boolean {
     return false;
   }
 
-  for (let i = 0; i < history.length; i++) {
-    const entry = history[i]!;
+  for (const [i, entry] of history.entries()) {
     const question = session.questions[i];
     if (!question || question.id !== entry.question_id) return false;
     if (
@@ -332,12 +331,10 @@ export function checkQuizProgressCompatibility(
     }
   }
   if (save.session.questions.length !== context.session.questions.length) return "incompatible";
-  for (let i = 0; i < save.session.questions.length; i++) {
-    if (save.session.questions[i]!.id !== context.session.questions[i]!.id) return "incompatible";
-    if (save.session.questions[i]!.semantic_id !== context.session.questions[i]!.semantic_id) {
-      return "incompatible";
-    }
-  }
+  if (!save.session.questions.every((question, i) => {
+    const current = context.session.questions[i];
+    return question.id === current?.id && question.semantic_id === current.semantic_id;
+  })) return "incompatible";
   return "ok";
 }
 
@@ -355,8 +352,7 @@ export function expandHistory(
   session: QuizSession,
 ): QuestionResult[] | null {
   const expanded: QuestionResult[] = [];
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!;
+  for (const [i, entry] of entries.entries()) {
     const question = session.questions[i];
     if (!question || question.id !== entry.question_id) return null;
     expanded.push({
