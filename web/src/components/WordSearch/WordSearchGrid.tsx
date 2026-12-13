@@ -41,6 +41,38 @@ export interface WordSearchGridProps {
   onKeyDown: (e: KeyboardEvent) => void;
 }
 
+function useGridGestureListeners(gesture: { current: Gesture | null }) {
+  useEffect(() => {
+    const stale = () => {
+      if (gesture.current) gesture.current.boxes = null;
+    };
+    const end = (e: PointerEvent) => {
+      if (gesture.current?.pointerId === e.pointerId) gesture.current = null;
+    };
+    window.addEventListener("scroll", stale, { capture: true, passive: true });
+    window.addEventListener("resize", stale);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => {
+      window.removeEventListener("scroll", stale, { capture: true });
+      window.removeEventListener("resize", stale);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+  }, [gesture]);
+}
+
+function useFocusedCellSync(gridRef: { current: HTMLDivElement | null }, focusedCell: CellCoord) {
+  useEffect(() => {
+    const focusedEl = gridRef.current?.querySelector<HTMLElement>(
+      `[data-row="${focusedCell.row}"][data-col="${focusedCell.col}"]`
+    );
+    if (focusedEl && document.activeElement && gridRef.current?.contains(document.activeElement)) {
+      focusedEl.focus();
+    }
+  }, [gridRef, focusedCell]);
+}
+
 /**
  * Shared letter grid used by Word Search and Strands. Pointer and keyboard
  * semantics stay in the caller; this component only renders cells and routes
@@ -67,33 +99,8 @@ export function WordSearchGrid({
 
   const activeCoordSet = new Set(activePath.map(cellKey));
 
-  useEffect(() => {
-    const focusedEl = gridRef.current?.querySelector<HTMLElement>(
-      `[data-row="${focusedCell.row}"][data-col="${focusedCell.col}"]`
-    );
-    if (focusedEl && document.activeElement && gridRef.current?.contains(document.activeElement)) {
-      focusedEl.focus();
-    }
-  }, [focusedCell]);
-
-  useEffect(() => {
-    const stale = () => {
-      if (gesture.current) gesture.current.boxes = null;
-    };
-    const end = (e: PointerEvent) => {
-      if (gesture.current?.pointerId === e.pointerId) gesture.current = null;
-    };
-    window.addEventListener("scroll", stale, { capture: true, passive: true });
-    window.addEventListener("resize", stale);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    return () => {
-      window.removeEventListener("scroll", stale, { capture: true });
-      window.removeEventListener("resize", stale);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-    };
-  }, []);
+  useFocusedCellSync(gridRef, focusedCell);
+  useGridGestureListeners(gesture);
 
   const cellBoxes = () => {
     const current = gesture.current;
@@ -124,6 +131,12 @@ export function WordSearchGrid({
     if (position) onCellPointerUp(position.row, position.col, e.pointerId);
   };
 
+  const gridRows = board.grid.map((rowLetters, r) => ({
+    id: `row-${r}`,
+    r,
+    rowLetters,
+  }));
+
   return (
     <div
       ref={gridRef}
@@ -140,8 +153,8 @@ export function WordSearchGrid({
         "--grid-cols": cols,
       }}
     >
-      {board.grid.map((rowLetters, r) => (
-        <div class="word-search-row" role="row" key={`row-${r}`}>
+      {gridRows.map(({ id, r, rowLetters }) => (
+        <div class="word-search-row" role="row" key={id}>
           {rowLetters.map((letter, c) => {
             const here = { row: r, col: c };
             const key = cellKey(here);

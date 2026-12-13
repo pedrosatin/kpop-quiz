@@ -21,6 +21,13 @@ export function ConnectionsTile({
   const displayName =
     displayNameProp || alignLoneLabel(item.labels[locale], item.canonical_name, item.id, locale);
 
+  let offset = 0;
+  const parts = tileNameParts(displayName).map((part) => {
+    const start = offset;
+    offset += part.length;
+    return { part, start };
+  });
+
   return (
     <button
       type="button"
@@ -31,9 +38,9 @@ export function ConnectionsTile({
       onClick={() => onToggle(item.id)}
     >
       <span class="connections-tile-text">
-        {tileNameParts(displayName).map((part, index) => (
-          <span key={index}>
-            {index > 0 && <span class="connections-tile-break">{"\u200B"}</span>}
+        {parts.map(({ part, start }) => (
+          <span key={`${start}:${part}`}>
+            {start > 0 && <span class="connections-tile-break">{"\u200B"}</span>}
             {part}
           </span>
         ))}

@@ -15,8 +15,8 @@ export function TimelineEvidenceList({ evidence, locale, entity }: {
   const messages = getMessages(locale);
   return (
     <ul class="timeline-evidence-list">
-      {evidence.map((ev, index) => (
-        <li key={`${ev.source_key}-${ev.revision_id}-${index}`} class="timeline-evidence-item">
+      {evidence.map((ev) => (
+        <li key={`${ev.source_key}-${ev.revision_id}-${ev.source_url}-${ev.locator}`} class="timeline-evidence-item">
           <SourceCitation
             url={ev.source_url} entity={entity}
             revision={ev.revision_id}

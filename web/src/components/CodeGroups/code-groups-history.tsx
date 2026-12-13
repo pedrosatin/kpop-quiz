@@ -7,8 +7,8 @@ export function CodeGroupsHistory({ history, label, messages }: { history: reado
     <>
       <h2>{messages.codeHistoryHeading}</h2>
       <ol class="code-history">
-        {history.map((guess, index) => (
-          <li key={index}>
+        {history.map((guess) => (
+          <li key={guess.ids.join("|")}>
             <span>{guess.ids.map(label).join(" / ")}</span>
             <strong>{messages.codeGuessSummary(guess.exact, guess.misplaced)}</strong>
           </li>

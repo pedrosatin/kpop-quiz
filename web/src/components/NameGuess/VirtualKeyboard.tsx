@@ -58,8 +58,8 @@ export function VirtualKeyboard({
       aria-label={t.keyboardAria}
       class="virtual-keyboard"
     >
-      {KEYBOARD_ROWS.map((row, rIdx) => (
-        <div key={rIdx} class="keyboard-row">
+      {KEYBOARD_ROWS.map((row) => (
+        <div key={row[0]} class="keyboard-row">
           {row.map((key) => {
             const isSpecial = key === "ENTER" || key === "BACKSPACE";
             const label =

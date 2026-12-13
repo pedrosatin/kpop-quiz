@@ -13,7 +13,7 @@ vi.mock("./StatsModal", () => {
         <div data-testid="mock-stats-modal">
           <span data-testid="mock-initial-tab">{initialTab}</span>
           <span data-testid="mock-return-focus">{returnFocusRef?.current?.id ?? "none"}</span>
-          <button data-testid="mock-close-btn" onClick={onClose}>Close</button>
+          <button type="button" data-testid="mock-close-btn" onClick={onClose}>Close</button>
         </div>
       );
     })

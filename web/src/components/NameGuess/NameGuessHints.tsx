@@ -14,7 +14,7 @@ export function NameGuessHints({ hints, locale, lastHintRef }: NameGuessHintsPro
   return (
     <ol class="callout name-guess-hint-list">
       {hints.map((hint, index) => (
-        <li key={index} tabIndex={-1} ref={index === hints.length - 1 ? lastHintRef : null}>
+        <li key={hint.text[locale]} tabIndex={-1} ref={index === hints.length - 1 ? lastHintRef : null}>
           <p>{hint.text[locale]}</p>
           {hint.evidence.map((source) => (
             <p key={`${source.source_url}:${source.locator}`} class="name-guess-evidence">
