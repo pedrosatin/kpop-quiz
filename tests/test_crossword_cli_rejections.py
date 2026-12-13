@@ -261,6 +261,7 @@ class CrosswordCliRejectionTest(unittest.TestCase):
         payload = self.board(edits(set_root("rows", 10), set_root("vocabulary", [])))
         result = subprocess.run(
             [sys.executable, "-m", "kpop_scraping.crossword_cli", "--verify", "/dev/stdin"],
+            check=False,
             cwd=ROOT,
             input=json.dumps(payload),
             capture_output=True,

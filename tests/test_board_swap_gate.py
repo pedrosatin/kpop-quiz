@@ -239,7 +239,7 @@ class BoardSwapGateTests(unittest.TestCase):
         self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 14, tzinfo=timezone.utc)), "2026-10-18")
         self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 15, tzinfo=timezone.utc)), "2026-10-19")
         with self.assertRaisesRegex(ValueError, "time zone"):
-            last_served_day(datetime(2026, 10, 19, 2, 15))
+            last_served_day(datetime(2026, 10, 19, 2, 15))  # noqa: DTZ001  # intentionally naive to test rejection
 
     def test_the_cli_reads_the_clock_from_now(self):
         self.publish_served_next()

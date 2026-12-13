@@ -58,6 +58,7 @@ from .puzzle_schema import serialize_evidence
 from .display_names import canonical_group_display, strip_zero_width
 from .quiz_models import Entity, Fact
 from .quiz_repository import _dataset_version, _load_entities, _load_facts
+from .quiz_utils import require_present
 from .strands_schema import (
     STRANDS_MAX_SIDE,
     STRANDS_MAX_WORDS,
@@ -939,8 +940,8 @@ def build_strands_payload(
     dataset_version: str,
     reference_date: date,
 ) -> dict[str, Any]:
-    assert theme.spangram is not None
-    entries = [_word_entry(theme.spangram, solved.paths[0], cols, theme.spangram_kind)]
+    spangram = require_present(theme.spangram, "theme.spangram is required", ValueError)
+    entries = [_word_entry(spangram, solved.paths[0], cols, theme.spangram_kind)]
     rest = sorted(zip(chosen, solved.paths[1:]), key=lambda item: item[0].word)
     entries.extend(_word_entry(word, path, cols, None) for word, path in rest)
     payload: dict[str, Any] = {
@@ -1054,8 +1055,8 @@ def generate_strands_puzzle(
         order = list(pass_themes)
         rng.shuffle(order)
         for theme in order:
-            assert theme.spangram is not None
-            target = area - len(theme.spangram.word)
+            spangram = require_present(theme.spangram, "theme.spangram is required", ValueError)
+            target = area - len(spangram.word)
             word_pool = theme.words
             if high_ids is not None and pass_index == 0 and theme.category != "has_member":
                 floored = tuple(

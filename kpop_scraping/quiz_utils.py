@@ -15,6 +15,17 @@ if TYPE_CHECKING:
     from .quiz_models import Fact
 
 
+def require_present[T](
+    value: T | None,
+    message: str,
+    error_type: type[Exception] = RuntimeError,
+) -> T:
+    """Return value when not None, else raise error_type(message)."""
+    if value is None:
+        raise error_type(message)
+    return value
+
+
 def hash_payload(payload: Any) -> str:
     return hashlib.sha256(canonical_json(payload)).hexdigest()
 

@@ -121,6 +121,9 @@ def open_url(
         )
     if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
         raise ValueError(f"max_bytes must be a positive integer, got {max_bytes!r}")
-    request = Request(url, headers={**(headers or {}), "User-Agent": user_agent})
+    parsed = urlsplit(url)
+    if parsed.scheme.lower() not in {"http", "https"}:
+        raise ValueError(f"HTTP URL must use http or https scheme, got {url!r}")
+    request = Request(url, headers={**(headers or {}), "User-Agent": user_agent})  # noqa: S310  # scheme validated above as http/https
     response = (opener or urlopen)(request, timeout=timeout)
-    return _BoundedResponse(response, max_bytes, urlsplit(url).netloc)
+    return _BoundedResponse(response, max_bytes, parsed.netloc)

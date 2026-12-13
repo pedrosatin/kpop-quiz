@@ -44,7 +44,7 @@ class VennCliTests(unittest.TestCase):
     def run_cli(self, *extra):
         return subprocess.run([sys.executable, "-m", "kpop_scraping.venn_cli", "--database", str(self.database),
                                "--date", "2026-10-12", "--output", str(self.report), *extra],
-                              text=True, capture_output=True)
+                              check=False, text=True, capture_output=True)
 
     def update(self, sql):
         with closing(sqlite3.connect(self.database)) as c, c:
@@ -167,7 +167,7 @@ class VennCliTests(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(), original)
 
     def test_missing_database_or_overwriting_input_returns_error(self):
-        result = subprocess.run([sys.executable, "-m", "kpop_scraping.venn_cli", "--database", str(self.root / "missing.db")], capture_output=True)
+        result = subprocess.run([sys.executable, "-m", "kpop_scraping.venn_cli", "--database", str(self.root / "missing.db")], check=False, capture_output=True)
         self.assertEqual(result.returncode, 1)
         self.assertFalse((self.root / "missing.db").exists())
         original = self.database.read_bytes()

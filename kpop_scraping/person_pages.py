@@ -73,8 +73,9 @@ def collect_person_pages(
             reason = _page_rejection(page, request.qid)
             if reason:
                 _record(store, run_id, request, "rejected", reason, page)
+            elif page is None:
+                raise RuntimeError("unexpected missing page after validation")
             else:
-                assert page is not None
                 valid.append((request, page))
 
     kept = [_keep(store, run_id, request, page) for request, page in valid]

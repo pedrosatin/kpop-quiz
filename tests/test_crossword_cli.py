@@ -18,7 +18,7 @@ def checksum(p):
 class CrosswordCliTests(unittest.TestCase):
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, '-m', 'kpop_scraping.crossword_cli', *map(str, args)], cwd=ROOT, capture_output=True, text=True)
+        return subprocess.run([sys.executable, '-m', 'kpop_scraping.crossword_cli', *map(str, args)], check=False, cwd=ROOT, capture_output=True, text=True)
 
     def test_published_example_and_significant_digits(self):
         self.assertEqual(self.run_cli('--verify', PILOT).returncode, 0)

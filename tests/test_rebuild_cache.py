@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -100,6 +101,21 @@ class SchemaCacheTest(unittest.TestCase):
                 self.assertEqual(tables, set(rebuild_cache.PUBLIC_COLUMNS))
                 for table, columns in rebuild_cache.PUBLIC_COLUMNS.items():
                     self.assertEqual([row[1] for row in connection.execute(f"PRAGMA table_info({table})")], columns.split(","))
+
+    def test_refreshed_at_parses_utc_marker_with_timezone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "cache.db"
+            db.write_bytes(b"sqlite")
+            expected = datetime(2026, 11, 18, 12, 34, 56, tzinfo=UTC)
+            rebuild_cache.write_marker(db, expected)
+            parsed = rebuild_cache.refreshed_at(db)
+            self.assertEqual(parsed, expected)
+            self.assertEqual(parsed.tzinfo, UTC)
+
+            rebuild_cache.marker_path(db).write_text(
+                f"{rebuild_cache.schema_version()}\n{rebuild_cache.REFRESHED_AT_PREFIX}not-a-date\n"
+            )
+            self.assertIsNone(rebuild_cache.refreshed_at(db))
 
 
 # One test per scenario lets pytest-xdist spread the twenty generations across workers.

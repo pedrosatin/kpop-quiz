@@ -179,7 +179,7 @@ def _load_evidence(connection: sqlite3.Connection) -> dict[int, tuple[Evidence, 
         LEFT JOIN source_revisions sr ON sr.id=fe.source_revision_id
         LEFT JOIN source_pages sp ON sp.id=sr.source_page_id
         ORDER BY fe.fact_id, fe.evidence_type, fe.locator, fe.source_key
-        """
+        """  # noqa: S608  # column expressions are literal constants, no external input
     )
     for row in rows:
         if row["evidence_type"] == "wikipedia_revision":

@@ -197,7 +197,7 @@ def load_stage_names(connection: sqlite3.Connection) -> dict[str, tuple[str, tup
           AND sp.provider = 'wikipedia' AND sp.language = 'en'
           AND sp.wikidata_id = e.wikidata_id AND sp.revision_id = sr.external_revision_id
         ORDER BY e.wikidata_id
-        """
+        """  # noqa: S608  # timestamp_column is a literal constant
     ).fetchall()
     names = _wikidata_names(connection)
     accepted: dict[str, tuple[str, tuple[Evidence, ...]]] = {}

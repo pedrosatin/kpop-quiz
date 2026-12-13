@@ -39,10 +39,10 @@ def refreshed_at(database: Path) -> datetime | None:
     for line in marker_path(database).read_text().splitlines()[1:]:
         if line.startswith(REFRESHED_AT_PREFIX):
             try:
-                moment = datetime.strptime(line[len(REFRESHED_AT_PREFIX):].strip(), "%Y-%m-%dT%H:%M:%SZ")
+                moment = datetime.strptime(line[len(REFRESHED_AT_PREFIX):].strip(), "%Y-%m-%dT%H:%M:%S%z")
             except ValueError:
                 return None
-            return moment.replace(tzinfo=timezone.utc)
+            return moment.astimezone(timezone.utc)
     return None
 
 def install_reserve(target: Path) -> None:
@@ -66,10 +66,10 @@ def export_reserve(source: Path, target: Path) -> None:
     """Export a reviewed collection as a compact, publication-only SQLite reserve."""
     with sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True) as original, sqlite3.connect(":memory:") as output:
         for table, columns in PUBLIC_COLUMNS.items():
-            rows = original.execute(f"SELECT {columns} FROM {table} ORDER BY rowid")
+            rows = original.execute(f"SELECT {columns} FROM {table} ORDER BY rowid")  # noqa: S608  # table/columns from PUBLIC_COLUMNS
             names = columns.split(",")
             output.execute(f"CREATE TABLE {table} ({columns})")
-            output.executemany(f"INSERT INTO {table} VALUES ({','.join('?' for _ in names)})", rows)
+            output.executemany(f"INSERT INTO {table} VALUES ({','.join('?' for _ in names)})", rows)  # noqa: S608  # table from PUBLIC_COLUMNS; values bound
         output.commit()
         target.write_bytes(gzip.compress(output.serialize(), mtime=0))
 

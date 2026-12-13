@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
             report_clue_coverage(result["next"]["output_dir"], mode_str)
         report_skipped_next_day(result.get("next_skipped"))
         return 0
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # top-level CLI error boundary returning exit code 1
         sys.stderr.write(f"Daily puzzles generation failed: {single_line(str(exc))}\n")
         return 1
 

@@ -99,9 +99,9 @@ class GridMembershipTest(unittest.TestCase):
     def test_qualifiers_veto_temporally_contradictory_roster(self) -> None:
         for column, value in (('valid_to', '2021'), ('valid_from', '2027')):
             with self.subTest(column=column):
-                self.db.execute(f'UPDATE facts SET {column}=? WHERE value_entity_id=10001', (value,))
+                self.db.execute(f'UPDATE facts SET {column}=? WHERE value_entity_id=10001', (value,))  # noqa: S608  # column from literal test tuple
                 self.assertEqual(self.selected(), [])
-                self.db.execute(f'UPDATE facts SET {column}=NULL WHERE value_entity_id=10001')
+                self.db.execute(f'UPDATE facts SET {column}=NULL WHERE value_entity_id=10001')  # noqa: S608  # column from literal test tuple
         self.db.execute("UPDATE facts SET valid_from='2026', valid_to='2026' WHERE value_entity_id=10001")
         self.assertEqual(len(self.selected()), 5)
 
