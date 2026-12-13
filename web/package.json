@@ -27,8 +27,8 @@
     "lint:dead-code": "knip --no-progress"
   },
   "dependencies": {
-    "@astrojs/preact": "^6.1.6",
-    "astro": "^7.4.14",
+    "@astrojs/preact": "^6.1.7",
+    "astro": "^7.5.0",
     "preact": "^10.27.1"
   },
   "devDependencies": {
@@ -36,16 +36,16 @@
     "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/preact": "^3.2.6",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "axe-core": "^4.14.1",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.1.0",
     "knip": "6.55.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "^5.9.2",
     "vitest": "^5.1.0",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.1"
   }
 }
