@@ -86,16 +86,18 @@ class IntersectionGridCLITest(unittest.TestCase):
         fallback_conn = sqlite3.connect(":memory:")
         fallback_conn.row_factory = sqlite3.Row
         mock_connect.side_effect = [sqlite3.Error("URI not supported"), fallback_conn]
-        with patch("sys.stderr", io.StringIO()) as stderr_capture:
-            with patch("kpop_scraping.grid_cli.generate_intersection_grid") as mock_gen:
-                mock_gen.return_value = {"grid_id": "fallback", "dimensions": {"rows": 3, "cols": 3}}
-                stdout_capture = io.StringIO()
-                with patch("sys.stdout", stdout_capture):
-                    exit_code = cli_main([
-                        "--database", str(self.db_path),
-                        "--seed", "fallback-seed",
-                    ])
-                    self.assertEqual(exit_code, 0)
+        with (
+            patch("sys.stderr", io.StringIO()),
+            patch("kpop_scraping.grid_cli.generate_intersection_grid") as mock_gen,
+        ):
+            mock_gen.return_value = {"grid_id": "fallback", "dimensions": {"rows": 3, "cols": 3}}
+            stdout_capture = io.StringIO()
+            with patch("sys.stdout", stdout_capture):
+                exit_code = cli_main([
+                    "--database", str(self.db_path),
+                    "--seed", "fallback-seed",
+                ])
+                self.assertEqual(exit_code, 0)
 
 
     @patch("kpop_scraping.grid_cli.generate_intersection_grid")

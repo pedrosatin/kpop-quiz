@@ -125,8 +125,8 @@ class EmitterTests(unittest.TestCase):
         self.assertEqual(
             command_lines(stdout.getvalue()),
             [
-                "::warning title=Database not refreshed::Rebuild failed: maxlag 100%25%0A::error::x; "
-                "puzzles use the cached database"
+                ("::warning title=Database not refreshed::Rebuild failed: maxlag 100%25%0A::error::x; "
+                "puzzles use the cached database")
             ],
         )
 

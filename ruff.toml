@@ -3,6 +3,8 @@ line-length = 120
 extend-exclude = ["data", "web", "docs", "graphify-out", ".worktrees", ".scratch", ".agents", ".muse", ".metrics"]
 
 [lint]
+# Keep targeted suppressions valid when scoped checks disable their rule families.
+external = ["BLE001", "DTZ001", "S301", "S310", "S608"]
 select = [
     "E", "F", "B", "C90", "SIM", "UP", "PT",
     "RET", "PERF", "PIE", "RUF", "ISC", "PLE", "PLW1510", "ASYNC", "LOG",

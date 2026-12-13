@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -192,7 +193,7 @@ def validate_catalog_shard(payload: Any) -> None:
         _require(
             isinstance(indexes, list)
             and all(type(index) is int and 0 <= index < len(questions) for index in indexes)
-            and all(left < right for left, right in zip(indexes, indexes[1:])),
+            and all(left < right for left, right in pairwise(indexes)),
             f"catalog pool {pool_key}",
         )
         if pool_key != "all":
@@ -372,9 +373,11 @@ def catalog_coverage_lines(manifest: dict[str, Any], shards: dict[str, dict[str,
     """Report the published catalog the way the clue coverage is reported."""
     coverage = catalog_coverage(shards)
     lines = [
-        f"{label} [catalog {manifest['catalog_version'][:12]}, dataset {manifest['dataset_version'][:12]}, "
-        f"reference date {manifest['reference_date']}]: {len(shards)} shards, "
-        f"{sum(item['questions'] for item in coverage.values())} question variants"
+        (
+            f"{label} [catalog {manifest['catalog_version'][:12]}, dataset {manifest['dataset_version'][:12]}, "
+            f"reference date {manifest['reference_date']}]: {len(shards)} shards, "
+            f"{sum(item['questions'] for item in coverage.values())} question variants"
+        )
     ]
     for key in sorted(coverage):
         item = coverage[key]

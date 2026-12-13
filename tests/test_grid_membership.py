@@ -303,7 +303,7 @@ class ClosedRosterWithDepartureTest(unittest.TestCase):
             'label-starship', group, 'record_label', starship, None, None, None, None, None, None, (),
             (Evidence('label-starship', item.source_key, item.locator, infobox['source_url'], infobox['revision_id']),),
         )
-        criteria, _, _ = evaluate_group_criteria(selected + [label], {group.wikidata_id: group}, {group.wikidata_id})
+        criteria, _, _ = evaluate_group_criteria([*selected, label], {group.wikidata_id: group}, {group.wikidata_id})
         self.assertTrue({'label_starship', 'members_6'} <= criteria['Q19855151'])
         self.assertFalse({'members_5', 'members_7'} & criteria['Q19855151'])
 

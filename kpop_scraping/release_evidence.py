@@ -70,7 +70,7 @@ def collect_release_pages(
             found = client.get_pages_by_titles(tuple(item.title for item in batch))
             matched_pages.update(
                 (item.sequence, page)
-                for item, page in zip(batch, _match_pages(batch, found))
+                for item, page in zip(batch, _match_pages(batch, found), strict=True)
             )
 
     saved = 0

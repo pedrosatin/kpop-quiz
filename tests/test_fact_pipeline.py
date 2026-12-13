@@ -687,9 +687,8 @@ class FactPipelineTest(unittest.TestCase):
                 repository.snapshots,
                 "read",
                 side_effect=SnapshotIntegrityError("snapshot hash mismatch"),
-            ):
-                with self.assertRaisesRegex(SnapshotIntegrityError, "hash mismatch"):
-                    extract_facts(repository, FixtureWikidataClient(self.fixture))
+            ), self.assertRaisesRegex(SnapshotIntegrityError, "hash mismatch"):
+                extract_facts(repository, FixtureWikidataClient(self.fixture))
             self.assertEqual(self._counts(repository), counts)
             run = repository.connection.execute(
                 "SELECT status, error FROM fact_runs ORDER BY id DESC LIMIT 1"

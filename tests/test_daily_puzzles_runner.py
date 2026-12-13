@@ -2180,11 +2180,10 @@ class WordSearchThemeFallbackRunnerTests(unittest.TestCase):
         with patch(
             "kpop_scraping.daily_puzzles_runner.generate_daily_puzzles",
             side_effect=failing_word_search_for_day_after,
-        ):
-            with redirect_stderr(io.StringIO()):
-                result = run_daily_puzzles(
-                    database=self.db_path, output_dir=self.out_dir, reference_date=tomorrow, ahead=True
-                )
+        ), redirect_stderr(io.StringIO()):
+            result = run_daily_puzzles(
+                database=self.db_path, output_dir=self.out_dir, reference_date=tomorrow, ahead=True
+            )
 
         # A failure of the next day no longer fails the run: the day is the
         # promoted set, the result says why next/ was not built, the stale

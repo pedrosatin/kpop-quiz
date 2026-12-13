@@ -267,8 +267,7 @@ def load_latest_relevance_scores(connection: sqlite3.Connection) -> dict[str, in
         scores[str(row["wikidata_id"])] = int(row["relevance_score"])
         rows_count += 1
 
-    if current_run_id is not None:
-        if accepted and rows_count == len(scores) and set(scores) == accepted:
-            return scores
+    if current_run_id is not None and accepted and rows_count == len(scores) and set(scores) == accepted:
+        return scores
 
     return {}

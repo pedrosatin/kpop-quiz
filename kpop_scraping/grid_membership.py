@@ -24,7 +24,7 @@ _ROSTER = re.compile(
 Revision = tuple[str, int, int]
 _NUMBERS = dict(zip(
     ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen"),
-    range(2, 14),
+    range(2, 14), strict=True,
 ))
 
 def _roster(snippet: str, identities: dict[str, set[str]]) -> frozenset[str] | None:
@@ -66,8 +66,8 @@ def _former_member(snippet: str, person: Entity | None) -> bool:
 def _period_allows(fact: Fact, reference_date: date) -> bool:
     value = reference_date.isoformat()
     return not (
-        fact.valid_from and fact.valid_from > value[:len(fact.valid_from)]
-        or fact.valid_to and fact.valid_to < value[:len(fact.valid_to)]
+        (fact.valid_from and fact.valid_from > value[:len(fact.valid_from)])
+        or (fact.valid_to and fact.valid_to < value[:len(fact.valid_to)])
     )
 
 def grid_member_facts(
@@ -139,10 +139,10 @@ def grid_member_facts(
         revisions = {revision for revision, _ in lists}
         if any(
             (person in expected and bool(revisions & historical[statement]))
-            or person not in expected and (
+            or (person not in expected and (
                 current_claims[statement]
                 or not revisions <= historical[statement]
-            )
+            ))
             for statement, person in assertions[group].items()
         ):
             continue

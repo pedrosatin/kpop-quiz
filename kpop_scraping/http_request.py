@@ -31,7 +31,7 @@ class ResponseRefusedError(RuntimeError):
 
 class _NoDowngradeRedirectHandler(HTTPRedirectHandler):
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urlsplit(newurl).scheme
         if urlsplit(req.full_url).scheme == "https" and target != "https":
             fp.close()

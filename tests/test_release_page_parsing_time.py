@@ -45,8 +45,8 @@ def name_contexts(name):
         f"Alpha is the first EP by the duo Foo, a sub-unit of Bar consisting of members Taeyeon, {name}, and Tiffany.",
         f"Alpha is the first EP by the duo Foo, a sub-unit of Bar consisting of members Taeyeon, Tiffany, and {name}.",
         f"Alpha is a song by the group Twice from the reissue of their first studio album, {name} (2011).",
-        "Alpha is the first EP by the band Foo. It is the second release of the band "
-        f"since the departure of {name} on January 1, 2019.",
+        ("Alpha is the first EP by the band Foo. It is the second release of the band "
+        f"since the departure of {name} on January 1, 2019."),
     )
 
 
@@ -91,7 +91,7 @@ class TimeLimitTest(unittest.TestCase):
                 extract = f"{lead} {DATE_SENTENCE}"
                 with self.subTest(unit=unit, lead=lead[:60]):
                     found = self.timed(
-                        lambda: text_evidence("released_on", page(extract), ["Alpha"], [], DATE)
+                        lambda extract=extract: text_evidence("released_on", page(extract), ["Alpha"], [], DATE)
                     )
                     self.assertIsNone(found)
 
@@ -194,14 +194,14 @@ class ReleaseNameTest(unittest.TestCase):
     def test_review_sentences_outside_the_artist_credit(self):
         for lead in (
             "Alpha is the first EP by the duo Foo, a sub-unit of WJSN (Cosmic Girls).",
-            "Alpha is the first EP by the duo Foo, a sub-unit of Girls' Generation "
-            "consisting of members Taeyeon, Sol (Taeyang), and Tiffany.",
-            "Alpha is a song by the group Twice from the reissue of their first studio "
-            "album, Pinocchio (Danger) (2011).",
-            "Alpha is a song by the group Twice from the reissue of their first studio "
-            "album, Exodus (2015).",
-            "Alpha is the first EP by the band Day6. It is the second release of the band "
-            "since the departure of Jae (Park Jae-hyung) on January 1, 2019.",
+            ("Alpha is the first EP by the duo Foo, a sub-unit of Girls' Generation "
+            "consisting of members Taeyeon, Sol (Taeyang), and Tiffany."),
+            ("Alpha is a song by the group Twice from the reissue of their first studio "
+            "album, Pinocchio (Danger) (2011)."),
+            ("Alpha is a song by the group Twice from the reissue of their first studio "
+            "album, Exodus (2015)."),
+            ("Alpha is the first EP by the band Day6. It is the second release of the band "
+            "since the departure of Jae (Park Jae-hyung) on January 1, 2019."),
         ):
             with self.subTest(lead=lead):
                 extract, found = self.date(lead)

@@ -115,7 +115,6 @@ def build_name_guess_test_database() -> sqlite3.Connection:
         ("Q10000006", "group", "NewJeans", 2022, "Q483238", 5),
     ]
 
-    fact_id_seq = 1
     for qid, etype, cname, year, label_qid, members_count in groups:
         cur = conn.execute(
             "INSERT INTO entities(wikidata_id, entity_type, canonical_name) VALUES (?, ?, ?)",

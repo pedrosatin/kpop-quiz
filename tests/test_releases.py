@@ -202,51 +202,50 @@ class ReleaseFactTest(unittest.TestCase):
                     "http_status": 200,
                 })()
 
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "quiz.db") as repository:
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "quiz.db") as repository:
+            repository.connection.execute(
+                "INSERT INTO collection_runs(id,category,started_at,status) VALUES (1,'x','t','completed')"
+            )
+            repository.connection.execute(
+                "INSERT INTO wikidata_entity_snapshots(id,wikidata_id,external_revision_id,request_profile,snapshot_path,content_sha256,fetched_at) VALUES (1,'Q0',1,'subject-v1','fixture',?,'t')",
+                ("0" * 64,),
+            )
+            repository.connection.execute(
+                "INSERT INTO catalog_runs(id,classifier_version,started_at,status) VALUES (1,'v','t','completed')"
+            )
+            for qid in ("Q1", "Q2", "Q3"):
+                entity_id = repository.connection.execute(
+                    "INSERT INTO entities(entity_type,wikidata_id,canonical_name,snapshot_id,created_at,updated_at) VALUES ('group',?,?,1,'t','t')",
+                    (qid, qid),
+                ).lastrowid
+                page_id = repository.connection.execute(
+                    "INSERT INTO source_pages(provider,language,external_page_id,title,canonical_url,extract,fetched_at,last_run_id) VALUES ('wikipedia','en',?,?,?,'','t',1)",
+                    (int(qid[1:]), qid, f"https://example.test/{qid}"),
+                ).lastrowid
+                revision_id = repository.connection.execute(
+                    "INSERT INTO source_revisions(source_page_id,external_revision_id,snapshot_path,content_sha256,fetched_at) VALUES (?,?,?,?, 't')",
+                    (page_id, int(qid[1:]), f"{qid}.json.gz", "1" * 64),
+                ).lastrowid
                 repository.connection.execute(
-                    "INSERT INTO collection_runs(id,category,started_at,status) VALUES (1,'x','t','completed')"
+                    "INSERT INTO catalog_entries(source_page_id,source_revision_id,analyzed_wikidata_id,state,classifier_version,classified_at) VALUES (?,?,?,'accepted','v','t')",
+                    (page_id, revision_id, qid),
                 )
                 repository.connection.execute(
-                    "INSERT INTO wikidata_entity_snapshots(id,wikidata_id,external_revision_id,request_profile,snapshot_path,content_sha256,fetched_at) VALUES (1,'Q0',1,'subject-v1','fixture',?,'t')",
-                    ("0" * 64,),
+                    "INSERT INTO catalog_entity_links(source_page_id,entity_id,requested_wikidata_id,resolved_wikidata_id,linked_at) VALUES (?,?,?,?,?)",
+                    (page_id, entity_id, qid, qid, "2026-09-15T00:00:00+00:00"),
                 )
-                repository.connection.execute(
-                    "INSERT INTO catalog_runs(id,classifier_version,started_at,status) VALUES (1,'v','t','completed')"
-                )
-                for qid in ("Q1", "Q2", "Q3"):
-                    entity_id = repository.connection.execute(
-                        "INSERT INTO entities(entity_type,wikidata_id,canonical_name,snapshot_id,created_at,updated_at) VALUES ('group',?,?,1,'t','t')",
-                        (qid, qid),
-                    ).lastrowid
-                    page_id = repository.connection.execute(
-                        "INSERT INTO source_pages(provider,language,external_page_id,title,canonical_url,extract,fetched_at,last_run_id) VALUES ('wikipedia','en',?,?,?,'','t',1)",
-                        (int(qid[1:]), qid, f"https://example.test/{qid}"),
-                    ).lastrowid
-                    revision_id = repository.connection.execute(
-                        "INSERT INTO source_revisions(source_page_id,external_revision_id,snapshot_path,content_sha256,fetched_at) VALUES (?,?,?,?, 't')",
-                        (page_id, int(qid[1:]), f"{qid}.json.gz", "1" * 64),
-                    ).lastrowid
-                    repository.connection.execute(
-                        "INSERT INTO catalog_entries(source_page_id,source_revision_id,analyzed_wikidata_id,state,classifier_version,classified_at) VALUES (?,?,?,'accepted','v','t')",
-                        (page_id, revision_id, qid),
-                    )
-                    repository.connection.execute(
-                        "INSERT INTO catalog_entity_links(source_page_id,entity_id,requested_wikidata_id,resolved_wikidata_id,linked_at) VALUES (?,?,?,?,?)",
-                        (page_id, entity_id, qid, qid, "2026-09-15T00:00:00+00:00"),
-                    )
-                repository.connection.commit()
-                client = Client()
-                run_id = discover_releases(repository, client, group_limit=1, group_offset=1).run_id
-                groups = repository.connection.execute(
-                    "SELECT e.wikidata_id FROM release_discovery_groups rdg JOIN entities e ON e.id=rdg.group_entity_id WHERE rdg.run_id=?",
-                    (run_id,),
-                ).fetchall()
-                with self.assertRaisesRegex(ValueError, "no accepted catalog groups"):
-                    discover_releases(repository, client, group_limit=1, group_offset=99)
-                run_count = repository.connection.execute(
-                    "SELECT COUNT(*) FROM release_discovery_runs"
-                ).fetchone()[0]
+            repository.connection.commit()
+            client = Client()
+            run_id = discover_releases(repository, client, group_limit=1, group_offset=1).run_id
+            groups = repository.connection.execute(
+                "SELECT e.wikidata_id FROM release_discovery_groups rdg JOIN entities e ON e.id=rdg.group_entity_id WHERE rdg.run_id=?",
+                (run_id,),
+            ).fetchall()
+            with self.assertRaisesRegex(ValueError, "no accepted catalog groups"):
+                discover_releases(repository, client, group_limit=1, group_offset=99)
+            run_count = repository.connection.execute(
+                "SELECT COUNT(*) FROM release_discovery_runs"
+            ).fetchone()[0]
         self.assertEqual([row[0] for row in groups], ["Q2"])
         self.assertIn("wd:Q2", client.query_text)
         self.assertEqual(run_count, 1)
@@ -600,18 +599,18 @@ class ReleaseFactTest(unittest.TestCase):
             ('"Life Goes On" is a song recorded by South Korean boy band BTS.', "Life Goes On"),
             ('"Permission to Dance" is a song by South Korean boy band BTS.', "Permission to Dance"),
             (
-                "Face Yourself is the third Japanese and fifth overall studio album by "
-                "South Korean boy band BTS.",
+                ("Face Yourself is the third Japanese and fifth overall studio album by "
+                "South Korean boy band BTS."),
                 "Face Yourself",
             ),
             (
-                "Love Yourself: Her (stylized as LOVE YOURSELF 承 'Her') is the fifth extended "
-                "play by South Korean boy group BTS.",
+                ("Love Yourself: Her (stylized as LOVE YOURSELF 承 'Her') is the fifth extended "
+                "play by South Korean boy group BTS."),
                 "Love Yourself: Her",
             ),
             (
-                '"Dynamite" is a song recorded by South Korean boy band BTS, released on '
-                "August 21, 2020, through Big Hit Entertainment and Sony Music Entertainment.",
+                ('"Dynamite" is a song recorded by South Korean boy band BTS, released on '
+                "August 21, 2020, through Big Hit Entertainment and Sony Music Entertainment."),
                 "Dynamite",
             ),
         )):

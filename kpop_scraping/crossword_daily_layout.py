@@ -22,7 +22,7 @@ def geometry(entries: list[dict], *, complete=True) -> dict:
         if slot in declared:
             raise ValueError('duplicate slot')
         declared.add(slot)
-        for coord, ch in zip(coords, e['answer']):
+        for coord, ch in zip(coords, e['answer'], strict=True):
             if coord in cells and (cells[coord] != ch or any(
                     entries[j]['direction'] == e['direction'] for j in owners[coord])):
                 raise ValueError('invalid crossing')
@@ -90,9 +90,9 @@ def count_assignments(entries, domains, node_limit=10000):
             return
         i = order[depth]
         for qid, word in options[i]:
-            if qid in used or any(p in filled and filled[p] != ch for p, ch in zip(coords[i], word)):
+            if qid in used or any(p in filled and filled[p] != ch for p, ch in zip(coords[i], word, strict=True)):
                 continue
-            visit(depth + 1, {**filled, **dict(zip(coords[i], word))}, used | {qid})
+            visit(depth + 1, {**filled, **dict(zip(coords[i], word, strict=True))}, used | {qid})
             if solutions == 2:
                 return
     visit(0, {}, set())
@@ -137,7 +137,7 @@ def place(groups, rng, target, node_limit):
             proposals = set()
             for e in entries:
                 direction = 'down' if e['direction'] == 'across' else 'across'
-                for pos, ch in zip(positions(e), e['answer']):
+                for pos, ch in zip(positions(e), e['answer'], strict=True):
                     for i, other in enumerate(answer):
                         if ch == other:
                             proposals.add((pos[0] - (i if direction == 'down' else 0),
@@ -150,7 +150,7 @@ def place(groups, rng, target, node_limit):
                     raise BudgetExhausted('placement budget exhausted')
                 proposed = dict(qid=qid, answer=answer, row=row, col=col, direction=direction)
                 try:
-                    geometry(entries + [proposed])
+                    geometry([*entries, proposed])
                 except ValueError:
                     continue
                 entries.append(proposed)

@@ -157,7 +157,8 @@ class DailyCrosswordTests(unittest.TestCase):
         validate(p, base)
         plain = copy.deepcopy(base)
         plain.era = lambda qid: None
-        layout = lambda a: [(e['qid'], e['row'], e['col'], e['direction']) for e in a['puzzle']['entries']]
+        def layout(a):
+            return [(e['qid'], e['row'], e['col'], e['direction']) for e in a['puzzle']['entries']]
         self.assertEqual(layout(p), layout(generate(plain, DAY, 'fixture', BOOT)))
         cited = uncited = 0
         for e in p['puzzle']['entries']:
@@ -402,7 +403,8 @@ class RepositoryTests(unittest.TestCase):
             self.assertEqual(database.read_bytes(), before)
             c = sqlite3.connect(database)
             c.execute("INSERT INTO facts VALUES(1000,2,102,'has_member','conflict',NULL,'Q2$conflict')")
-            c.commit(); c.close()
+            c.commit()
+            c.close()
             self.assertNotIn('Q2', load_base(database).eligible())
 
 

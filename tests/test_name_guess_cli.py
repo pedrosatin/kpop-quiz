@@ -88,18 +88,20 @@ class TestNameGuessCLI(unittest.TestCase):
 
     def test_cli_generator_error(self):
         stderr_buf = io.StringIO()
-        with patch("sys.stderr", stderr_buf):
-            with patch("kpop_scraping.name_guess_cli.generate_name_guess_puzzle", side_effect=ValueError("Test generator error")):
-                exit_code = cli_main(
-                    [
-                        "--database",
-                        str(self.db_path),
-                        "--seed",
-                        "cli-test",
-                        "--date",
-                        "2026-09-18",
-                    ]
-                )
+        with (
+            patch("sys.stderr", stderr_buf),
+            patch("kpop_scraping.name_guess_cli.generate_name_guess_puzzle", side_effect=ValueError("Test generator error")),
+        ):
+            exit_code = cli_main(
+                [
+                    "--database",
+                    str(self.db_path),
+                    "--seed",
+                    "cli-test",
+                    "--date",
+                    "2026-09-18",
+                ]
+            )
         self.assertEqual(exit_code, 1)
         self.assertIn("Name guess puzzle generation failed: ValueError: Test generator error", stderr_buf.getvalue())
 
@@ -107,20 +109,22 @@ class TestNameGuessCLI(unittest.TestCase):
     def test_cli_write_error(self):
         output_file = Path(self.tmpdir.name) / "name-guess.daily.json"
         stderr_buf = io.StringIO()
-        with patch("sys.stderr", stderr_buf):
-            with patch("kpop_scraping.name_guess_cli.write_name_guess_puzzle_atomic", side_effect=OSError("Test write error")):
-                exit_code = cli_main(
-                    [
-                        "--database",
-                        str(self.db_path),
-                        "--output",
-                        str(output_file),
-                        "--seed",
-                        "cli-file-test",
-                        "--word-length",
-                        "5",
-                    ]
-                )
+        with (
+            patch("sys.stderr", stderr_buf),
+            patch("kpop_scraping.name_guess_cli.write_name_guess_puzzle_atomic", side_effect=OSError("Test write error")),
+        ):
+            exit_code = cli_main(
+                [
+                    "--database",
+                    str(self.db_path),
+                    "--output",
+                    str(output_file),
+                    "--seed",
+                    "cli-file-test",
+                    "--word-length",
+                    "5",
+                ]
+            )
         self.assertEqual(exit_code, 1)
         self.assertIn("Failed to write output file: Test write error", stderr_buf.getvalue())
 

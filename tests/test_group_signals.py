@@ -279,9 +279,8 @@ class GroupSignalTest(unittest.TestCase):
         self.assertTrue(parsed[BTS_CHANNEL]["hidden_subscriber_count"])
 
     def test_youtube_request_is_skipped_without_calling_when_ids_are_invalid(self):
-        with patch("kpop_scraping.http_request.urlopen") as urlopen:
-            with self.assertRaises(SignalError):
-                fetch_youtube_statistics(["channel-name"], "key")
+        with patch("kpop_scraping.http_request.urlopen") as urlopen, self.assertRaises(SignalError):
+            fetch_youtube_statistics(["channel-name"], "key")
         urlopen.assert_not_called()
 
     def test_youtube_transport_error_stays_a_signal_error(self):
@@ -292,9 +291,11 @@ class GroupSignalTest(unittest.TestCase):
             None,
             None,
         )
-        with patch("kpop_scraping.http_request.urlopen", side_effect=transport_error):
-            with self.assertRaisesRegex(SignalError, "^YouTube statistics request failed$") as caught:
-                fetch_youtube_statistics([BTS_CHANNEL], "secret-value")
+        with (
+            patch("kpop_scraping.http_request.urlopen", side_effect=transport_error),
+            self.assertRaisesRegex(SignalError, "^YouTube statistics request failed$") as caught,
+        ):
+            fetch_youtube_statistics([BTS_CHANNEL], "secret-value")
         self.assertIsNone(caught.exception.__cause__)
         self.assertIsNone(caught.exception.__context__)
         self.assertNotIn("secret-value", repr(caught.exception))
@@ -329,9 +330,11 @@ class GroupSignalTest(unittest.TestCase):
                 ]
             }
         ).encode()
-        with patch("kpop_scraping.http_request.urlopen", return_value=response):
-            with self.assertRaisesRegex(SignalError, "unexpected channel IDs"):
-                fetch_youtube_statistics([BTS_CHANNEL], "secret-value")
+        with (
+            patch("kpop_scraping.http_request.urlopen", return_value=response),
+            self.assertRaisesRegex(SignalError, "unexpected channel IDs"),
+        ):
+            fetch_youtube_statistics([BTS_CHANNEL], "secret-value")
 
 
 if __name__ == "__main__":

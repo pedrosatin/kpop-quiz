@@ -3,6 +3,7 @@
 import unittest
 from collections import Counter
 from datetime import date
+from typing import ClassVar
 
 from kpop_scraping.quiz_models import Draft, Entity, Evidence, Fact
 from kpop_scraping.quiz_rendering import (
@@ -142,7 +143,7 @@ class RelatedDecadeClueTest(unittest.TestCase):
 class RelatedCluesAreOffByDefaultTest(unittest.TestCase):
     """A client released before related clues rejects any session that carries one."""
 
-    FACTS = [_formed("G1", "2012"), _formed("G2", "2013"), _formed("G3", "1999")]
+    FACTS: ClassVar[list[Fact]] = [_formed("G1", "2012"), _formed("G2", "2013"), _formed("G3", "1999")]
 
     def test_without_dated_facts_the_question_has_no_clue_and_says_why(self):
         outcomes: Counter[str] = Counter()
@@ -155,7 +156,7 @@ class RelatedCluesAreOffByDefaultTest(unittest.TestCase):
     def test_enabling_them_is_the_only_difference(self):
         off = render_play_mode_variants(_draft(), "en", REFERENCE, ENTITIES, {})
         on = _render(self.FACTS)
-        for disabled, enabled in zip(off, on):
+        for disabled, enabled in zip(off, on, strict=True):
             keys = set(disabled) | set(enabled)
             self.assertEqual(
                 {key for key in keys if disabled.get(key) != enabled.get(key)} - {"clues_available", "clues_shown"},

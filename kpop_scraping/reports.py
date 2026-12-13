@@ -105,10 +105,10 @@ def export_fact_coverage_csv(connection: sqlite3.Connection, output_path: Path) 
             "pageid": group["external_page_id"],
             "page_title": group["title"],
         }
-        for spec in GROUP_PREDICATES:
-            rows.append(
-                {**base, **_row("group", spec.predicate, [group["id"]], counts)}
-            )
+        rows.extend(
+            {**base, **_row("group", spec.predicate, [group["id"]], counts)}
+            for spec in GROUP_PREDICATES
+        )
         people = sorted(members.get(group["id"], ()))
         group_member_of = member_of.get(group["id"], {})
         for spec in PERSON_PREDICATES:

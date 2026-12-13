@@ -282,8 +282,7 @@ def evaluate_connections_criteria(
     group_evidence: dict[tuple[str, str], list[Evidence]] = defaultdict(list)
     all_criteria: dict[str, dict[str, Any]] = {}
 
-    for decade_id, decade_def in DECADE_CRITERIA.items():
-        all_criteria[decade_id] = decade_def
+    all_criteria.update(DECADE_CRITERIA)
 
     for member_crit in MEMBER_COUNT_CRITERIA.values():
         all_criteria[member_crit["id"]] = member_crit

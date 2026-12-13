@@ -80,7 +80,7 @@ class EnrichmentContractTest(unittest.TestCase):
     def test_enrichment_adds_clues_where_there_were_none_and_never_removes_one(self):
         added = 0
         for key, session in self.legacy.items():
-            for before, after in zip(session["questions"], self.enriched[key]["questions"]):
+            for before, after in zip(session["questions"], self.enriched[key]["questions"], strict=True):
                 if before["clues_available"]:
                     self.assertEqual(before["clues_available"], after["clues_available"])
                 else:

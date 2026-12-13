@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.output:
             protected = [args.database, args.verify] if args.verify else [args.database]
             if args.output.resolve().is_relative_to(args.raw_root.resolve()) or any(
-                args.output.resolve() == p.resolve() or args.output.exists() and os.path.samefile(args.output, p)
+                args.output.resolve() == p.resolve() or (args.output.exists() and os.path.samefile(args.output, p))
                 for p in protected
             ):
                 raise ValueError("output cannot replace an input or raw snapshot")

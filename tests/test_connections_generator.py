@@ -11,6 +11,7 @@ import time
 import tracemalloc
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 from kpop_scraping.connections_generator import (
     FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS,
@@ -723,7 +724,7 @@ class MemberCountCategoryUniquenessTest(unittest.TestCase):
 
     # Every group outside "3 members" with an exact, complete count of 2, a
     # count no category uses: the board is fair and still generable.
-    FAIR_MEMBERS = {
+    FAIR_MEMBERS: ClassVar[dict[str, list[str]]] = {
         qid: [ACCEPTED] * (3 if qid in PLAYTEST_2026_11_11_BOARD["members_3"][1] else 2)
         for qid in PLAYTEST_2026_11_11_NAMES
     }
@@ -793,7 +794,7 @@ class MemberCountCategoryUniquenessTest(unittest.TestCase):
 
 class KoreanOriginRecordLabelTest(unittest.TestCase):
 
-    FOREIGN_SAMPLES = {
+    FOREIGN_SAMPLES: ClassVar[dict[str, str]] = {
         "Q1988428": "Avex Trax",
         "Q38903": "Universal Music Group",
         "Q874433": "Warner Music Japan",
@@ -801,7 +802,7 @@ class KoreanOriginRecordLabelTest(unittest.TestCase):
         "Q1328605": "King Records",
         "Q21077": "Warner Music Group",
     }
-    KOREAN_SAMPLES = {
+    KOREAN_SAMPLES: ClassVar[dict[str, str]] = {
         "Q50595": "YG Entertainment",
         "Q483938": "SM Entertainment",
         "Q483238": "JYP Entertainment",

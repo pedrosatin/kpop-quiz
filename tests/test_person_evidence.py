@@ -89,7 +89,7 @@ class RecordedCasesTest(unittest.TestCase):
                 start, end = (
                     int(part) for part in expected["locator"][len("wikitext["):-1].split(":")
                 )
-                field, _, value = expected["snippet"].partition(" = ")
+                _field, _, value = expected["snippet"].partition(" = ")
                 self.assertEqual(page["wikitext_prefix"][start:end], value)
                 self.assertNotIn("<ref", value)
                 self.assertNotIn("<!--", value)

@@ -27,9 +27,8 @@ class TestGroupRelevanceScoreCli(unittest.TestCase):
     @patch("kpop_scraping.group_relevance_score_cli.argparse.ArgumentParser.exit")
     def test_missing_database_argument(self, mock_exit):
         mock_exit.side_effect = SystemExit(2)
-        with patch("sys.stderr", new=StringIO()):
-            with self.assertRaises(SystemExit):
-                main([])
+        with patch("sys.stderr", new=StringIO()), self.assertRaises(SystemExit):
+            main([])
         mock_exit.assert_called()
 
     @patch("kpop_scraping.group_relevance_score_cli.argparse.ArgumentParser.exit")

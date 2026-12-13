@@ -187,8 +187,7 @@ def published_set(
         with patch.object(daily_puzzles_runner, "_generate_quiz", _generate_quiz_once), \
                 patch.object(daily_puzzles_runner, "generate_strands_puzzle", _stub_strands_puzzle), \
                 redirect_stderr(io.StringIO()):
-            for run in runs:
-                results.append(run_daily_puzzles(database=database, output_dir=source, **run))
+            results.extend(run_daily_puzzles(database=database, output_dir=source, **run) for run in runs)
         _sets[key] = (source, results)
     source, results = _sets[key]
     shutil.copytree(source, target, dirs_exist_ok=True)

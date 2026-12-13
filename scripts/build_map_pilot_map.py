@@ -24,7 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from kpop_scraping.http_request import DEFAULT_USER_AGENT, open_url  # noqa: E402
+from kpop_scraping.http_request import DEFAULT_USER_AGENT, open_url  # noqa: E402 - direct script invocation needs the repo root on sys.path
 
 SOURCE_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
@@ -97,9 +97,8 @@ def split_antimeridian_ring(ring: list[list[float]]) -> list[list[list[float]]]:
     chunks: list[list[list[float]]] = [[]]
     previous: list[float] | None = None
     for point in ring:
-        if previous is not None and abs(point[0] - previous[0]) > 180:
-            if chunks[-1]:
-                chunks.append([])
+        if previous is not None and abs(point[0] - previous[0]) > 180 and chunks[-1]:
+            chunks.append([])
         chunks[-1].append(point)
         previous = point
     return [chunk for chunk in chunks if len(chunk) >= 3]

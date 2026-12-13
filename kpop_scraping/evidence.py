@@ -234,8 +234,7 @@ def assess_references(statement: Statement) -> ReferenceAssessment:
         if not reference.source_keys:
             continue
         verdicts = [classify_source(key) for key in reference.source_keys]
-        for key, verdict in zip(reference.source_keys, verdicts):
-            sources[key] = verdict
+        sources.update(zip(reference.source_keys, verdicts, strict=True))
         statuses.update(verdicts)
         if all(verdict == RELIABLE for verdict in verdicts):
             evidence.append(
@@ -458,8 +457,10 @@ def membership_evidence(
         for pattern in patterns:
             forms = [
                 rf"\bmember,?\s+(?P<name>{pattern.pattern}),?\s+(?:joined|left|departed)\b",
-                rf"(?P<name>{pattern.pattern}),?\s+(?:joined|left|departed(?:\s+from)?)\s+"
-                rf"the\s+group",
+                (
+                    rf"(?P<name>{pattern.pattern}),?\s+(?:joined|left|departed(?:\s+from)?)\s+"
+                    rf"the\s+group"
+                ),
             ]
             for form in forms:
                 for match in re.finditer(form, sentence, _I):

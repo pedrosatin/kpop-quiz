@@ -14,6 +14,7 @@ import unittest
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 from kpop_scraping.grid_generator import (
@@ -311,7 +312,7 @@ class IntersectionGridGeneratorTest(unittest.TestCase):
             e.wikidata_id: e for e in entities.values() if e.entity_type == "group"
         }
 
-        group_criteria, group_evidence, all_criteria = evaluate_group_criteria(
+        group_criteria, group_evidence, _all_criteria = evaluate_group_criteria(
             facts, candidate_groups
         )
 
@@ -560,15 +561,17 @@ class IntersectionGridGeneratorTest(unittest.TestCase):
         criterion_groups = {criterion["id"]: all_groups for criterion in criteria}
         budget = _AxisSearchBudget(limit=500, seed="never-solvable")
 
-        with patch("kpop_scraping.grid_generator.has_distinct_assignment", return_value=False):
-            with self.assertRaisesRegex(
+        with (
+            patch("kpop_scraping.grid_generator.has_distinct_assignment", return_value=False),
+            self.assertRaisesRegex(
                 ValueError,
                 r"Grid axis search budget exhausted with seed 'never-solvable': "
                 r"used 500 of 500 steps \(0 axis pairs, \d+ row axes, \d+ column triples\)",
-            ):
-                _find_mixed_axis_grid(
-                    criteria, criterion_groups, seed="never-solvable", budget=budget
-                )
+            ),
+        ):
+            _find_mixed_axis_grid(
+                criteria, criterion_groups, seed="never-solvable", budget=budget
+            )
         self.assertGreater(budget.spent["row axes"], 0)
         self.assertGreater(budget.spent["column triples"], 0)
 
@@ -769,7 +772,7 @@ def criteria_set(grid: dict) -> frozenset[str]:
 class ConsecutiveDailyGridTest(unittest.TestCase):
     """Consecutive dates never publish the same six criteria (ticket 10)."""
 
-    DAYS = [date(2026, 11, 1) + timedelta(days=offset) for offset in range(14)]
+    DAYS: ClassVar[list[date]] = [date(2026, 11, 1) + timedelta(days=offset) for offset in range(14)]
 
     def setUp(self) -> None:
         self.connection = build_grid_test_database()
@@ -783,9 +786,11 @@ class ConsecutiveDailyGridTest(unittest.TestCase):
         # selection runs out of budget is not taken for a neighbour without a grid.
         odd_day = next(day for day in self.DAYS if day.toordinal() % 2)
         error = ValueError("Grid axis search budget exhausted with seed 'neighbour'")
-        with patch("kpop_scraping.grid_generator._drawn_criteria", side_effect=error):
-            with self.assertRaisesRegex(ValueError, "budget exhausted"):
-                generate_daily_grid(self.connection, odd_day)
+        with (
+            patch("kpop_scraping.grid_generator._drawn_criteria", side_effect=error),
+            self.assertRaisesRegex(ValueError, "budget exhausted"),
+        ):
+            generate_daily_grid(self.connection, odd_day)
 
     def seed_draw(self, day: date) -> dict:
         return generate_intersection_grid(
@@ -796,12 +801,14 @@ class ConsecutiveDailyGridTest(unittest.TestCase):
         # Without the neighbour rule, 08/11 and 11/11 draw the criteria of the
         # day before, so this window exercises the regression.
         drawn = [criteria_set(self.seed_draw(day)) for day in self.DAYS]
-        repeated = [day for day, before, after in zip(self.DAYS[1:], drawn, drawn[1:]) if before == after]
+        repeated = [
+            day for day, (before, after) in zip(self.DAYS[1:], itertools.pairwise(drawn), strict=True) if before == after
+        ]
         self.assertEqual(repeated, [date(2026, 11, 8), date(2026, 11, 11)])
 
     def test_consecutive_days_never_share_the_six_criteria(self) -> None:
         published = [criteria_set(generate_daily_grid(self.connection, day)) for day in self.DAYS]
-        for day, before, after in zip(self.DAYS[1:], published, published[1:]):
+        for day, (before, after) in zip(self.DAYS[1:], itertools.pairwise(published), strict=True):
             self.assertNotEqual(before, after, f"{day} repeats the criteria of the day before")
         self.assertEqual(len(set(published)), 4)
 
@@ -939,7 +946,7 @@ class AxisSearchCostTest(unittest.TestCase):
             with self.subTest(layout=layout):
                 all_criteria, groups = many_labels_catalog(layout)
                 outcome, elapsed, peak = measure(
-                    lambda: _select_axes(all_criteria, groups, "many-labels")
+                    lambda all_criteria=all_criteria, groups=groups: _select_axes(all_criteria, groups, "many-labels")
                 )
                 self.assertIsInstance(outcome, ValueError)
                 self.assertIn(
@@ -954,7 +961,7 @@ class AxisSearchCostTest(unittest.TestCase):
             lambda: _select_axes(all_criteria, groups, "many-labels")
         )
         self.assertIsInstance(outcome, tuple)
-        row_axis, col_axis, cells = outcome
+        _row_axis, _col_axis, cells = outcome
         self.assertTrue(has_distinct_assignment([cells[(r, c)] for r in range(3) for c in range(3)]))
         # About 0.064 s without load. Allow CPU slowdown under contention;
         # the 16 MiB cap also rejects materializing the axis pairs.

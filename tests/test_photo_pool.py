@@ -441,9 +441,8 @@ class RevalidationTest(unittest.TestCase):
             destination.write_bytes(b"old complete image")
             response = io.BytesIO(b"truncated")
             response.headers = {"Content-Length": "100"}
-            with patch("kpop_scraping.http_request.urlopen", return_value=response):
-                with self.assertRaises(OSError):
-                    download_asset("https://example.com/photo.png", destination)
+            with patch("kpop_scraping.http_request.urlopen", return_value=response), self.assertRaises(OSError):
+                download_asset("https://example.com/photo.png", destination)
             self.assertEqual(destination.read_bytes(), b"old complete image")
             self.assertFalse(destination.with_name("photo.png.sha256").exists())
 
@@ -453,9 +452,8 @@ class RevalidationTest(unittest.TestCase):
             destination.write_bytes(b"old complete image")
             response = io.BytesIO(b"image bytes")
             response.headers = {"Content-Length": "eleven"}
-            with patch("kpop_scraping.http_request.urlopen", return_value=response):
-                with self.assertRaises(OSError):
-                    download_asset("https://example.com/photo.png", destination)
+            with patch("kpop_scraping.http_request.urlopen", return_value=response), self.assertRaises(OSError):
+                download_asset("https://example.com/photo.png", destination)
             self.assertEqual(destination.read_bytes(), b"old complete image")
 
     def test_complete_download_installs_asset_and_checksum(self):

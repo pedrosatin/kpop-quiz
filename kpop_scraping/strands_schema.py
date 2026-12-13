@@ -15,6 +15,7 @@ check of theirs that goes through ``_require``.
 
 from __future__ import annotations
 
+import itertools
 import re
 from datetime import date
 from functools import partial
@@ -152,10 +153,10 @@ def find_crossing(paths: list[list[Cell]]) -> tuple[Cell, Cell] | None:
     """
     steps: set[frozenset[Cell]] = set()
     for path in paths:
-        for a, b in zip(path, path[1:]):
+        for a, b in itertools.pairwise(path):
             steps.add(frozenset((a, b)))
     for path in paths:
-        for a, b in zip(path, path[1:]):
+        for a, b in itertools.pairwise(path):
             if a[0] != b[0] and a[1] != b[1]:
                 other = frozenset(((a[0], b[1]), (b[0], a[1])))
                 if other in steps:

@@ -259,15 +259,13 @@ class PublishTests(unittest.TestCase):
 
     def test_listing_that_is_not_a_list_of_pull_requests_fails(self):
         for answer in ("not json", {"number": 5}):
-            with self.subTest(answer=answer):
-                with self.assertRaises(PublishError):
-                    self.publish([answer])
+            with self.subTest(answer=answer), self.assertRaises(PublishError):
+                self.publish([answer])
 
     def test_rejects_a_repository_that_is_not_owner_and_name(self):
         for repository in ("", "kpop-quiz", "a/b/c"):
-            with self.subTest(repository=repository):
-                with self.assertRaisesRegex(PublishError, "OWNER/NAME"):
-                    self.publish([], repository=repository)
+            with self.subTest(repository=repository), self.assertRaisesRegex(PublishError, "OWNER/NAME"):
+                self.publish([], repository=repository)
 
     def test_main_reports_the_failure_and_exits_1(self):
         stderr = io.StringIO()

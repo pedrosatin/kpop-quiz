@@ -102,7 +102,7 @@ def random_rows(rng, count):
     """Rows that share subjects, predicates and values often."""
     rows = []
     for index in range(count):
-        predicate = rng.choice(SUPPORTED + ("born_in",))
+        predicate = rng.choice((*SUPPORTED, "born_in"))
         rows.append({
             "statement_id": f"s{index:03d}",
             "subject_entity_id": rng.choice((1, 2, 3)),

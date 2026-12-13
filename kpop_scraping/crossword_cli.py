@@ -207,8 +207,8 @@ def select(database: Path, reference_date: str) -> dict:
             entries.append({'qid': qid, 'canonical_name': entity['canonical_name'], 'aliases': [r[0] for r in c.execute('select name from entity_aliases where entity_id=? and alias_type != ?', (entity['id'], PSEUDONYM_ALIAS_TYPE))], 'answer': normalize(entity['canonical_name']), 'row': row, 'col': col, 'direction': direction, 'number': 1 if col == 0 else 2, 'clue': CLUES[index], 'sources': sources, 'matching_qids': sorted(matches)})
     cells = {}
     for e in entries:
-        for i, l in enumerate(e['answer']):
-            cells[e['row'] + (i if e['direction'] == 'down' else 0), e['col'] + (i if e['direction'] == 'across' else 0)] = l
+        for i, letter in enumerate(e['answer']):
+            cells[e['row'] + (i if e['direction'] == 'down' else 0), e['col'] + (i if e['direction'] == 'across' else 0)] = letter
     payload = {'schema_version': SCHEMA, 'mode': MODE, 'puzzle_id': PUZZLE_ID, 'reference_date': reference_date, 'rows': 6, 'cols': 3, 'vocabulary': sorted((q for q, *_ in SELECTION)), 'audited_group_count': len(vocabulary), 'entries': entries, 'cells': [{'row': r, 'col': c, 'answer': v} for (r, c), v in sorted(cells.items())]}
     payload['dataset_version'] = hashlib.sha256(canonical_json(payload)).hexdigest()
     validate(payload)

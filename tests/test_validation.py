@@ -3,6 +3,7 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 from kpop_scraping.entities import GREGORIAN_CALENDAR, TimeValue, parse_statements
 from kpop_scraping.evidence import (
@@ -325,14 +326,14 @@ class WikipediaEvidenceTest(unittest.TestCase):
         for sentence, letter, subject in (
             # The BTS lead, revision 1376754986.
             (
-                "The band consists of Jin, Suga, J-Hope, RM, Jimin, V, and Jung Kook, "
-                "who co-write or co-produce much of their material.",
+                ("The band consists of Jin, Suga, J-Hope, RM, Jimin, V, and Jung Kook, "
+                "who co-write or co-produce much of their material."),
                 "V",
                 "BTS",
             ),
             (
-                "The group consists of nine members: Sangyeon, Jacob, Younghoon, Hyunjae, "
-                "Juyeon, Kevin, Q, Sunwoo, and Eric.",
+                ("The group consists of nine members: Sangyeon, Jacob, Younghoon, Hyunjae, "
+                "Juyeon, Kevin, Q, Sunwoo, and Eric."),
                 "Q",
                 "The Boyz",
             ),
@@ -976,7 +977,7 @@ def formation_entity(statement_id, value, precision):
 class FormationCategoryTest(unittest.TestCase):
     """"Musical groups established in YYYY" proves only a year-precision P571 (ADR 029)."""
 
-    CASES = {
+    CASES: ClassVar[dict[str, dict]] = {
         case["name"]: case
         for case in json.loads(FORMATION_CATEGORY_FIXTURE.read_text(encoding="utf-8"))["cases"]
     }
@@ -1073,7 +1074,7 @@ class FormationCategoryTest(unittest.TestCase):
 class FormationFalseNegativeRegressionTests(unittest.TestCase):
     """Fixed-revision summaries that text-evidence-v9 wrongly refused."""
 
-    CASES = {
+    CASES: ClassVar[dict[str, dict]] = {
         case["name"]: case
         for case in json.loads(FORMATION_FALSE_NEGATIVE_FIXTURE.read_text())["cases"]
     }

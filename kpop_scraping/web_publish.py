@@ -380,7 +380,7 @@ def validate_enrichment(
                 raise ValueError(f"enriched session {key} changes {field}")
         if [q["id"] for q in old["questions"]] != [q["id"] for q in new["questions"]]:
             raise ValueError(f"enriched session {key} changes the questions")
-        for before, after in zip(old["questions"], new["questions"]):
+        for before, after in zip(old["questions"], new["questions"], strict=True):
             if {k: v for k, v in before.items() if k not in clue_fields} != {
                 k: v for k, v in after.items() if k not in clue_fields
             }:

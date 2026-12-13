@@ -16,6 +16,8 @@ import os
 import shutil
 import tempfile
 from collections import Counter
+from contextlib import suppress
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -24,10 +26,8 @@ from tests import quiz_file_cache
 
 # Side effect: register and load the parser-ci profile when Hypothesis is in
 # the environment (requirements-ci.txt). Harmless when it is absent.
-try:
-    import tests.hypothesis_profile  # noqa: F401
-except ImportError:
-    pass
+with suppress(ImportError):
+    import_module("tests.hypothesis_profile")
 
 _quiz_directory = pytest.StashKey[str]()
 _owned = pytest.StashKey[bool]()

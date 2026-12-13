@@ -53,9 +53,8 @@ class PhaseLogTest(unittest.TestCase):
         self.assertEqual(lines[-1], "Rebuild total: 8.0s (1.0s outside the phases), 0 requests, 0.0s maxlag wait")
 
     def test_unknown_phase_is_refused(self):
-        with self.assertRaises(ValueError):
-            with rebuild_phases.PhaseLog().phase("parsing"):
-                pass
+        with self.assertRaises(ValueError), rebuild_phases.PhaseLog().phase("parsing"):
+            pass
 
     def test_helpers_do_nothing_without_an_installed_log(self):
         self.assertIsNone(rebuild_phases.active())
@@ -107,7 +106,7 @@ class ClientPhaseTest(unittest.TestCase):
 class CLIPhaseReportTest(unittest.TestCase):
     @patch("kpop_scraping.mediawiki.time.sleep")
     @patch("kpop_scraping.http_request.urlopen")
-    def test_failed_run_still_prints_every_phase(self, urlopen, _sleep):
+    def test_failed_run_still_prints_every_phase(self, urlopen, mock_sleep):
         maxlag = b'{"error":{"code":"maxlag","info":"Waiting for wdqs1011: 9.6 seconds lagged."}}'
         urlopen.side_effect = lambda *_args, **_kwargs: _JSONResponse(maxlag, {"Retry-After": "10"})
         stdout = io.StringIO()

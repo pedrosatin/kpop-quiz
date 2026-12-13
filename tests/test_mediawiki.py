@@ -182,7 +182,7 @@ class MediaWikiClientTest(unittest.TestCase):
 
     @patch("kpop_scraping.mediawiki.time.sleep")
     @patch("kpop_scraping.http_request.urlopen")
-    def test_errors_that_pass_with_time_are_marked_transient(self, urlopen, _sleep):
+    def test_errors_that_pass_with_time_are_marked_transient(self, urlopen, mock_sleep):
         maxlag = b'{"error":{"code":"maxlag","info":"Waiting for wdqs1011: 9.6 seconds lagged."}}'
         cases = {
             "maxlag past the wait budget": [Response(maxlag), Response(maxlag)],
@@ -206,7 +206,7 @@ class MediaWikiClientTest(unittest.TestCase):
 
     @patch("kpop_scraping.mediawiki.time.sleep")
     @patch("kpop_scraping.http_request.urlopen")
-    def test_errors_that_repeat_are_not_marked_transient(self, urlopen, _sleep):
+    def test_errors_that_repeat_are_not_marked_transient(self, urlopen, mock_sleep):
         cases = {
             "client error": [http_error(404)],
             "API error": [Response(b'{"error":{"code":"badvalue","info":"Unrecognized value"}}')],
@@ -338,7 +338,7 @@ class MediaWikiClientTest(unittest.TestCase):
         self.assertIsNone(parse_retry_after("soon"))
 
     @patch.object(MediaWikiClient, "_get", return_value={"query": {}})
-    def test_rejects_incomplete_category_response(self, _get):
+    def test_rejects_incomplete_category_response(self, mock_get):
         with self.assertRaisesRegex(Exception, "unexpected shape"):
             list(MediaWikiClient().iter_category_members("Category:Test"))
 
@@ -395,7 +395,7 @@ class MediaWikiClientTest(unittest.TestCase):
         self.assertEqual(MediaWikiClient().resolve_titles([" "]), {})
 
     @patch.object(MediaWikiClient, "_get", return_value={"query": {}})
-    def test_resolve_titles_rejects_a_response_without_pages(self, _get):
+    def test_resolve_titles_rejects_a_response_without_pages(self, mock_get):
         with self.assertRaisesRegex(MediaWikiError, "unexpected shape"):
             MediaWikiClient().resolve_titles(["A"])
 

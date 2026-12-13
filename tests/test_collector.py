@@ -140,19 +140,18 @@ class RevisionAwareClient:
 class CollectorTest(unittest.TestCase):
     def test_incremental_collection_downloads_only_revisions_not_stored(self):
         revisions = {page_id: 100 + page_id for page_id in range(1, 26)}
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                collect_category(RevisionAwareClient(revisions), repository, "Category:Test")
-                revisions[3] += 1000
-                revisions[24] += 1000
-                client = RevisionAwareClient(revisions)
-                count = collect_category(client, repository, "Category:Test", incremental=True)
-                rows = repository.connection.execute(
-                    "SELECT external_page_id, revision_id, extract FROM source_pages ORDER BY external_page_id"
-                ).fetchall()
-                linked = repository.connection.execute(
-                    "SELECT COUNT(*) FROM collection_run_revisions WHERE collection_run_id=2"
-                ).fetchone()[0]
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            collect_category(RevisionAwareClient(revisions), repository, "Category:Test")
+            revisions[3] += 1000
+            revisions[24] += 1000
+            client = RevisionAwareClient(revisions)
+            count = collect_category(client, repository, "Category:Test", incremental=True)
+            rows = repository.connection.execute(
+                "SELECT external_page_id, revision_id, extract FROM source_pages ORDER BY external_page_id"
+            ).fetchall()
+            linked = repository.connection.execute(
+                "SELECT COUNT(*) FROM collection_run_revisions WHERE collection_run_id=2"
+            ).fetchone()[0]
         self.assertEqual(count, 25)
         self.assertEqual(client.revision_calls, [list(range(1, 26))])
         self.assertEqual(client.page_calls, [[3, 24]])
@@ -163,77 +162,73 @@ class CollectorTest(unittest.TestCase):
 
     def test_pages_are_saved_in_category_order_whatever_the_answer_order(self):
         revisions = {page_id: 100 + page_id for page_id in (30, 10, 20)}
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                collect_category(
-                    RevisionAwareClient(revisions, answer_reversed=True), repository, "Category:Test"
-                )
-                order = [row[0] for row in repository.connection.execute(
-                    "SELECT external_page_id FROM source_pages ORDER BY id"
-                )]
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            collect_category(
+                RevisionAwareClient(revisions, answer_reversed=True), repository, "Category:Test"
+            )
+            order = [row[0] for row in repository.connection.execute(
+                "SELECT external_page_id FROM source_pages ORDER BY id"
+            )]
         self.assertEqual(order, [30, 10, 20])
 
     def test_collects_and_upserts_pages_with_provenance(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                self.assertEqual(collect_category(FakeClient(), repository, "Category:Test"), 2)
-                self.assertEqual(collect_category(FakeClient(), repository, "Category:Test"), 2)
-                page_count = repository.connection.execute(
-                    "SELECT COUNT(*) FROM source_pages"
-                ).fetchone()[0]
-                runs = repository.connection.execute(
-                    "SELECT status, pages_collected FROM collection_runs ORDER BY id"
-                ).fetchall()
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            self.assertEqual(collect_category(FakeClient(), repository, "Category:Test"), 2)
+            self.assertEqual(collect_category(FakeClient(), repository, "Category:Test"), 2)
+            page_count = repository.connection.execute(
+                "SELECT COUNT(*) FROM source_pages"
+            ).fetchone()[0]
+            runs = repository.connection.execute(
+                "SELECT status, pages_collected FROM collection_runs ORDER BY id"
+            ).fetchall()
         self.assertEqual(page_count, 2)
         self.assertEqual([(row["status"], row["pages_collected"]) for row in runs], [("completed", 2), ("completed", 2)])
 
     def test_limit_is_applied_before_page_details_are_fetched(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                count = collect_category(FakeClient(), repository, "Category:Test", limit=1)
-                titles = repository.connection.execute("SELECT title FROM source_pages").fetchall()
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            count = collect_category(FakeClient(), repository, "Category:Test", limit=1)
+            titles = repository.connection.execute("SELECT title FROM source_pages").fetchall()
         self.assertEqual(count, 1)
         self.assertEqual([row["title"] for row in titles], ["Group 10"])
 
     def test_fetches_details_in_batches_supported_by_text_extracts(self):
         client = RecordingBatchClient()
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                collect_category(client, repository, "Category:Test")
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            collect_category(client, repository, "Category:Test")
 
         self.assertEqual(client.batch_sizes, [20, 1])
 
     def test_failed_run_rolls_back_page_changes_and_records_failure(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                collect_category(FailingSecondBatchClient("old"), repository, "Category:Test", limit=20)
-                with self.assertRaisesRegex(RuntimeError, "second batch failed"):
-                    collect_category(FailingSecondBatchClient("new"), repository, "Category:Test")
-                extracts = repository.connection.execute(
-                    "SELECT DISTINCT extract FROM source_pages"
-                ).fetchall()
-                failed = repository.connection.execute(
-                    "SELECT status, error FROM collection_runs ORDER BY id DESC LIMIT 1"
-                ).fetchone()
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            collect_category(FailingSecondBatchClient("old"), repository, "Category:Test", limit=20)
+            with self.assertRaisesRegex(RuntimeError, "second batch failed"):
+                collect_category(FailingSecondBatchClient("new"), repository, "Category:Test")
+            extracts = repository.connection.execute(
+                "SELECT DISTINCT extract FROM source_pages"
+            ).fetchall()
+            failed = repository.connection.execute(
+                "SELECT status, error FROM collection_runs ORDER BY id DESC LIMIT 1"
+            ).fetchone()
         self.assertEqual([row["extract"] for row in extracts], ["old"])
         self.assertEqual(failed["status"], "failed")
         self.assertIn("second batch failed", failed["error"])
 
     def test_snapshot_write_failure_rolls_back_database_changes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                with patch.object(repository.snapshots, "write", side_effect=OSError("disk full")):
-                    with self.assertRaisesRegex(OSError, "disk full"):
-                        collect_category(FakeClient(), repository, "Category:Test", limit=1)
-                page_count = repository.connection.execute(
-                    "SELECT COUNT(*) FROM source_pages"
-                ).fetchone()[0]
-                revision_count = repository.connection.execute(
-                    "SELECT COUNT(*) FROM source_revisions"
-                ).fetchone()[0]
-                run = repository.connection.execute(
-                    "SELECT status, error FROM collection_runs"
-                ).fetchone()
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            with (
+                patch.object(repository.snapshots, "write", side_effect=OSError("disk full")),
+                self.assertRaisesRegex(OSError, "disk full"),
+            ):
+                collect_category(FakeClient(), repository, "Category:Test", limit=1)
+            page_count = repository.connection.execute(
+                "SELECT COUNT(*) FROM source_pages"
+            ).fetchone()[0]
+            revision_count = repository.connection.execute(
+                "SELECT COUNT(*) FROM source_revisions"
+            ).fetchone()[0]
+            run = repository.connection.execute(
+                "SELECT status, error FROM collection_runs"
+            ).fetchone()
         self.assertEqual(page_count, 0)
         self.assertEqual(revision_count, 0)
         self.assertEqual(run["status"], "failed")
@@ -272,39 +267,37 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(tuple(run), ("completed", 1))
 
     def test_extract_of_31_kib_is_collected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                count = collect_category(ExtractSizeClient(31 * 1024), repository, "Category:Test")
-                issues = repository.connection.execute(
-                    "SELECT COUNT(*) FROM collection_issues"
-                ).fetchone()[0]
-                stored = repository.connection.execute(
-                    "SELECT length(CAST(extract AS BLOB)) FROM source_pages WHERE external_page_id=10"
-                ).fetchone()[0]
-                entries = repository.connection.execute(
-                    "SELECT COUNT(*) FROM catalog_entries"
-                ).fetchone()[0]
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            count = collect_category(ExtractSizeClient(31 * 1024), repository, "Category:Test")
+            issues = repository.connection.execute(
+                "SELECT COUNT(*) FROM collection_issues"
+            ).fetchone()[0]
+            stored = repository.connection.execute(
+                "SELECT length(CAST(extract AS BLOB)) FROM source_pages WHERE external_page_id=10"
+            ).fetchone()[0]
+            entries = repository.connection.execute(
+                "SELECT COUNT(*) FROM catalog_entries"
+            ).fetchone()[0]
         self.assertEqual((count, issues, stored, entries), (2, 0, 31 * 1024, 2))
 
     def test_oversize_revision_leaves_the_revision_collected_before_in_place(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with Repository(Path(directory) / "test.db") as repository:
-                collect_category(ExtractSizeClient(31 * 1024, revision_id=7), repository, "Category:Test")
-                count = collect_category(
-                    ExtractSizeClient(33 * 1024, revision_id=8), repository, "Category:Test"
-                )
-                analyzed = repository.connection.execute(
-                    """
+        with tempfile.TemporaryDirectory() as directory, Repository(Path(directory) / "test.db") as repository:
+            collect_category(ExtractSizeClient(31 * 1024, revision_id=7), repository, "Category:Test")
+            count = collect_category(
+                ExtractSizeClient(33 * 1024, revision_id=8), repository, "Category:Test"
+            )
+            analyzed = repository.connection.execute(
+                """
                     SELECT sp.external_page_id, sr.external_revision_id
                     FROM catalog_entries ce
                     JOIN source_pages sp ON sp.id = ce.source_page_id
                     JOIN source_revisions sr ON sr.id = ce.source_revision_id
                     ORDER BY sp.external_page_id
                     """
-                ).fetchall()
-                issue = repository.connection.execute(
-                    "SELECT collection_run_id, external_page_id, issue_code FROM collection_issues"
-                ).fetchone()
+            ).fetchall()
+            issue = repository.connection.execute(
+                "SELECT collection_run_id, external_page_id, issue_code FROM collection_issues"
+            ).fetchone()
         self.assertEqual(count, 1)
         # Page 10 keeps revision 7 as the analyzed one; page 20 moved to revision 8.
         self.assertEqual([tuple(row) for row in analyzed], [(10, 7), (20, 8)])

@@ -68,14 +68,13 @@ class NameGuessRelevanceFloorTests(unittest.TestCase):
         with patch(
             "kpop_scraping.name_guess_generator.load_daily_relevance_scores",
             return_value=scores,
-        ):
-            with self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
-                puzzle = generate_name_guess_puzzle(
-                    self.conn,
-                    seed="floor-fallback-name",
-                    reference_date=self.ref_date,
-                    word_length=5,
-                )
+        ), self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
+            puzzle = generate_name_guess_puzzle(
+                self.conn,
+                seed="floor-fallback-name",
+                reference_date=self.ref_date,
+                word_length=5,
+            )
         self.assertIn(puzzle["target"]["id"], scores)
         self.assertTrue(
             any(RELEVANCE_FALLBACK_LOG.split("%")[0] in message for message in logs.output)
@@ -133,9 +132,8 @@ class CodeGroupsRelevanceFloorTests(unittest.TestCase):
         with patch(
             "kpop_scraping.code_groups_cli.load_daily_relevance_scores",
             return_value=scores,
-        ):
-            with self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
-                puzzle = generate_code_groups(self.conn, "floor-code-fb", date(2026, 10, 12))
+        ), self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
+            puzzle = generate_code_groups(self.conn, "floor-code-fb", date(2026, 10, 12))
         self.assertEqual(len(puzzle["symbols"]), 6)
         self.assertTrue(any("code-groups" in message for message in logs.output))
 
@@ -190,9 +188,8 @@ class GridRelevanceFloorTests(unittest.TestCase):
         with patch(
             "kpop_scraping.grid_generator.load_daily_relevance_scores",
             return_value=scores,
-        ):
-            with self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
-                grid = generate_intersection_grid(self.conn, seed="grid-floor-fallback")
+        ), self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
+            grid = generate_intersection_grid(self.conn, seed="grid-floor-fallback")
         self.assertEqual(grid["grid_id"], baseline["grid_id"])
         self.assertTrue(any("grid" in message for message in logs.output))
 
@@ -278,11 +275,10 @@ class TimelineRelevanceFloorTests(unittest.TestCase):
         with patch(
             "kpop_scraping.timeline_generator.load_daily_relevance_scores",
             return_value=scores,
-        ):
-            with self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
-                puzzle = generate_timeline_puzzle(
-                    self.conn, reference_date=date(2026, 9, 18), seed="timeline-fb"
-                )
+        ), self.assertLogs("kpop_scraping.daily_relevance", level=logging.INFO) as logs:
+            puzzle = generate_timeline_puzzle(
+                self.conn, reference_date=date(2026, 9, 18), seed="timeline-fb"
+            )
         self.assertEqual(len(puzzle["events"]), 5)
         self.assertTrue(any("timeline" in message for message in logs.output))
 

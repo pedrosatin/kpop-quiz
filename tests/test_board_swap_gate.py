@@ -47,7 +47,10 @@ def commit_data(repo: Path) -> None:
 def write_set(directory: Path, day: str, **changes: str | None) -> None:
     """Write the boards of one set; a game set to None has no file."""
     boards = {**GAMES, **{game.replace("_", "-"): value for game, value in changes.items()}}
-    puzzle = lambda game: {"reference_date": day, "puzzle_id": boards[game]}  # noqa: E731
+
+    def puzzle(game):
+        return {"reference_date": day, "puzzle_id": boards[game]}
+
     files = {
         "quiz": ("manifest-v2.json", {"sessions": {
             "daily.en.standard": {"session_id": boards["quiz"]},

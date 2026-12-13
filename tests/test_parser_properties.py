@@ -15,17 +15,7 @@ skip so ``python -m unittest discover -v`` still runs on a bare interpreter.
 from __future__ import annotations
 
 import unittest
-
-SKIP_REASON = "hypothesis is not installed (install via requirements-ci.txt)"
-
-try:
-    from hypothesis import example, given, strategies as st
-
-    import tests.hypothesis_profile  # noqa: F401 - loads parser-ci settings
-except ImportError:
-    hypothesis_available = False
-else:
-    hypothesis_available = True
+from importlib import import_module
 
 from kpop_scraping.entities import GREGORIAN_CALENDAR, PRECISION_DAY, PRECISION_YEAR, TimeValue
 from kpop_scraping.evidence import (
@@ -51,6 +41,17 @@ from kpop_scraping.person_evidence import (
     _without_trailing_notes,
     person_infobox_check,
 )
+
+SKIP_REASON = "hypothesis is not installed (install via requirements-ci.txt)"
+
+try:
+    from hypothesis import example, given, strategies as st
+
+    import_module("tests.hypothesis_profile")
+except ImportError:
+    hypothesis_available = False
+else:
+    hypothesis_available = True
 
 PERSON_TYPES = frozenset({"person", "musical artist"})
 

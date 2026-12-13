@@ -228,17 +228,21 @@ class TestMapBuildingAndCLI(unittest.TestCase):
     @mock.patch("kpop_scraping.http_request.urlopen")
     def test_download_with_another_hash_is_refused(self, mock_urlopen):
         mock_urlopen.return_value = io.BytesIO(self.BODY)
-        with mock.patch("scripts.build_map_pilot_map.json.loads") as loads:
-            with self.assertRaisesRegex(SourceHashError, f"has SHA-256 {self.BODY_SHA256}, expected 0{{64}}"):
-                download_features("0" * 64)
+        with (
+            mock.patch("scripts.build_map_pilot_map.json.loads") as loads,
+            self.assertRaisesRegex(SourceHashError, f"has SHA-256 {self.BODY_SHA256}, expected 0{{64}}"),
+        ):
+            download_features("0" * 64)
         loads.assert_not_called()
 
     @mock.patch("kpop_scraping.http_request.urlopen")
     def test_download_without_a_pin_is_refused_and_names_the_hash(self, mock_urlopen):
         mock_urlopen.return_value = io.BytesIO(self.BODY)
-        with mock.patch.object(build_map_pilot_map, "SOURCE_SHA256", None):
-            with self.assertRaisesRegex(SourceHashError, f"not pinned; the downloaded file has SHA-256 {self.BODY_SHA256}"):
-                download_features()
+        with (
+            mock.patch.object(build_map_pilot_map, "SOURCE_SHA256", None),
+            self.assertRaisesRegex(SourceHashError, f"not pinned; the downloaded file has SHA-256 {self.BODY_SHA256}"),
+        ):
+            download_features()
 
     @mock.patch("kpop_scraping.http_request.urlopen")
     def test_main_writes_nothing_when_the_hash_differs(self, mock_urlopen):
@@ -252,9 +256,12 @@ class TestMapBuildingAndCLI(unittest.TestCase):
             self.assertIn("Natural Earth download refused", stderr.getvalue())
 
     def test_main_rejects_a_malformed_hash(self):
-        with mock.patch("sys.argv", ["script.py", "--sha256", "ABC"]), mock.patch("sys.stderr", new_callable=io.StringIO):
-            with self.assertRaises(SystemExit) as caught:
-                main()
+        with (
+            mock.patch("sys.argv", ["script.py", "--sha256", "ABC"]),
+            mock.patch("sys.stderr", new_callable=io.StringIO),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            main()
         self.assertEqual(caught.exception.code, 2)
 
     @mock.patch("scripts.build_map_pilot_map.download_features")

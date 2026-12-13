@@ -161,9 +161,11 @@ class MusicBrainzClientTest(unittest.TestCase):
         def fake_urlopen(request, timeout):
             raise HTTPError("https://musicbrainz.org", 404, "missing", {}, io.BytesIO())
 
-        with mock.patch("kpop_scraping.http_request.urlopen", fake_urlopen):
-            with self.assertRaisesRegex(MusicBrainzError, "HTTP 404"):
-                client.lookup("event", "x")
+        with (
+            mock.patch("kpop_scraping.http_request.urlopen", fake_urlopen),
+            self.assertRaisesRegex(MusicBrainzError, "HTTP 404"),
+        ):
+            client.lookup("event", "x")
 
     def test_rejects_unknown_entity(self):
         with self.assertRaises(ValueError):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import sqlite3
 import tempfile
@@ -92,7 +93,7 @@ class TimelineGeneratorTests(unittest.TestCase):
                 dates = [ev["date"] for ev in puzzle["events"]]
                 self.assertEqual(dates, sorted(dates))
                 spans = [timeline_date_span(d) for d in dates]
-                for prev_span, curr_span in zip(spans, spans[1:]):
+                for prev_span, curr_span in itertools.pairwise(spans):
                     self.assertGreaterEqual(
                         (curr_span[0] - prev_span[1]).days,
                         TIMELINE_MIN_EVENT_GAP_DAYS,

@@ -39,6 +39,6 @@ class StrandsBenchmarkTests(unittest.TestCase):
         with (
             patch("kpop_scraping.strands_benchmark._word_list", return_value=["FIRST"]),
             patch("kpop_scraping.strands_benchmark.solve_strands_grid", side_effect=RuntimeError("unexpected")),
+            self.assertRaisesRegex(RuntimeError, "unexpected"),
         ):
-            with self.assertRaisesRegex(RuntimeError, "unexpected"):
-                benchmark_solver([], [(9, 9)], [6], samples=1, seed="test")
+            benchmark_solver([], [(9, 9)], [6], samples=1, seed="test")

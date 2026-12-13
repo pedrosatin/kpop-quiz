@@ -35,7 +35,7 @@ class WikidataTypeClientTest(unittest.TestCase):
                 }
             }
         }
-        check = list(WikidataTypeClient().get_type_checks(["Q1"]))[0]
+        check = next(iter(WikidataTypeClient().get_type_checks(["Q1"])))
         self.assertEqual(check.revision_id, 77)
         self.assertEqual(check.instance_of, ("Q215380",))
         self.assertEqual(get.call_args.args[0]["props"], "claims|info")
