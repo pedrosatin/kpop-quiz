@@ -6,6 +6,7 @@ from pathlib import Path
 from scripts.static_gate import (
     Finding,
     find_new,
+    metric_value,
     parse_knip,
     parse_oxlint,
     parse_renames,
@@ -19,10 +20,35 @@ def complexity(count, path="pkg/a.py", name="load"):
 
 
 class FindNewTest(unittest.TestCase):
-    def test_legacy_finding_is_not_new_when_line_and_count_change(self):
-        head = [Finding("qlty:function-complexity", "pkg/a.py", complexity(31).message, 90)]
+    def test_legacy_finding_passes_when_it_moves_or_improves(self):
+        for count in (71, 72):
+            head = [Finding("qlty:function-complexity", "pkg/a.py", complexity(count).message, 90)]
 
-        self.assertEqual(find_new([complexity(20)], head, {}), [])
+            self.assertEqual(find_new([complexity(72)], head, {}), [])
+
+    def test_worse_metric_is_new(self):
+        head = [complexity(73)]
+
+        self.assertEqual(find_new([complexity(72)], head, {}), head)
+
+    def test_metric_allowance_is_matched_one_to_one(self):
+        def params(count):
+            message = f"Arrow function has too many parameters ({count}). Maximum allowed is 4."
+            return Finding("eslint(max-params)", "web/src/a.ts", message, count)
+
+        self.assertEqual(find_new([params(5), params(8)], [params(5), params(7)], {}), [])
+        self.assertEqual(find_new([params(5), params(8)], [params(6), params(8)], {}), [params(6)])
+
+    def test_metric_value_reads_every_tool_message(self):
+        messages = (
+            "Function with high complexity (count = 9): run",
+            "Deeply nested control flow (level = 9)",
+            "`load` is too complex (9 > 8)",
+            "function `load` has a complexity of 9. Maximum allowed is 8.",
+            "Blocks are nested too deeply (9). Maximum allowed is 4.",
+        )
+
+        self.assertEqual([metric_value(message) for message in messages], [9] * len(messages))
 
     def test_second_occurrence_in_the_same_file_is_new(self):
         finding = complexity(20)
