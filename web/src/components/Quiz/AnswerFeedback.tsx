@@ -12,7 +12,6 @@ import {
 import { AnswerFeedbackSource } from "./answer-feedback-source";
 import { groupEvidence } from "./answer-evidence";
 
-export type { DisplayEvidence } from "./answer-evidence";
 export { groupEvidence } from "./answer-evidence";
 export { NEXT_GUARD_MS } from "./answer-feedback-constants";
 

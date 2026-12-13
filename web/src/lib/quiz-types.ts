@@ -718,15 +718,7 @@ export function isNameGuessPuzzle(value: unknown): value is NameGuessPuzzle {
 }
 
 export {
-  isWordSearchPuzzle,
-  type WordSearchDimensions,
-  type WordSearchWord,
-  type WordSearchPuzzle,
-} from "./word-search-types";
-
-export {
   isTimelinePuzzle,
-  type TimelineEventType,
   type TimelineEvidence,
   type TimelineEvent,
   type TimelinePuzzle,
