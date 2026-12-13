@@ -1,0 +1,18 @@
+name: Qlty CLI
+description: Install a pinned Qlty CLI release after checking its SHA-256.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Qlty CLI
+      shell: bash
+      env:
+        QLTY_VERSION: 0.680.0
+        QLTY_SHA256: ca943cabea2a7f8999d74e718ae217b9e9bd63a12f854d44a3765990fbfecf2a
+      run: |
+        archive="$RUNNER_TEMP/qlty.tar.xz"
+        curl -fsSL -o "$archive" "https://github.com/qltysh/qlty/releases/download/v$QLTY_VERSION/qlty-x86_64-unknown-linux-gnu.tar.xz"
+        echo "$QLTY_SHA256  $archive" | sha256sum -c -
+        mkdir -p "$RUNNER_TEMP/qlty"
+        tar -xJf "$archive" -C "$RUNNER_TEMP/qlty" --strip-components=1
+        echo "$RUNNER_TEMP/qlty" >> "$GITHUB_PATH"

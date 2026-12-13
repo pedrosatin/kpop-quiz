@@ -22,7 +22,9 @@
     "artifacts:verify": "cd .. && python -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline",
     "seo:verify": "node scripts/seo-verify.mjs",
     "csp:verify": "node scripts/csp-verify.mjs",
-    "og:generate": "node scripts/generate-og.mjs"
+    "og:generate": "node scripts/generate-og.mjs",
+    "lint": "oxlint",
+    "lint:dead-code": "knip --no-progress"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
@@ -39,6 +41,9 @@
     "ajv-formats": "^3.0.1",
     "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
+    "knip": "6.55.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "^5.9.2",
     "vitest": "^5.1.0",
     "wrangler": "4.171.0"
