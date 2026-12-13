@@ -92,7 +92,7 @@ export function AnswerFeedback({
       class={`game-actions quiz-actions${quizBarState(answered, right)}`}
       {...(feedback ? { "data-feedback": feedback } : {})}
     >
-      <div class="game-actions-message" role="status" aria-live="polite" tabIndex={0}>
+      <div /* oxlint-disable-line jsx-a11y/no-noninteractive-tabindex -- a mensagem de status recebe foco para o leitor de tela ler o veredito */ class="game-actions-message" role="status" aria-live="polite" tabIndex={0}>
         <AnswerFeedbackMessage
           answered={answered}
           right={right}

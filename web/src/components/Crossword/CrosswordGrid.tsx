@@ -303,6 +303,7 @@ export function keepSelection(event: MouseEvent): void {
 function CrosswordSquare(props: CrosswordSquareProps) {
   const wrong = props.wrong && !props.finished;
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- o rótulo só repassa o ponteiro para o input da casa; o teclado opera o input
     <label class={squareClass(props.finished, props.highlighted, props.wrong, props.next)} onPointerDown={props.onPress} onMouseUp={keepSelection}>
       {props.number !== undefined && <span aria-hidden="true">{props.number}</span>}
       <input
