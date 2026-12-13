@@ -1,10 +1,9 @@
 import io
 import unittest
 from datetime import date, datetime
-from pathlib import Path
 from unittest.mock import patch, MagicMock
 
-from kpop_scraping.group_relevance import PageviewError, WINDOW_DAYS
+from kpop_scraping.group_relevance import PageviewError
 from kpop_scraping.group_relevance_cli import default_reference_date, main
 
 

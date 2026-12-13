@@ -51,7 +51,8 @@ import sys
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .code_groups_cli import generate as generate_code_groups_puzzle
 from .code_groups_cli import validate as validate_code_groups_puzzle
@@ -122,7 +123,6 @@ from .web_publish import (
     TIMELINE_DAILY_FILENAME,
     WORD_SEARCH_DAILY_FILENAME,
     archive_board_filename,
-    connections_archive_filename,
     create_daily_sessions,
     create_decade_sessions,
     parse_daily_date,

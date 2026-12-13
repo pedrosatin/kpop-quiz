@@ -11,7 +11,8 @@ import sqlite3
 from collections import defaultdict
 from datetime import date, timedelta
 from math import comb
-from typing import Any, Callable, Iterable
+from typing import Any
+from collections.abc import Callable, Iterable
 
 from .daily_relevance import high_relevance_ids, load_daily_relevance_scores, log_relevance_fallback
 from .grid_membership import grid_member_facts
@@ -22,7 +23,7 @@ from .display_names import group_display_labels, locale_source_name, strip_zero_
 from .quiz_models import DEFAULT_REFERENCE_DATE, Entity, Evidence, Fact
 from .quiz_repository import (
     _dataset_version,
-    _groups_with_complete_members,
+    _groups_with_complete_members as _groups_with_complete_members,
     _load_entities,
     _load_facts,
 )
@@ -516,10 +517,10 @@ def _find_mixed_axis_grid(
         budget = _AxisSearchBudget(seed=seed)
     ordered_criteria = sorted(criteria, key=lambda item: item["id"])
     rng = random.Random(
-        hashlib.sha256(f"{seed}|mixed-axis-fallback".encode("utf-8")).digest()
+        hashlib.sha256(f"{seed}|mixed-axis-fallback".encode()).digest()
     )
     column_rng = random.Random(
-        hashlib.sha256(f"{seed}|mixed-axis-columns".encode("utf-8")).digest()
+        hashlib.sha256(f"{seed}|mixed-axis-columns".encode()).digest()
     )
     criteria_of_group: dict[str, list[str]] = defaultdict(list)
     for criterion in ordered_criteria:

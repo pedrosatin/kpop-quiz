@@ -70,7 +70,7 @@ class ReferenceTimezoneTest(unittest.TestCase):
 
 
 class Response:
-    def __enter__(self) -> "Response":
+    def __enter__(self) -> Response:
         return self
 
     def __exit__(self, *_exc: object) -> None:

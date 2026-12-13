@@ -12,7 +12,7 @@ import json
 import os
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
@@ -124,7 +124,7 @@ def collect_report(
     with_snapshot = sum(row["selected_subscribers"] is not None for row in rows)
     usable = sum(bool(row["usable_for_rank"]) for row in rows)
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "summary": {
             "groups": len(rows),
             "with_channel_id": with_channel,

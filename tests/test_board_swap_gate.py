@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -236,8 +236,8 @@ class BoardSwapGateTests(unittest.TestCase):
         self.assertEqual(self.check(declaration(), now=DAY_START + timedelta(hours=1)), ([], []))
 
     def test_last_served_day_is_the_sao_paulo_date_after_the_lead(self):
-        self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 14, tzinfo=timezone.utc)), "2026-10-18")
-        self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 15, tzinfo=timezone.utc)), "2026-10-19")
+        self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 14, tzinfo=UTC)), "2026-10-18")
+        self.assertEqual(last_served_day(datetime(2026, 10, 19, 2, 15, tzinfo=UTC)), "2026-10-19")
         with self.assertRaisesRegex(ValueError, "time zone"):
             last_served_day(datetime(2026, 10, 19, 2, 15))  # noqa: DTZ001  # intentionally naive to test rejection
 

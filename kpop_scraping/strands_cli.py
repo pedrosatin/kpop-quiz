@@ -6,7 +6,7 @@ import argparse
 import json
 import sqlite3
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from .quiz_repository import _load_entities, _load_facts
@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"Database does not exist: {args.database}\n")
         return 1
 
-    reference_date = args.date or datetime.now(timezone.utc).date()
+    reference_date = args.date or datetime.now(UTC).date()
     seed = args.seed if args.seed is not None else f"kpop-strands-daily-{reference_date.isoformat()}"
 
     connection = _connect(args.database)

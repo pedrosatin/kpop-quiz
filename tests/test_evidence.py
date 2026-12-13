@@ -1,5 +1,4 @@
 import unittest
-import re
 from kpop_scraping.evidence import _alternation, _sentences, assess_references
 from kpop_scraping.entities import Statement, Reference
 

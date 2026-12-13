@@ -430,7 +430,7 @@ class StorageTest(unittest.TestCase):
             self.assertEqual(snapshot.read_bytes(), original)
             self.assertEqual(revisions, [(10, 77), (11, 88)])
             stored_hash = hashlib.sha256("Résumé".encode()).hexdigest()
-            fetched_hash = hashlib.sha256("Rewritten by a template".encode()).hexdigest()
+            fetched_hash = hashlib.sha256(b"Rewritten by a template").hexdigest()
             detail = (
                 "Extract of revision 77 (en) differs from the stored snapshot, which "
                 f"was kept; extract SHA-256 {stored_hash} stored, {fetched_hash} fetched"

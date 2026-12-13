@@ -8,7 +8,7 @@ render time.
 
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .quiz_models import Entity
 

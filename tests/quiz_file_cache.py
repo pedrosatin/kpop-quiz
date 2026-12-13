@@ -8,7 +8,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 try:
@@ -141,7 +141,7 @@ def _generator_digest(package_dir: Path) -> str:
     return digest.hexdigest()
 
 
-@lru_cache(maxsize=None)
+@cache
 def _installed_generator_digest() -> str:
     return _generator_digest(PACKAGE_DIR)
 

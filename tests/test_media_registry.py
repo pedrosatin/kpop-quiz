@@ -2,7 +2,6 @@
 
 import json
 import unittest
-from copy import deepcopy
 from pathlib import Path
 
 from kpop_scraping.media_registry import (
@@ -11,8 +10,6 @@ from kpop_scraping.media_registry import (
 )
 from kpop_scraping.quiz_schema import (
     _validate_question,
-    validate_dataset,
-    validate_session,
 )
 
 
@@ -282,7 +279,7 @@ class LicensedMediaSchemaTest(unittest.TestCase):
 
         schema_path = Path(__file__).resolve().parent.parent / "schemas" / "licensed-media-v1.json"
         self.assertTrue(schema_path.exists())
-        with open(schema_path, "r", encoding="utf-8") as f:
+        with open(schema_path, encoding="utf-8") as f:
             schema = json.load(f)
         license_enum = set(schema["properties"]["license_name"]["enum"])
         self.assertEqual(license_enum, PERMITTED_LICENSES)

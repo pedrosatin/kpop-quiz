@@ -5,7 +5,7 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
@@ -88,7 +88,7 @@ class ReadLagTests(unittest.TestCase):
 
     def test_reading_lines_are_stable_key_value_pairs(self):
         reading = LagReading(lag=4.6, host="wdqs1016", kind="wikibase-queryservice", queryservice_lag=276.0)
-        self.assertEqual(reading.lines(datetime(2026, 11, 29, 21, 7, 34, tzinfo=timezone.utc)), [
+        self.assertEqual(reading.lines(datetime(2026, 11, 29, 21, 7, 34, tzinfo=UTC)), [
             "measured_at=2026-11-29T21:07:34Z",
             "lag_seconds=4.6",
             "host=wdqs1016",

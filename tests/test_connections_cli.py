@@ -55,7 +55,7 @@ class ConnectionsCliTest(unittest.TestCase):
         self.assertEqual(ret, 0)
         self.assertTrue(out_path.is_file())
 
-        with open(out_path, "r", encoding="utf-8") as f:
+        with open(out_path, encoding="utf-8") as f:
             puzzle = json.load(f)
         validate_connections_puzzle(puzzle)
         self.assertEqual(puzzle["schema_version"], "kpop-connections-puzzle-v1")

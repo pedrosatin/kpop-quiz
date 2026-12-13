@@ -45,8 +45,9 @@ import time
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
-from typing import Any, Callable, Iterable, Sequence
+from datetime import date, datetime, UTC
+from typing import Any
+from collections.abc import Callable, Iterable, Sequence
 
 from .daily_relevance import (
     daily_target_ids,
@@ -999,7 +1000,7 @@ def generate_strands_puzzle(
     """
     _check_dimensions(rows, cols)
     if reference_date is None:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
     deadline = time.monotonic() + time_limit_seconds
     stats = stats if stats is not None else PlacementStats()
 

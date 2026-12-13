@@ -9,7 +9,8 @@ import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 
 from .daily_relevance import (
     daily_target_ids,

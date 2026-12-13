@@ -2,21 +2,16 @@
 
 from __future__ import annotations
 
-import io
-import json
 import os
 import random
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import time
 import tracemalloc
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from kpop_scraping.connections_cli import main as cli_main
 from kpop_scraping.connections_generator import (
     FOREIGN_DISTRIBUTION_RECORD_LABEL_QIDS,
     MEMBER_COUNT_CRITERIA,

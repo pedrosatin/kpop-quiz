@@ -11,7 +11,6 @@ from .group_relevance_scoring import (
     HIGH_RELEVANCE_MIN_SCORE,
     RELEVANCE_FALLBACK_LOG,
     load_latest_relevance_scores,
-    meets_relevance_floor,
     scores_above_floor,
 )
 from .quiz_models import Fact
@@ -67,7 +66,7 @@ def entity_relevance_score(
     return group_scores.get(wikidata_id)
 
 
-def prefer_floor(
+def prefer_floor[T](
     preferred: Sequence[T],
     fallback: Sequence[T],
     *,

@@ -29,7 +29,7 @@ import json
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
@@ -508,7 +508,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verify:
         return verify_dataset_file(args.output, args.map)
 
-    checked_at = args.checked_at or datetime.now(timezone.utc).date().isoformat()
+    checked_at = args.checked_at or datetime.now(UTC).date().isoformat()
     world_map = json.loads(args.map.read_text(encoding="utf-8"))
     config = DEADLINE_TOUR
 

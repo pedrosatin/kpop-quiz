@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 RUN_TABLES = (
@@ -31,7 +31,7 @@ def close_interrupted_run(connection: sqlite3.Connection, table: str, run_id: in
         raise ValueError("Invalid run identity")
     cursor = connection.execute(
         f"UPDATE {table} SET status='failed', completed_at=?, error=? WHERE id=? AND status='running'",  # noqa: S608  # table validated against RUN_TABLES
-        (datetime.now(timezone.utc).isoformat(), "Interrupted run closed by operator", run_id),
+        (datetime.now(UTC).isoformat(), "Interrupted run closed by operator", run_id),
     )
     if cursor.rowcount != 1:
         raise ValueError("Run does not exist or is already finished")

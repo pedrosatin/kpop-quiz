@@ -7,7 +7,8 @@ here through the module that calls it, with the full message it raises.
 from __future__ import annotations
 
 import unittest
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from kpop_scraping import (
     connections_generator,

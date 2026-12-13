@@ -33,7 +33,7 @@ class Entity:
     release_kind: str | None = None
     release_revision: int | None = None
     display_name: str | None = None
-    display_evidence: tuple["Evidence", ...] = ()
+    display_evidence: tuple[Evidence, ...] = ()
 
     def name(self, language: str) -> str:
         if self.entity_type == "person" and self.display_name:

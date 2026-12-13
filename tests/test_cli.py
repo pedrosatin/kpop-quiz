@@ -2,7 +2,6 @@ import argparse
 import hashlib
 import io
 import os
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout

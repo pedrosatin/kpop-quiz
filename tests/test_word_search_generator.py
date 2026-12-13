@@ -760,7 +760,7 @@ class TestWordSearchCLI(unittest.TestCase):
             )
         self.assertEqual(ret, 0)
         self.assertTrue(output_file.is_file())
-        with open(output_file, "r", encoding="utf-8") as f:
+        with open(output_file, encoding="utf-8") as f:
             payload = json.load(f)
         validate_word_search_puzzle(payload)
         self.assertEqual(payload["dimensions"], {"rows": 10, "cols": 10})

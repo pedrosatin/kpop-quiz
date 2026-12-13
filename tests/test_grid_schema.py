@@ -217,7 +217,7 @@ def sample_intersection_grid() -> dict:
     }
 
 
-with open(SCHEMA_PATH, "r", encoding="utf-8") as _f:
+with open(SCHEMA_PATH, encoding="utf-8") as _f:
     SCHEMA_JSON = json.load(_f)
 
 JSON_VALIDATOR = fastjsonschema.compile(SCHEMA_JSON) if fastjsonschema is not None else None
@@ -634,7 +634,7 @@ class IntersectionGridSchemaTest(unittest.TestCase):
             written = write_intersection_grid_atomic(target, fixture)
             self.assertIsInstance(written, bytes)
             self.assertTrue(target.exists())
-            with open(target, "r", encoding="utf-8") as f:
+            with open(target, encoding="utf-8") as f:
                 loaded = json.load(f)
             self.assertEqual(loaded["schema_version"], GRID_SCHEMA_VERSION)
             self.assertEqual(len(loaded["cells"]), 9)

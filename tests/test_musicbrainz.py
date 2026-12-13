@@ -1,8 +1,8 @@
 import unittest
-from unittest.mock import patch, Mock, MagicMock
+from unittest.mock import patch, Mock
 from io import BytesIO
 import json
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
 from kpop_scraping.musicbrainz import MusicBrainzClient, MusicBrainzError
 

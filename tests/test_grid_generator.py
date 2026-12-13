@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import io
 import itertools
-import json
 import os
 import random
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import time
 import tracemalloc
 import unittest
@@ -19,7 +16,6 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from kpop_scraping.grid_cli import main as cli_main
 from kpop_scraping.grid_generator import (
     _groups_with_complete_members,
     CATEGORY_PARTITIONS,

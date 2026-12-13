@@ -6,7 +6,7 @@ import argparse
 import json
 import sqlite3
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from .name_guess_generator import generate_name_guess_puzzle
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         reference_date = args.date
         default_seed = f"kpop-guess-daily-{args.date.isoformat()}"
     else:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
         default_seed = f"kpop-guess-{reference_date.isoformat()}"
 
     seed = args.seed if args.seed is not None else default_seed

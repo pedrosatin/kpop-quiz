@@ -75,7 +75,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -182,7 +182,7 @@ def rebuild(
     schema_cache: bool = False,
     lag_check: LagCheck | None = None,
     skip_when_refreshed_within: float | None = None,
-    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> int:
     """Run the collector until it succeeds, fails for good, or runs out of attempts or budget."""
     if skip_when_refreshed_within is not None:

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 from kpop_scraping.evidence import EVIDENCE_RULES_VERSION
 from kpop_scraping.storage import MIGRATIONS, Repository, apply_migrations
-from kpop_scraping.fact_store import FactStore, FactRunTotals, count_statuses, _json, CatalogGroup
+from kpop_scraping.fact_store import FactStore, FactRunTotals, count_statuses, _json
 from kpop_scraping.validation import FactDecision, ACCEPTED, REJECTED, CONFLICT, SUPERSEDED
 
 class FactStoreTest(unittest.TestCase):

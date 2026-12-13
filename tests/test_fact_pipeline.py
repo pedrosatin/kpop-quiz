@@ -645,7 +645,7 @@ class FactPipelineTest(unittest.TestCase):
         self.assertTrue(locator.endswith(f"#wikitext[{start}:{start + len('[[Sunye]]')}]"))
         self.assertEqual(snippet, "past_members = [[Sunye]]")
         self.assertEqual(stored, 3)
-        self.assertTrue(path.startswith(f"wikipedia-wikitext/en/"))
+        self.assertTrue(path.startswith("wikipedia-wikitext/en/"))
         self.assertEqual(len(wikitext_client.calls), 1)
 
         # A second run reuses the stored wikitext without another request.

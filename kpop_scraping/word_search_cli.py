@@ -6,7 +6,7 @@ import argparse
 import json
 import sqlite3
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from .word_search_generator import generate_word_search_puzzle
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         reference_date = args.date
         default_seed = f"kpop-word-search-daily-{args.date.isoformat()}"
     else:
-        reference_date = datetime.now(timezone.utc).date()
+        reference_date = datetime.now(UTC).date()
         default_seed = f"kpop-word-search-{reference_date.isoformat()}"
 
     seed = args.seed if args.seed is not None else default_seed

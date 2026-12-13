@@ -5,7 +5,8 @@ from __future__ import annotations
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date
-from typing import Any, Sequence
+from typing import Any
+from collections.abc import Sequence
 
 from .quiz_drafts import _build_drafts, _membership_pairs
 from .quiz_models import (
@@ -13,8 +14,8 @@ from .quiz_models import (
     Draft,
     Fact,
     GENERATOR_VERSION,
-    InsufficientQuestionsError,
-    QuizConfig,
+    InsufficientQuestionsError as InsufficientQuestionsError,
+    QuizConfig as QuizConfig,
 )
 from .quiz_rendering import _draft_predicate, index_dated_facts, render_play_mode_variants
 from .quiz_repository import _dataset_version, _load_entities, _load_facts, _load_group_relevance

@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -234,8 +234,8 @@ class DailyCrosswordPublicationTests(unittest.TestCase):
         # the air in Sao Paulo the gate also compares next/ (ADR 042), so the
         # declared swap is accepted for both directories.
         for now, expected in (
-            (datetime(2026, 9, 18, 15, 0, tzinfo=timezone.utc), 1),
-            (datetime(2026, 9, 19, 15, 0, tzinfo=timezone.utc), 2),
+            (datetime(2026, 9, 18, 15, 0, tzinfo=UTC), 1),
+            (datetime(2026, 9, 19, 15, 0, tzinfo=UTC), 2),
         ):
             with self.subTest(now=now.isoformat()):
                 accepted, refused = check_board_swaps(

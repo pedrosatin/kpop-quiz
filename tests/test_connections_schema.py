@@ -129,7 +129,7 @@ def sample_connections_puzzle() -> dict:
     }
 
 
-with open(SCHEMA_PATH, "r", encoding="utf-8") as _f:
+with open(SCHEMA_PATH, encoding="utf-8") as _f:
     SCHEMA_JSON = json.load(_f)
 
 JSON_VALIDATOR = fastjsonschema.compile(SCHEMA_JSON) if fastjsonschema is not None else None
@@ -548,7 +548,7 @@ class ConnectionsPuzzleSchemaTest(unittest.TestCase):
             with open(target, "rb") as f:
                 disk_bytes = f.read()
             self.assertEqual(written, disk_bytes)
-            with open(target, "r", encoding="utf-8") as f:
+            with open(target, encoding="utf-8") as f:
                 loaded = json.load(f)
             self.assertEqual(loaded["schema_version"], CONNECTIONS_SCHEMA_VERSION)
             self.assertEqual(len(loaded["categories"]), 4)

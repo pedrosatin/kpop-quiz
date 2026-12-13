@@ -29,7 +29,7 @@ def normalize(name: str) -> str:
 
 def validate_source(source: dict, qid: str) -> None:
     """Shared revision/locator contract for fixed and daily crosswords."""
-    if not isinstance(source, dict) or set(source) != SOURCE_KEYS or not all((isinstance(source[k], str) and source[k] for k in ('predicate', 'value', 'snippet'))):
+    if not isinstance(source, dict) or set(source) != SOURCE_KEYS or not all(isinstance(source[k], str) and source[k] for k in ('predicate', 'value', 'snippet')):
         raise ValueError('invalid evidence')
     if not isinstance(source['url'], str) or not isinstance(source['locator'], str) or not isinstance(source['statement_id'], str):
         raise ValueError('invalid evidence')
@@ -86,9 +86,9 @@ def _check_entry_count(entries: list, audited_group_count: int) -> None:
         raise ValueError('audited group count')
 
 def _check_cell_shapes(cells: list) -> None:
-    if not isinstance(cells, list) or any((not isinstance(c, dict) or set(c) != CELL_KEYS for c in cells)):
+    if not isinstance(cells, list) or any(not isinstance(c, dict) or set(c) != CELL_KEYS for c in cells):
         raise ValueError('unexpected fields')
-    if any((type(c['row']) is not int or type(c['col']) is not int or not isinstance(c['answer'], str) for c in cells)):
+    if any(type(c['row']) is not int or type(c['col']) is not int or not isinstance(c['answer'], str) for c in cells):
         raise ValueError('cell types')
 
 def _check_entries(entries: list, rows: int, cols: int) -> tuple[dict, dict, set]:
@@ -137,7 +137,7 @@ def _register_aliases(e: dict, aliases: dict) -> None:
         aliases[alias] = e['qid']
 
 def _check_clue_text(clue: dict) -> None:
-    if not all((isinstance(clue.get(lang), str) and clue[lang].strip() for lang in ('pt-BR', 'en'))):
+    if not all(isinstance(clue.get(lang), str) and clue[lang].strip() for lang in ('pt-BR', 'en')):
         raise ValueError('missing clue')
 
 def _check_entry_sources(e: dict) -> None:
@@ -158,7 +158,7 @@ def _place_word(e: dict, word: str, rows: int, cols: int, cells: dict, owners: d
 
 def _check_numbering(entries: list) -> None:
     starts = sorted({(e['row'], e['col']) for e in entries})
-    if any((e['number'] != starts.index((e['row'], e['col'])) + 1 for e in entries)):
+    if any(e['number'] != starts.index((e['row'], e['col'])) + 1 for e in entries):
         raise ValueError('numbering')
 
 def _check_connected(entries: list, owners: dict, ids: set) -> None:
@@ -171,7 +171,7 @@ def _check_connected(entries: list, owners: dict, ids: set) -> None:
         raise ValueError('disconnected entries')
 
 def _check_clues_match_one_group(entries: list) -> None:
-    if any((len(e['matching_qids']) != 1 or e['matching_qids'][0] != e['qid'] for e in entries)):
+    if any(len(e['matching_qids']) != 1 or e['matching_qids'][0] != e['qid'] for e in entries):
         raise ValueError('ambiguous clue')
 
 def _check_cells_match_entries(published: list, cells: dict) -> None:

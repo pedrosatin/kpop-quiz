@@ -41,7 +41,6 @@ from kpop_scraping.daily_puzzles_runner import (
     generate_daily_puzzles,
     keep_or_promote_day,
     get_reference_date,
-    publish_daily_puzzles,
     run_daily_puzzles,
     sync_dated_archive_board,
 )
