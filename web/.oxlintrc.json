@@ -133,6 +133,8 @@
     "react/style-prop-object": "off",
     "react/immutability": "off",
     "react/refs": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/set-state-in-effect": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/no-redundant-roles": "off",
     "typescript/only-throw-error": "error",

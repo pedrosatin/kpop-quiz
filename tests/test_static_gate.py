@@ -8,6 +8,7 @@ from scripts.static_gate import (
     find_new,
     metric_value,
     parse_knip,
+    parse_knip_hints,
     parse_oxlint,
     parse_renames,
     parse_ruff,
@@ -94,6 +95,75 @@ class FindNewTest(unittest.TestCase):
         self.assertEqual(find_new(base, same, {}), [])
         self.assertEqual(find_new(base, different_hash, {}), different_hash)
         self.assertEqual(find_new(base, extra_copy, {}), extra_copy)
+
+
+class AnchoredFindingsTest(unittest.TestCase):
+    def test_duplication_shrinking_passes_and_growing_fails(self):
+        def sarif_clone(copies):
+            def at(uri):
+                return {"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": 1}}}
+
+            result = {
+                "ruleId": "qlty:similar-code",
+                "message": {"text": "Found 20 lines of similar code"},
+                "properties": {"structural_hash": "h"},
+                "locations": [at("a.ts")],
+                "relatedLocations": [at(f"b{i}.ts") for i in range(copies - 1)],
+            }
+            return parse_sarif(json.dumps({"runs": [{"results": [result]}]}))
+
+        self.assertEqual(find_new(sarif_clone(3), sarif_clone(2), {}), [])
+        self.assertEqual(find_new(sarif_clone(3), sarif_clone(3), {}), [])
+        self.assertEqual(find_new(sarif_clone(3), sarif_clone(4), {}), sarif_clone(4))
+
+    def test_max_depth_is_anchored_to_the_enclosing_function(self):
+        message = "Blocks are nested too deeply ({}). Maximum allowed is 4."
+
+        def scan(source):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "web/src").mkdir(parents=True)
+                (root / "web/src/a.ts").write_text(source)
+                diagnostics = [
+                    {"code": "eslint(max-depth)", "filename": "src/a.ts", "message": message.format(depth), "labels": [{"span": {"line": line}}]}
+                    for line, depth in lines_and_depths
+                ]
+                return parse_oxlint(json.dumps({"diagnostics": diagnostics}), root)
+
+        source = "function first() {\n  if (a) {\n  }\n}\nfunction second() {\n  if (b) {\n  }\n}\n"
+        lines_and_depths = [(2, 8), (6, 5)]
+        base = scan(source)
+        lines_and_depths = [(2, 5), (6, 7)]
+        head = scan(source)
+
+        self.assertEqual(find_new(base, head, {}), [head[1]])
+
+    def test_max_depth_survives_line_shifts(self):
+        message = "Blocks are nested too deeply (6). Maximum allowed is 4."
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "web").mkdir()
+            (root / "web/a.ts").write_text("const run = (x) => {\n  if (x) {}\n};\n")
+            (root / "web/b.ts").write_text("// pad\n// pad\nconst run = (x) => {\n  if (x) {}\n};\n")
+
+            def diagnostics(name, line):
+                return json.dumps({"diagnostics": [{"code": "c", "filename": name, "message": message, "labels": [{"span": {"line": line}}]}]})
+
+            base = parse_oxlint(diagnostics("a.ts", 2), root)
+            head = parse_oxlint(diagnostics("b.ts", 4), root)
+
+        self.assertEqual(find_new(base, head, {"web/b.ts": "web/a.ts"}), [])
+
+    def test_parse_knip_hints_reads_the_hint_rows(self):
+        output = "Configuration hints (2)\nbogus-pkg  Remove from knip.json → ignoreDependencies\nx  Remove from knip.json → ignoreBinaries\n"
+
+        hints = parse_knip_hints(output)
+
+        self.assertEqual([hint.rule for hint in hints], ["config-hint", "config-hint"])
+        self.assertEqual(hints[0].subject, "bogus-pkg  Remove from knip.json → ignoreDependencies")
+        self.assertEqual(find_new([], hints, {}), hints)
+        self.assertEqual(find_new(hints, hints, {}), [])
+        self.assertEqual(parse_knip_hints("nothing here\n"), [])
 
 
 class ParseTest(unittest.TestCase):
