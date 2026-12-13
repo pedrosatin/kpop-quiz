@@ -23,6 +23,8 @@ from .quiz_utils import hash_payload
 from .word_search_schema import (
     DIRECTIONS,
     WORD_SEARCH_SCHEMA_VERSION,
+    extract_word_coordinates as extract_word_coordinates,
+    find_word_occurrences as find_word_occurrences,
     normalize_word,
     occurs_only_where_declared,
     validate_word_search_clues,

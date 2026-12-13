@@ -23,6 +23,7 @@ from .display_names import group_display_labels, locale_source_name, strip_zero_
 from .quiz_models import DEFAULT_REFERENCE_DATE, Entity, Evidence, Fact
 from .quiz_repository import (
     _dataset_version,
+    _groups_with_complete_members as _groups_with_complete_members,
     _load_entities,
     _load_facts,
 )
