@@ -1,6 +1,7 @@
 """Synthetic deterministic fixtures; no real database or network dependencies."""
 import copy
 import json
+import random
 import re
 import sqlite3
 import subprocess
@@ -14,7 +15,7 @@ from kpop_scraping.crossword_daily import (DAILY_MIN_ENTRIES, DEFAULT_LIMITS, ge
                                          validate_published)
 from kpop_scraping.crossword_daily_cli import benchmark, protected_output
 from kpop_scraping.crossword_daily_layout import (BudgetExhausted, canonical_board,
-                                                count_assignments, geometry)
+                                                count_assignments, geometry, place)
 from kpop_scraping.crossword_daily_repository import FactBase, clue_text, digest, load_base
 from kpop_scraping.crossword_cli import normalize, validate_source
 
@@ -344,6 +345,36 @@ class GeometryAndSolverTests(unittest.TestCase):
         self.assertEqual(count_assignments(entries, [[('Q1', 'AB')], [('Q3', 'AC')]])['solutions'], 1)
         # Alternate letters are considered despite the stored solution's letters.
         self.assertEqual(count_assignments(entries, [[('Q1', 'XY')], [('Q3', 'XZ')]])['solutions'], 1)
+
+    def test_place_deterministic_characterization(self):
+        groups = fixture().groups
+        self.assertEqual(
+            place(groups, random.Random(1), 4, 5000),
+            [
+                {'qid': 'Q13', 'answer': 'MANGO2', 'row': 0, 'col': 0, 'direction': 'across'},
+                {'qid': 'Q6', 'answer': 'FOXTROT5', 'row': -1, 'col': 4, 'direction': 'down'},
+                {'qid': 'Q26', 'answer': 'ZULU5', 'row': 6, 'col': 0, 'direction': 'across'},
+                {'qid': 'Q8', 'answer': 'HOTEL7', 'row': 2, 'col': 2, 'direction': 'down'},
+            ],
+        )
+        entries_seed7 = place(groups, random.Random(7), 4, 5000)
+        self.assertEqual(
+            entries_seed7,
+            [
+                {'qid': 'Q19', 'answer': 'SIERRA8', 'row': 0, 'col': 0, 'direction': 'down'},
+                {'qid': 'Q23', 'answer': 'WHISKEY2', 'row': 0, 'col': -3, 'direction': 'across'},
+                {'qid': 'Q6', 'answer': 'FOXTROT5', 'row': 4, 'col': -4, 'direction': 'across'},
+                {'qid': 'Q10', 'answer': 'JULIET9', 'row': 2, 'col': -4, 'direction': 'across'},
+            ],
+        )
+        board = canonical_board(entries_seed7)
+        self.assertEqual((board['rows'], board['cols']), (7, 9))
+        self.assertEqual([e['number'] for e in board['entries']], [1, 2, 3, 4])
+        with self.assertRaises(BudgetExhausted):
+            place(groups, random.Random(1), 4, 1)
+        shared_alias = {k: dict(v, aliases=['shared']) for k, v in groups.items()}
+        with self.assertRaises(ValueError):
+            place(shared_alias, random.Random(1), 4, 5000)
 
 
 class RepositoryTests(unittest.TestCase):
