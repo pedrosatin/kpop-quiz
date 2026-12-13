@@ -331,7 +331,7 @@ describe("ConnectionsBoard text fitting", () => {
     const { container, rerender } = render(renderBoard());
     const count = observers.length;
     const texts = clearSizes(container);
-    rerender(renderBoard([...items].toReversed()));
+    rerender(renderBoard([...items].reverse()));
     expect(observers).toHaveLength(count);
     texts.forEach((t) => expect(t.style.fontSize).toBe(""));
   });

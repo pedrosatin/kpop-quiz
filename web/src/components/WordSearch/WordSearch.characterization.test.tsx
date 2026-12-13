@@ -29,7 +29,7 @@ function describeFocus(): string {
 
 /** Every stored key, sorted, so the save and the recorded match both show. */
 function storage(): Record<string, string | null> {
-  const keys = Object.keys(localStorage).toSorted();
+  const keys = Object.keys(localStorage).sort();
   return Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
 }
 

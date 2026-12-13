@@ -21,7 +21,7 @@ afterEach(() => localStorage.clear());
 
 describe("loadCodeGroupsSave", () => {
   it("returns a copy of a valid save", () => {
-    const stored = { puzzle_id: puzzle.puzzle_id, history: [secret.slice().toReversed()], selection: [secret[0]!, "", "", ""] };
+    const stored = { puzzle_id: puzzle.puzzle_id, history: [secret.slice().reverse()], selection: [secret[0]!, "", "", ""] };
     save(stored);
     expect(loadCodeGroupsSave(puzzle)).toEqual(stored);
   });

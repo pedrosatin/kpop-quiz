@@ -12,7 +12,7 @@ import { withShareUrl } from "../Results/share-text";
  * Sort events chronologically by date string. Break ties by event ID.
  */
 export function getCanonicalChronologicalOrder(events: readonly TimelineEvent[]): TimelineEvent[] {
-  return [...events].toSorted((a, b) =>
+  return [...events].sort((a, b) =>
     (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );

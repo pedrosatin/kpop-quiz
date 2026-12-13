@@ -78,7 +78,7 @@ describe("loadDailySetRequirement", () => {
       }),
     }));
     const result = await loadDailySetRequirement("/", TODAY);
-    expect([...result.omitted].toSorted()).toEqual(["code", "nameGuess"]);
+    expect([...result.omitted].sort()).toEqual(["code", "nameGuess"]);
   });
 
   it("requires every game when the record is absent", async () => {

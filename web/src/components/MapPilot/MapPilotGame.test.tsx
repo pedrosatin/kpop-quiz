@@ -239,7 +239,7 @@ describe("map pilot country list and select", () => {
   it("lists the countries in alphabetical order of the page's language", () => {
     const view = render(<MapPilotGame locale="pt-BR" seedDate={DATE} />);
     const names = Array.from(view.container.querySelectorAll(".map-pilot-country")).map((button) => button.textContent);
-    expect(names).toEqual([...names].toSorted((a, b) => a.localeCompare(b, "pt-BR")));
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "pt-BR")));
     const options = Array.from(view.container.querySelectorAll(".map-pilot-select option")).slice(1).map((option) => option.textContent);
     expect(options).toEqual(names);
     expect(view.getByRole("group", { name: "Países desta rodada" })).toBeTruthy();
@@ -867,7 +867,7 @@ describe("map pilot saved progress", () => {
     ["an array", () => save([])],
     ["an invalid give-up flag", () => save({ events: eventIds, answers: [], index: round.length, gaveUp: "yes" })],
     ["give-up before the result", () => save({ events: eventIds, answers: [], index: 0, gaveUp: true })],
-    ["events of another round", () => save({ events: [...eventIds].toReversed(), answers: [], index: 0 })],
+    ["events of another round", () => save({ events: [...eventIds].reverse(), answers: [], index: 0 })],
     ["fewer events", () => save({ events: eventIds.slice(1), answers: [], index: 0 })],
     ["a feature outside the countries", () => save({ events: eventIds, answers: ["ATA"], index: 1 })],
     ["a non-string answer", () => save({ events: eventIds, answers: [3], index: 1 })],

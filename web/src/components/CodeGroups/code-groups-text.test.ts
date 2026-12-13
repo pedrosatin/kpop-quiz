@@ -34,7 +34,7 @@ describe("sharePegs", () => {
 });
 
 describe("feedbackMessage", () => {
-  const first: CodeGroupsGuess = { ids: [...puzzle.secret].toReversed(), exact: 0, misplaced: 4 };
+  const first: CodeGroupsGuess = { ids: [...puzzle.secret].reverse(), exact: 0, misplaced: 4 };
   const second: CodeGroupsGuess = { ids: [...puzzle.secret], exact: 4, misplaced: 0 };
 
   it("is empty without feedback or without the attempt", () => {

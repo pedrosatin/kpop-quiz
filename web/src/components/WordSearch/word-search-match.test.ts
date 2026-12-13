@@ -9,7 +9,7 @@ const word = (text: string) => puzzle.words.find((w) => w.word === text)!;
 
 function read(start: { row: number; col: number }, end: { row: number; col: number }) {
   const letters = getLinearPath(start, end).map((c) => puzzle.grid[c.row]![c.col]!).join("");
-  return { letters, revLetters: letters.split("").toReversed().join("") };
+  return { letters, revLetters: letters.split("").reverse().join("") };
 }
 
 function matches(target: WordSearchWord, start: { row: number; col: number }, end: { row: number; col: number }) {

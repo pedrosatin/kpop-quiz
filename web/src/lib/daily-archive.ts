@@ -100,7 +100,7 @@ export function archiveDates(game: ArchiveGame, names: Iterable<string>): string
     } catch {
     }
   }
-  return [...dates].toSorted().toReversed();
+  return [...dates].sort().reverse();
 }
 
 /** Whether a day belongs to the archive: it is over in Sao Paulo. Today and later stay on the game page. */

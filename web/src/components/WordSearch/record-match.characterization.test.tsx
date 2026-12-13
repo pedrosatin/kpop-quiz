@@ -43,7 +43,7 @@ describe("Word Search match record", () => {
 
   it("counts every word found as a win once, under the marker of the board's date", () => {
     render(<WordSearchGame locale="pt-BR" puzzle={puzzle} />);
-    const [last, ...rest] = [...puzzle.words].toReversed();
+    const [last, ...rest] = [...puzzle.words].reverse();
     for (const word of rest) select(word);
     expect(gameCounts("word-search")).toEqual({ played: 0, won: 0 });
     expect(matchMarkers()).toEqual([]);

@@ -16,7 +16,7 @@ it("names the match after the puzzle id", () => {
 it("counts same-turn duplicate submission once and refuses a later repeat without an attempt", async () => {
   const puzzle = fixture;
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
-  const guess = [...puzzle.secret].toReversed();
+  const guess = [...puzzle.secret].reverse();
   await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
   await act(() => {
     result.current.submit();
@@ -42,7 +42,7 @@ it("plays a guess without a save when localStorage throws", async () => {
   expect(() => storeCodeGroupsSave(puzzle, { history: [], selection: [] })).not.toThrow();
   expect(() => clearCodeGroupsSave(puzzle)).not.toThrow();
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
-  const guess = [...puzzle.secret].toReversed();
+  const guess = [...puzzle.secret].reverse();
   await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
   await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(1);

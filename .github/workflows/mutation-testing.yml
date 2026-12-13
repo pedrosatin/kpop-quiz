@@ -64,7 +64,7 @@ jobs:
               }
               const detected = counts.killed + counts.timeout;
               const total = detected + counts.survived + counts.noCoverage;
-              const score = total === 0 ? "100.0%" : `${((detected / total) * 100).toFixed(1)}%`;
+              const score = total === 0 ? "N/A" : `${((detected / total) * 100).toFixed(1)}%`;
               return `| ${file} | ${score} | ${counts.killed} | ${counts.timeout} | ${counts.survived} | ${counts.noCoverage} |`;
             });
             const detected = totals.killed + totals.timeout;

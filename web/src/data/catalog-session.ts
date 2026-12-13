@@ -48,7 +48,7 @@ async function hashPayload(payload: unknown): Promise<string> {
 }
 
 function decadeKey(decades: readonly QuizDecadeValue[]): string {
-  return [...new Set(decades)].toSorted((a, b) => a - b).join(",");
+  return [...new Set(decades)].sort((a, b) => a - b).join(",");
 }
 
 function selectionStorageKey(
@@ -61,7 +61,7 @@ function selectionStorageKey(
 }
 
 function semanticKeyOf(questions: readonly QuizQuestion[]): string {
-  return questions.map((question) => question.semantic_id).toSorted().join(",");
+  return questions.map((question) => question.semantic_id).sort().join(",");
 }
 
 function sameSemanticSet(a: readonly QuizQuestion[], b: ReadonlySet<string>): boolean {
@@ -85,7 +85,7 @@ export function readPreviousSemanticSet(storageKey: string): Set<string> | null 
 
 export function writePreviousSemanticSet(storageKey: string, semanticIds: readonly string[]): void {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify([...semanticIds].toSorted()));
+    sessionStorage.setItem(storageKey, JSON.stringify([...semanticIds].sort()));
   } catch {
   }
 }
@@ -164,7 +164,7 @@ export async function buildCatalogSession(
   if (new Set(semanticIds).size !== SESSION_SIZE) {
     throw new CatalogSelectionError("invalid", "duplicate semantic_id in selection");
   }
-  const resolvedDecades = [...new Set(decades)].toSorted((a, b) => a - b);
+  const resolvedDecades = [...new Set(decades)].sort((a, b) => a - b);
   const decade = resolvedDecades.length === 1 ? (resolvedDecades[0] ?? null) : null;
   const seed = await sha256Text([
     "catalog-round",

@@ -64,7 +64,7 @@ export function searchCandidates(index: CandidateSearchEntry[], query: string): 
     const match = matchEntry(entry, norm);
     if (match) matches.push(match);
   }
-  return matches.toSorted((a, b) => a.rank - b.rank);
+  return matches.sort((a, b) => a.rank - b.rank);
 }
 
 function matchEntry({ candidate, shown, aliases }: CandidateSearchEntry, norm: string): CandidateMatch | null {

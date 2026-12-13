@@ -46,7 +46,7 @@ function finishedLayout() {
   const parts = { result: ".code-result", form: "form", history: ".code-history" } as const;
   const order = (Object.keys(parts) as Array<keyof typeof parts>)
     .map((name) => ({ name, node: board.querySelector(parts[name])! }))
-    .toSorted((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    .sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     .map(({ name }) => name);
   return {
     locked: controls.map((control) => control.disabled && control.matches(":disabled")),
@@ -472,7 +472,7 @@ describe("CodeGroupsGame republished day", () => {
   const republished: CodeGroupsPuzzle = {
     ...puzzle,
     puzzle_id: "f".repeat(64),
-    secret: [...puzzle.secret].toReversed(),
+    secret: [...puzzle.secret].reverse(),
   };
 
   function serve(board: CodeGroupsPuzzle) {

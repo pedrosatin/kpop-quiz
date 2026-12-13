@@ -39,7 +39,7 @@ export function getInitialUrlParams(): {
     }
     decades = [
       ...new Set(params.getAll("decade").map(Number).filter(isQuizDecade)),
-    ].toSorted((a, b) => a - b);
+    ].sort((a, b) => a - b);
     if (decades.length) {
       theme = "history";
       themeNamed = true;
@@ -57,7 +57,7 @@ export function updateUrlParams(
   try {
     const url = new URL(window.location.href);
     url.searchParams.set("mode", mode);
-    const selectedDecades = [...new Set(decades.filter(isQuizDecade))].toSorted((a, b) => a - b);
+    const selectedDecades = [...new Set(decades.filter(isQuizDecade))].sort((a, b) => a - b);
     url.searchParams.set("theme", selectedDecades.length ? "history" : theme);
     url.searchParams.delete("decade");
     selectedDecades.forEach((decade) =>

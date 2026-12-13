@@ -32,7 +32,7 @@ async function hash(bytes: Uint8Array | string): Promise<string> {
 
 async function catalogVersion(manifest: TestManifest): Promise<string> {
   const lines = ["kpop-quiz-catalog-manifest-v1", manifest.dataset_version,
-    ...Object.keys(manifest.shards).toSorted().map((key) => `${key}:${manifest.shards[key]!.sha256}`)];
+    ...Object.keys(manifest.shards).sort().map((key) => `${key}:${manifest.shards[key]!.sha256}`)];
   return hash(lines.join("\n"));
 }
 

@@ -67,7 +67,7 @@ function listJsonFiles(dir: string, baseDir: string = dir): string[] {
       out.push(relative(baseDir, full));
     }
   }
-  return out.toSorted();
+  return out.sort();
 }
 
 function loadSchema(schemaFile: string): object {
@@ -110,7 +110,7 @@ describe("published JSON under public/data vs schemas/ (ADR 053)", () => {
   });
 
   it("matches ARTIFACTS_WITHOUT_SCHEMA to the ADR 053 allow-list", () => {
-    expect([...ARTIFACTS_WITHOUT_SCHEMA].toSorted()).toEqual(
+    expect([...ARTIFACTS_WITHOUT_SCHEMA].sort()).toEqual(
       [
         "catalog-manifest-v1.json",
         "catalog.<locale>.<mode>.<sha256>.json",
@@ -120,7 +120,7 @@ describe("published JSON under public/data vs schemas/ (ADR 053)", () => {
         "manifest-v3.json",
         "manifest.json",
         "map-pilot/**",
-      ].toSorted(),
+      ].sort(),
     );
   });
 
@@ -163,11 +163,11 @@ describe("published JSON under public/data vs schemas/ (ADR 053)", () => {
     }
 
     expect(withSchema.length).toBeGreaterThan(0);
-    expect(Object.fromEntries([...schemaCounts.entries()].toSorted())).toMatchObject({
+    expect(Object.fromEntries([...schemaCounts.entries()].sort())).toMatchObject({
       "connections-puzzle-v1.json": expect.any(Number),
       "quiz-session-v2.json": expect.any(Number),
     });
-    expect(Object.fromEntries([...listCounts.entries()].toSorted())).toMatchObject({
+    expect(Object.fromEntries([...listCounts.entries()].sort())).toMatchObject({
       "daily-set.json": expect.any(Number),
       "crossword-publication.<date>.json": expect.any(Number),
     });

@@ -50,6 +50,20 @@ export const parseLcov = (text, root = process.cwd()) => {
   return files;
 };
 
+const toFnCall = (meta, hits) => {
+  const decl = meta.decl ?? meta.loc;
+  const loc = meta.loc ?? meta.decl;
+  if (!decl?.start) return null;
+  const end = loc?.end ?? decl.start;
+  return {
+    line: decl.start.line,
+    column: decl.start.column ?? 0,
+    endLine: end.line,
+    endColumn: end.column ?? 0,
+    hits,
+  };
+};
+
 export const mergeCoverageJson = (files, jsonText, root = process.cwd()) => {
   const data = JSON.parse(jsonText);
   for (const [rawPath, entry] of Object.entries(data)) {
@@ -57,19 +71,41 @@ export const mergeCoverageJson = (files, jsonText, root = process.cwd()) => {
     const record = files.get(key) ?? emptyRecord();
     files.set(key, record);
     for (const [id, meta] of Object.entries(entry.fnMap ?? {})) {
-      const loc = meta.decl ?? meta.loc;
-      if (!loc?.start) continue;
-      record.fnCalls.push({
-        line: loc.start.line,
-        column: loc.start.column ?? 0,
-        hits: entry.f?.[id] ?? 0,
-      });
+      const call = toFnCall(meta, entry.f?.[id] ?? 0);
+      if (call) record.fnCalls.push(call);
     }
   }
   return files;
 };
 
-const callsAt = (record, fn) => {
+const assignFnCalls = (siblings, record) => {
+  const assigned = new Map();
+  if (!record?.fnCalls?.length) return assigned;
+  const pairs = [];
+  siblings.forEach((fn, fnIdx) => {
+    if (typeof fn.column !== "number") return;
+    record.fnCalls.forEach((entry, entryIdx) => {
+      if (entry.line !== fn.line) return;
+      const endLinePenalty = Math.abs(entry.endLine - fn.endLine) * 10000;
+      const colDist = Math.abs(entry.column - fn.column);
+      const endColDist = typeof fn.endColumn === "number" ? Math.abs(entry.endColumn - fn.endColumn) : 0;
+      pairs.push({ fnIdx, entryIdx, dist: endLinePenalty + colDist + endColDist });
+    });
+  });
+  pairs.sort((a, b) => a.dist - b.dist || a.fnIdx - b.fnIdx || a.entryIdx - b.entryIdx);
+  const usedFns = new Set();
+  const usedEntries = new Set();
+  for (const { fnIdx, entryIdx } of pairs) {
+    if (usedFns.has(fnIdx) || usedEntries.has(entryIdx)) continue;
+    usedFns.add(fnIdx);
+    usedEntries.add(entryIdx);
+    assigned.set(siblings[fnIdx], record.fnCalls[entryIdx].hits);
+  }
+  return assigned;
+};
+
+const callsAt = (record, fn, assigned) => {
+  if (assigned?.has(fn)) return [assigned.get(fn)];
   if (record.fnCalls?.length > 0 && typeof fn.column === "number") {
     const sameLine = record.fnCalls.filter((entry) => entry.line === fn.line);
     if (sameLine.length > 0) {
@@ -87,9 +123,9 @@ const callsAt = (record, fn) => {
 const isInside = (inner, outer) => inner !== outer && inner.start >= outer.start && inner.end <= outer.end;
 
 /** Share of the function's own executable lines that ran; nested functions count only for themselves. */
-export const coverageOf = (fn, siblings, record) => {
+export const coverageOf = (fn, siblings, record, assigned) => {
   if (!record) return 0;
-  const calls = callsAt(record, fn);
+  const calls = callsAt(record, fn, assigned);
   if (calls.length > 0 && calls.every((hits) => hits === 0)) return 0;
   const nested = siblings.filter((other) => isInside(other, fn));
   const own = [...record.lines].filter(
@@ -112,6 +148,7 @@ const nameOf = (message, before) =>
 export const toFunction = ({ message, filename, labels }, source, root = process.cwd()) => {
   const { offset, length, line } = labels[0].span;
   const body = source.subarray(offset, offset + length).toString("utf8");
+  const bodyLines = body.split("\n");
   const lineStart = source.lastIndexOf("\n", offset) + 1;
   const before = source.subarray(lineStart, offset).toString("utf8");
   return {
@@ -122,16 +159,20 @@ export const toFunction = ({ message, filename, labels }, source, root = process
     end: offset + length,
     line,
     column: before.length,
-    endLine: line + body.split("\n").length - 1,
+    endLine: line + bodyLines.length - 1,
+    endColumn: bodyLines.length === 1 ? before.length + body.length : bodyLines.at(-1).length,
   };
 };
 
 export const scoreFunctions = (functions, coverage, root = process.cwd()) => {
   const normalized = functions.map((fn) => ({ ...fn, file: normalizePath(fn.file, root) }));
   const byFile = Map.groupBy(normalized, (fn) => fn.file);
+  const assignedByFile = new Map(
+    [...byFile].map(([file, siblings]) => [file, assignFnCalls(siblings, coverage.get(file))]),
+  );
   return normalized
     .map((fn) => {
-      const covered = coverageOf(fn, byFile.get(fn.file), coverage.get(fn.file));
+      const covered = coverageOf(fn, byFile.get(fn.file), coverage.get(fn.file), assignedByFile.get(fn.file));
       return { ...fn, coverage: covered, crap: crapScore(fn.complexity, covered) };
     })
     .toSorted((a, b) => b.crap - a.crap || a.file.localeCompare(b.file) || a.start - b.start);

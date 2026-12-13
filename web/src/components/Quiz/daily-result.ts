@@ -117,7 +117,7 @@ export function loadQuizDailyResult(referenceDate: string): QuizDailyResult | nu
       save.theme === "daily"
       && save.machine_state === "results"
       && dailySeedDate(save.session) === referenceDate)
-    .toSorted((a, b) => a.started_at_ms - b.started_at_ms);
+    .sort((a, b) => a.started_at_ms - b.started_at_ms);
   for (const save of finished) {
     const derived = resultFromProgressSave(save, referenceDate);
     if (derived) return derived;

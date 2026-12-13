@@ -217,7 +217,7 @@ function compareKeys(a: string, b: string): number {
 }
 
 function checkNumbering(p: CrosswordPuzzle): void {
-  const starts = [...new Set(p.entries.map((e) => cellKey(e.row, e.col)))].toSorted(compareKeys);
+  const starts = [...new Set(p.entries.map((e) => cellKey(e.row, e.col)))].sort(compareKeys);
   ensure(p.entries.every((e) => e.number === starts.indexOf(cellKey(e.row, e.col)) + 1));
 }
 
@@ -234,10 +234,10 @@ function checkConnected(p: CrosswordPuzzle, owners: Map<string, CrosswordEntry[]
 }
 
 function checkDerivedLists(p: CrosswordPuzzle, expected: Map<string, string>, ids: Set<string>): void {
-  ensure(JSON.stringify([...ids].toSorted()) === JSON.stringify(p.vocabulary));
+  ensure(JSON.stringify([...ids].sort()) === JSON.stringify(p.vocabulary));
   ensure(p.entries.every((e) => e.matching_qids.length === 1 && e.matching_qids[0] === e.qid));
   const derived = [...expected.entries()]
-    .toSorted(([a], [b]) => compareKeys(a, b))
+    .sort(([a], [b]) => compareKeys(a, b))
     .map(([key, answer]) => {
       const [row, col] = key.split(":").map(Number) as [number, number];
       return { row, col, answer };
@@ -300,7 +300,7 @@ function checkHistory(referenceDate: string, value: unknown): { qids: string[] }
   const { state, date, qids } = value;
   ensure(state === "bootstrap" || state === "played" || state === "omitted");
   ensure(date === (state === "bootstrap" ? referenceDate : dayBefore(referenceDate)));
-  ensure(isQidList(qids) && JSON.stringify(qids) === JSON.stringify([...qids].toSorted()));
+  ensure(isQidList(qids) && JSON.stringify(qids) === JSON.stringify([...qids].sort()));
   ensure(
     state === "played"
       ? qids.length >= CROSSWORD_MIN_ENTRIES && qids.length <= CROSSWORD_MAX_ENTRIES

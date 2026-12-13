@@ -28,7 +28,7 @@ const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standa
 function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.schema): value is Manifest {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const manifest = value as Record<string, unknown>;
-  if (Object.keys(manifest).toSorted().join() !== "dataset_version,schema_version,sessions"
+  if (Object.keys(manifest).sort().join() !== "dataset_version,schema_version,sessions"
     || manifest.schema_version !== schema
     || typeof manifest.dataset_version !== "string" || !HASH.test(manifest.dataset_version)
     || typeof manifest.sessions !== "object" || manifest.sessions === null || Array.isArray(manifest.sessions)) return false;
@@ -38,7 +38,7 @@ function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.sch
     const entry = sessions[key];
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
     const fields = entry as Record<string, unknown>;
-    return Object.keys(fields).toSorted().join() === "path,session_id,sha256"
+    return Object.keys(fields).sort().join() === "path,session_id,sha256"
       && typeof fields.sha256 === "string" && HASH.test(fields.sha256)
       && fields.path === `session.${key}.${fields.sha256}.json`
       && typeof fields.session_id === "string" && HASH.test(fields.session_id);
@@ -207,7 +207,7 @@ async function loadFromManifest(
   manifest: Manifest, locale: Locale, playMode: PlayMode, theme: QuizTheme, effectiveBaseUrl: string,
   decades: readonly QuizDecadeValue[],
 ): Promise<LoadedQuizSession> {
-  const selected = [...new Set(decades)].filter((decade) => DECADES.includes(decade)).toSorted((a, b) => a - b);
+  const selected = [...new Set(decades)].filter((decade) => DECADES.includes(decade)).sort((a, b) => a - b);
   const available = availableDecades(manifest);
   if (selected.length) {
     const resolved = selected.filter((decade) => Boolean(manifest.sessions[`decade.${decade}.${locale}.${playMode}`]));

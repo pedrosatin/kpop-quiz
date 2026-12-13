@@ -69,7 +69,7 @@ export function MapPilotGameContent({
   useFinishVibration(isComplete && actions.playedHere.current);
 
   const sortedCountries = useMemo(
-    () => [...mapPilotCountries].toSorted((a, b) =>
+    () => [...mapPilotCountries].sort((a, b) =>
       mapPilotCountryLabel(a, locale).localeCompare(mapPilotCountryLabel(b, locale), locale)),
     [locale],
   );

@@ -4,7 +4,7 @@ const MARKER_PREFIX = "kpop-match-recorded-";
 
 /** Every `kpop-match-recorded-*` key in localStorage, sorted. */
 export function matchMarkers(): string[] {
-  return Object.keys(localStorage).filter((key) => key.startsWith(MARKER_PREFIX)).toSorted();
+  return Object.keys(localStorage).filter((key) => key.startsWith(MARKER_PREFIX)).sort();
 }
 
 /** Played and won counts of one game in the saved player stats. */

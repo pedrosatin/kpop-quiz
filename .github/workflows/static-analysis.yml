@@ -126,7 +126,7 @@ jobs:
         continue-on-error: true
         working-directory: web
         run: |
-          if npm run check:crap > "$RUNNER_TEMP/crap.md"; then
+          if npm run test:coverage && node scripts/crap-score.mjs > "$RUNNER_TEMP/crap.md"; then
             cat "$RUNNER_TEMP/crap.md" >> "$GITHUB_STEP_SUMMARY"
             printf '\n' >> "$GITHUB_STEP_SUMMARY"
           else

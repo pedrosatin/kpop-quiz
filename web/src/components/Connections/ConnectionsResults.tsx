@@ -143,7 +143,7 @@ export function ConnectionsResults({
   const shareText = generateShareText({ puzzle, guessHistory, mistakesRemaining, locale, monochrome, archive });
   const end = archiveEndActions("connections", puzzle.reference_date, locale, archive);
 
-  const categories = [...puzzle.categories].toSorted((a, b) => a.difficulty_level - b.difficulty_level);
+  const categories = [...puzzle.categories].sort((a, b) => a.difficulty_level - b.difficulty_level);
   const guessMarks = guessHistory.map((guess) =>
     puzzle.categories.some((category) => category.item_ids.every((id) => guess.includes(id))),
   );

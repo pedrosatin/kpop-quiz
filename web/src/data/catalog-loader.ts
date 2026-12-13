@@ -57,7 +57,7 @@ export function replayStatus(eligible: number): ReplayStatus {
 }
 
 async function expectedCatalogVersion(datasetVersion: string, shards: Record<string, ManifestEntry>): Promise<string> {
-  const digests = Object.keys(shards).toSorted().map((key) => `${key}:${requireDefined(shards[key], "Missing catalog shard").sha256}`);
+  const digests = Object.keys(shards).sort().map((key) => `${key}:${requireDefined(shards[key], "Missing catalog shard").sha256}`);
   const lines = [MANIFEST_SCHEMA, datasetVersion, ...digests];
   return sha256(new TextEncoder().encode(lines.join("\n")));
 }
@@ -247,7 +247,7 @@ export async function loadQuizCatalog(locale: Locale, playMode: PlayMode, baseUr
  */
 export function eligibleQuestions(catalog: QuizCatalog, decades: readonly QuizDecadeValue[] = []): QuizQuestion[] {
   const keys: CatalogPoolKey[] = decades.length
-    ? [...new Set(decades)].toSorted((a, b) => a - b).map((decade) => `decade.${decade}`)
+    ? [...new Set(decades)].sort((a, b) => a - b).map((decade) => `decade.${decade}`)
     : ["all"];
   const indexes = new Set<number>();
   for (const key of keys) {
@@ -255,5 +255,5 @@ export function eligibleQuestions(catalog: QuizCatalog, decades: readonly QuizDe
     if (!pool) throw new CatalogArtifactError("invalid", `unknown filter ${key}`);
     for (const index of pool) indexes.add(index);
   }
-  return [...indexes].toSorted((a, b) => a - b).map((index) => requireDefined(catalog.questions[index], `Missing catalog question ${index}`));
+  return [...indexes].sort((a, b) => a - b).map((index) => requireDefined(catalog.questions[index], `Missing catalog question ${index}`));
 }

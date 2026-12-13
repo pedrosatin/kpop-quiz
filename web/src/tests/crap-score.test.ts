@@ -94,6 +94,28 @@ describe("coverageOf", () => {
     expect(coverageOf({ ...fn(1, 1, "hit"), column: 6 }, [], sameLineRecord)).toBe(1);
     expect(coverageOf({ ...fn(1, 1, "miss"), column: 25 }, [], sameLineRecord)).toBe(0);
   });
+
+  it("assigns one-to-one V8 hits when an outer arrow returns an uncalled named function on the same line", () => {
+    const merged = mergeCoverageJson(
+      parseLcov("SF:src/a.ts\nDA:1,1\nend_of_record", "/repo"),
+      JSON.stringify({
+        "/repo/src/a.ts": {
+          fnMap: {
+            "0": { decl: { start: { line: 1, column: 8 } }, loc: { start: { line: 1, column: 8 }, end: { line: 1, column: 38 } } },
+            "1": { decl: { start: { line: 1, column: 21 } }, loc: { start: { line: 1, column: 12 }, end: { line: 1, column: 38 } } },
+          },
+          f: { "0": 1, "1": 0 },
+        },
+      }),
+      "/repo",
+    );
+    const outerFn = { ...fn(1, 1, "f"), column: 8, endColumn: 38, start: 8, end: 38 };
+    const innerFn = { ...fn(1, 1, "inner"), column: 12, endColumn: 38, start: 12, end: 38 };
+    const scored = scoreFunctions([outerFn, innerFn], merged, "/repo");
+    const byName = Object.fromEntries(scored.map((item: { name: string; coverage: number }) => [item.name, item.coverage]));
+    expect(byName.f).toBe(1);
+    expect(byName.inner).toBe(0);
+  });
 });
 
 describe("toFunction", () => {

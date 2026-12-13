@@ -18,7 +18,7 @@ export function isPublicationDate(value: unknown): value is string {
 export function isGridPublication(value: unknown): value is GridPublication {
   if (typeof value !== "object" || value === null) return false;
   const p = value as GridPublication;
-  if (Object.keys(p).toSorted().join(",") !== "grid_id,grid_reference_date,reference_date,replaces,schema_version") return false;
+  if (Object.keys(p).sort().join(",") !== "grid_id,grid_reference_date,reference_date,replaces,schema_version") return false;
   if (p.schema_version !== "kpop-grid-publication-v1" || !isPublicationDate(p.reference_date)) return false;
   if (!Array.isArray(p.replaces) || !p.replaces.every(isHash)) return false;
   if (new Set(p.replaces).size !== p.replaces.length || p.replaces.includes(p.grid_id as string)) return false;

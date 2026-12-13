@@ -58,7 +58,7 @@ function pruneDailySetLines(
   lines: NonNullable<PlayerStats["dailySetLines"]>,
   keepDate: string,
 ): NonNullable<PlayerStats["dailySetLines"]> {
-  const dates = Object.keys(lines).toSorted();
+  const dates = Object.keys(lines).sort();
   if (dates.length <= MAX_STORED_SET_DATES) return lines;
   const keep = new Set(dates.slice(-MAX_STORED_SET_DATES));
   keep.add(keepDate);
