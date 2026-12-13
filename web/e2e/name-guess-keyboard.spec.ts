@@ -61,7 +61,7 @@ test.describe("name guess keyboard input", () => {
       await expectBoardDirectReady(page);
 
       for (const letter of guess) {
-        if (ACCENTED[letter]) await typeAccented(page, ACCENTED[letter]!);
+        if (ACCENTED[letter]) await typeAccented(page, ACCENTED[letter]);
         else await page.keyboard.press(letter.toLowerCase());
       }
 

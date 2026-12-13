@@ -138,7 +138,7 @@ export function ConnectionsBoard({
               disabled={disabled}
               onToggle={onToggleItem}
               locale={locale}
-              {...(displayNames.has(item.id) ? { displayName: displayNames.get(item.id)! } : {})}
+              displayName={displayNames.get(item.id)}
             />
           ))}
         </div>

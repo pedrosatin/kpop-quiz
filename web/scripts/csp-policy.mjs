@@ -231,16 +231,17 @@ export function verifyDist(dist, { requireMeta = false } = {}) {
  * (ASTRO_BASE, the GitHub Pages staging site, ADR 016) gets the _headers
  * policy as a meta tag in every page, then fails unless the result passes
  * verifyDist. The production build, served from the root, is left alone.
- * @returns {import("astro").AstroIntegration}
  */
 export function stagingCsp() {
   let staging = false;
   return {
     name: "kpop-quiz:staging-csp",
     hooks: {
+      /** @param {{ config: { base: string } }} options */
       "astro:config:done": ({ config }) => {
         staging = config.base.replace(/\/$/, "") !== "";
       },
+      /** @param {{ dir: URL, logger: Pick<import("astro").AstroIntegrationLogger, "info"> }} options */
       "astro:build:done": ({ dir, logger }) => {
         if (!staging) return;
         const dist = fileURLToPath(dir);

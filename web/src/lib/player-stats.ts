@@ -48,7 +48,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
 
@@ -335,7 +335,7 @@ function isCalendarDate(value: string): boolean {
 
 function validateStatsBlock(raw: unknown, today: string): raw is Record<string, unknown> {
   if (!isPlainObject(raw)) return false;
-  const record = raw as Record<string, unknown>;
+  const record = raw;
   for (const key of ["played", "won", "currentStreak", "maxStreak"]) {
     if (!isValidCounter(record[key])) return false;
   }
@@ -359,7 +359,7 @@ function validateGuessDistribution(raw: unknown): raw is Record<string, number> 
   if (!isPlainObject(raw)) return false;
   for (const key of Object.keys(raw)) {
     if (key !== "1" && key !== "2" && key !== "3" && key !== "4" && key !== "5" && key !== "6") return false;
-    if (!isValidCounter((raw as Record<string, unknown>)[key])) return false;
+    if (!isValidCounter((raw)[key])) return false;
   }
   return true;
 }
@@ -408,7 +408,7 @@ function validateImportedGames(
     if (!isPlainObject(entry) || !validateStatsBlock(entry, today)) {
       return { success: false, error: "invalid-game-stats" };
     }
-    const distribution = (entry as Record<string, unknown>)["guessDistribution"];
+    const distribution = (entry)["guessDistribution"];
     if (gameId === "name-guess") {
       if (distribution !== undefined && !validateGuessDistribution(distribution)) {
         return { success: false, error: "invalid-distribution" };
@@ -443,7 +443,7 @@ function buildImportedGameStats(gameId: GameId, record: Record<string, unknown>)
   if (gameId === "name-guess") {
     const dist: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
     if (isPlainObject(record["guessDistribution"])) {
-      const distRaw = record["guessDistribution"] as Record<string, unknown>;
+      const distRaw = record["guessDistribution"];
       for (let i = 1; i <= 6; i++) {
         const value = distRaw[String(i)];
         if (typeof value === "number") dist[i] = value;
@@ -484,7 +484,7 @@ export function parsePlayerStatsJson(raw: string, today: string = dailyReference
     return { success: false, error: "invalid-overall" };
   }
   if (!isPlainObject(parsed["games"])) return { success: false, error: "invalid-games" };
-  const gamesRaw = parsed["games"] as Record<string, unknown>;
+  const gamesRaw = parsed["games"];
   const gamesError = validateImportedGames(gamesRaw, today);
   if (gamesError) return gamesError;
 
@@ -492,7 +492,7 @@ export function parsePlayerStatsJson(raw: string, today: string = dailyReference
   const dailySetLines = normalizeDailySetLines(parsed["dailySetLines"]);
   const stats: PlayerStats = {
     version: 1,
-    overall: buildImportedOverall(parsed["overall"] as Record<string, unknown>),
+    overall: buildImportedOverall(parsed["overall"]),
     games: buildImportedGames(gamesRaw),
     dailySetsCompleted: normalizeDailySetsCompleted(parsed["dailySetsCompleted"]),
     ...(lastDailySetDate ? { lastDailySetDate } : {}),

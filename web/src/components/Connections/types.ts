@@ -64,7 +64,7 @@ export interface ConnectionsTileProps {
   onToggle: (id: string) => void;
   locale: Locale;
   /** Resolved against the full board so disambiguators stay when needed. */
-  displayName?: string;
+  displayName?: string | undefined;
 }
 
 export interface CategoryBannerProps {

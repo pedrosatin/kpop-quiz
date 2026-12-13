@@ -1,3 +1,4 @@
+import { cloneSessionManifest } from "../test/session-manifest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCatalogCache } from "../data/catalog-loader";
@@ -10,7 +11,6 @@ import { gameCounts } from "../test/match-records";
 import { resetStaleDaily } from "../test/stale-daily";
 import connectionsJson from "../tests/fixtures/connections.daily.json";
 import gridJson from "../tests/fixtures/grid.daily.json";
-import manifest from "../tests/fixtures/manifest-v2.json";
 import nameGuessJson from "../tests/fixtures/name-guess.daily.json";
 import enSession from "../tests/fixtures/session.en.standard.9c44914efa4be2eee52cf11ea63f542c8e913e01b5a58dc63d3627ed003e8c0e.json";
 import ptSession from "../tests/fixtures/session.pt-BR.standard.cfd5c3457b985e8171255a5b4fe7b8328ef25c5f5d9e5a4632f5179120fc1d47.json";
@@ -55,9 +55,9 @@ interface GiveUpGame {
 }
 
 function stubQuizFetch(): void {
-  const testManifest = structuredClone(manifest) as Record<string, any>;
-  for (const locale of ["pt-BR", "en"]) {
-    for (const mode of ["assisted", "standard", "expert"]) {
+  const testManifest = cloneSessionManifest();
+  for (const locale of ["pt-BR", "en"] as const) {
+    for (const mode of ["assisted", "standard", "expert"] as const) {
       const general = testManifest.sessions[`${locale}.${mode}`];
       testManifest.sessions[`daily.${locale}.${mode}`] = {
         path: `session.daily.${locale}.${mode}.${general.sha256}.json`,

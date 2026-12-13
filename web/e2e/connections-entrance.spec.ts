@@ -8,7 +8,7 @@ import { SUBMIT_GUARD_MS } from "../src/components/Connections/ConnectionsGameCo
 
 const puzzle = fixedConnections;
 const labels = visibleLabels(puzzle.items, "pt-BR");
-const categoryLabel = (index: number) => puzzle.categories[index]!.label["pt-BR"]!;
+const categoryLabel = (index: number) => puzzle.categories[index]!.label["pt-BR"];
 
 const banners = (page: Page) => page.locator(".connections-solved-categories .connections-banner");
 

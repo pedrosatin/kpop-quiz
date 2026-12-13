@@ -7,18 +7,18 @@ import { CodeGroupsArtifactError, isCodeGroupsPuzzle, loadCodeGroupsPuzzle } fro
 import { guardAfterChange, guardRows, withoutEachField, type GuardCase } from "../test/guard-table";
 
 /** Gives the first symbol `revisionId` and the Wikidata link that cites it. */
-const firstSymbolRevision = (p: any, revisionId: number) => {
-  const symbol = p.symbols[0];
+const firstSymbolRevision = (p: typeof pilot, revisionId: number) => {
+  const symbol = p.symbols[0]!;
   symbol.source.revision_id = revisionId;
   symbol.source.url = `https://www.wikidata.org/w/index.php?title=${symbol.qid}&oldid=${revisionId}`;
 };
 
-const CODE_GROUPS_CASES: GuardCase[] = [
+const CODE_GROUPS_CASES: GuardCase<typeof pilot>[] = [
   ["the pilot", () => {}, true],
-  ["an extra key", (p) => { p.extra = 1; }, false],
+  ["an extra key", (p) => { Object.assign(p, { extra: 1 }); }, false],
   ["a misnamed root key with the same count", (p) => {
-    p.seeds = p.seed;
-    delete p.seed;
+    Object.assign(p, { seeds: p.seed });
+    Reflect.deleteProperty(p, "seed");
   }, false],
   ...withoutEachField(["schema_version", "mode", "puzzle_id", "dataset_version", "reference_date", "seed", "symbols", "secret", "max_attempts"]),
   ["another schema", (p) => { p.schema_version = "code-groups-pilot-v2"; }, false],
@@ -28,28 +28,28 @@ const CODE_GROUPS_CASES: GuardCase[] = [
   ["a short puzzle id", (p) => { p.puzzle_id = "abc"; }, false],
   ["an uppercase dataset version", (p) => { p.dataset_version = "A".repeat(64); }, false],
   ["a blank seed", (p) => { p.seed = " "; }, false],
-  ["a numeric seed", (p) => { p.seed = 1; }, false],
+  ["a numeric seed", (p) => { Object.assign(p, { seed: 1 }); }, false],
   ["another seed", (p) => { p.seed = "x"; }, true],
   ["a reference date that does not exist", (p) => { p.reference_date = "2026-02-30"; }, false],
   ["a reference date before year 100", (p) => { p.reference_date = "0099-01-01"; }, true],
   ["a valid reference date", (p) => { p.reference_date = "2026-11-14"; }, true],
   ["five symbols", (p) => { p.symbols.pop(); }, false],
-  ["a symbol that is null", (p) => { p.symbols[0] = null; }, false],
-  ["a symbol with an extra key", (p) => { p.symbols[0].extra = 1; }, false],
-  ["a symbol whose id is not a QID", (p) => { p.symbols[0].qid = "Q0"; }, false],
-  ["a symbol with a blank name", (p) => { p.symbols[0].name = " "; }, false],
-  ["a source with an extra key", (p) => { p.symbols[0].source.extra = 1; }, false],
-  ["a source that is null", (p) => { p.symbols[0].source = null; }, false],
+  ["a symbol that is null", (p) => { Object.assign(p.symbols, { [0]: null }); }, false],
+  ["a symbol with an extra key", (p) => { Object.assign(p.symbols[0]!, { extra: 1 }); }, false],
+  ["a symbol whose id is not a QID", (p) => { p.symbols[0]!.qid = "Q0"; }, false],
+  ["a symbol with a blank name", (p) => { p.symbols[0]!.name = " "; }, false],
+  ["a source with an extra key", (p) => { Object.assign(p.symbols[0]!.source, { extra: 1 }); }, false],
+  ["a source that is null", (p) => { Object.assign(p.symbols[0]!, { source: null }); }, false],
   ["revision 0", (p) => { firstSymbolRevision(p, 0); }, false],
   ["revision 1", (p) => { firstSymbolRevision(p, 1); }, true],
   ["the largest safe revision", (p) => { firstSymbolRevision(p, Number.MAX_SAFE_INTEGER); }, true],
   ["a revision past the safe integers", (p) => { firstSymbolRevision(p, 2 ** 53); }, false],
   ["a fractional revision", (p) => { firstSymbolRevision(p, 1.5); }, false],
-  ["another locator", (p) => { p.symbols[0].source.locator = "claims.P279"; }, false],
-  ["a link to another revision", (p) => { p.symbols[0].source.url += "1"; }, false],
-  ["a repeated symbol", (p) => { p.symbols[1] = structuredClone(p.symbols[0]); }, false],
+  ["another locator", (p) => { p.symbols[0]!.source.locator = "claims.P279"; }, false],
+  ["a link to another revision", (p) => { p.symbols[0]!.source.url += "1"; }, false],
+  ["a repeated symbol", (p) => { p.symbols[1] = structuredClone(p.symbols[0]!); }, false],
   ["a secret of three", (p) => { p.secret.pop(); }, false],
-  ["a secret that repeats a group", (p) => { p.secret[1] = p.secret[0]; }, false],
+  ["a secret that repeats a group", (p) => { p.secret[1] = p.secret[0]!; }, false],
   ["a secret outside the symbols", (p) => { p.secret[0] = "Q1"; }, false],
 ];
 

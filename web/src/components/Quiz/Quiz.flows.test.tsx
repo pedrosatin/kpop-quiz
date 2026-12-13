@@ -1,3 +1,4 @@
+import { cloneSessionManifest } from "../../test/session-manifest";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +13,6 @@ import { CatalogSelectionError, selectCatalogRound } from "../../data/catalog-se
 import ptSession from "../../tests/fixtures/session.pt-BR.standard.cfd5c3457b985e8171255a5b4fe7b8328ef25c5f5d9e5a4632f5179120fc1d47.json";
 import enSession from "../../tests/fixtures/session.en.standard.9c44914efa4be2eee52cf11ea63f542c8e913e01b5a58dc63d3627ed003e8c0e.json";
 import dailyPtSession from "../../tests/fixtures/session.daily.pt-BR.standard.8c1ff312324883f8b724318e6bf7c132293eb9ee53ff8f8e0e5c2072562738f4.json";
-import manifest from "../../tests/fixtures/manifest-v2.json";
 import { NEXT_GUARD_MS } from "./AnswerFeedback";
 import { dailySeedDate } from "./daily-seed";
 import { formatCalendarDate } from "../../lib/format-date";
@@ -103,7 +103,7 @@ function sessionResponse(url: string, sessionsManifest: unknown): Response {
 }
 
 function buildSessionsManifest() {
-  const sessions = structuredClone(manifest) as Record<string, any>;
+  const sessions = cloneSessionManifest();
   const [hash, sessionId] = world.daily === "dated"
     ? [dailyHash, dailyPtSession.session_id]
     : [ptHash, ptSession.session_id];
@@ -990,7 +990,7 @@ describe("Quiz flows", () => {
       const stats = loadPlayerStats();
       expect(stats.games.quiz.played).toBe(1);
       const daySave = readSlot(dailySlot);
-      const correct = screen.getByTestId("result-card-score").textContent!;
+      const correct = screen.getByTestId("result-card-score").textContent;
       const starts = () => trackedEvents().filter((name) => name === "game_start").length;
       const startsBefore = starts();
 
@@ -1034,7 +1034,7 @@ describe("Quiz flows", () => {
 
     it("shows the day's placar from an earlier board of the same date without its question review", async () => {
       onDailyDate();
-      const oldBoard = structuredClone(dailyVariants["pt-BR.assisted"].session) as QuizSession;
+      const oldBoard = structuredClone(dailyVariants["pt-BR.assisted"].session);
       oldBoard.session_id = "c".repeat(64);
       oldBoard.dataset_version = "d".repeat(64);
       saveQuizProgress(finishedDailySave(oldBoard, { playMode: "assisted" }));
@@ -1461,7 +1461,7 @@ describe("Quiz flows", () => {
     it("stays off the finished daily screen, which has no Start button", async () => {
       onDailyDate();
       saveQuizProgress(enGeneralAt(8));
-      recordMatchOnce("quiz", "daily-other-board", true, dailySeedDate(dailyPtSession as QuizSession)!);
+      recordMatchOnce("quiz", "daily-other-board", true, dailySeedDate(dailyPtSession as QuizSession));
       window.history.replaceState(null, "", "/?theme=daily&mode=standard");
 
       render(<Quiz locale="pt-BR" />);

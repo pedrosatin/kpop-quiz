@@ -3,7 +3,7 @@ import { dailyShareHeader } from "../../lib/daily-challenge";
 import type { TimelineEvent, TimelinePuzzle } from "../../lib/timeline-types";
 import type { Locale } from "../../lib/quiz-types";
 import type { TimelineDraftState, TimelineStoredState } from "./types";
-import { isIntegerInRange } from "../../lib/guards";
+import { requireDefined, isIntegerInRange } from "../../lib/guards";
 import { getLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import { seoShareUrl } from "../../lib/seo-routes";
 import { withShareUrl } from "../Results/share-text";
@@ -33,7 +33,10 @@ function seededShuffle<T>(items: readonly T[], seed: string): T[] {
   for (let index = shuffled.length - 1; index > 0; index--) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     const target = state % (index + 1);
-    [shuffled[index], shuffled[target]] = [shuffled[target]!, shuffled[index]!];
+    const current = requireDefined(shuffled[index], "Missing source item while shuffling timeline");
+    const replacement = requireDefined(shuffled[target], "Missing target item while shuffling timeline");
+    shuffled[index] = replacement;
+    shuffled[target] = current;
   }
   return shuffled;
 }
@@ -56,13 +59,10 @@ export function getInitialTimelineOrder(
   if (events.length <= 1) return [...events];
 
   const canonical = getCanonicalChronologicalOrder(events);
-  let shuffled = seededShuffle(canonical, seed);
-
-  if (sameEventIds(shuffled, canonical)) {
-    shuffled = [...shuffled.slice(1), shuffled[0]!];
-  }
-
-  return shuffled;
+  const shuffled = seededShuffle(canonical, seed);
+  if (!sameEventIds(shuffled, canonical)) return shuffled;
+  const [first, ...rest] = shuffled;
+  return [...rest, requireDefined(first, "Missing first event in timeline round")];
 }
 
 /**
@@ -147,8 +147,8 @@ function isSubmittedSaveOf(parsed: Record<string, unknown>, puzzle: TimelinePuzz
 
 function matchesItsScore(save: SubmittedSaveFields, puzzle: TimelinePuzzle): boolean {
   const canonical = getCanonicalChronologicalOrder(puzzle.events);
-  const currentEvents = save.orderedEventIds.map((id: string) =>
-    puzzle.events.find((e) => e.id === id)!
+  const currentEvents = save.orderedEventIds.map((id) =>
+    requireDefined(puzzle.events.find((event) => event.id === id), `Missing timeline event ${id}`)
   );
   const evaluated = calculateScore(currentEvents, canonical);
   return (

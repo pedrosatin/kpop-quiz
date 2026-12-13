@@ -229,19 +229,19 @@ export function IntersectionGridContent({
     const n = ++announcements.current;
     if (result.success) {
       vibrateOnSuccess();
-      setFeedback({ kind: "right", name: result.name!, n });
-      if (result.finished) setFinalVerdict(messages.gridGuessRight(result.name!));
+      setFeedback({ kind: "right", name: result.name, n });
+      if (result.finished) setFinalVerdict(messages.gridGuessRight(result.name));
     } else {
       const fit = result.fit ?? "unknown";
       const rowLabel = result.rowLabel ?? "";
       const colLabel = result.colLabel ?? "";
-      setFeedback({ kind: "wrong", name: result.name!, n, rowLabel, colLabel, fit });
+      setFeedback({ kind: "wrong", name: result.name, n, rowLabel, colLabel, fit });
       if (result.finished) {
-        setFinalVerdict(messages.gridGuessWrongFit(result.name!, rowLabel, colLabel, fit));
+        setFinalVerdict(messages.gridGuessWrongFit(result.name, rowLabel, colLabel, fit));
       }
     }
     if (!result.finished) {
-      const target = nextCellAfterGuess(result.cells!, result.row!, result.col!);
+      const target = nextCellAfterGuess(result.cells, result.row, result.col);
       if (target) setFocusCell({ ...target, n });
     }
   }, [makeGuess, messages, close]);

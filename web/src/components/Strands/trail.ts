@@ -34,8 +34,8 @@ export function samePath(a: readonly CellCoord[], b: readonly CellCoord[]): bool
  * previous cell pops; any other cell is ignored.
  */
 export function extendTrail(path: readonly CellCoord[], next: CellCoord): CellCoord[] {
-  if (path.length === 0) return [next];
-  const last = path[path.length - 1]!;
+  const last = path.at(-1);
+  if (!last) return [next];
   if (sameCell(last, next)) return [...path];
   if (path.length >= 2 && sameCell(path[path.length - 2], next)) {
     return path.slice(0, -1);

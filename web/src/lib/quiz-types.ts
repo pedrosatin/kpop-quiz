@@ -156,7 +156,7 @@ function isClue(value: unknown): value is QuizClue {
     || !Array.isArray(value.evidence)) return false;
   const factBaseIds = value.fact_base_ids;
   return value.evidence.every((item) => isEvidence(item, factBaseIds))
-    && citesEveryFact(value.evidence as Evidence[], factBaseIds);
+    && citesEveryFact(value.evidence, factBaseIds);
 }
 
 const PERMITTED_LICENSES = new Set([
@@ -198,7 +198,7 @@ export function isLicensedMedia(value: unknown): value is LicensedMedia {
 
 function isDecadeList(value: unknown): boolean {
   if (!Array.isArray(value)) return false;
-  return value.every((decade) => Number.isInteger(decade) && QUIZ_DECADES.includes(decade))
+  return value.every((decade) => typeof decade === "number" && QUIZ_DECADES.includes(decade))
     && hasDistinctItems(value)
     && !value.some((decade, index) => index > 0 && value[index - 1] > decade);
 }
@@ -237,7 +237,7 @@ function hasValidClues(value: Record<string, unknown>): boolean {
   if (!Array.isArray(value.clues_available)
     || !value.clues_available.every(isClue)
     || !isDistinctStringList(value.clues_shown)) return false;
-  const clueIds = (value.clues_available as QuizClue[]).map((clue) => clue.id);
+  const clueIds = (value.clues_available).map((clue) => clue.id);
   const shown = value.clues_shown;
   return hasDistinctItems(clueIds)
     && shown.every((id) => clueIds.includes(id))
@@ -262,7 +262,7 @@ function hasQuestionEvidence(value: Record<string, unknown>): boolean {
   return Array.isArray(value.evidence)
     && value.evidence.length > 0
     && value.evidence.every((item) => isEvidence(item, factBaseIds))
-    && citesEveryFact(value.evidence as Evidence[], factBaseIds);
+    && citesEveryFact(value.evidence, factBaseIds);
 }
 
 export function isQuestion(value: unknown, locale: Locale): value is QuizQuestion {
@@ -310,7 +310,7 @@ export function isQuizSession(value: unknown): value is QuizSession {
   if (!Array.isArray(value.questions) || value.questions.length !== 10) return false;
   const locale = config.language as Locale;
   if (!value.questions.every((question) => isQuestion(question, locale))) return false;
-  return questionsMatchConfig(value.questions as QuizQuestion[], config);
+  return questionsMatchConfig(value.questions, config);
 }
 
 export type GridCriterionCategory = "formed_on" | "record_label" | "has_member";
@@ -476,7 +476,7 @@ export function isIntersectionGrid(value: unknown): value is IntersectionGrid {
   if (candidateQids.size !== candidate_pool.length) return false;
 
   if (!Array.isArray(cells) || cells.length !== 9 || !cells.every((c) => isGridCell(c, candidateQids))) return false;
-  const seenCoords = new Set((cells as GridCellData[]).map((c) => `${c.row_index},${c.col_index}`));
+  const seenCoords = new Set((cells).map((c) => `${c.row_index},${c.col_index}`));
   return seenCoords.size === 9;
 }
 
@@ -555,12 +555,8 @@ function isConnectionsDimensions(value: unknown): boolean {
 
 function categoriesPartitionItems(categories: ConnectionsCategory[], itemIds: Set<string>): boolean {
   const categoryItemSets = categories.map((c) => new Set(c.item_ids));
-  for (let i = 0; i < categoryItemSets.length; i++) {
-    for (let j = i + 1; j < categoryItemSets.length; j++) {
-      for (const id of categoryItemSets[i]!) {
-        if (categoryItemSets[j]!.has(id)) return false;
-      }
-    }
+  for (const [i, items] of categoryItemSets.entries()) {
+    if (categoryItemSets.slice(i + 1).some((other) => [...items].some((id) => other.has(id)))) return false;
   }
 
   const allCategoryItemIds = new Set(categories.flatMap((c) => c.item_ids));

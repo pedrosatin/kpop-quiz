@@ -260,9 +260,9 @@ function trapTab(e: KeyboardEvent, dialog: HTMLElement | null) {
   const focusables = [
     ...(dialog?.querySelectorAll<HTMLElement>("button, input, [href], [tabindex]:not([tabindex='-1'])") ?? []),
   ].filter((el) => !el.hasAttribute("disabled"));
-  if (focusables.length === 0) return;
-  const first = focusables[0]!;
-  const last = focusables[focusables.length - 1]!;
+  const [first] = focusables;
+  const last = focusables.at(-1);
+  if (!first || !last) return;
   const active = document.activeElement;
   const outside = !dialog?.contains(active);
   if (e.shiftKey && (active === first || outside)) {

@@ -165,8 +165,8 @@ function giveUp(ctx: QuizPlayContext): void {
   if (state !== "question.answered" && question) {
     extra.push({ question, selectedOptionId: null, isCorrect: false, cluesUsedCount: revealedClues.length });
   }
-  for (let i = questionIndex + 1; i < session.questions.length; i++) {
-    extra.push({ question: session.questions[i]!, selectedOptionId: null, isCorrect: false, cluesUsedCount: 0 });
+  for (const remaining of session.questions.slice(questionIndex + 1)) {
+    extra.push({ question: remaining, selectedOptionId: null, isCorrect: false, cluesUsedCount: 0 });
   }
   const nextHistory = [...history, ...extra];
   const nextElapsed = settleElapsed(match, true);

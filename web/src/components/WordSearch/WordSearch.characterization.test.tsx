@@ -123,7 +123,7 @@ function layOutCells(): () => void {
     const col = Number(this.dataset.col ?? 0);
     const x = col * PITCH;
     const y = row * PITCH;
-    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) } as DOMRect;
+    return { x, y, left: x, top: y, width: 24, height: 24, right: x + 24, bottom: y + 24, toJSON: () => ({}) };
   });
   return () => spy.mockRestore();
 }

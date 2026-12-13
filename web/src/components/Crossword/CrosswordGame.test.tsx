@@ -46,7 +46,7 @@ async function renderGame(locale: "pt-BR" | "en" = "pt-BR") {
 }
 
 function cellInput(row: number, col: number): HTMLInputElement {
-  return screen.getByRole("textbox", { name: new RegExp(`^(Linha|Row) ${row + 1}, (coluna|column) ${col + 1}\\.`) }) as HTMLInputElement;
+  return screen.getByRole<HTMLInputElement>("textbox", { name: new RegExp(`^(Linha|Row) ${row + 1}, (coluna|column) ${col + 1}\\.`) });
 }
 
 function typeEntry(index: number, text?: string) {
@@ -348,7 +348,7 @@ describe("CrosswordGame", () => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     await pressAfterGuard(pt.copyResult);
-    const field = screen.getByRole("textbox", { name: pt.shareTextLabel }) as HTMLTextAreaElement;
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     expect(field.value).toMatch(/^K-pop Quiz #\d+ · Cruzadinha\n/);
     expect(field.value).toContain("?s=crossword");
     expect(field.value).not.toContain("utm_");

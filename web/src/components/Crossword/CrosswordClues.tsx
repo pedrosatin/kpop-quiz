@@ -1,10 +1,11 @@
+import { requireDefined } from "../../lib/guards";
 import type { CrosswordPuzzle } from "../../data/crossword";
 import type {  Messages  } from "../../i18n/catalog-types";
 import type { Locale } from "../../lib/quiz-types";
 
 /** Clue button text, e.g. "1 Across: Group whose members include J-Hope. (3)". */
 export function clueText(puzzle: CrosswordPuzzle, index: number, locale: Locale, messages: Messages): string {
-  const entry = puzzle.entries[index]!;
+  const entry = requireDefined(puzzle.entries[index], "Missing crossword clue");
   const direction = entry.direction === "across" ? messages.crosswordAcross : messages.crosswordDown;
   return messages.crosswordClue(entry.number, direction, entry.clue[locale], entry.answer.length);
 }

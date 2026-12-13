@@ -126,8 +126,8 @@ for (const game of ARCHIVE_GAMES) {
       expect(stats.overall.currentStreak).toBe(before.overall.currentStreak);
       expect(stats.overall.lastPlayedDate).toBe(before.overall.lastPlayedDate);
       expect(stats.overall.graceDayUsed).toBe(true);
-      expect(stats.games[gameId].currentStreak).toBe(before.games[gameId]!.currentStreak);
-      expect(stats.games[gameId].lastPlayedDate).toBe(before.games[gameId]!.lastPlayedDate);
+      expect(stats.games[gameId].currentStreak).toBe(before.games[gameId].currentStreak);
+      expect(stats.games[gameId].lastPlayedDate).toBe(before.games[gameId].lastPlayedDate);
       expect(stats.dailySetsCompleted).toBe(2);
       expect(stats.lastDailySetDate).toBe(day);
       expect(stats.overall.played).toBe(before.overall.played + 1);

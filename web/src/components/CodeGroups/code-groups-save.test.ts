@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fixture from "../../../public/data/code-groups.pilot.json";
-import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import { codeGroupsStorageKey, loadCodeGroupsSave, storeCodeGroupsSave } from "./code-groups-save";
 
-const puzzle = fixture as unknown as CodeGroupsPuzzle;
-const secret = puzzle.secret as string[];
+const puzzle = fixture;
+const secret = puzzle.secret;
 const unused = puzzle.symbols.map((s) => s.qid).filter((id) => !secret.includes(id));
 const key = codeGroupsStorageKey(puzzle.reference_date);
 const empty = ["", "", "", ""];

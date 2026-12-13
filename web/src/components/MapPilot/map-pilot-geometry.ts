@@ -42,9 +42,10 @@ export const DOT_RADIUS_PX = 5;
 
 function ringArea(points: MapPoint[]): number {
   let sum = 0;
-  for (let index = 0; index < points.length; index++) {
-    const a = points[index]!;
-    const b = points[(index + 1) % points.length]!;
+  const [first] = points;
+  if (!first) return sum;
+  for (const [index, a] of points.entries()) {
+    const b = points[index + 1] ?? first;
     sum += a.x * b.y - b.x * a.y;
   }
   return Math.abs(sum) / 2;

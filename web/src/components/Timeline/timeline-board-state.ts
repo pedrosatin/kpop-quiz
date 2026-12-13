@@ -49,8 +49,10 @@ export function buttonMoveTarget(index: number, direction: MoveDirection, length
 /** A copy of `items` with the items at `index` and `target` swapped. */
 export function swapItems<T>(items: readonly T[], index: number, target: number): T[] {
   const next = [...items];
-  const current = next[index]!;
-  next[index] = next[target]!;
+  const current = next[index];
+  const replacement = next[target];
+  if (current === undefined || replacement === undefined) return next;
+  next[index] = replacement;
   next[target] = current;
   return next;
 }

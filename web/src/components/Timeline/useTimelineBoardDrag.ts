@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { useCallback, useEffect, useRef } from "preact/hooks";
 import type { RefObject } from "preact";
 import { isBoardIndex } from "./timeline-board-state";
@@ -105,14 +106,14 @@ export function useTimelineBoardDrag({
       if (nextTarget === session.targetIndex) return;
 
       session.targetIndex = nextTarget;
-      const draggedSpan = session.metrics[session.fromIndex]!.height + session.gap;
+      const draggedSpan = requireDefined(session.metrics[session.fromIndex], "Missing dragged card metrics").height + session.gap;
       const cards = Array.from(list.children) as HTMLElement[];
-      for (let i = 0; i < cards.length; i++) {
+      for (const [i, card] of cards.entries()) {
         if (i === session.fromIndex) continue;
         const nextShift = neighborShift(i, session.fromIndex, nextTarget, draggedSpan);
         if (nextShift === session.shifts[i]) continue;
-        const card = cards[i]!;
-        const currentVisualY = card.getBoundingClientRect().top - listTop - session.metrics[i]!.top;
+        const top = requireDefined(session.metrics[i], "Missing neighboring card metrics").top;
+        const currentVisualY = card.getBoundingClientRect().top - listTop - top;
         session.shifts[i] = nextShift;
         shiftCard(card, currentVisualY, nextShift);
       }
@@ -139,10 +140,10 @@ export function useTimelineBoardDrag({
       session.card.classList.add("is-dragging");
       window.getSelection?.()?.removeAllRanges?.();
 
-      for (let i = 0; i < cards.length; i++) {
+      for (const [i, card] of cards.entries()) {
         if (i === session.fromIndex) continue;
-        const fromY = visualBefore[i]! - listTop - metrics[i]!.top;
-        if (Math.abs(fromY) >= 0.5) shiftCard(cards[i]!, fromY, 0);
+        const fromY = requireDefined(visualBefore[i], "Missing card position") - listTop - requireDefined(metrics[i], "Missing card metrics").top;
+        if (Math.abs(fromY) >= 0.5) shiftCard(card, fromY, 0);
       }
       updateDragPosition(session);
     },

@@ -186,7 +186,7 @@ test.describe("feel feedback", () => {
 
   test("Code guess and refusal animate the feedback line, never the buttons", async ({ page }) => {
     await openCode(page);
-    const secret = fixedCodeGroups.secret as string[];
+    const secret = fixedCodeGroups.secret;
     await chooseCode(page, [secret[1]!, secret[0]!, secret[2]!, secret[3]!]);
     const submit = page.getByRole("button", { name: "Enviar palpite" });
     await submit.click();

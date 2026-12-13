@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { WordSearchDimensions } from "../../lib/word-search-types";
 import type { CellCoord, SelectionCheck } from "./types";
@@ -14,6 +15,10 @@ const OWN_MODAL = '.modal-card[aria-modal="true"]';
 function dialogOwnsEscape(target: EventTarget | null): boolean {
   const inside = (target as Element | null)?.closest?.(DIALOG);
   return Boolean(inside ?? document.querySelector(OWN_MODAL));
+}
+
+function offlineReport(grid: string[][], { row, col }: CellCoord): Report {
+  return { kind: "offline", from: grid[row]?.[col] ?? "" };
 }
 
 export interface SelectionOptions {
@@ -57,7 +62,7 @@ export function useSelection({ dimensions, grid, playing, judge }: SelectionOpti
   }, []);
 
   const report = useCallback((check: Report) => {
-    setLastCheck({ ...check, n: ++checkCount.current } as SelectionCheck);
+    setLastCheck({ ...check, n: ++checkCount.current });
   }, [setLastCheck]);
 
   const focusCell = useCallback((cell: CellCoord) => {
@@ -103,9 +108,9 @@ export function useSelection({ dimensions, grid, playing, judge }: SelectionOpti
   const tap = useCallback((target: CellCoord, prior: CellCoord | null) => {
     const action = resolveTap(prior, target);
     if (action === "cancel") cancel();
-    else if (action === "check") finish(prior!, target);
+    else if (action === "check") finish(requireDefined(prior, "Missing selection start"), target);
     else {
-      if (action === "offline") report({ kind: "offline", from: grid[prior!.row]?.[prior!.col] ?? "" });
+      if (action === "offline") report(offlineReport(grid, requireDefined(prior, "Missing selection start")));
       else setLastCheck(null);
       setAnchor(target);
     }

@@ -77,7 +77,10 @@ export function slideCards(list: HTMLElement | null, before: CardOffsets): void 
       if (isTransformTransition(animation)) animation.cancel();
     }
   }
-  const moves = cards.map((card) => ({ card, dy: before.get(card)! - card.getBoundingClientRect().top }));
+  const moves = cards.flatMap((card) => {
+    const top = before.get(card);
+    return top === undefined ? [] : [{ card, dy: top - card.getBoundingClientRect().top }];
+  });
   for (const { card, dy } of moves) {
     if (Math.abs(dy) >= 0.5) card.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], timing);
   }

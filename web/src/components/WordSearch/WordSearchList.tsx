@@ -23,7 +23,8 @@ function clueFor(word: WordSearchWord, locale: Locale): string {
 
 /** A clue shared by every word repeats the theme and tells the player nothing. */
 export function cluesAreIdentical(words: readonly WordSearchWord[], locale: Locale): boolean {
-  return words.length > 1 && words.every((word) => clueFor(word, locale) === clueFor(words[0]!, locale));
+  const [first, ...others] = words;
+  return first !== undefined && others.length > 0 && others.every((word) => clueFor(word, locale) === clueFor(first, locale));
 }
 
 interface WordSearchChipProps {

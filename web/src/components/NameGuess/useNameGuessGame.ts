@@ -8,7 +8,7 @@ import type { GameStatus, LetterStatus } from "./types";
 
 function computeFeedback(target: string, guess: string): LetterStatus[] {
   const n = target.length;
-  const result: (LetterStatus | null)[] = new Array(n).fill(null);
+  const result = Array<LetterStatus>(n).fill("absent");
   const counts: Record<string, number> = {};
 
   for (const char of target) {
@@ -16,25 +16,23 @@ function computeFeedback(target: string, guess: string): LetterStatus[] {
   }
 
   for (let i = 0; i < n; i++) {
-    if (guess[i] === target[i]) {
-      result[i] = "correct";
-      counts[guess[i]!] = (counts[guess[i]!] || 1) - 1;
-    }
+    const char = guess.charAt(i);
+    if (char !== target.charAt(i)) continue;
+    result[i] = "correct";
+    counts[char] = (counts[char] || 1) - 1;
   }
 
   for (let i = 0; i < n; i++) {
-    if (result[i] === null) {
-      const char = guess[i]!;
-      if (counts[char] && counts[char] > 0) {
-        result[i] = "present";
-        counts[char] -= 1;
-      } else {
-        result[i] = "absent";
-      }
+    if (result[i] === "correct") continue;
+    const char = guess.charAt(i);
+    const remaining = counts[char] ?? 0;
+    if (remaining > 0) {
+      result[i] = "present";
+      counts[char] = remaining - 1;
     }
   }
 
-  return result as LetterStatus[];
+  return result;
 }
 
 interface SavedGameState {
@@ -165,22 +163,15 @@ function restoreHintCount(value: unknown, total: number): number {
 
 function revealedKeyStatuses(guesses: string[], feedbacks: LetterStatus[][], settled: number) {
   const map: Record<string, LetterStatus> = {};
-  for (let g = 0; g < settled; g++) {
-    const word = guesses[g]!;
-    const fb = feedbacks[g]!;
-    for (let i = 0; i < word.length; i++) {
-      const letter = word[i]!;
+  guesses.slice(0, settled).forEach((word, index) => {
+    Array.from(word).forEach((letter, i) => {
+      const status = feedbacks[index]?.[i];
       const current = map[letter];
-      const status = fb[i]!;
-      if (status === "correct") {
-        map[letter] = "correct";
-      } else if (status === "present" && current !== "correct") {
-        map[letter] = "present";
-      } else if (!current) {
-        map[letter] = status;
+      if (status === "correct" || (status === "present" && current !== "correct") || !current) {
+        if (status) map[letter] = status;
       }
-    }
-  }
+    });
+  });
   return map;
 }
 

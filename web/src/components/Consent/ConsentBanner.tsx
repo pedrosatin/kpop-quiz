@@ -62,7 +62,7 @@ function disableGoogleAnalytics(ga4Id: string): void {
   try {
     window[`ga-disable-${ga4Id}`] = true;
     for (const cookie of document.cookie.split(";")) {
-      const name = cookie.trim().split("=")[0]!;
+      const name = cookie.trim().split("=")[0] ?? "";
       if (name !== "_ga" && !name.startsWith("_ga_")) continue;
       const expired = `${name}=; Max-Age=0; path=/`;
       document.cookie = expired;

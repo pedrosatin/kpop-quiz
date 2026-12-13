@@ -94,7 +94,7 @@ describe("published strands puzzle loader and validator", () => {
   });
 });
 
-const fieldCases: GuardCase[] = [
+const fieldCases: GuardCase<typeof validPuzzle>[] = [
   ...withoutEachField([
     "schema_version",
     "puzzle_id",
@@ -109,8 +109,8 @@ const fieldCases: GuardCase[] = [
   ["a short puzzle id", (p) => { p.puzzle_id = "abc"; }, false],
   ["eight rows", (p) => { p.dimensions.rows = 8; p.grid = p.grid.slice(0, 8); }, false],
   ["five words", (p) => { p.words = p.words.slice(0, 5); }, false],
-  ["extra word field", (p) => { p.words[1].clue = { "pt-BR": "x", en: "x" }; }, false],
-  ["two spangrams", (p) => { p.words[1].is_spangram = true; p.words[1].spangram_kind = "entity"; }, false],
+  ["extra word field", (p) => { Object.assign(p.words[1]!, { clue: { "pt-BR": "x", en: "x" } }); }, false],
+  ["two spangrams", (p) => { p.words[1]!.is_spangram = true; p.words[1]!.spangram_kind = "entity"; }, false],
 ];
 
 describe("isStrandsPuzzle fields", () => {

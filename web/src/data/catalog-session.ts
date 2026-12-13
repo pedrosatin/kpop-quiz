@@ -165,7 +165,7 @@ export async function buildCatalogSession(
     throw new CatalogSelectionError("invalid", "duplicate semantic_id in selection");
   }
   const resolvedDecades = [...new Set(decades)].sort((a, b) => a - b);
-  const decade = resolvedDecades.length === 1 ? resolvedDecades[0]! : null;
+  const decade = resolvedDecades.length === 1 ? (resolvedDecades[0] ?? null) : null;
   const seed = await sha256Text([
     "catalog-round",
     catalog.catalogVersion,

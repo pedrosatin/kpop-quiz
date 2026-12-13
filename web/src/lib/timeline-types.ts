@@ -118,16 +118,12 @@ function isBilingualText(value: unknown): value is BilingualText {
 
 function isValidTimelineDate(value: unknown): value is string {
   if (typeof value !== "string" || !TIMELINE_DATE_REGEX.test(value)) return false;
-  const parts = value.split("-").map(Number);
-  const year = parts[0]!;
+  const year = Number(value.slice(0, 4));
   if (year < TIMELINE_MIN_YEAR || year > TIMELINE_MAX_YEAR) return false;
-  if (parts.length >= 2) {
-    const month = parts[1]!;
-    if (month < 1 || month > 12) return false;
-  }
-  if (parts.length === 3) {
-    const month = parts[1]!;
-    const day = parts[2]!;
+  const month = Number(value.slice(5, 7));
+  if (value.length > 4 && (month < 1 || month > 12)) return false;
+  if (value.length === 10) {
+    const day = Number(value.slice(8));
     const parsed = new Date(Date.UTC(year, month - 1, day));
     if (
       parsed.getUTCFullYear() !== year ||
@@ -157,7 +153,7 @@ function isTimelineEvent(value: unknown, eventTypes: ReadonlySet<string>): value
   if (typeof value.event_type !== "string" || !eventTypes.has(value.event_type)) return false;
   if (!isValidTimelineDate(value.date)) return false;
   if (!isIntegerInRange(value.year, TIMELINE_MIN_YEAR, TIMELINE_MAX_YEAR)) return false;
-  const dateYear = parseInt(value.date.split("-")[0]!, 10);
+  const dateYear = Number(value.date.slice(0, 4));
   if (dateYear !== value.year) return false;
 
   return isBilingualText(value.display_date)

@@ -83,7 +83,7 @@ async function recordedSlides(page: Page, id: string, cards: string[]): Promise<
   return page.evaluate(
     ([slideId, testIds]) =>
       (window as unknown as { __slides: RecordedSlide[] }).__slides.filter(
-        (slide) => slide.id === slideId && (testIds as string[]).includes(slide.card),
+        (slide) => slide.id === slideId && (testIds).includes(slide.card),
       ),
     [id, cards.map((card) => `timeline-card-${card}`)] as const,
   );

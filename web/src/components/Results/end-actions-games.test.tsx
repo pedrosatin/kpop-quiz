@@ -16,7 +16,6 @@ import type { ConnectionsPuzzle, IntersectionGrid, Locale, NameGuessPuzzle, Quiz
 import type { WordSearchPuzzle } from "../../lib/word-search-types";
 import type { StrandsPuzzle } from "../../lib/strands-types";
 import type { CrosswordPuzzle } from "../../data/crossword";
-import type { CodeGroupsPuzzle } from "../../data/code-groups";
 import { QuizResult } from "../Quiz/QuizResult";
 import { ConnectionsResults } from "../Connections/ConnectionsResults";
 import { GridResults } from "../Grid/GridResults";
@@ -35,7 +34,7 @@ const wordSearch = wordSearchJson as unknown as WordSearchPuzzle;
 const strands = strandsJson as unknown as StrandsPuzzle;
 const nameGuess = nameGuessJson as unknown as NameGuessPuzzle;
 const crossword = crosswordJson as unknown as CrosswordPuzzle;
-const codeGroups = codeGroupsJson as unknown as CodeGroupsPuzzle;
+const codeGroups = codeGroupsJson;
 const dailySession = dailySessionJson as unknown as QuizSession;
 const generalSession = generalSessionJson as unknown as QuizSession;
 

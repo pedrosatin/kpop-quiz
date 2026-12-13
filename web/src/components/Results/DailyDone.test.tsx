@@ -38,7 +38,7 @@ const cases: { game: GameId; date: string; open: () => void }[] = [
   },
   {
     game: "timeline",
-    date: (timelineJson as unknown as TimelinePuzzle).reference_date!,
+    date: (timelineJson as unknown as TimelinePuzzle).reference_date,
     open: () => {
       vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(timelineJson))));
       render(<TimelineGame locale="pt-BR" />);

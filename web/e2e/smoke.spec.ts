@@ -27,7 +27,7 @@ test.describe("route smoke", () => {
       expect(response, "navigation must return a response").not.toBeNull();
       expect(response!.ok(), `expected OK for ${url}, got ${response!.status()}`).toBeTruthy();
 
-      await bootRoute(page, route, baseURL!);
+      await bootRoute(page, route, baseURL);
     });
   }
 });
@@ -41,7 +41,7 @@ test.describe("root redirect", () => {
       expect(response.status(), `${label}: expected 301 redirect from /`).toBe(301);
       const raw = response.headers().location;
       expect(raw, `${label}: Location header missing on 301`).toBeTruthy();
-      const resolved = new URL(raw!, baseURL!);
+      const resolved = new URL(raw!, baseURL);
       expect(resolved.origin, `${label}: redirect must stay on ${new URL(baseURL!).origin}`).toBe(new URL(baseURL!).origin);
       return resolved;
     };
@@ -109,10 +109,10 @@ test.describe("daily artifact boot contract", () => {
     const state = page.getByTestId("game-missing");
     await expect(state).toHaveAttribute("data-error-kind", published ? "missing" : "invalid");
     if (published) {
-      await expect(bootRoute(page, route, baseURL!, { boardTimeoutMs: 1_000 })).rejects.toThrow(/game-board/);
+      await expect(bootRoute(page, route, baseURL, { boardTimeoutMs: 1_000 })).rejects.toThrow(/game-board/);
     } else {
       // The boot finds the missing state at once and refuses its kind.
-      await expect(bootRoute(page, route, baseURL!)).rejects.toThrow(/data-error-kind/);
+      await expect(bootRoute(page, route, baseURL)).rejects.toThrow(/data-error-kind/);
     }
   });
 });

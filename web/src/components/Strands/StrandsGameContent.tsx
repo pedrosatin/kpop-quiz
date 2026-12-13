@@ -87,7 +87,7 @@ export function StrandsGameContent({
   const themeTitle = puzzle.theme[locale] || puzzle.theme.en;
   const themeDesc = puzzle.theme_description?.[locale] || puzzle.theme_description?.en;
   const Heading = headingLevel === 3 ? "h3" : "h2";
-  const anchorCell = path.length > 0 ? path[0]! : null;
+  const anchorCell = path[0] ?? null;
   const tone = actionBarTone(completed, lastCheck, hasTrail);
 
   if (daily && !archive && dayDone) {

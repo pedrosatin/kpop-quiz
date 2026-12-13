@@ -130,7 +130,7 @@ describe("LicensedMedia", () => {
 
       render(
         <LicensedMedia
-          media={invalidMedia as any}
+          media={invalidMedia}
           isAnswered={false}
           messages={ptMessages}
         />
@@ -141,13 +141,12 @@ describe("LicensedMedia", () => {
     });
 
     it("renders friendly fallback when media is missing required fields", () => {
-      const incompleteMedia = {
-        asset_url: "https://example.com/photo.jpg",
-      };
+      const incompleteMedia = { ...validMedia };
+      Reflect.deleteProperty(incompleteMedia, "creator");
 
       render(
         <LicensedMedia
-          media={incompleteMedia as any}
+          media={incompleteMedia}
           isAnswered={false}
           messages={ptMessages}
         />
@@ -158,13 +157,12 @@ describe("LicensedMedia", () => {
     });
 
     it("renders english unavailable message for english locale", () => {
-      const incompleteMedia = {
-        asset_url: "https://example.com/photo.jpg",
-      };
+      const incompleteMedia = { ...validMedia };
+      Reflect.deleteProperty(incompleteMedia, "creator");
 
       render(
         <LicensedMedia
-          media={incompleteMedia as any}
+          media={incompleteMedia}
           isAnswered={false}
           messages={enMessages}
         />

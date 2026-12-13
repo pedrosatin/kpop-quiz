@@ -1,3 +1,4 @@
+import { requireDefined } from "../../lib/guards";
 import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import type { JSX } from "preact";
@@ -83,10 +84,10 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
     reveal();
   }, [closeRevealConfirm, reveal]);
 
-  const selected = puzzle.entries[active] ?? puzzle.entries[0]!;
+  const selected = requireDefined(puzzle.entries[active] ?? puzzle.entries[0], "Missing crossword clue");
   const board = useRef<HTMLDivElement>(null);
   const select = (index: number) => {
-    const input = inputs.current[entryCellKey(puzzle.entries[index]!, 0)];
+    const input = inputs.current[entryCellKey(requireDefined(puzzle.entries[index], "Missing crossword clue"), 0)];
     input?.focus({ preventScroll: true });
     input?.select();
     if (board.current) revealBoard(board.current, input ?? null);
@@ -100,7 +101,7 @@ export function CrosswordGameContent({ puzzle, locale, messages, archive = false
   useEffect(() => {
     if (!returnToCursor.current) return;
     returnToCursor.current = false;
-    inputs.current[cursor.current!]?.focus({ preventScroll: true });
+    if (cursor.current !== null) inputs.current[cursor.current]?.focus({ preventScroll: true });
   }, [game.wrongCheck]);
   const { message, barState } = barMessage(status, game.wrongCheck, shareNote, messages, game.wrongCells.size);
 

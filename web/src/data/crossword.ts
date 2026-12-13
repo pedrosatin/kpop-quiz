@@ -205,7 +205,7 @@ function placeEntry(p: CrosswordPuzzle, e: CrosswordEntry, word: string, { expec
     ensure(r >= 0 && r < p.rows && c >= 0 && c < p.cols);
     const others = owners.get(key) ?? [];
     ensure(!expected.has(key) || (expected.get(key) === word[i] && others.every((o) => o.direction !== e.direction)));
-    expected.set(key, word[i]!);
+    expected.set(key, word.charAt(i));
     owners.set(key, [...others, e]);
   }
 }
@@ -222,7 +222,9 @@ function checkNumbering(p: CrosswordPuzzle): void {
 }
 
 function checkConnected(p: CrosswordPuzzle, owners: Map<string, CrosswordEntry[]>, ids: Set<string>): void {
-  const reached = new Set([p.entries[0]!.qid]);
+  const [first] = p.entries;
+  ensure(first);
+  const reached = new Set([first.qid]);
   for (const _ of p.entries) {
     for (const group of owners.values()) {
       if (group.some((e) => reached.has(e.qid))) group.forEach((e) => reached.add(e.qid));
@@ -319,7 +321,7 @@ function checkAccounting(a: Record<string, unknown>): void {
   ensure(counts.every(([k, v]) => ["placement", "budget", "validation"].includes(k) && isInt(v, 1)));
   const rejected = counts.reduce((sum, [, v]) => sum + (v as number), 0);
   if (a.status === "omitted") ensure(a.attempts === limits.attempts && rejected === a.attempts);
-  else ensure(rejected === (a.attempts as number) - 1);
+  else ensure(rejected === (a.attempts) - 1);
 }
 
 /**
@@ -403,7 +405,7 @@ function validateCrosswordRecord(value: unknown, referenceDate: string): "played
   } else {
     ensure(state === "omitted" && qids.length === 0 && isText(value.reason));
   }
-  return state as "played" | "omitted";
+  return state;
 }
 
 /**
@@ -424,8 +426,9 @@ export async function loadCrosswordPuzzle(
 ): Promise<CrosswordPuzzle> {
   const base = baseUrl ?? import.meta.env.BASE_URL;
   const isToday = (c: CrosswordDaily | null | "invalid"): c is CrosswordDaily => !!c && c !== "invalid" && c.reference_date === today;
-  const copies = [await fetchValidated(dataUrl(base), validateCrosswordDaily, signal)];
-  if (!isToday(copies[0]!)) {
+  const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
+  const copies = [current];
+  if (!isToday(current)) {
     copies.push(await fetchValidated(nextDataUrl(CROSSWORD_DATA_FILE, base), validateCrosswordDaily, signal));
   }
   const found = copies.find(isToday);

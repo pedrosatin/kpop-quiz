@@ -34,7 +34,7 @@ async function dailyArtifacts(date: string) {
   session.config.seed = `kpop-daily-${date}`;
   const bytes = new TextEncoder().encode(`${JSON.stringify(session)}\n`);
   const hash = await sha256(bytes);
-  const dailyManifest = structuredClone(manifest) as Record<string, any>;
+  const dailyManifest = structuredClone(manifest);
   const path = `session.daily.pt-BR.standard.${hash}.json`;
   dailyManifest.sessions["daily.pt-BR.standard"] = {
     path,
@@ -339,7 +339,7 @@ describe("daily quiz when the main directory has no daily session", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
     const next = await dailyArtifacts("2026-09-25");
-    const badManifest = structuredClone(next.manifest) as Record<string, any>;
+    const badManifest = structuredClone(next.manifest);
     badManifest.sessions["daily.pt-BR.standard"].sha256 = "a".repeat(64);
     badManifest.sessions["daily.pt-BR.standard"].path = `session.daily.pt-BR.standard.${"a".repeat(64)}.json`;
     vi.stubGlobal("fetch", routeFetch({

@@ -98,7 +98,7 @@ test.describe("Connections archive", () => {
     await expect(page.getByTestId("daily-next")).toHaveCount(0);
 
     const stored = await page.evaluate(() => ({ ...window.localStorage }));
-    const stats = JSON.parse(stored[PLAYER_STATS_STORAGE_KEY]!);
+    const stats = JSON.parse(stored[PLAYER_STATS_STORAGE_KEY]);
     const before = seededStats();
     expect(stats.overall).toEqual({ ...before.overall, played: 13, won: 11 });
     expect(stats.games.connections).toMatchObject({ ...before.games.connections, played: 9, won: 7 });

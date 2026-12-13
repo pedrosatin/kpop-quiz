@@ -1,4 +1,4 @@
-import { hasExactKeys, isHash, isIntegerInRange, isIsoDate, isNonEmptyString, isRecord } from "../lib/guards";
+import { requireDefined, hasExactKeys, isHash, isIntegerInRange, isIsoDate, isNonEmptyString, isRecord } from "../lib/guards";
 import { isQuestion, type Locale, type PlayMode, type QuizQuestion } from "../lib/quiz-types";
 import type { QuizDecadeValue } from "../components/Quiz/url-params";
 import { QuizArtifactError } from "./session-loader";
@@ -57,7 +57,8 @@ export function replayStatus(eligible: number): ReplayStatus {
 }
 
 async function expectedCatalogVersion(datasetVersion: string, shards: Record<string, ManifestEntry>): Promise<string> {
-  const lines = [MANIFEST_SCHEMA, datasetVersion, ...Object.keys(shards).sort().map((key) => `${key}:${shards[key]!.sha256}`)];
+  const digests = Object.keys(shards).sort().map((key) => `${key}:${requireDefined(shards[key], "Missing catalog shard").sha256}`);
+  const lines = [MANIFEST_SCHEMA, datasetVersion, ...digests];
   return sha256(new TextEncoder().encode(lines.join("\n")));
 }
 
@@ -120,7 +121,7 @@ export async function loadCatalogAvailability(baseUrl?: string) {
   const shards = Object.fromEntries(Object.entries(manifest.shards).map(([key, entry]) => [
     key,
     Object.fromEntries(POOL_KEYS.map((pool) => {
-      const eligible = entry.pools[pool]!;
+      const eligible = requireDefined(entry.pools[pool], `Missing catalog pool ${pool}`);
       return [pool, { eligible, replay: replayStatus(eligible) }];
     })) as Record<CatalogPoolKey, { eligible: number; replay: ReplayStatus }>,
   ]));
@@ -178,7 +179,7 @@ function checkShardPools(
     indexes.forEach((index, position) => {
       if (!isIntegerInRange(index, 0, questions.length - 1)
         || (position > 0 && (indexes[position - 1] as number) >= index)) throw invalidShard(`shard pool ${key}`);
-      if (decade !== null && !questions[index]!.decades?.includes(decade)) throw invalidShard(`shard pool ${key} decade`);
+      if (decade !== null && !requireDefined(questions[index], "Missing catalog question").decades?.includes(decade)) throw invalidShard(`shard pool ${key} decade`);
       referenced.add(index);
     });
   }
@@ -246,7 +247,7 @@ export async function loadQuizCatalog(locale: Locale, playMode: PlayMode, baseUr
  */
 export function eligibleQuestions(catalog: QuizCatalog, decades: readonly QuizDecadeValue[] = []): QuizQuestion[] {
   const keys: CatalogPoolKey[] = decades.length
-    ? [...new Set(decades)].sort((a, b) => a - b).map((decade) => `decade.${decade}` as CatalogPoolKey)
+    ? [...new Set(decades)].sort((a, b) => a - b).map((decade) => `decade.${decade}`)
     : ["all"];
   const indexes = new Set<number>();
   for (const key of keys) {
@@ -254,5 +255,5 @@ export function eligibleQuestions(catalog: QuizCatalog, decades: readonly QuizDe
     if (!pool) throw new CatalogArtifactError("invalid", `unknown filter ${key}`);
     for (const index of pool) indexes.add(index);
   }
-  return [...indexes].sort((a, b) => a - b).map((index) => catalog.questions[index]!);
+  return [...indexes].sort((a, b) => a - b).map((index) => requireDefined(catalog.questions[index], `Missing catalog question ${index}`));
 }

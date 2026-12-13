@@ -144,7 +144,7 @@ describe("EndActions", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: pt.copyResult }));
     });
-    const box = (await screen.findByRole("textbox", { name: pt.shareTextLabel })) as HTMLTextAreaElement;
+    const box = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: pt.shareTextLabel });
     expect(box.readOnly).toBe(true);
     expect(box.value).toBe(TEXT);
     expect(box).toHaveAccessibleDescription(pt.shareFailed);

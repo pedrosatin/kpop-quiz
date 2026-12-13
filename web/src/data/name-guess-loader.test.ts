@@ -115,30 +115,30 @@ describe("published name guess puzzle loader and validator", () => {
 });
 
 /** Makes `name` the answer and the only accepted guess, with its length as the word length. */
-const answer = (p: any, name: string) => {
+const answer = (p: typeof validPuzzle, name: string) => {
   p.word_length = name.length;
   p.target.normalized_name = name;
   p.valid_guesses = [name];
 };
 
-const hint = (p: any) => ({
+const hint = (p: typeof validPuzzle) => ({
   text: { "pt-BR": "Pista.", en: "Clue." },
-  evidence: [structuredClone(p.target.evidence[0])],
+  evidence: [structuredClone(p.target.evidence[0]!)],
 });
 
-const NAME_GUESS_CASES: GuardCase[] = [
+const NAME_GUESS_CASES: GuardCase<typeof validPuzzle>[] = [
   ["the fixture", () => {}, true],
-  ["an extra key", (p) => { p.extra = 1; }, false],
+  ["an extra key", (p) => { Object.assign(p, { extra: 1 }); }, false],
   ...withoutEachField(["schema_version", "puzzle_id", "dataset_version", "reference_date", "word_length", "max_attempts", "target", "valid_guesses"]),
   ["a short puzzle id", (p) => { p.puzzle_id = "abc"; }, false],
-  ["a numeric dataset version", (p) => { p.dataset_version = 1; }, false],
+  ["a numeric dataset version", (p) => { Object.assign(p, { dataset_version: 1 }); }, false],
   ["a reference date before year 100", (p) => { p.reference_date = "0099-01-01"; }, false],
   ["a two-letter answer", (p) => { answer(p, "AB"); }, false],
   ["a three-letter answer", (p) => { answer(p, "ABC"); }, true],
   ["a ten-letter answer", (p) => { answer(p, "ABCDEFGHIJ"); }, true],
   ["an eleven-letter answer", (p) => { answer(p, "ABCDEFGHIJK"); }, false],
   ["a fractional word length", (p) => { p.word_length = 5.5; }, false],
-  ["a word length as text", (p) => { p.word_length = String(p.word_length); }, false],
+  ["a word length as text", (p) => { Object.assign(p, { word_length: String(p.word_length) }); }, false],
   ["three attempts", (p) => { p.max_attempts = 3; }, false],
   ["four attempts", (p) => { p.max_attempts = 4; }, true],
   ["eight attempts", (p) => { p.max_attempts = 8; }, true],
@@ -148,47 +148,47 @@ const NAME_GUESS_CASES: GuardCase[] = [
   ["a target with an empty name", (p) => { p.target.canonical_name = ""; }, false],
   ["a target with a blank name", (p) => { p.target.canonical_name = " "; }, true],
   ["a lowercase answer", (p) => { answer(p, "twice"); }, false],
-  ["a target label with an extra key", (p) => { p.target.labels.es = "x"; }, false],
+  ["a target label with an extra key", (p) => { Object.assign(p.target.labels, { es: "x" }); }, false],
   ["a person as target", (p) => { p.target.entity_type = "person"; }, true],
   ["an organization as target", (p) => { p.target.entity_type = "organization"; }, false],
   ["a target without evidence", (p) => { p.target.evidence = []; }, false],
-  ["target evidence revision 0", (p) => { p.target.evidence[0].revision_id = 0; }, false],
-  ["target evidence with an extra key", (p) => { p.target.evidence[0].extra = 1; }, false],
-  ["a target with an extra key", (p) => { p.target.extra = 1; }, false],
-  ["a target without labels", (p) => { delete p.target.labels; }, false],
-  ["a target without clues", (p) => { delete p.target.clues; }, true],
-  ["empty clues", (p) => { p.target.clues = {}; }, true],
-  ["clues that are a list", (p) => { p.target.clues = []; }, false],
-  ["clues null", (p) => { p.target.clues = null; }, false],
-  ["clues with an extra key", (p) => { p.target.clues.extra = 1; }, false],
+  ["target evidence revision 0", (p) => { p.target.evidence[0]!.revision_id = 0; }, false],
+  ["target evidence with an extra key", (p) => { Object.assign(p.target.evidence[0]!, { extra: 1 }); }, false],
+  ["a target with an extra key", (p) => { Object.assign(p.target, { extra: 1 }); }, false],
+  ["a target without labels", (p) => { Reflect.deleteProperty(p.target, "labels"); }, false],
+  ["a target without clues", (p) => { Reflect.deleteProperty(p.target, "clues"); }, true],
+  ["empty clues", (p) => { Object.assign(p.target, { clues: {} }); }, true],
+  ["clues that are a list", (p) => { Object.assign(p.target, { clues: [] }); }, false],
+  ["clues null", (p) => { Object.assign(p.target, { clues: null }); }, false],
+  ["clues with an extra key", (p) => { Object.assign(p.target.clues, { extra: 1 }); }, false],
   ["debut in 1899", (p) => { p.target.clues.debut_year = 1899; }, false],
   ["debut in 1900", (p) => { p.target.clues.debut_year = 1900; }, true],
   ["debut in 2100", (p) => { p.target.clues.debut_year = 2100; }, true],
   ["debut in 2101", (p) => { p.target.clues.debut_year = 2101; }, false],
   ["a fractional debut year", (p) => { p.target.clues.debut_year = 2015.5; }, false],
-  ["a debut year as text", (p) => { p.target.clues.debut_year = "2015"; }, false],
-  ["an agency as text", (p) => { p.target.clues.agency = "JYP"; }, true],
-  ["an empty agency", (p) => { p.target.clues.agency = ""; }, false],
-  ["a blank agency", (p) => { p.target.clues.agency = " "; }, true],
+  ["a debut year as text", (p) => { Object.assign(p.target.clues, { debut_year: "2015" }); }, false],
+  ["an agency as text", (p) => { Object.assign(p.target.clues, { agency: "JYP" }); }, true],
+  ["an empty agency", (p) => { Object.assign(p.target.clues, { agency: "" }); }, false],
+  ["a blank agency", (p) => { Object.assign(p.target.clues, { agency: " " }); }, true],
   ["an agency with an empty translation", (p) => { p.target.clues.agency["pt-BR"] = ""; }, false],
-  ["a numeric agency", (p) => { p.target.clues.agency = 1; }, false],
+  ["a numeric agency", (p) => { Object.assign(p.target.clues, { agency: 1 }); }, false],
   ["no member", (p) => { p.target.clues.members_count = 0; }, false],
   ["one member", (p) => { p.target.clues.members_count = 1; }, true],
   ["fifty members", (p) => { p.target.clues.members_count = 50; }, true],
   ["51 members", (p) => { p.target.clues.members_count = 51; }, false],
-  ["an optional sourced clue", (p) => { p.target.clues.hints = [hint(p)]; }, true],
-  ["an empty clue list", (p) => { p.target.clues.hints = []; }, false],
-  ["three optional clues", (p) => { p.target.clues.hints = [hint(p), hint(p), hint(p)]; }, false],
-  ["an optional clue with no evidence", (p) => { p.target.clues.hints = [{ ...hint(p), evidence: [] }]; }, false],
+  ["an optional sourced clue", (p) => { Object.assign(p.target.clues, { hints: [hint(p)] }); }, true],
+  ["an empty clue list", (p) => { Object.assign(p.target.clues, { hints: [] }); }, false],
+  ["three optional clues", (p) => { Object.assign(p.target.clues, { hints: [hint(p), hint(p), hint(p)] }); }, false],
+  ["an optional clue with no evidence", (p) => { Object.assign(p.target.clues, { hints: [{ ...hint(p), evidence: [] }] }); }, false],
   ["an optional clue with no locator", (p) => {
     const clue = hint(p);
-    delete clue.evidence[0].locator;
-    p.target.clues.hints = [clue];
+    Reflect.deleteProperty(clue.evidence[0]!, "locator");
+    Object.assign(p.target.clues, { hints: [clue] });
   }, false],
-  ["a description as text", (p) => { p.target.clues.description = "x"; }, false],
+  ["a description as text", (p) => { Object.assign(p.target.clues, { description: "x" }); }, false],
   ["no valid guess", (p) => { p.valid_guesses = []; }, false],
-  ["a repeated guess", (p) => { p.valid_guesses.push(p.valid_guesses[0]); }, false],
-  ["a numeric guess", (p) => { p.valid_guesses.push(12345); }, false],
+  ["a repeated guess", (p) => { p.valid_guesses.push(p.valid_guesses[0]!); }, false],
+  ["a numeric guess", (p) => { Object.assign(p, { valid_guesses: [...p.valid_guesses, 12345] }); }, false],
   ["a lowercase guess", (p) => { p.valid_guesses.push("abcde"); }, false],
 ];
 
