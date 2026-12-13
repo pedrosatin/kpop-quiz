@@ -51,6 +51,7 @@ export function CodeGroupsGuessForm({
 }: CodeGroupsGuessFormProps) {
   const name = (qid: string) => nameByQid.get(qid) ?? qid;
   const next = finished ? -1 : selection.indexOf("");
+  const slots = selection.map((qid, i) => ({ id: `slot-${i + 1}`, index: i, qid }));
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter nos botões das casas repete o envio pelo formulário; o onKeyDown só intercepta a repetição
     <form
@@ -64,8 +65,8 @@ export function CodeGroupsGuessForm({
       <fieldset disabled={finished} aria-describedby="code-pick-hint">
         <legend>{messages.codeYourGuess}</legend>
         <ol class="code-slots">
-          {selection.map((qid, index) => (
-            <li key={index}>
+          {slots.map(({ id, index, qid }) => (
+            <li key={id}>
               <button
                 type="button"
                 class={`code-slot${qid ? " is-filled" : ""}${index === next ? " is-next" : ""}`}

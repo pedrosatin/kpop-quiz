@@ -59,7 +59,7 @@ describe("quiz feedback", () => {
   it("does not steal focus when the player moves elsewhere while the vote is pending", async () => {
     let resolve!: (value: unknown) => void;
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise(r => { resolve = r; })));
-    render(<><button>Elsewhere</button><Feedback locale="en" site="k_test" /></>);
+    render(<><button type="button">Elsewhere</button><Feedback locale="en" site="k_test" /></>);
     const vote = await screen.findByText("Yes"); vote.focus(); fireEvent.click(vote);
     const elsewhere = screen.getByText("Elsewhere"); elsewhere.focus();
     resolve(reply(201, {ok:true,id:"vote-id"}));
@@ -69,7 +69,7 @@ describe("quiz feedback", () => {
   });
   it("keeps external focus when a vote is clicked programmatically", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(201, {ok:true,id:"vote-id"})));
-    render(<><button>Elsewhere</button><Feedback locale="en" site="k_test" /></>);
+    render(<><button type="button">Elsewhere</button><Feedback locale="en" site="k_test" /></>);
     const vote = await screen.findByText("Yes");
     const elsewhere = screen.getByText("Elsewhere");
     elsewhere.focus();

@@ -48,6 +48,53 @@ function MarkIcon({ hit }: { hit: boolean }) {
   );
 }
 
+function ResultCardMarks({
+  marks,
+  label,
+  hitLabel,
+  missLabel,
+}: {
+  marks: readonly boolean[];
+  label: string;
+  hitLabel: string;
+  missLabel: string;
+}) {
+  const items = marks.map((hit, i) => ({ id: `mark-${i + 1}`, hit }));
+  return (
+    <ol
+      class={`result-card-marks${items.length > 10 ? " result-card-marks--dense" : ""}`}
+      style={`--marks:${Math.min(items.length, 10)}`}
+      aria-label={label}
+      data-testid="result-card-marks"
+    >
+      {items.map(({ id, hit }) => (
+        <li key={id} class={hit ? "is-hit" : "is-miss"}>
+          <MarkIcon hit={hit} />
+          <span class="visually-hidden">{hit ? hitLabel : missLabel}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ResultCardMetrics({ metrics }: { metrics: readonly ResultCardMetric[] }) {
+  return (
+    <dl class="result-card-metrics" data-testid="result-card-metrics">
+      {metrics.map((metric) => (
+        <div key={metric.label}>
+          <dt>{metric.label}</dt>
+          <dd>{metric.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function titleDescribedBy(scoreId: string, describedBy?: string, describeScore?: boolean): string {
+  if (!describedBy) return scoreId;
+  return describeScore ? `${scoreId} ${describedBy}` : describedBy;
+}
+
 export function ResultCard({
   game,
   locale,
@@ -106,7 +153,7 @@ export function ResultCard({
             {...(titleRef ? { ref: titleRef } : {})}
             tabIndex={-1}
             class={`result-card-title${titleClass ? ` ${titleClass}` : ""}`}
-            aria-describedby={describedBy ? (describeScore ? `${scoreId} ${describedBy}` : describedBy) : scoreId}
+            aria-describedby={titleDescribedBy(scoreId, describedBy, describeScore)}
             {...(titleTestId ? { "data-testid": titleTestId } : {})}
             {...(enter ? { "data-feedback": "result" } : {})}
           >
@@ -114,30 +161,9 @@ export function ResultCard({
           </h2>
           {children ? <div class="result-card-detail">{children}</div> : null}
           {marks && marks.length > 0 ? (
-            <ol
-              class={`result-card-marks${marks.length > 10 ? " result-card-marks--dense" : ""}`}
-              style={`--marks:${Math.min(marks.length, 10)}`}
-              aria-label={t.marks}
-              data-testid="result-card-marks"
-            >
-              {marks.map((hit, index) => (
-                <li key={index} class={hit ? "is-hit" : "is-miss"}>
-                  <MarkIcon hit={hit} />
-                  <span class="visually-hidden">{hit ? t.hit : t.miss}</span>
-                </li>
-              ))}
-            </ol>
+            <ResultCardMarks marks={marks} label={t.marks} hitLabel={t.hit} missLabel={t.miss} />
           ) : null}
-          {shown.length > 0 ? (
-            <dl class="result-card-metrics" data-testid="result-card-metrics">
-              {shown.map((metric) => (
-                <div key={metric.label}>
-                  <dt>{metric.label}</dt>
-                  <dd>{metric.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
+          {shown.length > 0 ? <ResultCardMetrics metrics={shown} /> : null}
         </div>
       </div>
     </div>

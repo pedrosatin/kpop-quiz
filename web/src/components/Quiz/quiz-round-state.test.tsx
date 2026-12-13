@@ -20,8 +20,8 @@ it("closes a pending give-up dialog when the Quiz round resets", () => {
     }, 10, "question.ready", null);
 
     return <>
-      <button onClick={match.requestGiveUp}>Desistir</button>
-      <button onClick={reset}>Reset round</button>
+      <button type="button" onClick={match.requestGiveUp}>Desistir</button>
+      <button type="button" onClick={reset}>Reset round</button>
       <output>{match.state}</output>
       <ConfirmDialog
         isOpen={match.confirmGiveUpOpen}

@@ -23,8 +23,8 @@ export function FeedbackCommentForm({
       <label for="feedback-comment">{t.comment}</label>
       <textarea ref={inputRef} id="feedback-comment" maxLength={1000} value={value} onInput={(event) => onInput(event.currentTarget.value)} disabled={pending} />
       <div class="btn-row">
-        <button class="btn btn-secondary" disabled={pending || !value.trim()} onClick={onSend}>{t.send}</button>
-        <button class="btn btn-secondary" disabled={pending} onClick={onSkip}>{t.skip}</button>
+        <button type="button" class="btn btn-secondary" disabled={pending || !value.trim()} onClick={onSend}>{t.send}</button>
+        <button type="button" class="btn btn-secondary" disabled={pending} onClick={onSkip}>{t.skip}</button>
       </div>
     </>
   );
