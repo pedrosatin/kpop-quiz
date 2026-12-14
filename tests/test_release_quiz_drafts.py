@@ -1,7 +1,11 @@
 import unittest
 
 from kpop_scraping.quiz_models import Entity, Evidence, Fact
-from kpop_scraping.release_quiz_drafts import build_release_drafts
+from kpop_scraping.release_quiz_drafts import (
+    _contains_identity,
+    _release_ids_mentioning_groups,
+    build_release_drafts,
+)
 
 
 def make_entity(qid, entity_type, name, pt=None, en=None):
@@ -221,6 +225,37 @@ class PerformerDistractorTest(unittest.TestCase):
         drafts, rejected = build_release_drafts([performer_fact("S1", release, group)])
         self.assertEqual([d for d in drafts if d.question_type == "group_for_release"], [])
         self.assertGreater(rejected["insufficient_performer_group_distractors"], 0)
+
+
+class TitleIdentityIndexTest(unittest.TestCase):
+    def test_index_matches_pairwise_identity_check(self):
+        groups = [
+            Entity("G1", "group", "BTS", {"pt": "Bangtan", "en": "BTS"}, ("Bulletproof",)),
+            Entity("G2", "group", "IU", {}, ("아이유",)),
+            Entity("G3", "group", "Girls' Generation", {"en": "Girls' Generation"}, ()),
+            Entity("G4", "group", "2NE1", {}, ("Two NE1",)),
+        ]
+        titles = [
+            "Map of the Soul", "I U", "Girls Generation Vol. 1", "Bang tan Boys",
+            "Zoë Bulletproof Heart", "IU", "Café", "Two NE 1", "Nothing here", "아이유의 노래",
+        ]
+        releases = [
+            Entity(f"R{index}", "release", title, {"en": title}, ())
+            for index, title in enumerate(titles)
+        ]
+        from kpop_scraping.release_quiz_drafts import _group_identities
+        identities = {i for group in groups for i in _group_identities(group)}
+        expected = {
+            release.wikidata_id
+            for release in releases
+            if any(
+                _contains_identity(release.name(language), identity, allow_short=allow_short)
+                for language in ("pt-BR", "en")
+                for identity, allow_short in identities
+            )
+        }
+        self.assertTrue(expected)
+        self.assertEqual(_release_ids_mentioning_groups(releases, groups), expected)
 
 
 if __name__ == "__main__":

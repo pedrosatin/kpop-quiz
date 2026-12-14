@@ -104,7 +104,7 @@ from .quiz_catalog import (
 )
 from .quiz_generator import QuizConfig, generate_dataset
 from .quiz_session import create_session
-from .quiz_schema import validate_session, write_json_atomic
+from .quiz_schema import validate_dataset, validate_session, write_json_atomic
 from .quiz_utils import reference_date_today
 from .timeline_generator import generate_timeline_puzzle
 from .timeline_schema import validate_timeline_puzzle, write_timeline_puzzle_atomic
@@ -173,18 +173,20 @@ def get_reference_date(date_val: str | date | None = None) -> str:
 def _quiz_sessions(
     dataset: dict[str, Any], iso_date: str, base_seed: str, timer_seconds: int | None
 ) -> dict[str, dict[str, Any]]:
+    validate_dataset(dataset)
     base_sessions = {
         f"{locale}.{difficulty}": create_session(
             dataset,
             QuizConfig(locale, base_seed, play_mode=difficulty, timer_seconds=timer_seconds),
+            dataset_validated=True,
         )
         for locale in LOCALES
         for difficulty in DIFFICULTIES
     }
     return {
         **base_sessions,
-        **create_daily_sessions(dataset, iso_date, timer_seconds),
-        **create_decade_sessions(dataset, base_seed, timer_seconds),
+        **create_daily_sessions(dataset, iso_date, timer_seconds, dataset_validated=True),
+        **create_decade_sessions(dataset, base_seed, timer_seconds, dataset_validated=True),
     }
 
 def _generate_quiz(

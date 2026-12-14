@@ -405,25 +405,44 @@ def _group_identities(group: Entity) -> tuple[tuple[str, bool], ...]:
     return tuple(dict.fromkeys(identities))
 
 
+def _identity_index(identities: Iterable[tuple[str, bool]]) -> frozenset[str]:
+    """Compact forms of the identities ``_contains_identity`` may match."""
+    compact = set()
+    for identity, allow_short in identities:
+        tokens = _match_tokens(identity)
+        if not tokens or (not allow_short and len(tokens) == 1 and len(tokens[0]) < 3):
+            continue
+        compact.add("".join(tokens))
+    return frozenset(compact)
+
+
+def _label_mentions_index(label: str, index: frozenset[str], longest: int) -> bool:
+    tokens = _match_tokens(label)
+    for start in range(len(tokens)):
+        candidate = ""
+        for token in tokens[start:]:
+            candidate += token
+            if candidate in index:
+                return True
+            if len(candidate) >= longest:
+                break
+    return False
+
+
 def _release_ids_mentioning_groups(
     releases: Iterable[Entity], groups: Iterable[Entity]
 ) -> set[str]:
     unique_releases = {release.wikidata_id: release for release in releases}
-    identities = {
-        identity
-        for group in groups
-        for identity in _group_identities(group)
-    }
+    index = _identity_index(
+        identity for group in groups for identity in _group_identities(group)
+    )
+    longest = max(map(len, index), default=0)
     return {
         release_id
         for release_id, release in unique_releases.items()
         if any(
-            _contains_identity(
-                release.name(language), identity,
-                allow_short=allow_short,
-            )
+            _label_mentions_index(release.name(language), index, longest)
             for language in ("pt-BR", "en")
-            for identity, allow_short in identities
         )
     }
 

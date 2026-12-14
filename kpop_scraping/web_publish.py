@@ -35,6 +35,7 @@ from .quiz_catalog import (
 )
 from .quiz_schema import (
     mode_neutral_question,
+    validate_dataset,
     validate_legacy_clues,
     validate_session,
     write_json_atomic,
@@ -229,6 +230,8 @@ def create_daily_sessions(
     dataset: dict[str, Any],
     date_str: str | None = None,
     timer_seconds: int | None = None,
+    *,
+    dataset_validated: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Create deterministic daily quiz sessions for all locales and difficulties."""
     iso_date = parse_daily_date(date_str)
@@ -237,12 +240,16 @@ def create_daily_sessions(
         f"daily.{locale}.{difficulty}": create_session(
             dataset,
             QuizConfig(locale, seed, play_mode=difficulty, timer_seconds=timer_seconds),
+            dataset_validated=dataset_validated,
         )
         for locale in LOCALES
         for difficulty in DIFFICULTIES
     }
 
-def create_decade_sessions(dataset: dict[str, Any], seed: str, timer_seconds: int | None = None) -> dict[str, dict[str, Any]]:
+def create_decade_sessions(
+    dataset: dict[str, Any], seed: str, timer_seconds: int | None = None,
+    *, dataset_validated: bool = False,
+) -> dict[str, dict[str, Any]]:
     """Create every complete decade collection that the current dataset can fill."""
     sessions: dict[str, dict[str, Any]] = {}
     for decade in DECADES:
@@ -252,6 +259,7 @@ def create_decade_sessions(dataset: dict[str, Any], seed: str, timer_seconds: in
                     dataset,
                     QuizConfig(locale, f"{seed}-decade-{decade}", play_mode=difficulty,
                                timer_seconds=timer_seconds, decade=decade),
+                    dataset_validated=dataset_validated,
                 )
                 for locale in LOCALES for difficulty in DIFFICULTIES
             }
@@ -1091,15 +1099,21 @@ def main(argv: list[str] | None = None) -> int:
             verify_question_catalog(args.output_dir, None, None, required=True)
         elif args.database:
             dataset = _open_dataset(args.database, related_clues=args.related_clues)
+            validate_dataset(dataset)
             base_sessions = {
                 f"{locale}.{difficulty}": create_session(
                     dataset,
                     QuizConfig(locale, args.seed, play_mode=difficulty, timer_seconds=args.timer_seconds),
+                    dataset_validated=True,
                 )
                 for locale in LOCALES for difficulty in DIFFICULTIES
             }
-            daily_sessions = create_daily_sessions(dataset, args.date, args.timer_seconds)
-            decade_sessions = create_decade_sessions(dataset, args.seed, args.timer_seconds)
+            daily_sessions = create_daily_sessions(
+                dataset, args.date, args.timer_seconds, dataset_validated=True
+            )
+            decade_sessions = create_decade_sessions(
+                dataset, args.seed, args.timer_seconds, dataset_validated=True
+            )
             sessions = {**base_sessions, **daily_sessions, **decade_sessions}
             publish(args.output_dir, sessions)
             if args.catalog:

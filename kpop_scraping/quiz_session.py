@@ -10,9 +10,16 @@ from .quiz_schema import SESSION_SCHEMA_VERSION, validate_dataset, validate_sess
 from .quiz_templates import SUPPORTED_LANGUAGES
 from .quiz_utils import digest, hash_payload
 
-def create_session(dataset: dict[str, Any], config: QuizConfig) -> dict[str, Any]:
-    """Select and order ten questions from a validated dataset."""
-    validate_dataset(dataset)
+def create_session(
+    dataset: dict[str, Any], config: QuizConfig, *, dataset_validated: bool = False
+) -> dict[str, Any]:
+    """Select and order ten questions from a validated dataset.
+
+    A batch that builds many sessions from one unchanged dataset validates it once
+    with ``validate_dataset`` and passes ``dataset_validated=True``.
+    """
+    if not dataset_validated:
+        validate_dataset(dataset)
     if config.language not in SUPPORTED_LANGUAGES:
         raise ValueError("unsupported session language")
     if config.play_mode not in {"assisted", "standard", "expert"}:
