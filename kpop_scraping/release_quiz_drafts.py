@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import replace
 from itertools import chain
 
+from .identity_matching import identity_index, label_mentions_index, match_tokens
 from .quiz_models import Draft, Entity, Evidence, Fact
 from .quiz_utils import ambiguous_release_ids as find_ambiguous_release_ids, digest, display_key
 
@@ -361,21 +361,11 @@ def _labels_are_unique(entities: list[Entity] | tuple[Entity, ...]) -> bool:
     )
 
 
-def _match_tokens(label: str) -> tuple[str, ...]:
-    normalized = unicodedata.normalize("NFKD", label).casefold()
-    characters = (
-        character if character.isalnum() else " "
-        for character in normalized
-        if not unicodedata.combining(character)
-    )
-    return tuple("".join(characters).split())
-
-
 def _contains_identity(
     label: str, identity: str, *, allow_short: bool = False
 ) -> bool:
-    label_tokens = _match_tokens(label)
-    identity_tokens = _match_tokens(identity)
+    label_tokens = match_tokens(label)
+    identity_tokens = match_tokens(identity)
     if not identity_tokens:
         return False
     if not allow_short and len(identity_tokens) == 1 and len(identity_tokens[0]) < 3:
@@ -409,21 +399,16 @@ def _release_ids_mentioning_groups(
     releases: Iterable[Entity], groups: Iterable[Entity]
 ) -> set[str]:
     unique_releases = {release.wikidata_id: release for release in releases}
-    identities = {
-        identity
-        for group in groups
-        for identity in _group_identities(group)
-    }
+    index = identity_index(
+        identity for group in groups for identity in _group_identities(group)
+    )
+    longest = max(map(len, index), default=0)
     return {
         release_id
         for release_id, release in unique_releases.items()
         if any(
-            _contains_identity(
-                release.name(language), identity,
-                allow_short=allow_short,
-            )
+            label_mentions_index(release.name(language), index, longest)
             for language in ("pt-BR", "en")
-            for identity, allow_short in identities
         )
     }
 

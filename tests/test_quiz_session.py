@@ -193,5 +193,17 @@ class TestQuizSession(unittest.TestCase):
         res3 = _session_question(q, "another_seed")
         self.assertNotEqual(res1["options"], res3["options"])
 
+class TestDatasetValidatedFlag(unittest.TestCase):
+    def test_flag_skips_dataset_validation_only(self):
+        from unittest import mock
+        config = QuizConfig("en", "seed")
+        with mock.patch("kpop_scraping.quiz_session.validate_dataset") as validate:
+            with self.assertRaises(KeyError):
+                create_session({}, config, dataset_validated=True)
+            validate.assert_not_called()
+            with self.assertRaises(KeyError):
+                create_session({}, config)
+            validate.assert_called_once()
+
 if __name__ == '__main__':
     unittest.main()
