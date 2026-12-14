@@ -75,6 +75,17 @@ function setupEnvironment({ narrow = true, reducedMotion = false } = {}) {
   });
 }
 
+function rectOf(rect: typeof PHONE_MAP) {
+  return {
+    ...rect,
+    x: rect.left,
+    y: rect.top,
+    right: rect.left + rect.width,
+    bottom: rect.top + rect.height,
+    toJSON: () => ({}),
+  };
+}
+
 function stubAnimate(impl: () => unknown) {
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
@@ -221,6 +232,53 @@ describe("MapPilotMap", () => {
 
     expect(animateSpy).toHaveBeenCalledTimes(2);
     expect(document.activeElement).toBe(svg);
+  });
+
+  it("zooms where the finger touched a map still moving in the zoom out FLIP", () => {
+    setupEnvironment({ narrow: true, reducedMotion: false });
+    const mocks: ReturnType<typeof createAnimationMock>[] = [];
+    stubAnimate(() => {
+      const m = createAnimationMock();
+      mocks.push(m);
+      return m.anim;
+    });
+
+    const { container } = render(
+      <MapPilotMap
+        locale="pt-BR"
+        copy={MAP_PILOT_COPY["pt-BR"]}
+        current={round[0]}
+        questionIndex={0}
+        playableFeatures={playableFeatures}
+        roundFeatures={roundFeatures}
+        countryByFeature={countryByFeature}
+        selectedFeature={null}
+        highlightFeature={null}
+        onSelect={vi.fn<(featureId: string) => void>()}
+      />,
+    );
+    const svg = container.querySelector<SVGSVGElement>(".map-pilot-world-map")!;
+    const france = anchorOf("FRA");
+    tapWorld(svg, france.x, france.y);
+    fireEvent.click(screen.getByRole("button", { name: MAP_PILOT_COPY["pt-BR"].zoomOut }));
+    expect(mocks).toHaveLength(2);
+
+    // Half way through the zoom out the SVG is scaled and moved by the FLIP transform.
+    const inFlight = { left: 100, top: 420, width: 150, height: 90 };
+    let svgRect = inFlight;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return rectOf(this.classList.contains("map-pilot-world-map") ? svgRect : { left: 0, top: 0, width: 0, height: 0 });
+    });
+    mocks[1]!.anim.finish.mockImplementation(() => { svgRect = PHONE_MAP; });
+
+    // The player sees world point (600, 260) at this frame: 0.125 px per unit, 15px of letterbox above.
+    const init = { clientX: inFlight.left + 600 * 0.125, clientY: inFlight.top + 15 + (260 - 20) * 0.125 };
+    fireEvent.pointerDown(svg, init);
+    fireEvent.click(svg, { detail: 1, ...init });
+
+    const [x, y, width, height] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+    expect(x! + width! / 2).toBeCloseTo(600, 0);
+    expect(y! + height! / 2).toBeCloseTo(260, 0);
   });
 
   it("skips FLIP animation when prefers-reduced-motion is active", () => {
