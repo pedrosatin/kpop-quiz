@@ -29,6 +29,9 @@ const NEXT_GUARD_WAIT_MS = 350;
 /** Mirrors ZOOM_GUARD_MS in useMapZoom, plus a margin: right after the zoom a tap picks nothing. */
 const ZOOM_GUARD_WAIT_MS = 350;
 
+/** How long after a tap a mouse move still takes :hover in Chromium, plus a margin. */
+const TOUCH_HOVER_SETTLE_MS = 250;
+
 const SMALL = [
   { id: "SGP", name: "Singapura" },
   { id: "TWN", name: "Taiwan" },
@@ -253,8 +256,9 @@ for (const phone of phones) {
 
       // A touch leaves :hover on what it touched; the mouse puts it back there.
       const world = await center(target(page, "CAN"));
+      // Chromium ignores :hover for a mouse move that comes within ~100 ms of a tap (12 of 12 held from 120 ms on).
+      await page.waitForTimeout(TOUCH_HOVER_SETTLE_MS);
       await page.mouse.move(world.x, world.y);
-      // The browser applies :hover on its next frame, not on the move.
       await page.waitForFunction(() => document.querySelector(".map-pilot-world-map")!.matches(":hover"));
       const state = await page.evaluate(() => {
         const paths = [...document.querySelectorAll<SVGPathElement>(".map-pilot-feature.is-playable")];
