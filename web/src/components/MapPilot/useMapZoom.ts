@@ -58,6 +58,11 @@ export interface MapZoom {
   };
 }
 
+function clientRect(element: SVGSVGElement): MapRect {
+  const rect = element.getBoundingClientRect();
+  return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+}
+
 function anchorOf(featureId: string): MapPoint | undefined {
   const feature = mapPilotFeatures.find((candidate) => candidate.id === featureId);
   return feature && shapeOf(feature).anchor;
@@ -88,6 +93,7 @@ export function useMapZoom(
   const [center, setCenter] = useState<MapPoint | null>(null);
   const zoomedAt = useRef(-Infinity);
   const pointerDown = useRef<MapPoint | null>(null);
+  const pointerRect = useRef<MapRect | null>(null);
   const playerZoom = useRef(false);
   const zoomable = isMapZoomable(narrow, box, current);
   const zoomCenter = zoomable ? center : null;
@@ -119,15 +125,12 @@ export function useMapZoom(
     const down = pointerDown.current;
     pointerDown.current = null;
     if (!down || !zoomsOnClick(event.detail, zoomable, zoomed) || !svg.current) return;
+    // The finger touched the frame the player saw, FLIP transform included: finishing the FLIP first would map it onto the final layout.
+    const touched = pointerRect.current ?? clientRect(svg.current);
     beforePlayerZoom?.();
-    const rect = svg.current.getBoundingClientRect();
     zoomedAt.current = performance.now();
     playerZoom.current = true;
-    setCenter(clientToMap(
-      down,
-      { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
-      WORLD_VIEW,
-    ));
+    setCenter(clientToMap(down, touched, WORLD_VIEW));
   }
 
   function revealFocused(feature: { id: string; path: string }) {
@@ -148,7 +151,10 @@ export function useMapZoom(
     settled: () => isZoomSettled(zoomed, performance.now() - zoomedAt.current),
     revealFocused,
     pointerHandlers: {
-      onPointerDown: (event: PointerEvent) => { pointerDown.current = { x: event.clientX, y: event.clientY }; },
+      onPointerDown: (event: PointerEvent) => {
+        pointerDown.current = { x: event.clientX, y: event.clientY };
+        pointerRect.current = svg.current ? clientRect(svg.current) : null;
+      },
       onPointerCancel: clearPointer,
       onKeyDown: clearPointer,
     },

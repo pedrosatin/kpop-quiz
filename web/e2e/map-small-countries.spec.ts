@@ -100,6 +100,8 @@ async function zoomOut(page: Page) {
   const { x, y } = await center(button);
   await page.touchscreen.tap(x, y);
   await expect(button).toHaveCount(0);
+  // The zoom out is a 200 ms FLIP, and a target measured mid-flight is where the map was, not where it ends.
+  await crossGuard(page, ZOOM_GUARD_WAIT_MS);
 }
 
 /**
@@ -202,6 +204,40 @@ for (const phone of phones) {
       }
     });
 
+    test("a tap during the zoom out zooms where the finger is", async ({ page }) => {
+      await openMap(page);
+      await zoomOn(page, "THA");
+      // Holds the zoom out half way as it starts, so the finger lands on what the player sees at that frame.
+      // The page timer that finishes the FLIP stays paused until crossGuard.
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      await page.evaluate(() => {
+        const animate = SVGSVGElement.prototype.animate; // oxlint-disable-line typescript/unbound-method -- called back with the SVG as this
+        SVGSVGElement.prototype.animate = function (...args: Parameters<typeof animate>) {
+          const flip = animate.apply(this, args);
+          flip.pause();
+          queueMicrotask(() => { flip.currentTime = 100; });
+          return flip;
+        };
+      });
+      const button = await center(page.locator(".map-pilot-zoom-out"));
+      await page.touchscreen.tap(button.x, button.y);
+      await expect(page.locator(".map-pilot-zoom-out")).toHaveCount(0);
+      const seen = await center(target(page, "THA"));
+      await page.touchscreen.tap(seen.x, seen.y);
+      await expect(page.locator(".map-pilot-zoom-out")).toBeVisible();
+      await crossGuard(page, ZOOM_GUARD_WAIT_MS);
+      const offset = await page.evaluate(() => {
+        const map = document.querySelector(".map-pilot-world-map")!.getBoundingClientRect();
+        const box = document.querySelector('.map-pilot-target[data-feature="THA"]')!.getBoundingClientRect();
+        return {
+          x: box.left + box.width / 2 - (map.left + map.width / 2),
+          y: box.top + box.height / 2 - (map.top + map.height / 2),
+        };
+      });
+      expect(Math.abs(offset.x), "Thailand's distance from the map center, horizontally").toBeLessThanOrEqual(4);
+      expect(Math.abs(offset.y), "Thailand's distance from the map center, vertically").toBeLessThanOrEqual(4);
+    });
+
     test("no country looks picked on the next date after a tap", async ({ page }) => {
       await openMap(page);
       await zoomOn(page, "CAN");
@@ -218,6 +254,8 @@ for (const phone of phones) {
       // A touch leaves :hover on what it touched; the mouse puts it back there.
       const world = await center(target(page, "CAN"));
       await page.mouse.move(world.x, world.y);
+      // The browser applies :hover on its next frame, not on the move.
+      await page.waitForFunction(() => document.querySelector(".map-pilot-world-map")!.matches(":hover"));
       const state = await page.evaluate(() => {
         const paths = [...document.querySelectorAll<SVGPathElement>(".map-pilot-feature.is-playable")];
         const canada = paths.find((path) => path.getAttribute("aria-label") === "Canadá")!;
