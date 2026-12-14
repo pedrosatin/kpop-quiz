@@ -42,7 +42,7 @@ async function firstQuestionFixture(page: Page, mode: PlayMode, withClue: boolea
   const taken = new Set(session.questions.map((question) => question.id));
   let replacement: QuizQuestion | undefined;
   if (withClue) {
-    for (const name of readdirSync(dataDir).filter((file) => file.startsWith(`session.daily.pt-BR.${mode}.`)).sort()) {
+    for (const name of readdirSync(dataDir).filter((file) => file.startsWith(`session.daily.pt-BR.${mode}.`)).toSorted()) {
       const other = JSON.parse(readFileSync(join(dataDir, name), "utf8")) as QuizSession;
       replacement = other.questions.find((question) => question.clues_available.length > 0 && !taken.has(question.id));
       if (replacement) break;

@@ -74,6 +74,22 @@ function ImportComparison({
   );
 }
 
+const handleExport = () => {
+  const json = exportPlayerStatsJson();
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "kpop-quiz-stats.json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};
+
 export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProps) {
   const messages = getMessages(locale);
   const [statusMessage, setStatusMessage] = useState("");
@@ -90,22 +106,6 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
 
   const notify = (message: string) => {
     setStatusMessage(message);
-  };
-
-  const handleExport = () => {
-    const json = exportPlayerStatsJson();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    try {
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "kpop-quiz-stats.json";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-    } finally {
-      URL.revokeObjectURL(url);
-    }
   };
 
   const handleFileChange = (e: Event) => {

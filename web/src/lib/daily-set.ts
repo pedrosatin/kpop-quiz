@@ -78,8 +78,8 @@ export function rememberDailySetLine(date: string, gameId: GameId, shareText: st
   const body = stripShareUrl(shareText).trim();
   if (!body || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
   const stats = loadPlayerStats();
-  const byDate = { ...(stats.dailySetLines ?? {}) };
-  const day = { ...(byDate[date] ?? {}) };
+  const byDate = { ...stats.dailySetLines };
+  const day = { ...byDate[date] };
   day[gameId] = body;
   byDate[date] = day;
   stats.dailySetLines = pruneDailySetLines(byDate, date);

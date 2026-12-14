@@ -116,7 +116,7 @@ export function CrosswordResult({
           game: "crossword",
           referenceDate: puzzle.reference_date,
           puzzleId: puzzle.puzzle_id,
-          sources: puzzle.entries.flatMap((entry) => entry.sources.map((source) => source.url)),
+          sources: puzzle.entries.flatMap((entry) => entry.sources.map((entrySource) => entrySource.url)),
         }}
         daily={end.daily}
         secondary={end.secondary}

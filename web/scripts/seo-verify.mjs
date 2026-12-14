@@ -287,14 +287,14 @@ function checkRouteHtml(dist, env) {
     check(html.includes('property="og:title"'), `${label} missing og:title`);
     checkOgImage(dist, html, label);
     check(
-      /<a[^>]*href="[^"]*\/data\//.test(html) === false,
+      !/<a[^>]*href="[^"]*\/data\//.test(html),
       `${label} links to /data/*`,
     );
     const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
     check([...html.matchAll(/<h1\b/g)].length === 1, `${label} must have exactly one main heading`);
     check(h1 !== null && textOf(h1[1]).includes("K-pop"), `${label} h1 must mention K-pop`);
     if (env === "prod") {
-      check(noindexRe.test(html) === false, `${label} must not be noindex in prod`);
+      check(!noindexRe.test(html), `${label} must not be noindex in prod`);
     } else {
       check(noindexRe.test(html), `${label} must be noindex in staging`);
     }
@@ -405,7 +405,7 @@ function checkDailyArchives(dist, env) {
       checkOgImage(dist, html, label);
       const days = [...html.matchAll(archiveDayHrefRe())];
       const dates = days.map((match) => match[2]);
-      check(dates.join() === [...dates].sort().reverse().join(), `${label} must list the days newest first`);
+      check(dates.join() === [...dates].toSorted().toReversed().join(), `${label} must list the days newest first`);
       dayPaths.push(...days.map((match) => match[1]));
     }
   }

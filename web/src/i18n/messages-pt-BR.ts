@@ -1,9 +1,8 @@
 import { dailyShareHeader } from "../lib/daily-challenge";
 import { formatCalendarDate } from "../lib/format-date";
-import type { ArchiveGameKey, SeoRouteKey } from "./catalog-types";
 import { gameAbout } from "./game-about-pt-BR";
 import { sourceCopy } from "./source-pt-BR";
-import type { Messages } from "./catalog-types";
+import type { ArchiveGameKey, Messages, SeoRouteKey } from "./catalog-types";
 
 const gameNames = {
     quiz: "Quiz",
@@ -462,7 +461,7 @@ export const messages: Messages = {
     connectionsResultSummaryWon: (mistakes) =>
       mistakes === 0 ? "Você não errou nenhuma vez." : `Você errou ${mistakes} ${mistakes === 1 ? "vez" : "vezes"}.`,
     connectionsResultSummaryLost: "Você usou os 4 erros permitidos.",
-    connectionsShareHeader: (date) => `${dailyShareHeader("connections", gameNames.connections, date)}`,
+    connectionsShareHeader: (date) => dailyShareHeader("connections", gameNames.connections, date),
     connectionsShareResultLine: (solved) => `Resultado: ${solved}/4 categorias`,
     connectionsShareGuessesLine: (guesses, mistakes) =>
       `Palpites: ${guesses} (${mistakes} ${mistakes === 1 ? "erro" : "erros"})`,
@@ -527,7 +526,7 @@ export const messages: Messages = {
     mapEyebrow: "10 datas · turnê DEADLINE",
     mapTitle: "Quiz de mapa de K-pop: BLACKPINK",
     mapIntro: "Para cada data da turnê, escolha no mapa o país que a agenda oficial listou.",
-    mapShareHeader: (date) => `${dailyShareHeader("mapPilot", gameNames.map, date)}`,
+    mapShareHeader: (date) => dailyShareHeader("mapPilot", gameNames.map, date),
     nameGuessShareHeader: (date, score) => `${dailyShareHeader("nameGuess", gameNames.nameGuess, date)}\n${score}`,
     codeTitle: "Código de grupos de K-pop",
     codeEyebrow: "10 tentativas · 4 posições",
@@ -555,7 +554,7 @@ export const messages: Messages = {
     codeSecretLabel: "Sequência secreta",
     codeAttemptsUsed: "Tentativas usadas",
     codeAboutGroups: "Sobre os grupos",
-    codeShareHeader: (date) => `${dailyShareHeader("code", gameNames.code, date)}`,
+    codeShareHeader: (date) => dailyShareHeader("code", gameNames.code, date),
     codeShareWon: (attempts) => `Código descoberto em ${attempts} ${attempts === 1 ? "tentativa" : "tentativas"}.`,
     codeShareLost: "Código não descoberto nas 10 tentativas.",
     codeShareGaveUp: "Código não descoberto: desisti.",

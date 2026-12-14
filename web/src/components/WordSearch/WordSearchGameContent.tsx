@@ -1,4 +1,3 @@
-import { cellKey } from "./word-search-state";
 import { useFinishVibration } from "../../lib/use-finish-vibration";
 import { actionBarFeedback } from "../Feedback/action-bar-feedback";
 import { useRef } from "preact/hooks";
@@ -14,7 +13,7 @@ import { WordSearchResult } from "./WordSearchResult";
 import { WordSearchBarMessage, actionBarTone } from "./WordSearchBarMessage";
 import { WordSearchProgress } from "./word-search-progress";
 import { WordSearchShareNote, useShareNote } from "./word-search-share-note";
-import { hasGivenUp } from "./word-search-state";
+import { cellKey, hasGivenUp } from "./word-search-state";
 import { archiveRound } from "../../lib/daily-archive";
 import { dailyBoardRound, useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import { useFocusOnChange } from "../../lib/use-focus-on-change";

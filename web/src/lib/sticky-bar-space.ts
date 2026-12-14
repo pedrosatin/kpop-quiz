@@ -93,10 +93,10 @@ function sameElements(a: readonly Element[], b: readonly Element[]): boolean {
   return a.length === b.length && a.every((el, i) => el === b[i]);
 }
 
+const touchesBar = (nodes: NodeList) => Array.from(nodes).some((node) => node.nodeType === Node.ELEMENT_NODE
+  && ((node as Element).matches(BAR_SELECTOR) || (node as Element).querySelector(BAR_SELECTOR) !== null));
 /** True when a mutation batch mounts or unmounts a bar; other nodes cost no layout. */
 export function mountsOrUnmountsBar(records: readonly MutationRecord[]): boolean {
-  const touchesBar = (nodes: NodeList) => Array.from(nodes).some((node) => node.nodeType === Node.ELEMENT_NODE
-    && ((node as Element).matches(BAR_SELECTOR) || (node as Element).querySelector(BAR_SELECTOR) !== null));
   return records.some((record) => touchesBar(record.addedNodes) || touchesBar(record.removedNodes));
 }
 

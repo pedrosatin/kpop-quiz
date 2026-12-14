@@ -46,9 +46,9 @@ export function useFeedback(locale: Locale, site: string) {
     }
   }
 
-  function vote(vote: 1 | -1) {
+  function vote(choice: 1 | -1) {
     if (!canVote(state)) return;
-    void send("", voteBody(site, vote, locale), { status: VOTE_CREATED, voteId: "" }, (voteId) => {
+    void send("", voteBody(site, choice, locale), { status: VOTE_CREATED, voteId: "" }, (voteId) => {
       dispatch({ type: "voteConfirmed", voteId });
       setLocalStorageItem(STORAGE, "1");
     }, t.voteError);

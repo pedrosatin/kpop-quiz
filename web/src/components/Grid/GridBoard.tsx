@@ -29,6 +29,37 @@ function categoryBadge(category: GridCriterionCategory, messages: Messages): str
   }
 }
 
+const handleKeyDown = (e: KeyboardEvent) => {
+  const target = e.target as HTMLElement | null;
+  if (!target || !target.hasAttribute("data-row")) return;
+
+  const row = Number.parseInt(target.getAttribute("data-row") || "0", 10);
+  const col = Number.parseInt(target.getAttribute("data-col") || "0", 10);
+
+  let targetRow = row;
+  let targetCol = col;
+
+  if (e.key === "ArrowUp" && row > 0) {
+    targetRow = row - 1;
+    e.preventDefault();
+  } else if (e.key === "ArrowDown" && row < 2) {
+    targetRow = row + 1;
+    e.preventDefault();
+  } else if (e.key === "ArrowLeft" && col > 0) {
+    targetCol = col - 1;
+    e.preventDefault();
+  } else if (e.key === "ArrowRight" && col < 2) {
+    targetCol = col + 1;
+    e.preventDefault();
+  } else {
+    return;
+  }
+
+  const selector = `button[data-row="${targetRow}"][data-col="${targetCol}"]`;
+  const nextBtn = target.closest("table")?.querySelector<HTMLButtonElement>(selector);
+  nextBtn?.focus();
+};
+
 export function GridBoard({
   grid,
   cellStates,
@@ -46,36 +77,6 @@ export function GridBoard({
     const cell = grid.cells.find((c) => c.row_index === rowIdx && c.col_index === colIdx);
     const first = cell?.valid_entity_ids[0];
     return first ? candidateNames.get(first) : undefined;
-  };
-  const handleKeyDown = (e: KeyboardEvent) => {
-    const target = e.target as HTMLElement | null;
-    if (!target || !target.hasAttribute("data-row")) return;
-
-    const row = Number.parseInt(target.getAttribute("data-row") || "0", 10);
-    const col = Number.parseInt(target.getAttribute("data-col") || "0", 10);
-
-    let targetRow = row;
-    let targetCol = col;
-
-    if (e.key === "ArrowUp" && row > 0) {
-      targetRow = row - 1;
-      e.preventDefault();
-    } else if (e.key === "ArrowDown" && row < 2) {
-      targetRow = row + 1;
-      e.preventDefault();
-    } else if (e.key === "ArrowLeft" && col > 0) {
-      targetCol = col - 1;
-      e.preventDefault();
-    } else if (e.key === "ArrowRight" && col < 2) {
-      targetCol = col + 1;
-      e.preventDefault();
-    } else {
-      return;
-    }
-
-    const selector = `button[data-row="${targetRow}"][data-col="${targetCol}"]`;
-    const nextBtn = target.closest("table")?.querySelector<HTMLButtonElement>(selector);
-    nextBtn?.focus();
   };
 
   return (

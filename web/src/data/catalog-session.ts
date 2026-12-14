@@ -61,7 +61,7 @@ function selectionStorageKey(
 }
 
 function semanticKeyOf(questions: readonly QuizQuestion[]): string {
-  return [...questions.map((question) => question.semantic_id)].sort().join(",");
+  return questions.map((question) => question.semantic_id).sort().join(",");
 }
 
 function sameSemanticSet(a: readonly QuizQuestion[], b: ReadonlySet<string>): boolean {

@@ -1,7 +1,6 @@
 import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
-import type { QuizTheme } from "../components/Quiz/url-params";
-import type { QuizDecadeSelection, QuizDecadeValue } from "../components/Quiz/url-params";
+import type { QuizDecadeSelection, QuizDecadeValue, QuizTheme } from "../components/Quiz/url-params";
 import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
 
 export class QuizArtifactError extends Error {
@@ -23,6 +22,9 @@ const LEGACY_MANIFEST = { filename: "manifest-v2.json", schema: "kpop-quiz-web-m
 
 const HASH = /^[0-9a-f]{64}$/;
 
+const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key)
+  || /^decade\.(?:1990|2000|2010|2020)\.(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key);
+
 function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.schema): value is Manifest {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const manifest = value as Record<string, unknown>;
@@ -31,8 +33,6 @@ function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.sch
     || typeof manifest.dataset_version !== "string" || !HASH.test(manifest.dataset_version)
     || typeof manifest.sessions !== "object" || manifest.sessions === null || Array.isArray(manifest.sessions)) return false;
   const sessions = manifest.sessions as Record<string, unknown>;
-  const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key)
-    || /^decade\.(?:1990|2000|2010|2020)\.(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key);
   if (!Object.keys(sessions).length || !Object.keys(sessions).every(validKey)) return false;
   return Object.keys(sessions).every((key) => {
     const entry = sessions[key];
