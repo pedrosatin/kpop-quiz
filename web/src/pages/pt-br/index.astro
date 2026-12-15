@@ -12,7 +12,7 @@ const initialAvailableDecades = initialQuizDecades();
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const games = gameNavItems("pt-BR", messages, base, "quiz");
 ---
-<BaseLayout locale="pt-BR" route="quiz" canonicalPath="/pt-br/" alternatePath="/en/" structuredDescription="Jogue um quiz de K-pop online grátis em português: 10 perguntas com fontes, desafio diário e outros jogos. Sem cadastro.">
+<BaseLayout locale="pt-BR" route="quiz" canonicalPath="/pt-br/" alternatePath="/en/">
   <div class="page-shell home-shell" data-testid="game-shell">
     <DailyDoneProbe game="quiz" />
     <HomeHub locale="pt-BR" games={games} initialAvailableDecades={initialAvailableDecades} client:load />
