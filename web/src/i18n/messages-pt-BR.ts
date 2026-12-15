@@ -109,7 +109,7 @@ export const messages: Messages = {
     meta: {
       quiz: {
         title: "Quiz de K-pop online grátis em português",
-        description: "Jogue um quiz de K-pop online grátis em português: 10 perguntas com fontes, desafio diário e outros jogos. Sem cadastro.",
+        description: "Jogue um quiz de K-pop online grátis: 10 perguntas e respostas com fontes, desafio diário e outros jogos. Sem cadastro.",
       },
       grid: {
         title: "K-pop Grid: grade diária 3x3 de K-pop",
@@ -140,8 +140,8 @@ export const messages: Messages = {
         description: "Descubra a sequência de 4 grupos de K-pop do dia em até 10 tentativas, com contagens de exatos e deslocados e fontes no Wikidata. Grátis.",
       },
       crossword: {
-        title: "Cruzadinha de K-pop: grupos com pistas e fontes",
-        description: "Jogue uma cruzadinha de K-pop: descubra grupos por pistas de formação, gravadora e integrantes. Cada pista cita uma revisão da Wikipédia.",
+        title: "Cruzadinha de K-pop: desafio diário de grupos",
+        description: "Jogue a cruzadinha diária de K-pop online e grátis: descubra grupos por pistas de formação, gravadora e integrantes, com fonte na Wikipédia.",
       },
       strands: {
         title: "Palavras conectadas de K-pop: tema e spangram",
@@ -740,7 +740,7 @@ export const messages: Messages = {
       listLabel: "Dias publicados, do mais recente ao mais antigo",
       empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_PT[game]}: jogue os dias anteriores`,
+      metaTitle: (game) => `${ARCHIVE_DAY_NAME_PT[game]} de K-pop: jogos anteriores`,
       metaDescription: (game) =>
         `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
       dayTitle: (game, number, date) =>

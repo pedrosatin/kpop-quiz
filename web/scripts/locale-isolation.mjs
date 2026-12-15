@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 export const PT_LOCALE_MARKER = "Quiz de K-pop online grátis em português";
-export const EN_LOCALE_MARKER = "Free online K-pop quiz and daily games";
+export const EN_LOCALE_MARKER = "Daily K-pop quiz and games, free online";
 
 const LANG_RE = /<html\b[^>]*\blang="([^"]+)"/i;
 const ENTRY_URL_RE = /(?:component-url|renderer-url|before-hydration-url)="([^"]+)"|<script\b[^>]*\bsrc="([^"]+)"/g;

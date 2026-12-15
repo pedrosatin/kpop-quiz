@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ARCHIVE_GAMES } from "../lib/daily-archive";
 import { getMessages, type Messages, type SeoRouteKey } from "./catalog";
 import type { GameAboutKey } from "./game-about";
 
@@ -60,6 +61,17 @@ describe("SEO meta catalog", () => {
           meta.description.length,
           `${locale}.${key}.description (${meta.description})`,
         ).toBeLessThanOrEqual(155);
+      }
+    });
+  }
+
+  for (const locale of ["pt-BR", "en"] as const) {
+    it(`keeps ${locale} archive index titles within 60 characters with the suffix`, () => {
+      const { gameArchive } = getMessages(locale);
+      for (const game of ARCHIVE_GAMES) {
+        const title = gameArchive.metaTitle(game);
+        expect(title.length + TITLE_SUFFIX.length, `${locale}.${game} (${title})`).toBeLessThanOrEqual(60);
+        expect(title).toContain("K-pop");
       }
     });
   }

@@ -1,4 +1,4 @@
-# K-pop Name Guess
+# Guess the K-pop Idol or Group
 
 Canonical: https://kpopquiz.online/en/guess/
 Also in Portuguese: https://kpopquiz.online/pt-br/adivinhe/
