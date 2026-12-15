@@ -142,6 +142,8 @@ if (!skipTargetProp) {
   else if (isCode) skipTarget = "#code-groups";
   else if (isCrossword) skipTarget = "#crossword";
   else if (isStrands) skipTarget = "#strands";
+  else if (isPrivacy) skipTarget = "#privacy-notice";
+  else if (isNotFound) skipTarget = "#not-found";
 }
 const targetBase = locale === "pt-BR" ? "/en/" : "/pt-br/";
 let otherPath = isPrivacy

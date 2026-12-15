@@ -6,6 +6,7 @@ const PAGES = [
   join(import.meta.dirname, "../pages/pt-br/privacidade.astro"),
   join(import.meta.dirname, "../pages/en/privacy.astro"),
 ];
+const LAYOUT = join(import.meta.dirname, "../layouts/BaseLayout.astro");
 
 describe("privacy notice", () => {
   it("publishes a bilingual notice with the contact and consent controls", () => {
@@ -17,6 +18,12 @@ describe("privacy notice", () => {
       expect(source).toContain("indexable={false}");
       expect(source).toContain('id="privacy-notice"');
     }
+  });
+
+  it("points the skip link at the privacy notice and the 404 article", () => {
+    const layout = readFileSync(LAYOUT, "utf8");
+    expect(layout).toContain('skipTarget = "#privacy-notice"');
+    expect(layout).toContain('skipTarget = "#not-found"');
   });
 
   it("names Cloudflare Web Analytics as cookieless measurement", () => {

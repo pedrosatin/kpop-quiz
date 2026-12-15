@@ -1,34 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getMessages } from "../i18n/catalog";
+import { SEO_ROUTES, seoGameName } from "../lib/seo-routes";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const pt = getMessages("pt-BR");
 const en = getMessages("en");
-const ptGames = [
-  { label: pt.gameQuiz, path: "/pt-br/" },
-  { label: pt.gameGrid, path: "/pt-br/grid/" },
-  { label: pt.gameConnections, path: "/pt-br/conexoes/" },
-  { label: pt.gameNameGuess, path: "/pt-br/adivinhe/" },
-  { label: pt.gameWordSearch, path: "/pt-br/caca-palavras/" },
-  { label: pt.gameMap, path: "/pt-br/mapa/" },
-  { label: pt.gameTimeline, path: "/pt-br/linha-do-tempo/" },
-  { label: pt.gameCode, path: "/pt-br/codigo/" },
-  { label: pt.gameCrossword, path: "/pt-br/cruzadinha/" },
-  { label: pt.gameStrands, path: "/pt-br/palavras-conectadas/" },
-];
-const enGames = [
-  { label: en.gameQuiz, path: "/en/" },
-  { label: en.gameGrid, path: "/en/grid/" },
-  { label: en.gameConnections, path: "/en/connections/" },
-  { label: en.gameNameGuess, path: "/en/guess/" },
-  { label: en.gameWordSearch, path: "/en/word-search/" },
-  { label: en.gameMap, path: "/en/map/" },
-  { label: en.gameTimeline, path: "/en/timeline/" },
-  { label: en.gameCode, path: "/en/code/" },
-  { label: en.gameCrossword, path: "/en/crossword/" },
-  { label: en.gameStrands, path: "/en/strands/" },
-];
+const ptGames = SEO_ROUTES.filter((route) => route.locale === "pt-BR").map((route) => ({
+  label: seoGameName(route.key, pt),
+  path: route.path,
+}));
+const enGames = SEO_ROUTES.filter((route) => route.locale === "en").map((route) => ({
+  label: seoGameName(route.key, en),
+  path: route.path,
+}));
 ---
 
 <BaseLayout
