@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { CONSENT_BANNER_HEIGHT_VAR, CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
 import { listArchiveDates } from "../src/data/archive-dates";
 import { expect, test } from "./fixtures/consent-build";
+import { ISLAND_SCRIPT } from "./helpers/layout-shift";
 import { LOCAL_BUILD_TAG } from "./target";
 
 const archiveDay = listArchiveDates("nameGuess")[0]!;
@@ -20,18 +21,19 @@ const visits = [
 ] as const;
 
 async function holdIslands(page: Page) {
-  await page.route(/\/_astro\/.+\.js(\?.*)?$/, () => {});
+  await page.route(ISLAND_SCRIPT, () => {});
 }
 
 async function staticState(page: Page) {
-  return page.evaluate((name) => {
+  return page.evaluate(([name, islandSource]) => {
+    const island = new RegExp(islandSource);
     const banner = document.querySelector<HTMLElement>(".consent-banner");
     return {
       bannerHeight: banner?.getBoundingClientRect().height ?? 0,
       published: document.documentElement.style.getPropertyValue(name),
-      islandsLoaded: performance.getEntriesByType("resource").filter((entry) => /\/_astro\/.+\.js/.test(entry.name)).length,
+      islandsLoaded: performance.getEntriesByType("resource").filter((entry) => island.test(entry.name)).length,
     };
-  }, CONSENT_BANNER_HEIGHT_VAR);
+  }, [CONSENT_BANNER_HEIGHT_VAR, ISLAND_SCRIPT.source] as const);
 }
 
 for (const visit of visits) {
