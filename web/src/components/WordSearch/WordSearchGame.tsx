@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/word-search.css";
@@ -23,6 +24,7 @@ export function WordSearchGame({
   headingLevel = 2,
   archiveDate,
 }: WordSearchGameProps) {
+  useSkipTarget("word-search");
   const t = getMessages(locale).wordSearch;
   const { state, reload } = useDailyBoard({
     initialBoard: initialPuzzle,
@@ -38,7 +40,6 @@ export function WordSearchGame({
       return (
         <section
           id="word-search"
-          tabIndex={-1}
           aria-live="polite"
           aria-busy="true"
           class="game-card game-card--wide state word-search-state word-search-loading"
@@ -49,7 +50,7 @@ export function WordSearchGame({
       );
     case "today":
       return (
-        <div id="word-search" tabIndex={-1}>
+        <div id="word-search">
           <ArchiveTodayNotice game="wordSearch" locale={locale} />
         </div>
       );
@@ -58,7 +59,6 @@ export function WordSearchGame({
       return (
         <section
           id="word-search"
-          tabIndex={-1}
           class="game-card game-card--wide state word-search-state"
           data-testid="game-missing"
           data-error-kind={state.kind}
