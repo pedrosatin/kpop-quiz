@@ -345,6 +345,21 @@ describe("StatsPortability", () => {
     expect(JSON.parse(localStorage.getItem(PLAYER_STATS_STORAGE_KEY) || "{}").overall.played).toBe(5);
   });
 
+  it("Escape cancels the reset confirmation and returns focus to Reset", async () => {
+    localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(5, 5)));
+    render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
+
+    const reset = screen.getByRole("button", { name: "Apagar dados" });
+    fireEvent.click(reset);
+    const cancel = screen.getByRole("button", { name: "Cancelar" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(screen.queryByText("Tem certeza de que quer apagar as estatísticas?")).not.toBeInTheDocument();
+    expect(reset).toHaveFocus();
+    expect(JSON.parse(localStorage.getItem(PLAYER_STATS_STORAGE_KEY) || "{}").overall.played).toBe(5);
+  });
+
   it("clears stats on confirm and announces in the aria-live region", async () => {
     localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(makeStats(5, 5)));
     const { container } = render(

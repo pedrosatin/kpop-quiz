@@ -104,7 +104,7 @@ export function TimelineGameContent({
   }
 
   return (
-    <section id="timeline" class="game-card game-card--wide timeline-game" data-testid="game-board" aria-labelledby="timeline-board-heading">
+    <section id="timeline" tabIndex={-1} class="game-card game-card--wide timeline-game" data-testid="game-board" aria-labelledby="timeline-board-heading">
       {gameStatus === "submitted" ? (
         <TimelineResults
           gaveUp={gaveUp}

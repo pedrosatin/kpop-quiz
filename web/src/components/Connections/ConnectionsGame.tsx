@@ -37,20 +37,20 @@ export function ConnectionsGame({
   switch (state.status) {
     case "loading":
       return (
-        <div id="connections">
+        <div id="connections" tabIndex={-1}>
           <QuizState message={messages.loading} busy={true} wide className="connections-loading" />
         </div>
       );
     case "today":
       return (
-        <div id="connections">
+        <div id="connections" tabIndex={-1}>
           <ArchiveTodayNotice game="connections" locale={locale} />
         </div>
       );
     case "error": {
       const errorMsg = state.kind === "missing" ? messages.artifactMissing : messages.loadError;
       return (
-        <div id="connections">
+        <div id="connections" tabIndex={-1}>
           <QuizState message={errorMsg} actionLabel={messages.retry} onAction={reload} wide errorKind={state.kind} />
         </div>
       );

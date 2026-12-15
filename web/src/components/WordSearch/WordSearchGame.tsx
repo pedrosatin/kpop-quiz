@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/word-search.css";
@@ -23,6 +24,7 @@ export function WordSearchGame({
   headingLevel = 2,
   archiveDate,
 }: WordSearchGameProps) {
+  useSkipTarget("word-search");
   const t = getMessages(locale).wordSearch;
   const { state, reload } = useDailyBoard({
     initialBoard: initialPuzzle,

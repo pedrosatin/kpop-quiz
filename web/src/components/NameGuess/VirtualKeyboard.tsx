@@ -29,6 +29,40 @@ const KEYBOARD_ROWS = [
   ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "BACKSPACE"],
 ];
 
+function KeyboardKey({
+  keyId,
+  label,
+  status,
+  isSpecial,
+  onActivate,
+  onSubmitEnter,
+}: {
+  keyId: string;
+  label: string;
+  status: LetterStatus | undefined;
+  isSpecial: boolean;
+  onActivate: () => void;
+  onSubmitEnter: (e: KeyboardEvent) => void;
+}) {
+  const statusClass = status ? `key-${status}` : "";
+  const actionClass = isSpecial ? "key-action" : "";
+  return (
+    <button
+      type="button"
+      tabIndex={isSpecial ? 0 : -1}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onActivate}
+      onKeyDown={isSpecial ? undefined : onSubmitEnter}
+      aria-label={label}
+      class={`keyboard-key ${actionClass} ${statusClass}`.trim()}
+      data-key={keyId}
+      data-status={status || undefined}
+    >
+      {isSpecial ? <ActionIcon enter={keyId === "ENTER"} /> : label}
+    </button>
+  );
+}
+
 export function VirtualKeyboard({
   keyStatuses,
   onChar,
@@ -43,45 +77,28 @@ export function VirtualKeyboard({
   }
 
   function handleKeyClick(key: string) {
-    if (key === "ENTER") {
-      onEnter();
-    } else if (key === "BACKSPACE") {
-      onBackspace();
-    } else {
-      onChar(key);
-    }
+    if (key === "ENTER") onEnter();
+    else if (key === "BACKSPACE") onBackspace();
+    else onChar(key);
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t.keyboardAria}
-      class="virtual-keyboard"
-    >
+    <div role="group" aria-label={t.keyboardAria} class="virtual-keyboard">
       {KEYBOARD_ROWS.map((row) => (
         <div key={row[0]} class="keyboard-row">
           {row.map((key) => {
             const isSpecial = key === "ENTER" || key === "BACKSPACE";
-            const label =
-              key === "ENTER" ? t.enter : key === "BACKSPACE" ? t.backspace : key;
-            const status = keyStatuses[key];
-            const statusClass = status ? `key-${status}` : "";
-            const actionClass = isSpecial ? "key-action" : "";
-
+            const label = key === "ENTER" ? t.enter : key === "BACKSPACE" ? t.backspace : key;
             return (
-              <button
+              <KeyboardKey
                 key={key}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleKeyClick(key)}
-                onKeyDown={isSpecial ? undefined : submitOnEnter}
-                aria-label={label}
-                class={`keyboard-key ${actionClass} ${statusClass}`.trim()}
-                data-key={key}
-                data-status={status || undefined}
-              >
-                {isSpecial ? <ActionIcon enter={key === "ENTER"} /> : label}
-              </button>
+                keyId={key}
+                label={label}
+                status={keyStatuses[key]}
+                isSpecial={isSpecial}
+                onActivate={() => handleKeyClick(key)}
+                onSubmitEnter={submitOnEnter}
+              />
             );
           })}
         </div>

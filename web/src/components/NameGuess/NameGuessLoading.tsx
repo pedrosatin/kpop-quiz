@@ -14,7 +14,7 @@ export function NameGuessLoading({ reserve, locale, t, giveUpLabel }: {
 }) {
   const maxAttempts = reserve?.maxAttempts ?? 6;
   return (
-    <section id="name-guess" aria-live="polite" aria-busy="true" class="game-card game-card--wide name-guess name-guess-loading">
+    <section id="name-guess" tabIndex={-1} aria-live="polite" aria-busy="true" class="game-card game-card--wide name-guess name-guess-loading">
       <div class="game-layout" aria-hidden="true" inert>
         <div class="name-guess-play">
           <NameGuessBoard

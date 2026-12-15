@@ -32,6 +32,7 @@ export function QuizState({
   return (
     <section
       id="quiz"
+      tabIndex={-1}
       class={[wide ? "game-card game-card--wide state" : "game-card state", className].filter(Boolean).join(" ")}
       aria-live="polite"
       aria-busy={busy}
