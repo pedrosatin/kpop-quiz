@@ -49,6 +49,7 @@ type Props = CanonicalProps & {
   indexable?: boolean;
   showGameNavigation?: boolean;
   pageMeta?: { title: string; description: string };
+  structuredDescription?: string;
   applicationName?: string;
   groupName?: string;
   skipTarget?: string;
@@ -63,6 +64,7 @@ const {
   indexable = true,
   showGameNavigation = true,
   pageMeta,
+  structuredDescription,
   applicationName,
   groupName,
   skipTarget: skipTargetProp,
@@ -272,7 +274,7 @@ const games = gameNavItems(locale, messages, base, activeGame);
           applicationCategory: "GameApplication",
           operatingSystem: "All",
           inLanguage: locale,
-          description: meta.description,
+          description: structuredDescription ?? meta.description,
         })}
       />
     )}
