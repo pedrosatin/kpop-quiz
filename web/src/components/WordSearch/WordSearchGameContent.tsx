@@ -96,7 +96,7 @@ export function WordSearchGameContent({
   }
 
   return (
-    <section class="game-card game-card--wide word-search" id="word-search" data-testid="game-board">
+    <section class="game-card game-card--wide word-search" id="word-search" tabIndex={-1} data-testid="game-board">
       <div class="word-search-layout">
         <WordSearchHeader puzzle={puzzle} locale={locale} headingLevel={headingLevel} />
 

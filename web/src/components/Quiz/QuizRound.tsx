@@ -70,7 +70,7 @@ export function QuizRound({
   const seenClues = question.clues_available.filter((clue) => seenClueIds.has(clue.id));
 
   return (
-    <section ref={roundRef} id="quiz" class="game-card game-card--wide quiz-round" data-testid="game-board" aria-labelledby="question-heading"
+    <section ref={roundRef} id="quiz" tabIndex={-1} class="game-card game-card--wide quiz-round" data-testid="game-board" aria-labelledby="question-heading"
       {...(enter ? { "data-enter": "", "data-reduced-motion": "fade" } : {})}
     >
       <ProgressHeader

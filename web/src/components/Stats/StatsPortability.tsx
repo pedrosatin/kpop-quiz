@@ -153,6 +153,18 @@ function ResetConfirm({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onCancel();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onCancel]);
   return (
     <div id="stats-reset-confirm" class="stats-reset-confirm">
       <p id="stats-reset-confirm-text">{messages.statsResetConfirm}</p>
@@ -160,7 +172,7 @@ function ResetConfirm({
         <button type="button" class="btn btn-ghost btn-sm" onClick={onConfirm}>
           {messages.statsConfirm}
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" onClick={onCancel}>
+        <button type="button" class="btn btn-ghost btn-sm" ref={cancelRef} onClick={onCancel}>
           {messages.statsCancel}
         </button>
       </div>

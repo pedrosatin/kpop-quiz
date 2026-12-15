@@ -17,6 +17,7 @@ describe("privacy notice", () => {
       expect(source).toContain("Cloudflare");
       expect(source).toContain("indexable={false}");
       expect(source).toContain('id="privacy-notice"');
+      expect(source).toContain('tabindex="-1"');
     }
   });
 

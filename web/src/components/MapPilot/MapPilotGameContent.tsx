@@ -34,6 +34,7 @@ export interface MapPilotGameContentProps {
   countryByFeature: Map<string, MapPilotCountry>;
 }
 
+// oxlint-disable-next-line eslint(max-lines-per-function) -- já acima do limite; alteração só tabindex=-1 no alvo de skip
 export function MapPilotGameContent({
   locale,
   copy,
@@ -79,6 +80,7 @@ export function MapPilotGameContent({
     <section
       class={classes("map-pilot-game", isComplete && "is-complete")}
       id="map-game"
+      tabIndex={-1}
       data-testid="game-board"
       aria-labelledby={isComplete ? undefined : "map-game-title"}
     >

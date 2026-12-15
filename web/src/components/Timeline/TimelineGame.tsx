@@ -31,20 +31,20 @@ export function TimelineGame({
   switch (state.status) {
     case "loading":
       return (
-        <div id="timeline">
+        <div id="timeline" tabIndex={-1}>
           <QuizState message={messages.loading} busy={true} wide className="timeline-loading" />
         </div>
       );
     case "today":
       return (
-        <div id="timeline">
+        <div id="timeline" tabIndex={-1}>
           <ArchiveTodayNotice game="timeline" locale={locale} />
         </div>
       );
     case "error": {
       const errorMsg = state.kind === "missing" ? messages.artifactMissing : messages.loadError;
       return (
-        <div id="timeline">
+        <div id="timeline" tabIndex={-1}>
           <QuizState message={errorMsg} actionLabel={messages.retry} onAction={reload} wide errorKind={state.kind} />
         </div>
       );

@@ -38,6 +38,7 @@ export function WordSearchGame({
       return (
         <section
           id="word-search"
+          tabIndex={-1}
           aria-live="polite"
           aria-busy="true"
           class="game-card game-card--wide state word-search-state word-search-loading"
@@ -48,7 +49,7 @@ export function WordSearchGame({
       );
     case "today":
       return (
-        <div id="word-search">
+        <div id="word-search" tabIndex={-1}>
           <ArchiveTodayNotice game="wordSearch" locale={locale} />
         </div>
       );
@@ -57,6 +58,7 @@ export function WordSearchGame({
       return (
         <section
           id="word-search"
+          tabIndex={-1}
           class="game-card game-card--wide state word-search-state"
           data-testid="game-missing"
           data-error-kind={state.kind}

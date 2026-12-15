@@ -151,6 +151,7 @@ function GridSideColumn({
   );
 }
 
+// oxlint-disable-next-line eslint(max-lines-per-function) -- já acima do limite; alteração só tabindex=-1 no alvo de skip
 export function IntersectionGridContent({
   grid,
   corrected = false,
@@ -266,6 +267,7 @@ export function IntersectionGridContent({
   return (
     <section
       id="grid"
+      tabIndex={-1}
       class={`game-card game-card--wide grid-game${corrected ? " grid-game--corrected" : ""}`}
       data-testid="game-board"
       aria-labelledby="grid-hud-heading"

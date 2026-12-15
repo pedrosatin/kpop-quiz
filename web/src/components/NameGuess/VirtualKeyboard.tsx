@@ -72,6 +72,7 @@ export function VirtualKeyboard({
               <button
                 key={key}
                 type="button"
+                tabIndex={isSpecial ? 0 : -1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleKeyClick(key)}
                 onKeyDown={isSpecial ? undefined : submitOnEnter}

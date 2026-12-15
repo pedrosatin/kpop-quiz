@@ -131,7 +131,7 @@ export function ConnectionsGameContent({
   if (dayDone) return <DailyDone game="connections" locale={locale} referenceDate={puzzle.reference_date} />;
 
   return (
-    <section id="connections" class="game-card game-card--wide connections-game" data-testid="game-board" aria-labelledby="connections-heading">
+    <section id="connections" tabIndex={-1} class="game-card game-card--wide connections-game" data-testid="game-board" aria-labelledby="connections-heading">
       <h2 id="connections-heading" class="visually-hidden">
         {messages.connectionsTitle}
       </h2>

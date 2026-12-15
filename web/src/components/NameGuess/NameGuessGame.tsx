@@ -32,7 +32,7 @@ export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveD
       return <NameGuessLoading reserve={reserve} locale={locale} t={t} giveUpLabel={messages.giveUp} />;
     case "today":
       return (
-        <div id="name-guess">
+        <div id="name-guess" tabIndex={-1}>
           <ArchiveTodayNotice game="nameGuess" locale={locale} />
         </div>
       );
@@ -41,6 +41,7 @@ export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveD
       return (
         <section
           id="name-guess"
+          tabIndex={-1}
           class="game-card game-card--wide state"
           data-testid="game-missing"
           data-error-kind={state.kind}

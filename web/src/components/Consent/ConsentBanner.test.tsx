@@ -44,6 +44,13 @@ afterEach(() => {
 });
 
 describe("ConsentBanner", () => {
+  it("focuses Reject when consent is pending so the first useful Tab stays on the banner", async () => {
+    render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);
+    const reject = await screen.findByRole("button", { name: REJECT });
+    await waitFor(() => expect(reject).toHaveFocus());
+    expect(document.documentElement).toHaveAttribute(CONSENT_PENDING_ATTRIBUTE);
+  });
+
   it("revokes analytics and removes GA cookies after a choice in another tab", async () => {
     localStorage.setItem(CONSENT_STORAGE_KEY, "accepted");
     render(<ConsentBanner locale="pt-BR" ga4Id={GA_ID} privacyUrl={PRIVACY_URL} />);

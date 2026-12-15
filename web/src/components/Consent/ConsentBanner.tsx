@@ -88,11 +88,37 @@ function readConsentChoice(): ConsentChoice | null {
   return stored === "accepted" || stored === "rejected" ? stored : null;
 }
 
+
+function useConsentBannerHeight(
+  bannerRef: { current: HTMLDivElement | null },
+  ready: boolean,
+  choice: ConsentChoice | null,
+) {
+  useEffect(() => {
+    const banner = bannerRef.current;
+    const root = document.documentElement.style;
+    if (!ready) return;
+    if (!banner) {
+      root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
+      return;
+    }
+    const publishHeight = () => root.setProperty(CONSENT_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`);
+    publishHeight();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publishHeight) : null;
+    observer?.observe(banner);
+    return () => {
+      observer?.disconnect();
+      root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
+    };
+  }, [bannerRef, ready, choice]);
+}
+
 export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps) {
   const messages = getMessages(locale);
   const [choice, setChoice] = useState<ConsentChoice | null>(null);
   const [ready, setReady] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const rejectButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const openPreferences = () => setChoice(null);
@@ -124,25 +150,9 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
 
   useLayoutEffect(() => {
     if (ready) document.documentElement.toggleAttribute(CONSENT_PENDING_ATTRIBUTE, choice === null);
+    if (ready && choice === null) rejectButtonRef.current?.focus({ preventScroll: true });
   }, [ready, choice]);
-
-  useEffect(() => {
-    const banner = bannerRef.current;
-    const root = document.documentElement.style;
-    if (!ready) return;
-    if (!banner) {
-      root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
-      return;
-    }
-    const publishHeight = () => root.setProperty(CONSENT_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`);
-    publishHeight();
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publishHeight) : null;
-    observer?.observe(banner);
-    return () => {
-      observer?.disconnect();
-      root.removeProperty(CONSENT_BANNER_HEIGHT_VAR);
-    };
-  }, [ready, choice]);
+  useConsentBannerHeight(bannerRef, ready, choice);
 
   const decide = (next: ConsentChoice) => {
     setLocalStorageItem(CONSENT_STORAGE_KEY, next);
@@ -165,7 +175,7 @@ export function ConsentBanner({ locale, ga4Id, privacyUrl }: ConsentBannerProps)
         <a class="consent-banner-link" href={privacyUrl}>{messages.consentPrivacyLink}</a>
       </p>
       <div class="consent-banner-actions">
-        <button type="button" class="btn btn-secondary btn-sm" aria-describedby="consent-banner-text" onClick={() => decide("rejected")}>
+        <button ref={rejectButtonRef} type="button" class="btn btn-secondary btn-sm" aria-describedby="consent-banner-text" onClick={() => decide("rejected")}>
           {messages.consentReject}
         </button>
         <button type="button" class="btn btn-secondary btn-sm" aria-describedby="consent-banner-text" onClick={() => decide("accepted")}>
