@@ -338,11 +338,11 @@ const games = gameNavItems(locale, messages, base, activeGame);
       </a>
       <div class="header-actions">
         {showGameNavigation && (locale === "pt-BR"
-          ? <GamesMenuPt locale={locale} games={games} client:load />
-          : <GamesMenuEn locale={locale} games={games} client:load />)}
+          ? <GamesMenuPt locale={locale} games={games} client:idle />
+          : <GamesMenuEn locale={locale} games={games} client:idle />)}
         {showGameNavigation && (locale === "pt-BR"
-          ? <StatsNavTriggerPt locale={locale} game={statsGameId(gameRoute)} client:load />
-          : <StatsNavTriggerEn locale={locale} game={statsGameId(gameRoute)} client:load />)}
+          ? <StatsNavTriggerPt locale={locale} game={statsGameId(gameRoute)} client:idle />
+          : <StatsNavTriggerEn locale={locale} game={statsGameId(gameRoute)} client:idle />)}
         <button
           type="button"
           id="theme-toggle"
@@ -374,7 +374,7 @@ const games = gameNavItems(locale, messages, base, activeGame);
     <main>
       <slot />
     </main>
-    {showGameNavigation && <StickyBarSpace client:load />}
+    {showGameNavigation && <StickyBarSpace client:idle />}
     <footer>
       <p>
         {isMapPilot ? (
