@@ -25,7 +25,14 @@ describe("_headers Cache-Control (Pages joins a repeated header from every match
     expect(cacheControl("/_astro/fonts/noto-sans.Ab12Cd34.woff2")).toEqual(["public, max-age=31536000, immutable"]);
   });
 
-  it.each(["/", "/pt-br/", "/en/connections/", "/data/connections.daily.json", "/data/next/name-guess.daily.json", "/fonts/noto-sans.woff2", "/favicon.svg"])(
+  it("caches self-hosted /fonts/*.woff2 for a year as immutable, with a single value", () => {
+    expect(cacheControl("/fonts/dm-sans/DMSans-latin-wght.woff2")).toEqual(["public, max-age=31536000, immutable"]);
+    expect(cacheControl("/fonts/bricolage-grotesque/BricolageGrotesque-latin-wght.woff2")).toEqual([
+      "public, max-age=31536000, immutable",
+    ]);
+  });
+
+  it.each(["/", "/pt-br/", "/en/connections/", "/data/connections.daily.json", "/data/next/name-guess.daily.json", "/favicon.svg", "/fonts/dm-sans/README.md"])(
     "leaves %s on the Pages default, max-age=0 with must-revalidate, so the daily puzzle shows up (ADR 025)",
     (path) => {
       expect(cacheControl(path)).toEqual([]);

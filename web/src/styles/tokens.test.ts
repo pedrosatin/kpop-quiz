@@ -155,6 +155,19 @@ describe("Local Font Assets and CSS Declarations", () => {
     expect(css).toContain("font-display: swap");
   });
 
+  it("keeps @font-face unicode-range aligned with subset-fonts.sh", () => {
+    const css = fs.readFileSync(path.resolve(__dirname, "base.css"), "utf-8");
+    const subset = fs.readFileSync(path.resolve(__dirname, "../../scripts/subset-fonts.sh"), "utf-8");
+    const subsetMatch = subset.match(/unicodes="([^"]+)"/);
+    expect(subsetMatch).not.toBeNull();
+    const subsetRange = subsetMatch![1]!.split(",").map((part) => part.trim()).join(", ");
+    const faces = [...css.matchAll(/font-family:\s*"(Bricolage Grotesque|DM Sans)";[\s\S]*?unicode-range:\s*([^;]+);/g)];
+    expect(faces.map((match) => match[1]).sort()).toEqual(["Bricolage Grotesque", "DM Sans"]);
+    for (const match of faces) {
+      expect(match[2]!.trim()).toBe(subsetRange);
+    }
+  });
+
   it("declares required design token variables in tokens.css", () => {
     const css = tokensCss;
     const requiredTokens = [
