@@ -6,6 +6,8 @@ import { cardIds, savedOrder } from "./helpers/timeline-board";
 import { serveFixedTimeline } from "./helpers/fixed-daily";
 
 // Drags a Timeline card under the sticky action bar in a common laptop window.
+// The bar is sticky only above 30rem of viewport height (static at or below),
+// so every case here runs taller than that.
 //
 // In 1280x720 the five compact play cards fit above the sticky bar on load.
 // Scrolling the page (GameAbout below the board) parks a lower card under the
@@ -129,11 +131,15 @@ async function startDrag(page: Page, index: number): Promise<{ x: number; y: num
 
 for (const locale of locales) {
   test.describe(`under-bar drop ${locale.id}`, () => {
-    test.use({ viewport: { width: 1280, height: 480 } });
+    test.use({ viewport: { width: 1280, height: 520 } });
 
     test(`timeline drops a card on the band the action bar covers (${locale.id})`, async ({ page, baseURL }) => {
       const opening = await openBoard(page, baseURL!, locale.path);
       const scrollBefore = await page.evaluate(() => window.scrollY);
+      expect(
+        await page.evaluate(() => getComputedStyle(document.querySelector(".timeline-controls")!).position),
+        "the bar is sticky at this height",
+      ).toBe("sticky");
 
       const target = await cardUnderBar(page);
       expect(target, "a card sits under the bar").not.toBeNull();

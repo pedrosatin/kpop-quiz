@@ -8,17 +8,12 @@ import { serveFixedTimeline } from "./helpers/fixed-daily";
 // Drags the first card with the mouse to the last position while the page
 // scrolls, in a window too short to show the whole board.
 //
-// In a 360 px window the sticky action bar (.timeline-controls) covers the
-// bottom band, so the board's edge autoscroll zone at the bottom sits on the
-// bar, and the last card scrolls in from under it. The bar takes no drop, so
-// releasing there ends the drag and leaves the order alone. A drag that aims
-// at a card point measured inside the
-// viewport but under the bar, while the page is still scrolling, ends on the
-// bar and leaves the order alone. That is how a synthetic drag failed in the
-// review of #417 (scroll 435 to 452, no drop). The game took the drop in every
-// run whose pointer ended on the card above the bar, scrolled by the edge
-// autoscroll or by the wheel, so the helpers below re-measure the card on
-// every step and only aim at the part the bar leaves visible.
+// In a 280 px window the last card starts below the viewport, so the drop needs
+// the page to scroll during the drag. The action bar (.timeline-controls) is
+// static at this height (max-height: 30rem), so it sits below the board and
+// does not cover it. A drag that aims at a card point measured outside the
+// viewport does not drop, so the helpers below re-measure the card on every
+// step and only aim at a point the mouse can reach.
 //
 // The edge autoscroll test runs in Chromium only: it was measured there when
 // the browser's HTML5 drag scrolled the page, and the board's own autoscroll
@@ -33,12 +28,14 @@ const locales = [
 
 const LAST = 4;
 const STEP_PX = 8;
+// The board autoscrolls upward while the pointer is within 48 px of the top edge, which fights the wheel.
+const CLEAR_OF_TOP_ZONE_PX = 80;
 
-test.use({ viewport: { width: 1280, height: 360 } });
+test.use({ viewport: { width: 1280, height: 280 } });
 
 /**
  * The y of the card's title center when the mouse can drop on it: inside the
- * viewport and above the sticky action bar. Null while the card is out of reach.
+ * viewport and above the action bar. Null while the card is out of reach.
  */
 function dropY(page: Page, index: number): Promise<number | null> {
   return page.evaluate((index) => {
@@ -70,7 +67,7 @@ async function followToCard(page: Page, pointer: { x: number; y: number }, index
   let { y } = pointer;
   for (let step = 0; step < 120; step++) {
     const target = await dropY(page, index);
-    expect(target, `card ${index + 1} stays above the action bar`).not.toBeNull();
+    expect(target, `card ${index + 1} stays in reach`).not.toBeNull();
     if (Math.abs(target! - y) < 1) return;
     y += Math.max(-STEP_PX, Math.min(STEP_PX, target! - y));
     await page.mouse.move(pointer.x, y);
@@ -90,7 +87,10 @@ async function openBoardAtFirstCard(page: Page, _baseURL: string, path: string):
   await serveFixedTimeline(page);
   await page.goto(`${base}${path}`);
   await expectBoardDirectReady(page);
-  await page.locator(".timeline-card").first().evaluate((card) => card.scrollIntoView({ block: "start" }));
+  await page.locator(".timeline-card").first().evaluate((card, clear) => {
+    card.scrollIntoView({ block: "start" });
+    scrollBy(0, -clear);
+  }, CLEAR_OF_TOP_ZONE_PX);
   const opening = await cardIds(page);
   expect(opening).toHaveLength(LAST + 1);
   expect(await savedOrder(page)).toBeNull();
@@ -135,6 +135,9 @@ for (const locale of locales) {
     for (let nudge = 0; nudge < 300 && (await dropY(page, LAST)) === null; nudge++) {
       await page.mouse.move(pointer.x + (nudge % 2), edge);
     }
+    // Leave the edge at once: the autoscroll keeps running until the pointer does, and would carry the card past the top.
+    pointer.y = Math.round(edge / 2);
+    await page.mouse.move(pointer.x, pointer.y);
     await followToCard(page, pointer, LAST);
 
     await expectDroppedLast(page, opening, scrollY);

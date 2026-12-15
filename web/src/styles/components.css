@@ -319,6 +319,10 @@ main :where(:not(.game-actions, .game-actions *, dialog, dialog *, [role="dialog
     row-gap: var(--space-2);
   }
 
+  .game-actions:not(.is-complete) {
+    padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+
   .game-actions-buttons {
     flex: 1 1 100%;
   }
