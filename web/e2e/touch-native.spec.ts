@@ -204,7 +204,9 @@ test.describe("press on a phone", () => {
     const cdp = await page.context().newCDPSession(page);
     const { result } = await cdp.send("Runtime.evaluate", { expression: "document" });
     const { listeners } = await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId! });
-    expect(listeners.filter((listener) => listener.type === "touchstart").map((listener) => listener.passive)).toEqual([true]);
+    const touchstart = listeners.filter((listener) => listener.type === "touchstart").map((listener) => listener.passive);
+    expect(touchstart.length).toBeGreaterThan(0);
+    expect(touchstart.every(Boolean), "every touchstart listener on the document is passive").toBe(true);
   });
 
   test("every control on the game pages answers the press with scale or color", async ({ page, baseURL }) => {

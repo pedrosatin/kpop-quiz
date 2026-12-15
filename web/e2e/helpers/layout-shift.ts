@@ -31,6 +31,9 @@ export async function settleFrames(page: Page): Promise<void> {
   });
 }
 
+/** The prefetch runtime (page.*.js) is a module script in every page: holding it blocks DOMContentLoaded. */
+export const ISLAND_SCRIPT = /\/_astro\/(?!page\.).+\.js(\?.*)?$/;
+
 export async function holdIslandsAndData(page: Page): Promise<() => void> {
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -38,7 +41,7 @@ export async function holdIslandsAndData(page: Page): Promise<() => void> {
     await held;
     await route.fallback();
   };
-  await page.route(/\/_astro\/.+\.js(\?.*)?$/, wait);
+  await page.route(ISLAND_SCRIPT, wait);
   await page.route("**/data/**", wait);
   return release;
 }
