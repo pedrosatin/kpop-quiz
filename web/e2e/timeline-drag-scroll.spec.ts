@@ -28,6 +28,8 @@ const locales = [
 
 const LAST = 4;
 const STEP_PX = 8;
+// The board autoscrolls upward while the pointer is within 48 px of the top edge, which fights the wheel.
+const CLEAR_OF_TOP_ZONE_PX = 80;
 
 test.use({ viewport: { width: 1280, height: 280 } });
 
@@ -85,7 +87,10 @@ async function openBoardAtFirstCard(page: Page, _baseURL: string, path: string):
   await serveFixedTimeline(page);
   await page.goto(`${base}${path}`);
   await expectBoardDirectReady(page);
-  await page.locator(".timeline-card").first().evaluate((card) => card.scrollIntoView({ block: "start" }));
+  await page.locator(".timeline-card").first().evaluate((card, clear) => {
+    card.scrollIntoView({ block: "start" });
+    scrollBy(0, -clear);
+  }, CLEAR_OF_TOP_ZONE_PX);
   const opening = await cardIds(page);
   expect(opening).toHaveLength(LAST + 1);
   expect(await savedOrder(page)).toBeNull();
@@ -130,6 +135,9 @@ for (const locale of locales) {
     for (let nudge = 0; nudge < 300 && (await dropY(page, LAST)) === null; nudge++) {
       await page.mouse.move(pointer.x + (nudge % 2), edge);
     }
+    // Leave the edge at once: the autoscroll keeps running until the pointer does, and would carry the card past the top.
+    pointer.y = Math.round(edge / 2);
+    await page.mouse.move(pointer.x, pointer.y);
     await followToCard(page, pointer, LAST);
 
     await expectDroppedLast(page, opening, scrollY);
