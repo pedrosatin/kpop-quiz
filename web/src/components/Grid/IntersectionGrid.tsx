@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import type { Locale } from "../../lib/quiz-types";
 import "../../styles/global.css";
 import "../../styles/archive.css";
@@ -20,6 +21,7 @@ export interface IntersectionGridProps {
 export { CELL_GUARD_MS, nextCellAfterGuess };
 
 export function IntersectionGrid({
+  useSkipTarget("grid");
   locale,
   baseUrl,
   messages: propMessages,

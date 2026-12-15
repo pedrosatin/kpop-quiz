@@ -71,7 +71,6 @@ export interface NameGuessGameContentProps {
   archive?: boolean;
 }
 
-// oxlint-disable-next-line eslint(max-lines-per-function) -- já acima do limite; alteração só tabindex=-1 no alvo de skip
 export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive = false }: NameGuessGameContentProps) {
   const messages = getMessages(locale);
   const {
@@ -162,7 +161,6 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
   return (
     <section
       id="name-guess"
-      tabIndex={-1}
       aria-label={t.title}
       class="game-card game-card--wide name-guess"
       data-testid="game-board"

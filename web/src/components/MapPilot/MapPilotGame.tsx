@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import "../../styles/global.css";
 import "../../styles/games/map-pilot.css";
@@ -23,6 +24,7 @@ const playableFeatures = new Set(mapPilotCountries.map((country) => country.map_
 const countryByFeature = new Map(mapPilotCountries.map((country) => [country.map_feature_id, country]));
 
 export function MapPilotGame({ locale, seedDate }: MapPilotGameProps) {
+  useSkipTarget("map-game");
   const copy = MAP_PILOT_COPY[locale];
   const [game, setGame] = useState<RoundState | null>(null);
   useEffect(() => {

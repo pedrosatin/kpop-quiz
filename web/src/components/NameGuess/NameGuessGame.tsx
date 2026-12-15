@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import "../../styles/global.css";
 import "../../styles/archive.css";
 import "../../styles/games/name-guess.css";
@@ -16,6 +17,7 @@ import { StaleDailyNotice } from "../Results/StaleDailyNotice";
 import { NameGuessLoading } from "./NameGuessLoading";
 
 export function NameGuessGame({ puzzle: initialPuzzle, locale, baseUrl, archiveDate, reserve }: NameGuessGameProps) {
+  useSkipTarget("name-guess");
   const messages = getMessages(locale);
   const t = messages.nameGuess;
   const { state, reload } = useDailyBoard({
