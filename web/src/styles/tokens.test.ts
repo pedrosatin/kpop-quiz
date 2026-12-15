@@ -162,7 +162,7 @@ describe("Local Font Assets and CSS Declarations", () => {
     expect(subsetMatch).not.toBeNull();
     const subsetRange = subsetMatch![1]!.split(",").map((part) => part.trim()).join(", ");
     const faces = [...css.matchAll(/font-family:\s*"(Bricolage Grotesque|DM Sans)";[\s\S]*?unicode-range:\s*([^;]+);/g)];
-    expect(faces.map((match) => match[1]).sort((a, b) => a.localeCompare(b))).toEqual(["Bricolage Grotesque", "DM Sans"]);
+    expect(faces.map((match) => match[1]!).sort((a, b) => a.localeCompare(b))).toEqual(["Bricolage Grotesque", "DM Sans"]);
     for (const match of faces) {
       expect(match[2]!.trim()).toBe(subsetRange);
     }
