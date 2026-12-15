@@ -21,12 +21,12 @@ export interface IntersectionGridProps {
 export { CELL_GUARD_MS, nextCellAfterGuess };
 
 export function IntersectionGrid({
-  useSkipTarget("grid");
   locale,
   baseUrl,
   messages: propMessages,
   archiveDate,
 }: IntersectionGridProps) {
+  useSkipTarget("grid");
   const messages = propMessages ?? getMessages(locale);
   const {
     grid,
