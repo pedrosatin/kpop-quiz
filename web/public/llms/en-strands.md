@@ -3,7 +3,7 @@
 Canonical: https://kpopquiz.online/en/strands/
 Also in Portuguese: https://kpopquiz.online/pt-br/palavras-conectadas/
 
-Link neighboring letters to find the theme words and the theme phrase.
+Link neighboring letters to find the words and the theme phrase.
 
 1 theme a day · theme phrase (spangram).
 

@@ -146,7 +146,6 @@ describe("game page copy", () => {
       const messages = getMessages(locale);
       expect(messages.connectionsEyebrow).toContain("K\u2011pop");
       expect(messages.connectionsIntro).toContain("K\u2011pop");
-      expect(messages.nameGuessIntro).toContain("K\u2011pop");
       expect(messages.timelineIntro).toContain("K\u2011pop");
       expect(messages.connectionsTitle).toContain("K-pop");
       expect(messages.connectionsTitle).not.toContain("\u2011");

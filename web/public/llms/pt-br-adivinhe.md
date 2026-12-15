@@ -3,8 +3,7 @@
 Canonical: https://kpopquiz.online/pt-br/adivinhe/
 Também em inglês: https://kpopquiz.online/en/guess/
 
-Descubra o artista ou grupo de K-pop do dia. A cada palpite, as cores
-mostram quais letras estão certas.
+Descubra o artista ou grupo do dia.
 
 6 tentativas · 1 entidade diária. Adivinhe o nome de um artista ou grupo
 de K-pop em até 6 tentativas com letras coloridas.

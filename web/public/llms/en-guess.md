@@ -3,8 +3,7 @@
 Canonical: https://kpopquiz.online/en/guess/
 Also in Portuguese: https://kpopquiz.online/pt-br/adivinhe/
 
-Find today's K-pop artist or group. After each guess, colors show which
-letters are right.
+Find today's artist or group.
 
 6 attempts · 1 daily entity. Guess the K-pop artist or group name within
 6 tries with colored letters.
