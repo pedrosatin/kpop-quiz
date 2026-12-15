@@ -93,7 +93,7 @@ describe("game page copy", () => {
     }
   });
 
-  it("keeps Wordle only in the name-guess title and meta description", () => {
+  it("keeps Wordle only in the name-guess title, meta description and one FAQ entry", () => {
     expect(getMessages("pt-BR").meta.nameGuess.title).toContain("Wordle de K-pop");
     expect(getMessages("pt-BR").meta.nameGuess.description).toContain("Wordle de K-pop");
     expect(getMessages("en").meta.nameGuess.title).toContain("K-pop Wordle");
@@ -112,9 +112,16 @@ describe("game page copy", () => {
         messages.about.games.nameGuess.howToPlayHeading,
         messages.about.games.nameGuess.dataSourcesHeading,
         messages.about.games.nameGuess.faqHeading,
-        ...messages.about.games.nameGuess.faq.flatMap((item) => [item.question, item.answer]),
       ].join("\n");
       expect(visible).not.toMatch(/Wordle/i);
+
+      const wordleFaq = messages.about.games.nameGuess.faq.filter((item) =>
+        /Wordle/i.test(`${item.question} ${item.answer}`),
+      );
+      expect(wordleFaq).toHaveLength(1);
+      expect(wordleFaq[0]?.question).toBe(
+        locale === "en" ? "Is this a K-pop Wordle?" : "É um Wordle de K-pop?",
+      );
     }
   });
 

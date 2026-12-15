@@ -103,7 +103,11 @@ export const gameAbout: GameAboutMessages = {
             answer:
               "Yes. A new name goes live at midnight São Paulo time (03:00 UTC), and everyone gets the same one that day, so shared results can be compared. The archive lists available games from previous days.",
           },
-          { question: "Which languages can I play in?", answer: enLanguages("/pt-br/adivinhe/") },
+          {
+            question: "Is this a K-pop Wordle?",
+            answer:
+              "Yes. It plays like Wordle with K-pop names: you have 6 guesses to find today's idol or group, and after each guess the tiles turn green, yellow or gray. Everyone gets the same name each day, and a new one goes live at midnight São Paulo time.",
+          },
         ],
       },
       wordSearch: {
