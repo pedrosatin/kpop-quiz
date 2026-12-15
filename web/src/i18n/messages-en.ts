@@ -97,8 +97,8 @@ export const messages: Messages = {
   },
     meta: {
       quiz: {
-        title: "Free online K-pop quiz and daily games",
-        description: "Play a free online K-pop quiz with 10 questions and sources for every answer. Try the daily challenge and other games. No account needed.",
+        title: "Daily K-pop quiz and games, free online",
+        description: "Play a free daily K-pop quiz: 10 questions with a source for every answer, plus more daily games like Grid and Crossword. No account needed.",
       },
       grid: {
         title: "K-pop Grid: daily 3x3 trivia puzzle",
@@ -129,8 +129,8 @@ export const messages: Messages = {
         description: "Find today's sequence of 4 K-pop groups in up to 10 guesses, with exact and misplaced counts and sources on Wikidata. Free, no account.",
       },
       crossword: {
-        title: "K-pop Crossword: group names from cited clues",
-        description: "Play a K-pop crossword: find groups from clues about formation year, record label and members. Every clue cites a Wikipedia revision.",
+        title: "K-pop Crossword: free daily puzzle about groups",
+        description: "Play a free daily K-pop crossword online. Name groups from clues about formation year, record label and members, each citing Wikipedia.",
       },
       strands: {
         title: "K-pop Strands: theme words and spangram",
@@ -463,7 +463,7 @@ export const messages: Messages = {
     connectionsWrong: "Wrong. These 4 names are not a category.",
     connectionsSolved: (label) => `Category found: ${label}.`,
     connectionsSourceItem: (name, site) => `${name}: ${site}.`,
-    nameGuessTitle: "K-pop Name Guess",
+    nameGuessTitle: "Guess the K-pop Idol or Group",
     nameGuessEyebrow: "6 guesses · 1 name a day",
     nameGuessIntro: "Find today's artist or group.",
     nameGuess: {
