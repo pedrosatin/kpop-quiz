@@ -42,6 +42,7 @@ export function GameLink({
       class="game-link"
       data-state={state}
       data-testid={testId}
+      data-astro-prefetch
       aria-label={`${game.label}, ${stateText}`}
       aria-current={game.isActive ? "page" : undefined}
     >

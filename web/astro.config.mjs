@@ -10,5 +10,9 @@ export default defineConfig({
   base,
   output: "static",
   build: { inlineStylesheets: "always" },
+  prefetch: {
+    prefetchAll: false,
+    defaultStrategy: "hover",
+  },
   integrations: [preact(), stagingCsp()],
 });
