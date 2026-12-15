@@ -70,7 +70,7 @@ export function GameSetup({
 }: GameSetupProps) {
   const hasDecades = Boolean(onSelectDecades && availableDecades.length);
   return (
-    <section id="quiz" class="game-card game-card--wide quiz-setup" data-testid="game-setup" aria-labelledby="difficulty-heading" aria-busy={busy}>
+    <section id="quiz" tabIndex={-1} class="game-card game-card--wide quiz-setup" data-testid="game-setup" aria-labelledby="difficulty-heading" aria-busy={busy}>
       <div class="setup-options">
         <div class="setup-heading">
           <p class="kicker">{messages.setupKicker}</p>

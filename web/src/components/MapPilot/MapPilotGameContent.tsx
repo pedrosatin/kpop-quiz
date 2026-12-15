@@ -85,7 +85,7 @@ export function MapPilotGameContent({
       {current && (
         <header class="map-pilot-question-header">
           <p class="map-pilot-progress" aria-live="polite">{copy.roundProgress(questionIndex + 1, round.length)}</p>
-          <h2 id="map-game-title" tabIndex={-1}>{copy.question(formatMapDate(current.event_date, locale))}</h2>
+          <h2 id="map-game-title">{copy.question(formatMapDate(current.event_date, locale))}</h2>
         </header>
       )}
 

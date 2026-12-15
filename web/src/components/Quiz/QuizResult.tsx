@@ -120,7 +120,7 @@ export function QuizResult({
   };
 
   return (
-    <section id="quiz" class="game-card game-card--wide result quiz-result" data-testid="game-result" aria-labelledby="result-heading">
+    <section id="quiz" tabIndex={-1} class="game-card game-card--wide result quiz-result" data-testid="game-result" aria-labelledby="result-heading">
       <div class="quiz-result-summary">
         <ResultCard
           game="quiz"

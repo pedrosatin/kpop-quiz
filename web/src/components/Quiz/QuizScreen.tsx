@@ -104,7 +104,7 @@ function QuizFeatureCard({ messages, settings, match, actions, hydrated, focus, 
     ? messages.gameBlurb.quiz
     : messages.customizeSummary(messages.difficultyName(settings.playMode), settings.timerEnabled, settings.decades);
   return (
-    <section id="quiz" class="quiz-feature" data-testid="game-setup" data-theme-choice={daily ? "daily" : "history"} aria-labelledby="quiz-feature-title" aria-busy={state === "loading"}>
+    <section id="quiz" tabIndex={-1} class="quiz-feature" data-testid="game-setup" data-theme-choice={daily ? "daily" : "history"} aria-labelledby="quiz-feature-title" aria-busy={state === "loading"}>
       <div class="quiz-feature-main">
         <GameIcon game="quiz" size={28} />
         <div class="quiz-feature-text">
@@ -227,7 +227,7 @@ function QuizFeatureDoneCard(props: QuizScreenProps & { date: string; pending: b
   const { messages, actions, date, pending } = props;
   const score = useDoneScore(props, date);
   return (
-    <section id="quiz" class="quiz-feature quiz-feature--done" data-testid="quiz-feature-done" aria-labelledby="quiz-feature-title" aria-busy={pending}>
+    <section id="quiz" tabIndex={-1} class="quiz-feature quiz-feature--done" data-testid="quiz-feature-done" aria-labelledby="quiz-feature-title" aria-busy={pending}>
       <div class="quiz-feature-main">
         <GameIcon game="quiz" size={28} />
         <div class="quiz-feature-text">

@@ -34,6 +34,7 @@ describe("404 page", () => {
     expect(source).toContain("indexable={false}");
     expect(source).not.toContain("canonicalPath");
     expect(source).toContain('id="not-found"');
+    expect(source).toContain('tabindex="-1"');
     expect(source).toContain("SEO_ROUTES");
     expect(source).toContain("seoGameName");
     const routePaths = new Set(SEO_ROUTES.map((route) => route.path));

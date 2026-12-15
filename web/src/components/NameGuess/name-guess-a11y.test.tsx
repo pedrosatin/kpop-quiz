@@ -1,4 +1,4 @@
-import { cleanup, render, fireEvent } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzleJson from "../../tests/fixtures/name-guess.daily.json";
@@ -164,5 +164,21 @@ describe("Automated accessibility audits with axe-core for NameGuess", () => {
     );
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
+  });
+
+  it("keeps letter keys out of the tab order and leaves Enter/Backspace reachable", () => {
+    render(
+      <VirtualKeyboard
+        keyStatuses={{}}
+        onChar={vi.fn<(char: string) => void>()}
+        onEnter={vi.fn<() => void>()}
+        onBackspace={vi.fn<() => void>()}
+        t={tPt}
+      />
+    );
+    expect(screen.getByRole("button", { name: "A" }).tabIndex).toBe(-1);
+    expect(screen.getByRole("button", { name: "Z" }).tabIndex).toBe(-1);
+    expect(screen.getByRole("button", { name: tPt.enter }).tabIndex).toBe(0);
+    expect(screen.getByRole("button", { name: tPt.backspace }).tabIndex).toBe(0);
   });
 });

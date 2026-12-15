@@ -1,3 +1,4 @@
+import { useSkipTarget } from "../../lib/use-skip-target";
 import type { Locale } from "../../lib/quiz-types";
 import "../../styles/global.css";
 import "../../styles/archive.css";
@@ -25,6 +26,7 @@ export function IntersectionGrid({
   messages: propMessages,
   archiveDate,
 }: IntersectionGridProps) {
+  useSkipTarget("grid");
   const messages = propMessages ?? getMessages(locale);
   const {
     grid,
@@ -50,7 +52,7 @@ export function IntersectionGrid({
 
   if (todayNotice) {
     return (
-      <div id="grid">
+      <div id="grid" tabIndex={-1}>
         <ArchiveTodayNotice game="grid" locale={locale} />
       </div>
     );
@@ -58,7 +60,7 @@ export function IntersectionGrid({
 
   if (status === "loading") {
     return (
-      <section id="grid" class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
+      <section id="grid" tabIndex={-1} class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
         <span class="loader" aria-hidden="true" />
         <p>{messages.loading}</p>
       </section>
@@ -68,7 +70,7 @@ export function IntersectionGrid({
   if (status === "error" || !grid) {
     const errorMsg = errorKind === "missing" ? messages.gridDailyMissing : messages.loadError;
     return (
-      <section id="grid" class="game-card game-card--wide state" data-testid="game-missing" aria-live="polite">
+      <section id="grid" tabIndex={-1} class="game-card game-card--wide state" data-testid="game-missing" aria-live="polite">
         <p>{errorMsg}</p>
         <button class="btn btn-primary" type="button" data-testid="game-retry" onClick={() => { void reload(); }}>
           {messages.retry}
