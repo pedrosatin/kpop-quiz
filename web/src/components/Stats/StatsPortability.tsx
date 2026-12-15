@@ -3,6 +3,7 @@ import type { Locale } from "../../lib/quiz-types";
 import { getMessages } from "../../i18n/registry";
 import type { Messages } from "../../i18n/catalog-types";
 import { formatCalendarDate } from "../../lib/format-date";
+import { trapTabFocus } from "../../lib/focus-trap";
 import {
   applyPlayerStatsFile,
   exportPlayerStatsJson,
@@ -99,6 +100,7 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
   const importButtonRef = useRef<HTMLButtonElement>(null);
   const cancelImportRef = useRef<HTMLButtonElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const importDialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (pendingImport) cancelImportRef.current?.focus();
@@ -153,10 +155,13 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
   };
 
   const handleImportKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    handleCancelImport();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCancelImport();
+      return;
+    }
+    trapTabFocus(e, importDialogRef.current);
   };
 
   const handleCancelReset = () => {
@@ -230,6 +235,7 @@ export function StatsPortability({ locale, onStatsChange }: StatsPortabilityProp
           role="alertdialog"
           aria-labelledby="stats-import-confirm-title"
           aria-describedby="stats-import-confirm-date stats-import-confirm-warning"
+          ref={importDialogRef}
           onKeyDown={handleImportKeyDown}
         >
           <p id="stats-import-confirm-title" class="stats-import-confirm-title">

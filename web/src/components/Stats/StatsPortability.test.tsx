@@ -186,6 +186,23 @@ describe("StatsPortability", () => {
       expect(screen.getByRole("button", { name: "Importar estatísticas" })).toHaveFocus();
     });
 
+    it("keeps Tab focus inside the import confirmation", async () => {
+      stubFileReader(exported(fileStats(), "2026-10-01T12:00:00.000Z"));
+      const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
+      pickFile(container);
+
+      const confirm = await screen.findByRole("alertdialog");
+      const cancel = within(confirm).getByRole("button", { name: "Cancelar" });
+      const replace = within(confirm).getByRole("button", { name: "Substituir estatísticas" });
+      await waitFor(() => expect(cancel).toHaveFocus());
+
+      fireEvent.keyDown(cancel, { key: "Tab" });
+      expect(document.activeElement).toBe(replace);
+
+      fireEvent.keyDown(replace, { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(cancel);
+    });
+
     it("says the export date is unknown for a file from before exportedAt", async () => {
       stubFileReader(exported(fileStats()));
       const { container } = render(<StatsPortability locale="pt-BR" onStatsChange={vi.fn<(stats: PlayerStats) => void>()} />);
