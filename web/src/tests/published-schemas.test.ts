@@ -114,6 +114,7 @@ describe("published JSON under public/data vs schemas/ (ADR 053)", () => {
       [
         "catalog-manifest-v1.json",
         "catalog.<locale>.<mode>.<sha256>.json",
+        "crossword-history.<date>.<sha256>.json",
         "crossword-publication.<date>.json",
         "daily-set.json",
         "manifest-v2.json",
@@ -122,6 +123,26 @@ describe("published JSON under public/data vs schemas/ (ADR 053)", () => {
         "map-pilot/**",
       ].sort(),
     );
+  });
+
+  it("names the crossword history archive in next/ and in the main directory", () => {
+    const name = `crossword-history.2026-12-17.${"0a".repeat(32)}.json`;
+    for (const relativePath of [`next/${name}`, name]) {
+      expect(resolveArtifact(relativePath)).toEqual({
+        kind: "unschemaed",
+        listEntry: "crossword-history.<date>.<sha256>.json",
+      });
+    }
+  });
+
+  it("keeps a history name off the pattern unknown", () => {
+    for (const name of [
+      `crossword-history.2026-12-17.${"0a".repeat(31)}.json`,
+      `crossword-history.2026-12-17.${"0A".repeat(32)}.json`,
+      `crossword-history.${"0a".repeat(32)}.json`,
+    ]) {
+      expect(resolveArtifact(`next/${name}`)).toEqual({ kind: "unknown" });
+    }
   });
 
   it("validates every mapped published artifact against its schema", () => {
