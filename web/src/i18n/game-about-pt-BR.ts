@@ -6,6 +6,8 @@ const PT_ACCOUNT =
   "Não. O site não tem cadastro nem login. A sequência de dias e as estatísticas ficam guardadas no próprio navegador. Para levar esses números a outro aparelho, use as opções de exportar e importar na janela de estatísticas.";
 const ptLanguages = (enPath: string) =>
   `Em português e em inglês. O link English no topo da página abre a versão em inglês, em kpopquiz.online${enPath}, com o mesmo desafio do dia.`;
+const ptNameGuessWordle = (_enPath: string) =>
+  "Sim. Funciona como o Wordle, com nomes do K-pop: você tem 6 palpites para achar o idol ou grupo do dia, e as casas ficam verdes, amarelas ou cinzas depois de cada palpite. O nome é o mesmo para todo mundo e muda à meia-noite de São Paulo.";
 
 export const gameAbout: GameAboutMessages = {
     dataSourcesDetailsLabel: "Para curiosos",
@@ -98,11 +100,7 @@ export const gameAbout: GameAboutMessages = {
             answer:
               "Sim. O nome novo entra no ar à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores, então o resultado compartilhado pode ser comparado. O arquivo reúne os dias anteriores.",
           },
-          {
-            question: "É um Wordle de K-pop?",
-            answer:
-              "Sim. Funciona como o Wordle, com nomes do K-pop: você tem 6 palpites para achar o idol ou grupo do dia, e as casas ficam verdes, amarelas ou cinzas depois de cada palpite. O nome é o mesmo para todo mundo e muda à meia-noite de São Paulo.",
-          },
+          { question: "É um Wordle de K-pop?", answer: ptNameGuessWordle("/en/guess/") },
         ],
       },
       wordSearch: {
