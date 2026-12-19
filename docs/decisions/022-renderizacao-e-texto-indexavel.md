@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceita. Substitui o `Disallow: /data/` da [ADR 018](018-seo-llm-indexing.md) e a justificativa de rastreio citada na [ADR 020](020-pagina-404-e-sitemap.md).
+Aceita. Substitui o `Disallow: /data/` da [ADR 018](018-seo-llm-indexing.md) e a justificativa de rastreio citada na [ADR 020](020-pagina-404-e-sitemap.md). A [ADR 062](062-bloqueio-de-bots-de-treino.md) bloqueia os bots de treino no `robots.txt`; a regra de `/data/` continua valendo para os demais.
 
 ## Data
 

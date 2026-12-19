@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { decodeEntities, gameAboutHtml, textOf } from "./html-text.mjs";
 import { findLocaleIsolationFailures } from "./locale-isolation.mjs";
 import { findMarkdownTwinFailures } from "./markdown-twin.mjs";
+import { findRobotsFailures } from "./robots-rules.mjs";
 
 const PROD_ORIGIN = "https://kpopquiz.online";
 const OG_WIDTH = 1200;
@@ -190,25 +191,8 @@ function checkSitemap(dist) {
 
 function checkRobots(dist, env) {
   const robotsPath = join(dist, "robots.txt");
-  check(existsSync(robotsPath), "dist/robots.txt missing");
-  if (existsSync(robotsPath)) {
-    const robots = readFileSync(robotsPath, "utf-8");
-    if (env === "prod") {
-      check(robots.includes("Allow: /"), "prod robots.txt must Allow: /");
-      const disallows = robots.split("\n").filter((line) => line.startsWith("Disallow:"));
-      check(
-        JSON.stringify(disallows) === JSON.stringify(["Disallow: /data/next/"]),
-        `prod robots.txt must Disallow exactly /data/next/, got ${JSON.stringify(disallows)}`,
-      );
-      check(
-        robots.includes(`Sitemap: ${PROD_ORIGIN}/sitemap.xml`),
-        "prod robots.txt must reference the sitemap",
-      );
-    } else {
-      check(robots.includes("Disallow: /"), "staging robots.txt must Disallow: /");
-      check(!robots.includes("Sitemap:"), "staging robots.txt must not reference a sitemap");
-    }
-  }
+  if (!check(existsSync(robotsPath), "dist/robots.txt missing")) return;
+  for (const issue of findRobotsFailures(readFileSync(robotsPath, "utf-8"), env)) check(false, issue);
 }
 
 function checkRouteHtml(dist, env) {
