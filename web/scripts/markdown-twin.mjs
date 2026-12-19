@@ -55,7 +55,7 @@ export function compareMarkdownTwin(html, markdown) {
     if (index < 0) failures.push(`lost "${block.slice(0, 160)}"`);
     else unmatched[index] = null;
   }
-  const pageText = squash(textOf(html.replace(/<script\b[\s\S]*?<\/script>/g, " ")));
+  const pageText = squash(textOf(html.replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, " ")));
   for (const [index, line] of unmatched.entries()) {
     if (line !== null && !pageText.includes(line)) failures.push(`has a line the page does not show: "${lines[index].slice(0, 160)}"`);
   }
