@@ -462,7 +462,7 @@ function checkMarkdownTwins(dist) {
     const mdPath = join(dist, "llms", `${slug}.md`);
     if (!check(existsSync(mdPath), `${label} text/markdown link points to a file missing from the build: llms/${slug}.md`)) continue;
     const markdown = readFileSync(mdPath, "utf-8");
-    for (const issue of findMarkdownTwinFailures(html, markdown, EXPECTED_PATHS)) check(false, `llms/${slug}.md against ${label}: ${issue}`);
+    for (const issue of findMarkdownTwinFailures(html, markdown)) check(false, `llms/${slug}.md against ${label}: ${issue}`);
   }
   for (const htmlPath of htmlFiles(dist)) {
     if (withLink.has(htmlPath)) continue;

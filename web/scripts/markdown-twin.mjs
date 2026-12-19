@@ -1,13 +1,15 @@
 import { decodeEntities, gameAboutHtml, textOf } from "./html-text.mjs";
 
 const PROD_ORIGIN = "https://kpopquiz.online";
+const MARKDOWN_ONLY_LINE = /^(?:---$|Canonical: |Also in Portuguese: |Também em inglês: )/;
 
 function squash(text) {
   return text.replaceAll("\u2011", "-").replace(/\s+/g, "");
 }
 
 function footerSources(html) {
-  return html.match(/<footer\b[^>]*>([\s\S]*?)<a\b[^>]*href="[^"]*\/(?:privacidade|privacy)\/"/)?.[1] ?? null;
+  const sources = html.match(/<footer\b[^>]*>\s*<p\b[^>]*>([\s\S]*?)<a\b[^>]*href="[^"]*\/(?:privacidade|privacy)\/"/)?.[1];
+  return sources ? `<p>${sources.replace(/\s*·\s*$/, "")}</p>` : null;
 }
 
 function staticRegions(html) {
@@ -15,34 +17,44 @@ function staticRegions(html) {
   const overview = html.match(/<section\b[^>]*class="platform-overview"[\s\S]*?<\/section>/)?.[0] ?? null;
   const groupBody = html.match(/data-testid="group-page-body"[^>]*>([\s\S]*?)<\/article>/)?.[1];
   if (groupBody) return [intro, groupBody, footerSources(html)];
-  if (html.includes('data-testid="home-hub"')) return [overview, footerSources(html)];
+  if (html.includes('data-testid="home-hub"')) {
+    return [html.match(/<h1\b[\s\S]*?<\/h1>/)?.[0] ?? null, overview, footerSources(html)];
+  }
   return [intro, gameAboutHtml(html), overview, footerSources(html)];
 }
 
-function publicUrl(href, sitePaths) {
+function publicUrl(href, base) {
   const url = decodeEntities(href);
-  if (url.startsWith("https://")) return url;
-  const path = sitePaths.find((candidate) => url.endsWith(candidate));
-  return path ? `${PROD_ORIGIN}${path}` : url;
+  return url.startsWith(`${base}/`) ? `${PROD_ORIGIN}${url.slice(base.length)}` : url;
 }
 
-export function findMarkdownTwinFailures(html, markdown, sitePaths) {
+function htmlBlocks(html, base) {
+  return [...html.matchAll(/<(h1|h2|h3|p|li|summary)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(([, , content]) =>
+    textOf(
+      content.replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, label) => `[${textOf(label)}](${publicUrl(href, base)})`),
+    ),
+  );
+}
+
+export function findMarkdownTwinFailures(html, markdown) {
   const regions = staticRegions(html);
   if (regions.includes(null)) return ["the page lacks a static region to compare (intro, text, games or footer sources)"];
+  const base = html.match(/href="([^"]*)\/favicon\.svg"/)?.[1] ?? "";
   const staticHtml = regions.join("\n").replace(/<astro-island\b[\s\S]*?<\/astro-island>/g, " ");
-  const texts = [...staticHtml.matchAll(/<(h1|h2|h3|p|li|summary)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((match) => textOf(match[2]));
-  texts.push(textOf(footerSources(html)).replace(/\s*·$/, ""));
-  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
-  if (h1) texts.push(textOf(h1[1]));
-
-  const linked = squash(markdown.replaceAll("**", ""));
-  const plain = squash(markdown.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replaceAll("**", ""));
-  const failures = texts
-    .filter((text) => !plain.includes(squash(text)))
-    .map((text) => `lost the text "${text.slice(0, 80)}"`);
-  for (const [, href, label] of staticHtml.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const url = publicUrl(href, sitePaths);
-    if (!linked.includes(squash(`[${textOf(label)}](${url})`))) failures.push(`lost the link "${textOf(label)}" to ${url}`);
+  const lines = markdown
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !MARKDOWN_ONLY_LINE.test(line))
+    .map((line) => line.replace(/^(?:#+|-|\d+\.) /, "").replaceAll("**", ""));
+  const unmatched = lines.map(squash);
+  const failures = [];
+  for (const block of htmlBlocks(staticHtml, base)) {
+    const index = unmatched.indexOf(squash(block));
+    if (index < 0) failures.push(`lost "${block.slice(0, 160)}"`);
+    else unmatched[index] = null;
+  }
+  const pageText = squash(textOf(html.replace(/<script\b[\s\S]*?<\/script>/g, " ")));
+  for (const [index, line] of unmatched.entries()) {
+    if (line !== null && !pageText.includes(line)) failures.push(`has a line the page does not show: "${lines[index].slice(0, 160)}"`);
   }
   return failures;
 }
