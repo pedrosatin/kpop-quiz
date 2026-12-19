@@ -17,6 +17,8 @@ import {
   seoOgImagePath,
   seoOgLocale,
   seoRouteDisplayName,
+  INDEXABLE_SEO_ROUTES,
+  seoAbsoluteUrl,
 } from "../lib/seo-routes";
 import { StatsNavTrigger as StatsNavTriggerEn } from "../components/Stats/StatsNavTrigger.en";
 import { StatsNavTrigger as StatsNavTriggerPt } from "../components/Stats/StatsNavTrigger.pt-BR";
@@ -24,6 +26,8 @@ import { statsGameId } from "../lib/daily-progress";
 import { GamesMenu as GamesMenuEn } from "../components/GameNav/GameNav.en";
 import { GamesMenu as GamesMenuPt } from "../components/GameNav/GameNav.pt-BR";
 import { gameNavItems } from "../lib/game-nav-items";
+import { seoMarkdownPath } from "../lib/route-markdown";
+import { MAP_SOURCES_NOTE, WIKIDATA_SOURCE, WIKIPEDIA_SOURCE } from "../lib/site-sources";
 import {
   CONSENT_BANNER_HEIGHT_VAR,
   CONSENT_PENDING_ATTRIBUTE,
@@ -109,6 +113,9 @@ const canonical =
         alternateUrl: `${SEO_PROD_ORIGIN}${canonicalProps.alternatePath}`,
       };
 const isNotFound = canonical === undefined;
+const markdownRoute = canonical && indexable
+  ? INDEXABLE_SEO_ROUTES.find((r) => r.path === canonicalProps.canonicalPath)
+  : undefined;
 const defaultUrl = canonical
   ? (locale === "en" ? canonical.url : canonical.alternateUrl)
   : undefined;
@@ -231,6 +238,7 @@ const games = gameNavItems(locale, messages, base, activeGame);
         <link rel="alternate" hreflang="pt-BR" href={locale === "pt-BR" ? canonical.url : canonical.alternateUrl} />
         <link rel="alternate" hreflang="en" href={locale === "en" ? canonical.url : canonical.alternateUrl} />
         <link rel="alternate" hreflang="x-default" href={defaultUrl} />
+        {markdownRoute && <link rel="alternate" type="text/markdown" href={seoAbsoluteUrl(seoMarkdownPath(markdownRoute))} />}
       </>
     )}
     <meta property="og:type" content="website" />
@@ -378,9 +386,9 @@ const games = gameNavItems(locale, messages, base, activeGame);
     <footer>
       <p>
         {isMapPilot ? (
-          <>{locale === "pt-BR" ? "Fontes do jogo de mapa: agenda oficial da YG; eventos MusicBrainz e Wikidata · CC0; mapa Natural Earth · domínio público." : "Map game sources: official YG schedule; MusicBrainz and Wikidata · CC0; Natural Earth map · public domain."}</>
+          <>{MAP_SOURCES_NOTE[locale]}</>
         ) : (
-          <>{messages.attribution}: <a href="https://www.wikidata.org/wiki/Wikidata:Copyright">Wikidata · CC0</a> {messages.and} <a href="https://creativecommons.org/licenses/by-sa/4.0/">Wikipedia · CC BY-SA 4.0</a></>
+          <>{messages.attribution}: <a href={WIKIDATA_SOURCE.url}>{WIKIDATA_SOURCE.label}</a> {messages.and} <a href={WIKIPEDIA_SOURCE.url}>{WIKIPEDIA_SOURCE.label}</a></>
         )}
         {" · "}<a href={`${base}${privacyPath}`}>{messages.privacyLink}</a>{enableGa4 && <> · <button class="footer-privacy-preferences" type="button" data-consent-preferences>{messages.consentPreferences}</button></>}{" · "}<a href="https://pedrosatin.com">{messages.authorCredit}</a>{" · "}<a href="https://github.com/pedrosatin">@pedrosatin</a>
       </p>

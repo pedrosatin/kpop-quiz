@@ -46,7 +46,7 @@ A homologação compartilha a mesma URL de produção. O link leva quem recebe a
 
 ### Cartões de 1200x630
 
-Cada uma das 14 rotas indexáveis tem um PNG de 1200x630 em `web/public/og/`, com o mesmo nome do Markdown em `web/public/llms/` (`pt-br-conexoes.png`, `en-word-search.png`). A rota do quiz também é a página inicial, então o cartão dela é o genérico do site, com `K-pop Quiz` e a frase "Jogos diários de K-pop com fontes". Privacidade, 404 e a raiz `/` usam esse cartão genérico pela chave `quiz`. Os cartões dos outros seis jogos trazem o nome do jogo como aparece na navegação, o rótulo `K-pop Quiz`, a frase e o domínio.
+Cada uma das 14 rotas indexáveis tem um PNG de 1200x630 em `web/public/og/`, com o mesmo nome do Markdown gerado em `/llms/` (`pt-br-conexoes.png`, `en-word-search.png`). A rota do quiz também é a página inicial, então o cartão dela é o genérico do site, com `K-pop Quiz` e a frase "Jogos diários de K-pop com fontes". Privacidade, 404 e a raiz `/` usam esse cartão genérico pela chave `quiz`. Os cartões dos outros seis jogos trazem o nome do jogo como aparece na navegação, o rótulo `K-pop Quiz`, a frase e o domínio.
 
 O `BaseLayout.astro` emite `og:image` absoluto no host de produção, `og:image:type`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:card=summary_large_image`, `twitter:image` e `twitter:image:alt`. O texto alternativo sai de `seoOgImageAlt`, no idioma da página, no formato "<Jogo>, jogo diário do K-pop Quiz em kpopquiz.online". A URL do `og:image` e do `twitter:image` leva `?v=<8 hex>`, os primeiros caracteres do SHA-256 do PNG, calculado no build. Quem guarda o cartão por URL busca de novo quando `npm run og:generate` muda a imagem.
 

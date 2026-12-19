@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceita. A parte da imagem de compartilhamento (`apple-touch-icon.png` como `og:image` e `twitter:card=summary`) foi substituída pela [ADR 021](021-cartoes-og-e-link-no-compartilhamento.md), que adota cartões de 1200x630 por rota. A [ADR 022](022-renderizacao-e-texto-indexavel.md) removeu o `Disallow: /data/` do `robots.txt` de produção. A [ADR 044](044-raiz-301-para-pt-br.md) substitui o alias canônico da raiz por um `301` de `/` para `/pt-br/` e corrige a tabela hreflang abaixo (`x-default` em `/en/`).
+Aceita. A parte da imagem de compartilhamento (`apple-touch-icon.png` como `og:image` e `twitter:card=summary`) foi substituída pela [ADR 021](021-cartoes-og-e-link-no-compartilhamento.md), que adota cartões de 1200x630 por rota. A [ADR 022](022-renderizacao-e-texto-indexavel.md) removeu o `Disallow: /data/` do `robots.txt` de produção. A [ADR 044](044-raiz-301-para-pt-br.md) substitui o alias canônico da raiz por um `301` de `/` para `/pt-br/` e corrige a tabela hreflang abaixo (`x-default` em `/en/`). A [ADR 061](061-markdown-por-rota-gerado-no-build.md) substitui os resumos escritos à mão em `web/public/llms/` e o `web/public/llms.txt` por Markdown e `llms.txt` gerados no build.
 
 ## Data
 

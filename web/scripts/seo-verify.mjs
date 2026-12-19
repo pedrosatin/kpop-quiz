@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { decodeEntities, gameAboutHtml, textOf } from "./html-text.mjs";
 import { findLocaleIsolationFailures } from "./locale-isolation.mjs";
+import { findMarkdownTwinFailures } from "./markdown-twin.mjs";
 
 const PROD_ORIGIN = "https://kpopquiz.online";
 const OG_WIDTH = 1200;
@@ -91,36 +93,8 @@ const GAME_ABOUT_H2 = {
 };
 const GAME_ABOUT_MIN_WORDS = 300;
 
-function decodeEntities(text) {
-  return text
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
-
-function textOf(html) {
-  return decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-}
-
 function countWords(text) {
   return text.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-}
-
-function gameAboutHtml(html) {
-  const start = html.search(/<div[^>]*class="game-about"/);
-  if (start < 0) return null;
-  const tags = /<\/?div\b[^>]*>/g;
-  tags.lastIndex = start;
-  let depth = 0;
-  for (let match = tags.exec(html); match; match = tags.exec(html)) {
-    depth += match[0].startsWith("</") ? -1 : 1;
-    if (depth === 0) return html.slice(start, tags.lastIndex);
-  }
-  return null;
 }
 
 function parseArgs(argv) {
@@ -469,6 +443,11 @@ function checkLlms(dist) {
       readdirSync(join(dist, "llms")).every((name) => statSync(join(dist, "llms", name)).isFile()),
     "unexpected entries under dist/llms",
   );
+  check(
+    !existsSync(join(dist, "llms")) || readdirSync(join(dist, "llms")).length === EXPECTED_LLMS.length,
+    "dist/llms must hold exactly the generated Markdown files",
+  );
+  for (const issue of findMarkdownTwinFailures(dist, EXPECTED_PATHS)) check(false, issue);
 }
 
 function main() {
@@ -494,7 +473,7 @@ function main() {
     for (const failure of failures) console.error(`seo:verify FAIL: ${failure}`);
     process.exit(1);
   }
-  console.log(`seo:verify OK (${env}): root 301 to /pt-br/, 404 page, sitemap ${SITEMAP_PATHS.length} URLs, robots, head tags, OG cards, h1, game text, IndexNow key, _headers, llms.txt, privacy noindex`);
+  console.log(`seo:verify OK (${env}): root 301 to /pt-br/, 404 page, sitemap ${SITEMAP_PATHS.length} URLs, robots, head tags, OG cards, h1, game text, IndexNow key, _headers, llms.txt, Markdown twins, privacy noindex`);
 }
 
 main();
