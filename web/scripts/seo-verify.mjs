@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { decodeEntities, gameAboutHtml, textOf } from "./html-text.mjs";
 import { findLocaleIsolationFailures } from "./locale-isolation.mjs";
+import { findMarkdownTwinFailures } from "./markdown-twin.mjs";
 
 const PROD_ORIGIN = "https://kpopquiz.online";
 const OG_WIDTH = 1200;
@@ -91,36 +93,8 @@ const GAME_ABOUT_H2 = {
 };
 const GAME_ABOUT_MIN_WORDS = 300;
 
-function decodeEntities(text) {
-  return text
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
-
-function textOf(html) {
-  return decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-}
-
 function countWords(text) {
   return text.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-}
-
-function gameAboutHtml(html) {
-  const start = html.search(/<div[^>]*class="game-about"/);
-  if (start < 0) return null;
-  const tags = /<\/?div\b[^>]*>/g;
-  tags.lastIndex = start;
-  let depth = 0;
-  for (let match = tags.exec(html); match; match = tags.exec(html)) {
-    depth += match[0].startsWith("</") ? -1 : 1;
-    if (depth === 0) return html.slice(start, tags.lastIndex);
-  }
-  return null;
 }
 
 function parseArgs(argv) {
@@ -459,22 +433,6 @@ function checkHeaders(dist) {
   }
 }
 
-function squash(text) {
-  return text.replaceAll("\u2011", "-").replace(/\s+/g, "");
-}
-
-function markdownSquash(markdown) {
-  return squash(markdown.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replaceAll("**", ""));
-}
-
-function staticRegion(routePath, html) {
-  if (GROUP_PAGE_PATHS.includes(routePath)) {
-    return html.match(/data-testid="group-page-body"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? null;
-  }
-  if (GAME_ABOUT_PATHS.includes(routePath)) return gameAboutHtml(html);
-  return html.match(/<section[^>]*class="platform-overview"[\s\S]*?<\/section>/)?.[0] ?? null;
-}
-
 function htmlFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
@@ -503,18 +461,8 @@ function checkMarkdownTwins(dist) {
     check(href === `${PROD_ORIGIN}/llms/${slug}.md`, `${label} text/markdown link must point to /llms/${slug}.md, got ${href}`);
     const mdPath = join(dist, "llms", `${slug}.md`);
     if (!check(existsSync(mdPath), `${label} text/markdown link points to a file missing from the build: llms/${slug}.md`)) continue;
-    const markdown = markdownSquash(readFileSync(mdPath, "utf-8"));
-    const region = staticRegion(routePath, html);
-    if (!check(region !== null, `${label} has no static content region to compare with its Markdown`)) continue;
-    const staticHtml = region.replace(/<astro-island\b[\s\S]*?<\/astro-island>/g, " ");
-    const texts = [...staticHtml.matchAll(/<(h1|h2|h3|p|li|summary)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((match) => textOf(match[2]));
-    const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
-    if (h1 && !html.includes("data-testid=\"home-hub\"")) texts.push(textOf(h1[1]));
-    check(texts.length > 0, `${label} static content has no text to compare`);
-    for (const text of texts) {
-      const needle = squash(text);
-      check(needle === "" || markdown.includes(needle), `llms/${slug}.md lost text from ${label}: "${text.slice(0, 80)}"`);
-    }
+    const markdown = readFileSync(mdPath, "utf-8");
+    for (const issue of findMarkdownTwinFailures(html, markdown, EXPECTED_PATHS)) check(false, `llms/${slug}.md against ${label}: ${issue}`);
   }
   for (const htmlPath of htmlFiles(dist)) {
     if (withLink.has(htmlPath)) continue;
