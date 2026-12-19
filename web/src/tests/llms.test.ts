@@ -30,7 +30,7 @@ function h1Of(route: (typeof INDEXABLE_SEO_ROUTES)[number]): string {
 
 describe("route Markdown", () => {
   for (const route of INDEXABLE_SEO_ROUTES) {
-    describe(`${route.path}`, () => {
+    describe(`page ${route.path}`, () => {
       const md = routeMarkdown(route);
 
       it("opens with the visible H1, the canonical URL and the other language", () => {

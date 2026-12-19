@@ -433,44 +433,6 @@ function checkHeaders(dist) {
   }
 }
 
-function htmlFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory()
-      ? htmlFiles(join(dir, entry.name))
-      : entry.name.endsWith(".html")
-        ? [join(dir, entry.name)]
-        : [],
-  );
-}
-
-const markdownLinkRe = /<link\b[^>]*type="text\/markdown"[^>]*>/g;
-
-function checkMarkdownTwins(dist) {
-  const withLink = new Set();
-  for (const routePath of EXPECTED_PATHS) {
-    const htmlPath = join(dist, ...routePath.split("/").filter(Boolean), "index.html");
-    const segments = routePath.split("/").filter(Boolean);
-    const slug = segments.length > 1 ? segments.join("-") : `${segments[0]}-quiz`;
-    const label = `dist${routePath}`;
-    if (!existsSync(htmlPath)) continue;
-    withLink.add(htmlPath);
-    const html = readFileSync(htmlPath, "utf-8");
-    const links = html.match(markdownLinkRe) ?? [];
-    check(links.length === 1, `${label} must have exactly one text/markdown link, found ${links.length}`);
-    const href = links[0]?.match(/href="([^"]*)"/)?.[1];
-    check(href === `${PROD_ORIGIN}/llms/${slug}.md`, `${label} text/markdown link must point to /llms/${slug}.md, got ${href}`);
-    const mdPath = join(dist, "llms", `${slug}.md`);
-    if (!check(existsSync(mdPath), `${label} text/markdown link points to a file missing from the build: llms/${slug}.md`)) continue;
-    const markdown = readFileSync(mdPath, "utf-8");
-    for (const issue of findMarkdownTwinFailures(html, markdown)) check(false, `llms/${slug}.md against ${label}: ${issue}`);
-  }
-  for (const htmlPath of htmlFiles(dist)) {
-    if (withLink.has(htmlPath)) continue;
-    check(!markdownLinkRe.test(readFileSync(htmlPath, "utf-8")), `${htmlPath.replace(dist, "dist")} must not link a text/markdown alternate`);
-    markdownLinkRe.lastIndex = 0;
-  }
-}
-
 function checkLlms(dist) {
   check(existsSync(join(dist, "llms.txt")), "dist/llms.txt missing");
   for (const name of EXPECTED_LLMS) {
@@ -485,7 +447,7 @@ function checkLlms(dist) {
     !existsSync(join(dist, "llms")) || readdirSync(join(dist, "llms")).length === EXPECTED_LLMS.length,
     "dist/llms must hold exactly the generated Markdown files",
   );
-  checkMarkdownTwins(dist);
+  for (const issue of findMarkdownTwinFailures(dist, EXPECTED_PATHS)) check(false, issue);
 }
 
 function main() {
