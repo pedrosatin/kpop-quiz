@@ -5,7 +5,7 @@ import { GroupQuizGame as GroupQuizGameEn } from "./GroupQuizGame.en";
 import { GroupQuizGame as GroupQuizGamePt } from "./GroupQuizGame.pt-BR";
 import { GroupWordSearch as GroupWordSearchEn } from "./GroupWordSearch.en";
 import { GroupWordSearch as GroupWordSearchPt } from "./GroupWordSearch.pt-BR";
-import { getGroupPageCopy, groupPageWordCount } from "../../i18n/group-pages";
+import { getGroupPageCopy, groupFactRevisionLabel, groupPageWordCount } from "../../i18n/group-pages";
 import { groupPageBySlug, groupPageKey, groupPagePath } from "../../lib/group-pages";
 import { SEO_ROUTES } from "../../lib/seo-routes";
 import type { Locale } from "../../lib/quiz-types";
@@ -98,7 +98,7 @@ const startLabel = locale === "pt-BR" ? "Começar o quiz" : "Start the quiz";
               <span>{fact.label}</span>
               {" "}
               <a href={fact.sourceUrl} rel="noopener noreferrer" target="_blank">
-                {locale === "pt-BR" ? `revisão ${fact.revisionId}` : `revision ${fact.revisionId}`}
+                {groupFactRevisionLabel(locale, fact.revisionId)}
               </a>
             </li>
           ))}

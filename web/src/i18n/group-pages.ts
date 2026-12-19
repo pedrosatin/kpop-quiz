@@ -193,3 +193,7 @@ export function groupPageWordCount(copy: GroupPageCopy): number {
   ].join(" ");
   return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
+
+export function groupFactRevisionLabel(locale: Locale, revisionId: number): string {
+  return locale === "pt-BR" ? `revisão ${revisionId}` : `revision ${revisionId}`;
+}

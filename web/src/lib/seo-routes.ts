@@ -85,10 +85,6 @@ export function seoRoute(key: IndexableRouteKey, locale: Locale): SeoRoute {
   return route;
 }
 
-/**
- * File-safe name of a route, e.g. `pt-br-conexoes` or `en-quiz`. The same
- * names are used by web/public/llms/*.md.
- */
 export function seoRouteSlug(route: SeoRoute): string {
   const segments = route.path.split("/").filter(Boolean);
   return segments.length > 1 ? segments.join("-") : `${segments[0]}-quiz`;

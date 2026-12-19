@@ -40,8 +40,8 @@ decididas em 2026-10-19.
    (nenhum texto bilíngue inline em ternário).
 3. **Menu**: o jogo aparece em `PlatformOverview` via `SEO_ROUTES` — não há
    manutenção manual de menu.
-4. **SEO completo**: sitemap (via `SEO_ROUTES`), `llms.txt` + resumos em
-   `web/public/llms/`, cartões OG 1200×630 por rota (ADR 021), GameAbout/FAQ e
+4. **SEO completo**: sitemap (via `SEO_ROUTES`), `llms.txt` e Markdown por rota gerados
+   no build (ADR 061), cartões OG 1200×630 por rota (ADR 021), GameAbout/FAQ e
    skipLinks; invariantes e testes de rotas (`seo-routes.test.ts`, `llms.test.ts`,
    `robots.test.ts`, `platform-overview.test.ts`, `seo:verify`) atualizados.
 5. **GA4 com consentimento**: `AnalyticsGame` incluído, eventos de início,

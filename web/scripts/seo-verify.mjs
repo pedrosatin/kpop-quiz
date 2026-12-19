@@ -459,6 +459,70 @@ function checkHeaders(dist) {
   }
 }
 
+function squash(text) {
+  return text.replaceAll("\u2011", "-").replace(/\s+/g, "");
+}
+
+function markdownSquash(markdown) {
+  return squash(markdown.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replaceAll("**", ""));
+}
+
+function staticRegion(routePath, html) {
+  if (GROUP_PAGE_PATHS.includes(routePath)) {
+    return html.match(/data-testid="group-page-body"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? null;
+  }
+  if (GAME_ABOUT_PATHS.includes(routePath)) return gameAboutHtml(html);
+  return html.match(/<section[^>]*class="platform-overview"[\s\S]*?<\/section>/)?.[0] ?? null;
+}
+
+function htmlFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? htmlFiles(join(dir, entry.name))
+      : entry.name.endsWith(".html")
+        ? [join(dir, entry.name)]
+        : [],
+  );
+}
+
+const markdownLinkRe = /<link\b[^>]*type="text\/markdown"[^>]*>/g;
+
+function checkMarkdownTwins(dist) {
+  const withLink = new Set();
+  for (const routePath of EXPECTED_PATHS) {
+    const htmlPath = join(dist, ...routePath.split("/").filter(Boolean), "index.html");
+    const segments = routePath.split("/").filter(Boolean);
+    const slug = segments.length > 1 ? segments.join("-") : `${segments[0]}-quiz`;
+    const label = `dist${routePath}`;
+    if (!existsSync(htmlPath)) continue;
+    withLink.add(htmlPath);
+    const html = readFileSync(htmlPath, "utf-8");
+    const links = html.match(markdownLinkRe) ?? [];
+    check(links.length === 1, `${label} must have exactly one text/markdown link, found ${links.length}`);
+    const href = links[0]?.match(/href="([^"]*)"/)?.[1];
+    check(href === `${PROD_ORIGIN}/llms/${slug}.md`, `${label} text/markdown link must point to /llms/${slug}.md, got ${href}`);
+    const mdPath = join(dist, "llms", `${slug}.md`);
+    if (!check(existsSync(mdPath), `${label} text/markdown link points to a file missing from the build: llms/${slug}.md`)) continue;
+    const markdown = markdownSquash(readFileSync(mdPath, "utf-8"));
+    const region = staticRegion(routePath, html);
+    if (!check(region !== null, `${label} has no static content region to compare with its Markdown`)) continue;
+    const staticHtml = region.replace(/<astro-island\b[\s\S]*?<\/astro-island>/g, " ");
+    const texts = [...staticHtml.matchAll(/<(h1|h2|h3|p|li|summary)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((match) => textOf(match[2]));
+    const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
+    if (h1 && !html.includes("data-testid=\"home-hub\"")) texts.push(textOf(h1[1]));
+    check(texts.length > 0, `${label} static content has no text to compare`);
+    for (const text of texts) {
+      const needle = squash(text);
+      check(needle === "" || markdown.includes(needle), `llms/${slug}.md lost text from ${label}: "${text.slice(0, 80)}"`);
+    }
+  }
+  for (const htmlPath of htmlFiles(dist)) {
+    if (withLink.has(htmlPath)) continue;
+    check(!markdownLinkRe.test(readFileSync(htmlPath, "utf-8")), `${htmlPath.replace(dist, "dist")} must not link a text/markdown alternate`);
+    markdownLinkRe.lastIndex = 0;
+  }
+}
+
 function checkLlms(dist) {
   check(existsSync(join(dist, "llms.txt")), "dist/llms.txt missing");
   for (const name of EXPECTED_LLMS) {
@@ -469,6 +533,11 @@ function checkLlms(dist) {
       readdirSync(join(dist, "llms")).every((name) => statSync(join(dist, "llms", name)).isFile()),
     "unexpected entries under dist/llms",
   );
+  check(
+    !existsSync(join(dist, "llms")) || readdirSync(join(dist, "llms")).length === EXPECTED_LLMS.length,
+    "dist/llms must hold exactly the generated Markdown files",
+  );
+  checkMarkdownTwins(dist);
 }
 
 function main() {
@@ -494,7 +563,7 @@ function main() {
     for (const failure of failures) console.error(`seo:verify FAIL: ${failure}`);
     process.exit(1);
   }
-  console.log(`seo:verify OK (${env}): root 301 to /pt-br/, 404 page, sitemap ${SITEMAP_PATHS.length} URLs, robots, head tags, OG cards, h1, game text, IndexNow key, _headers, llms.txt, privacy noindex`);
+  console.log(`seo:verify OK (${env}): root 301 to /pt-br/, 404 page, sitemap ${SITEMAP_PATHS.length} URLs, robots, head tags, OG cards, h1, game text, IndexNow key, _headers, llms.txt, Markdown twins, privacy noindex`);
 }
 
 main();

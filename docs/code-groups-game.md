@@ -26,8 +26,8 @@ a classificação de tipo musical (`P31`) do grupo.
 O jogo entrou no ar como piloto `noindex` em `/pt-br/codigo-piloto/` e
 `/en/code-pilot/` e foi promovido a jogo segundo o checklist da
 [ADR 023](decisions/023-promocao-de-piloto-a-jogo.md): BaseLayout com banner
-de consentimento, textos no catálogo bilíngue, menu, sitemap, resumos em
-`web/public/llms/`, cartões OG, GameAbout/FAQ, skipLinks, GA4 com consent,
+de consentimento, textos no catálogo bilíngue, menu, sitemap, Markdown por rota
+gerado no build (ADR 061), cartões OG, GameAbout/FAQ, skipLinks, GA4 com consent,
 estatísticas locais, persistência e compartilhamento. As rotas antigas
 respondem `301` no Cloudflare Pages pelo `web/public/_redirects`.
 
