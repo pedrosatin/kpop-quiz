@@ -14,7 +14,7 @@ O `robots.txt` de produção permitia qualquer agente. O operador decidiu recusa
 2. **Sinal de uso.** O grupo `User-agent: *` declara `Content-Signal: search=yes,ai-train=no,use=reference`.
 3. **Busca e fetchers de usuário continuam liberados.** Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot e Perplexity-User seguem o grupo `*`, com `Disallow: /data/next/` e `Allow: /`. O Markdown da [ADR 061](061-markdown-por-rota-gerado-no-build.md) continua disponível para eles.
 4. **Homologação não muda:** `Disallow: /` para todos.
-5. **Travas.** `robots.test.ts` confere os 32 bloqueados, os agentes liberados e que nenhum agente aparece em dois grupos. `seo:verify` confere uma amostra dos dois lados no `dist`.
+5. **Travas.** `robots.test.ts` confere os 32 bloqueados, os agentes liberados e que nenhum agente aparece em dois grupos. `seo:verify` exige no `dist` exatamente as regras esperadas do grupo `*` e de cada agente citado, e reprova qualquer diretiva a mais.
 
 ## Efeitos além do treino
 

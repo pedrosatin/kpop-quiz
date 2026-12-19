@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRobotsFailures, robotsAllows } from "../../scripts/robots-rules.mjs";
+import { findRobotsFailures, robotsRules } from "../../scripts/robots-rules.mjs";
 import { buildRobotsTxt } from "../lib/robots";
 import { GET } from "../pages/robots.txt";
 
@@ -14,18 +14,15 @@ const SEARCH_AND_USER_AGENTS = [
   "Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User",
   "PerplexityBot", "Perplexity-User", "MistralAI-User", "facebookexternalhit", "Twitterbot",
 ];
-const PAGES = ["/pt-br/", "/en/guess/", "/llms.txt", "/llms/en-guess.md", "/data/manifest.json"];
-
 const production = await (await GET({} as Parameters<typeof GET>[0])).text();
 
 describe("robots.txt", () => {
   it.each(BLOCKED_AGENTS)("blocks the training crawler %s everywhere", (agent) => {
-    for (const path of [...PAGES, "/data/next/"]) expect(robotsAllows(production, agent, path), path).toBe(false);
+    expect(robotsRules(production, agent)).toEqual(["disallow: /"]);
   });
 
-  it.each(SEARCH_AND_USER_AGENTS)("lets %s read the pages but not tomorrow's answers", (agent) => {
-    for (const path of PAGES) expect(robotsAllows(production, agent, path), path).toBe(true);
-    expect(robotsAllows(production, agent, "/data/next/quiz.json")).toBe(false);
+  it.each(SEARCH_AND_USER_AGENTS)("lets %s read the site except tomorrow's answers", (agent) => {
+    expect(robotsRules(production, agent)).toEqual(["disallow: /data/next/", "allow: /"]);
   });
 
   it("names each agent in a single group", () => {
@@ -43,32 +40,44 @@ describe("robots.txt", () => {
   });
 });
 
-describe("robotsAllows", () => {
-  it("prefers the agent's own group, then the longest rule, then Allow", () => {
-    const robots = "User-agent: *\nDisallow: /a/\nAllow: /a/b/\n\nUser-agent: One\nUser-agent: Two\nDisallow: /x\nAllow: /x\n";
-    expect(robotsAllows(robots, "Other", "/a/")).toBe(false);
-    expect(robotsAllows(robots, "Other", "/a/b/c")).toBe(true);
-    expect(robotsAllows(robots, "two", "/a/")).toBe(true);
-    expect(robotsAllows(robots, "One", "/x")).toBe(true);
+describe("robotsRules", () => {
+  it("prefers the agent's own groups, joins repeated ones and skips comments", () => {
+    const robots = "User-agent: *\nDisallow: /a/ # why\n\nUser-agent: One\nUser-agent: Two\nDisallow: /x\n\nUser-agent: two\nAllow: /y\n";
+    expect(robotsRules(robots, "Other")).toEqual(["disallow: /a/"]);
+    expect(robotsRules(robots, "One")).toEqual(["disallow: /x"]);
+    expect(robotsRules(robots, "Two")).toEqual(["disallow: /x", "allow: /y"]);
   });
 });
 
 describe("findRobotsFailures", () => {
+  const staging = buildRobotsTxt(true);
+
   it("accepts the generated files", () => {
     expect(findRobotsFailures(production, "prod")).toEqual([]);
-    expect(findRobotsFailures(buildRobotsTxt(true), "staging")).toEqual([]);
+    expect(findRobotsFailures(staging, "staging")).toEqual([]);
   });
 
   it.each([
-    ["a training crawler let back in", "User-agent: GPTBot", "User-agent: Other", "prod robots.txt must block GPTBot on /en/"],
-    ["game data closed to search", "Disallow: /data/next/", "Disallow: /data/", "prod robots.txt must allow Googlebot on /data/"],
-    ["tomorrow's answers open", "Disallow: /data/next/\n", "", "prod robots.txt must block Googlebot on /data/next/"],
-    ["the sitemap line gone", "Sitemap:", "Map:", "prod robots.txt must reference the sitemap"],
-  ])("reports %s", (_, from, to, failure) => {
-    expect(findRobotsFailures(production.replace(from, to), "prod")).toContain(failure);
+    ["a training crawler let back in", production.replace("User-agent: GPTBot", "User-agent: Other")],
+    ["a listed crawler allowed on one path", production.replace("User-agent: CCBot\n", "User-agent: CCBot\nAllow: /en/\n")],
+    ["a search crawler added to the blocked ones", production.replace("Sitemap:", "User-agent: Googlebot\nDisallow: /\n\nSitemap:")],
+    ["game data closed to everyone", production.replace("/data/next/", "/data/")],
+    ["tomorrow's answers open", production.replace("Disallow: /data/next/\n", "")],
+    ["a page closed by path", production.replace("Allow: /\n", "Allow: /\nDisallow: /pt-br/guess/\n")],
+    ["pages closed by wildcard", production.replace("Allow: /\n", "Allow: /\nDisallow: /en/*\n")],
+    ["a second group for everyone", `${production}\nUser-agent: *\nDisallow: /*$\n`],
+    ["the sitemap line gone", production.replace("Sitemap:", "Map:")],
+    ["another sitemap", production.replace("kpopquiz.online/sitemap", "example.com/sitemap")],
+  ])("reports %s in production", (_, robots) => {
+    expect(robots).not.toBe(production);
+    expect(findRobotsFailures(robots, "prod")).not.toEqual([]);
   });
 
-  it("reports the production file published to staging", () => {
-    expect(findRobotsFailures(production, "staging")).toHaveLength(2);
+  it.each([
+    ["the production file", production],
+    ["a block for Googlebot only", "User-agent: Googlebot\nDisallow: /\n"],
+    ["any sitemap", `${staging}Sitemap: https://example.com/sitemap.xml\n`],
+  ])("reports %s in staging", (_, robots) => {
+    expect(findRobotsFailures(robots, "staging")).not.toEqual([]);
   });
 });
