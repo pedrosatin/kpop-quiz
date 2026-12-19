@@ -1,46 +1,49 @@
-const OPEN_RULES = ["disallow: /data/next/", "allow: /"];
-const BLOCKED_RULES = ["disallow: /"];
+import blockedCrawlers from "../src/data/blocked-crawlers.json" with { type: "json" };
+
+const OPEN_RULES = ["allow: /", "content-signal: search=yes,ai-train=no,use=reference", "disallow: /data/next/"];
+const CLOSED_RULES = ["disallow: /"];
 
 function parseRobots(robots) {
-  const groups = [];
+  const rulesByAgent = new Map();
   const sitemaps = [];
-  let open = false;
+  let agents = [];
+  let inRules = false;
   for (const line of robots.split(/\r?\n/)) {
     const [, field, value] = line.replace(/#.*/, "").match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/) ?? [];
     const name = field?.toLowerCase();
     if (name === "sitemap") sitemaps.push(value);
     else if (name === "user-agent") {
-      if (!open) groups.push({ agents: [], rules: [] });
-      open = true;
-      groups.at(-1).agents.push(value.toLowerCase());
-    } else if (name === "allow" || name === "disallow") {
-      open = false;
-      groups.at(-1)?.rules.push(`${name}: ${value}`);
+      const agent = value.toLowerCase();
+      agents = inRules ? [agent] : [...agents, agent];
+      inRules = false;
+      if (!rulesByAgent.has(agent)) rulesByAgent.set(agent, []);
+    } else if (name) {
+      inRules = true;
+      for (const agent of agents) rulesByAgent.get(agent).push(`${name}: ${value}`);
     }
   }
-  return { groups, sitemaps };
+  return { rulesByAgent, sitemaps };
 }
 
 export function robotsRules(robots, agent) {
-  const { groups } = parseRobots(robots);
-  const rulesOf = (token) => groups.filter((group) => group.agents.includes(token)).flatMap((group) => group.rules);
-  const named = groups.some((group) => group.agents.includes(agent.toLowerCase()));
-  return rulesOf(named ? agent.toLowerCase() : "*");
+  const { rulesByAgent } = parseRobots(robots);
+  return (rulesByAgent.get(agent.toLowerCase()) ?? rulesByAgent.get("*") ?? []).toSorted();
+}
+
+function describeRules(rules) {
+  return rules ? `[${rules.toSorted().join(", ")}]` : "no group";
 }
 
 export function findRobotsFailures(robots, env) {
   const isProd = env === "prod";
-  const { groups, sitemaps } = parseRobots(robots);
-  const blocked = groups.flatMap((group) => group.agents).filter((agent) => agent !== "*");
-  const expected = [
-    ["*", isProd ? OPEN_RULES : BLOCKED_RULES],
-    ...["Googlebot", "OAI-SearchBot", "Claude-User"].map((agent) => [agent, isProd ? OPEN_RULES : BLOCKED_RULES]),
-    ...["GPTBot", "ClaudeBot", "CCBot", ...blocked].map((agent) => [agent, BLOCKED_RULES]),
-  ];
-  const failures = expected
-    .filter(([agent, rules]) => robotsRules(robots, agent).join("\n") !== rules.join("\n"))
-    .map(([agent, rules]) => `${env} robots.txt must give ${agent} exactly [${rules.join(", ")}], got [${robotsRules(robots, agent).join(", ")}]`);
-  const wanted = isProd ? "https://kpopquiz.online/sitemap.xml" : "";
-  if (sitemaps.join() !== wanted) failures.push(`${env} robots.txt must list ${wanted || "no sitemap"}, got ${sitemaps.join() || "none"}`);
+  const { rulesByAgent, sitemaps } = parseRobots(robots);
+  const expected = new Map([["*", isProd ? OPEN_RULES : CLOSED_RULES]]);
+  if (isProd) for (const agent of blockedCrawlers) expected.set(agent.toLowerCase(), CLOSED_RULES);
+  const failures = [...new Set([...expected.keys(), ...rulesByAgent.keys()])]
+    .map((agent) => ({ agent, want: describeRules(expected.get(agent)), got: describeRules(rulesByAgent.get(agent)) }))
+    .filter(({ want, got }) => want !== got)
+    .map(({ agent, want, got }) => `${env} robots.txt must have ${want} for ${agent}, got ${got}`);
+  const sitemap = isProd ? "https://kpopquiz.online/sitemap.xml" : "";
+  if (sitemaps.join() !== sitemap) failures.push(`${env} robots.txt must list ${sitemap || "no sitemap"}, got ${sitemaps.join() || "none"}`);
   return failures;
 }

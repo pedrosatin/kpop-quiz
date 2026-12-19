@@ -22,7 +22,7 @@ describe("robots.txt", () => {
   });
 
   it.each(SEARCH_AND_USER_AGENTS)("lets %s read the site except tomorrow's answers", (agent) => {
-    expect(robotsRules(production, agent)).toEqual(["disallow: /data/next/", "allow: /"]);
+    expect(robotsRules(production, agent)).toEqual(["allow: /", "content-signal: search=yes,ai-train=no,use=reference", "disallow: /data/next/"]);
   });
 
   it("names each agent in a single group", () => {
@@ -45,15 +45,16 @@ describe("robotsRules", () => {
     const robots = "User-agent: *\nDisallow: /a/ # why\n\nUser-agent: One\nUser-agent: Two\nDisallow: /x\n\nUser-agent: two\nAllow: /y\n";
     expect(robotsRules(robots, "Other")).toEqual(["disallow: /a/"]);
     expect(robotsRules(robots, "One")).toEqual(["disallow: /x"]);
-    expect(robotsRules(robots, "Two")).toEqual(["disallow: /x", "allow: /y"]);
+    expect(robotsRules(robots, "Two")).toEqual(["allow: /y", "disallow: /x"]);
   });
 });
 
 describe("findRobotsFailures", () => {
   const staging = buildRobotsTxt(true);
 
-  it("accepts the generated files", () => {
+  it("accepts the generated files, whatever the order of the rules", () => {
     expect(findRobotsFailures(production, "prod")).toEqual([]);
+    expect(findRobotsFailures(production.replace("Disallow: /data/next/\nAllow: /\n", "Allow: /\nDisallow: /data/next/\n"), "prod")).toEqual([]);
     expect(findRobotsFailures(staging, "staging")).toEqual([]);
   });
 
@@ -61,6 +62,9 @@ describe("findRobotsFailures", () => {
     ["a training crawler let back in", production.replace("User-agent: GPTBot", "User-agent: Other")],
     ["a listed crawler allowed on one path", production.replace("User-agent: CCBot\n", "User-agent: CCBot\nAllow: /en/\n")],
     ["a search crawler added to the blocked ones", production.replace("Sitemap:", "User-agent: Googlebot\nDisallow: /\n\nSitemap:")],
+    ["a search crawler in the place of a listed one", production.replace("User-agent: Amazonbot", "User-agent: Bingbot")],
+    ["training allowed by the content signal", production.replace("ai-train=no", "ai-train=yes")],
+    ["a crawl delay", production.replace("Allow: /\n", "Allow: /\nCrawl-delay: 60\n")],
     ["game data closed to everyone", production.replace("/data/next/", "/data/")],
     ["tomorrow's answers open", production.replace("Disallow: /data/next/\n", "")],
     ["a page closed by path", production.replace("Allow: /\n", "Allow: /\nDisallow: /pt-br/guess/\n")],

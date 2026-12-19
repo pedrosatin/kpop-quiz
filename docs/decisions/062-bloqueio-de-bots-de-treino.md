@@ -10,11 +10,11 @@ O `robots.txt` de produção permitia qualquer agente. O operador decidiu recusa
 
 ## Decisão
 
-1. **Bloqueio por agente.** `web/src/lib/robots.ts` gera um grupo `Disallow: /` para cada um dos 32 agentes da lista de referência, sem alterar a lista.
+1. **Bloqueio por agente.** `web/src/lib/robots.ts` gera um grupo `Disallow: /` para cada um dos 32 agentes de `web/src/data/blocked-crawlers.json`, cópia da lista de referência sem alteração.
 2. **Sinal de uso.** O grupo `User-agent: *` declara `Content-Signal: search=yes,ai-train=no,use=reference`.
 3. **Busca e fetchers de usuário continuam liberados.** Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot e Perplexity-User seguem o grupo `*`, com `Disallow: /data/next/` e `Allow: /`. O Markdown da [ADR 061](061-markdown-por-rota-gerado-no-build.md) continua disponível para eles.
 4. **Homologação não muda:** `Disallow: /` para todos.
-5. **Travas.** `robots.test.ts` confere os 32 bloqueados, os agentes liberados e que nenhum agente aparece em dois grupos. `seo:verify` exige no `dist` exatamente as regras esperadas do grupo `*` e de cada agente citado, e reprova qualquer diretiva a mais.
+5. **Travas.** `robots.test.ts` confere os 32 bloqueados, os agentes liberados e que nenhum agente aparece em dois grupos. `seo:verify` exige no `dist` exatamente os agentes da lista, com as regras e o `Content-Signal` esperados. O teste tem a própria cópia da lista: mudá-la pede alterar os dois lugares.
 
 ## Efeitos além do treino
 
