@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { CONSENT_STORAGE_KEY } from "../src/components/Consent/ConsentBanner";
+import { canonicalJson } from "../src/data/daily-artifact";
+import type { StrandsPuzzle } from "../src/lib/strands-types";
 import { expect, test } from "./fixtures/consent-build";
-import { FIXED_REFERENCE_DATE, serveFixedQuiz } from "./helpers/fixed-daily";
+import { FIXED_REFERENCE_DATE, fixedStrands, serveFixedQuiz, serveFixedStrands } from "./helpers/fixed-daily";
 import { holdIslandsAndData, observeLayoutShift, readLayoutShift, resetLayoutShift, settleFrames } from "./helpers/layout-shift";
 import { LOCAL_BUILD_TAG } from "./target";
 
@@ -61,8 +64,14 @@ function below(page: Page, selector = "[data-testid=game-about], .hub-games") {
   }, selector);
 }
 
-async function coldLoad(page: Page, url: string, final: string, belowSelector?: string) {
-  await page.clock.setFixedTime(new Date(`${PUBLISHED_DAY}T18:00:00.000Z`));
+async function coldLoad(
+  page: Page,
+  url: string,
+  final: string,
+  options: { belowSelector?: string; referenceDate?: string } = {},
+) {
+  const { belowSelector, referenceDate = PUBLISHED_DAY } = options;
+  await page.clock.setFixedTime(new Date(`${referenceDate}T18:00:00.000Z`));
   await observeLayoutShift(page);
   const release = await holdIslandsAndData(page);
   await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -74,6 +83,61 @@ async function coldLoad(page: Page, url: string, final: string, belowSelector?: 
   await settleFrames(page);
   return { reserved, final: await below(page, belowSelector), cls: await readLayoutShift(page) };
 }
+
+function signStrandsPuzzle(puzzle: StrandsPuzzle): StrandsPuzzle {
+  const { puzzle_id: _ignored, ...content } = puzzle;
+  const puzzle_id = createHash("sha256").update(JSON.stringify(canonicalJson(content))).digest("hex");
+  return { ...content, puzzle_id };
+}
+
+function strandsWithTheme(
+  base: StrandsPuzzle,
+  theme: { "pt-BR": string; en: string },
+  extraWord = false,
+): StrandsPuzzle {
+  let words = base.words;
+  if (extraWord) {
+    const splitTarget = base.words.find((w) => !w.is_spangram && w.cells.length >= 7)!;
+    const firstPart = splitTarget.word.slice(0, 3);
+    const secondPart = splitTarget.word.slice(3);
+    words = [
+      ...base.words.filter((w) => w !== splitTarget),
+      {
+        ...splitTarget,
+        ...(splitTarget.id !== undefined ? { id: `${splitTarget.id}1` } : {}),
+        word: firstPart,
+        labels: { "pt-BR": firstPart, en: firstPart },
+        cells: splitTarget.cells.slice(0, 3),
+        canonical_name: firstPart,
+      },
+      {
+        ...splitTarget,
+        ...(splitTarget.id !== undefined ? { id: `${splitTarget.id}2` } : {}),
+        word: secondPart,
+        labels: { "pt-BR": secondPart, en: secondPart },
+        cells: splitTarget.cells.slice(3),
+        canonical_name: secondPart,
+      },
+    ];
+  }
+  return signStrandsPuzzle({ ...base, theme, words });
+}
+
+const STRANDS_RESERVE_CASES: Array<{ label: string; puzzle: StrandsPuzzle }> = [
+  { label: "8 words and long theme", puzzle: fixedStrands },
+  {
+    label: "8 words and short theme",
+    puzzle: strandsWithTheme(fixedStrands, { "pt-BR": "Grupos dos anos 2010", en: "2010s Groups" }),
+  },
+  {
+    label: "9 words and extra-long theme",
+    puzzle: strandsWithTheme(
+      fixedStrands,
+      { "pt-BR": "Integrantes do grupo Tomorrow X Together da Coreia", en: "Members of Tomorrow X Together" },
+      true,
+    ),
+  },
+];
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   for (const game of GAMES) {
@@ -90,7 +154,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       page,
       `${consentURL}/pt-br/stray-kids/`,
       "#group-word-search [data-testid=game-board]",
-      "#group-about-heading",
+      { belowSelector: "#group-about-heading" },
     );
     expect(result.cls).toBeLessThan(0.02);
   });
@@ -104,6 +168,22 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
       await expect(page.locator(".consent-banner")).toBeVisible();
       expect(open.cls).toBeLessThan(0.02);
       if (viewport.width === 390) expect(Math.abs(open.final - open.reserved), "what follows the game stays put").toBeLessThanOrEqual(2);
+    });
+  }
+
+  for (const { label, puzzle } of STRANDS_RESERVE_CASES) {
+    test(`strands ${viewport.width}px (${label}): the reserve stays put regardless of theme length or word count`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+      await page.setViewportSize(viewport);
+      await serveFixedStrands(page, { puzzle, guardClock: false });
+      const open = await coldLoad(
+        page,
+        `${consentURL}/pt-br/palavras-conectadas/`,
+        "[data-testid=game-board]",
+        { referenceDate: puzzle.reference_date },
+      );
+      await expect(page.locator(".consent-banner")).toBeVisible();
+      expect(open.cls).toBeLessThan(0.02);
+      expect(Math.abs(open.final - open.reserved), "what follows the game stays put").toBeLessThanOrEqual(2);
     });
   }
 }

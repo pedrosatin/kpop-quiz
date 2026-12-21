@@ -232,15 +232,19 @@ describe("daily set", () => {
     const previousTz = process.env.TZ;
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      for (const [tz, instant] of [
-        ["Asia/Tokyo", "2026-11-11T01:30:00Z"],
-        ["Pacific/Honolulu", "2026-11-11T03:30:00Z"],
+      for (const [tz, instant, expectedDate] of [
+        ["Asia/Tokyo", "2026-11-11T01:30:00Z", "2026-11-10"],
+        ["Pacific/Honolulu", "2026-11-11T03:30:00Z", "2026-11-11"],
       ] as const) {
         localStorage.clear();
         process.env.TZ = tz;
         vi.setSystemTime(new Date(instant));
         const date = dailyReferenceDate();
-        expect(new Date().getDate()).not.toBe(Number(date.slice(8)));
+        expect(date).toBe(expectedDate);
+        const deviceDay = Number(
+          new Intl.DateTimeFormat("en-CA", { timeZone: tz, day: "2-digit" }).format(new Date()),
+        );
+        expect(deviceDay).not.toBe(Number(date.slice(8)));
         finishAllDaily(date);
         rememberAllLines(date);
         const day = Number(date.slice(8));
@@ -248,6 +252,7 @@ describe("daily set", () => {
         expect(buildDailySetShareText(date, "en")?.split("\n")[0]).toBe(`K-pop Quiz · Nov ${day}, 2026`);
       }
     } finally {
+      vi.useRealTimers();
       if (previousTz === undefined) delete process.env.TZ;
       else process.env.TZ = previousTz;
     }
