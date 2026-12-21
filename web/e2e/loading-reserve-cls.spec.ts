@@ -68,9 +68,9 @@ async function coldLoad(
   page: Page,
   url: string,
   final: string,
-  belowSelector?: string,
-  referenceDate: string = PUBLISHED_DAY,
+  options: { belowSelector?: string; referenceDate?: string } = {},
 ) {
+  const { belowSelector, referenceDate = PUBLISHED_DAY } = options;
   await page.clock.setFixedTime(new Date(`${referenceDate}T18:00:00.000Z`));
   await observeLayoutShift(page);
   const release = await holdIslandsAndData(page);
@@ -154,7 +154,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       page,
       `${consentURL}/pt-br/stray-kids/`,
       "#group-word-search [data-testid=game-board]",
-      "#group-about-heading",
+      { belowSelector: "#group-about-heading" },
     );
     expect(result.cls).toBeLessThan(0.02);
   });
@@ -179,8 +179,7 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
         page,
         `${consentURL}/pt-br/palavras-conectadas/`,
         "[data-testid=game-board]",
-        undefined,
-        puzzle.reference_date,
+        { referenceDate: puzzle.reference_date },
       );
       await expect(page.locator(".consent-banner")).toBeVisible();
       expect(open.cls).toBeLessThan(0.02);
