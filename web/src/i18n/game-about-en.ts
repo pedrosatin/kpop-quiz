@@ -6,6 +6,8 @@ const EN_ACCOUNT =
   "No. There is no sign-up and no login. Your streak and stats are saved in your browser. To move them to another device, use export and import in the stats window.";
 const enLanguages = (ptPath: string) =>
   `English and Brazilian Portuguese. The Português link at the top of the page opens the Portuguese version at kpopquiz.online${ptPath}, with the same daily puzzle.`;
+const enNameGuessWordle = (_ptPath: string) =>
+  "Yes. It plays like Wordle with K-pop names: you have 6 guesses to find today's idol or group, and after each guess the tiles turn green, yellow or gray. Everyone gets the same name each day, and a new one goes live at midnight São Paulo time.";
 
 export const gameAbout: GameAboutMessages = {
     dataSourcesDetailsLabel: "For the curious",
@@ -103,7 +105,7 @@ export const gameAbout: GameAboutMessages = {
             answer:
               "Yes. A new name goes live at midnight São Paulo time (03:00 UTC), and everyone gets the same one that day, so shared results can be compared. The archive lists available games from previous days.",
           },
-          { question: "Which languages can I play in?", answer: enLanguages("/pt-br/adivinhe/") },
+          { question: "Is this a K-pop Wordle?", answer: enNameGuessWordle("/pt-br/adivinhe/") },
         ],
       },
       wordSearch: {
