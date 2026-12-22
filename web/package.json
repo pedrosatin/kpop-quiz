@@ -23,6 +23,7 @@
     "test:e2e:prod": "BASE_URL=https://kpopquiz.online playwright test --project=chromium",
     "playwright:install": "playwright install chromium",
     "artifacts:verify": "cd .. && python -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline",
+    "css:verify": "vitest run --config vitest.css.config.ts",
     "seo:verify": "node scripts/seo-verify.mjs",
     "csp:verify": "node scripts/csp-verify.mjs",
     "og:generate": "node scripts/generate-og.mjs",
