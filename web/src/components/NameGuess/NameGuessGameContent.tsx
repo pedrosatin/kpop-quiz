@@ -34,7 +34,7 @@ function usePhysicalKeyboard(
   enabled: boolean,
   submit: () => void,
   removeLetter: () => void,
-  addLetter: (letter: string) => void,
+  addLetter: (letter: string) => boolean,
 ): void {
   useEffect(() => {
     if (!enabled) return;
@@ -49,7 +49,7 @@ function usePhysicalKeyboard(
         removeLetter();
       } else {
         const letter = guessLetterFromKey(e.key);
-        if (letter) addLetter(letter);
+        if (letter && addLetter(letter) && target?.closest(".consent-banner")) target.blur();
       }
     }
 
