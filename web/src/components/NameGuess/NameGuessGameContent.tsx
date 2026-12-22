@@ -14,7 +14,7 @@ import { getMessages } from "../../i18n/registry";
 import { formatCalendarDate } from "../../lib/format-date";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { DailyDone, useDailyMatchDone } from "../Results/DailyDone";
-import { guessLetterFromKey } from "./key-letter";
+import { typeGuessKey } from "./key-letter";
 import { vibrateOnSuccess } from "../../lib/motion";
 
 function isTextEntry(el: HTMLElement): boolean {
@@ -34,7 +34,8 @@ function usePhysicalKeyboard(
   enabled: boolean,
   submit: () => void,
   removeLetter: () => void,
-  addLetter: (letter: string, onAccepted?: () => void) => void,
+  addLetter: (letter: string) => void,
+  canType: boolean,
 ): void {
   useEffect(() => {
     if (!enabled) return;
@@ -48,16 +49,13 @@ function usePhysicalKeyboard(
       } else if (e.key === "Backspace") {
         removeLetter();
       } else {
-        const letter = guessLetterFromKey(e.key);
-        if (letter) addLetter(letter, () => {
-          if (target?.closest(".consent-banner")) target.blur();
-        });
+        typeGuessKey(e.key, target, addLetter, canType);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [enabled, submit, removeLetter, addLetter]);
+  }, [enabled, submit, removeLetter, addLetter, canType]);
 }
 
 function errorText(code: ErrorCode, t: NameGuessTranslations, wordLength: number): string {
@@ -112,7 +110,8 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
   useEffect(() => {
     if (didRevealHint.current) lastHint.current?.focus();
   }, [hintsUsed]);
-  usePhysicalKeyboard(!dayDone && !hintConfirmOpen, submit, removeLetter, addLetter);
+  usePhysicalKeyboard(!dayDone && !hintConfirmOpen, submit, removeLetter, addLetter,
+    status === "playing" && currentInput.length < puzzle.word_length);
 
   const confirmHint = () => {
     closeHintConfirm();

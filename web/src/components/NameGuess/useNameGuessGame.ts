@@ -224,12 +224,8 @@ export function useNameGuessGame(puzzle: NameGuessPuzzle, locale: Locale = "pt-B
   }, [errorMessage]);
 
   const addLetter = useCallback(
-    (char: string, onAccepted?: () => void) => {
-      const accepted = status === "playing" && /^[a-zA-Z]$/.test(char) && currentInput.length < puzzle.word_length;
-      if (accepted) {
-        startAnalytics();
-        onAccepted?.();
-      }
+    (char: string) => {
+      if (status === "playing" && /^[a-zA-Z]$/.test(char) && currentInput.length < puzzle.word_length) startAnalytics();
       dispatch({ type: "addLetter", char, puzzle });
     },
     [puzzle, status, currentInput, startAnalytics]
