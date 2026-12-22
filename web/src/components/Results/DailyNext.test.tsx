@@ -67,6 +67,22 @@ describe("DailyNext", () => {
     localStorage.clear();
   });
 
+  it.each([
+    [0, "2026-11-10", false, false],
+    [1, "2026-11-10", false, false],
+    [2, "2026-11-10", false, true],
+    [2, "2026-11-09", true, true],
+    [2, "2026-11-08", false, true],
+    [2, "2026-11-08", true, false],
+    [2, "2026-11-07", false, false],
+  ] as const)("shows only an active streak (%i, %s, grace used %s)", (currentStreak, lastPlayedDate, graceDayUsed, visible) => {
+    localStorage.setItem("kpop-player-stats-v1", JSON.stringify({
+      version: 1, overall: { currentStreak, lastPlayedDate, graceDayUsed },
+    }));
+    const { container } = render(<DailyNext game="quiz" locale="pt-BR" />);
+    expect(container.querySelector(".daily-next-meta")?.textContent?.includes("Sequência de 2 dias")).toBe(visible);
+  });
+
   it("puts the first game not done today right under the share, then the countdown and the day's progress", async () => {
     recordGameFinish("grid", true, TODAY);
     recordGameFinish("connections", false, TODAY);

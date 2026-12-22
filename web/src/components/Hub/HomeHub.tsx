@@ -1,3 +1,5 @@
+import { activeOverallStreak } from "../../lib/active-streak";
+import { loadPlayerStats } from "../../lib/player-stats";
 import { useState } from "preact/hooks";
 import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
@@ -27,6 +29,7 @@ export function HomeHub({
 }) {
   const messages = getMessages(locale);
   const daily = useDailyGameStates();
+  const streak = daily ? activeOverallStreak(loadPlayerStats().overall, daily.today) : 0;
   const [stage, setStage] = useState<QuizStage>("hub");
 
   return (
@@ -36,6 +39,7 @@ export function HomeHub({
           {daily
             ? `${hubDateLabel(daily.today, locale)} · ${messages.gamesMenuProgress(daily.done, daily.total)}`
             : " "}
+          {streak > 0 && ` · ${messages.activeStreak(streak)}`}
         </p>
         <h1 id="page-title" class="hub-title">{messages.hubTitle}</h1>
       </div>

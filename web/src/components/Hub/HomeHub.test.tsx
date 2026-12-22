@@ -28,9 +28,28 @@ describe("HomeHub", () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     localStorage.clear();
     stageListeners.length = 0;
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [0, "2026-11-10", false, false],
+    [1, "2026-11-10", false, false],
+    [2, "2026-11-10", false, true],
+    [2, "2026-11-09", true, true],
+    [2, "2026-11-08", false, true],
+    [2, "2026-11-08", true, false],
+    [2, "2026-11-07", false, false],
+  ] as const)("shows only an active streak (%i, %s, grace used %s)", (currentStreak, lastPlayedDate, graceDayUsed, visible) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T15:00:00Z"));
+    localStorage.setItem("kpop-player-stats-v1", JSON.stringify({
+      version: 1, overall: { currentStreak, lastPlayedDate, graceDayUsed },
+    }));
+    const { container } = render(<HomeHub locale="en" games={gameNavItems("en", enMessages, "", "quiz")} />);
+    expect(container.querySelector(".hub-meta")?.textContent?.includes("2-day streak")).toBe(visible);
   });
 
   it("serves the heading, the quiz and the other nine games as links in the static HTML", () => {
