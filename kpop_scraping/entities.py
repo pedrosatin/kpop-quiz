@@ -208,6 +208,21 @@ def matching_names(aliases: Iterable[Alias]) -> tuple[str, ...]:
     }
     return tuple(sorted(names, key=lambda name: (-len(name), name)))
 
+def company_names(aliases: Iterable[Alias]) -> frozenset[str]:
+    """Matching names without the aliases that rename the company."""
+    aliases = tuple(aliases)
+    own = {name.casefold() for name in matching_names(a for a in aliases if a.alias_type != "alias")}
+    return frozenset(
+        name
+        for name in matching_names(aliases)
+        if any(_extends(name.casefold(), label) or _extends(label, name.casefold()) for label in own)
+    )
+
+
+def _extends(longer: str, shorter: str) -> bool:
+    return longer == shorter or longer.startswith(f"{shorter} ")
+
+
 def instance_of(entity: Mapping[str, Any]) -> frozenset[str]:
     return frozenset(
         statement.item_id

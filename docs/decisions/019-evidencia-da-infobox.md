@@ -53,3 +53,11 @@ Voltaria a publicar grades com a mesma categoria nos dois eixos, que a ADR-008 r
 - Nomes com outra romanização não correspondem: `Yoo Ho-suk` na infobox não prova `Yoo Ho-seok` no Wikidata. Esses fatos continuam rejeitados.
 - O wikitext segue CC BY-SA, como o resumo. O trecho exibido mantém o link da revisão.
 - O painel de fontes da grade descreve o localizador como "caracteres X a Y do código da página".
+
+## Adendo de 2026-12-21. Gravadora não casa por apelido
+
+O item de gravadora "WM Entertainment" (Q19794482) lista "StrangeLab" como apelido no Wikidata. A infobox do Xlov cita `[[StrangeLab]]`, e a prova foi aceita para a WM: o Conexões publicou o par e a revisão citada não mostrava a gravadora respondida.
+
+Para `record_label`, a prova na infobox ou no resumo aceita o rótulo da entidade. Um apelido vale só quando é esse rótulo encurtado ou estendido por palavras inteiras ("Antenna Music" para Antenna, "VAP" para VAP Inc.). Os outros predicados continuam aceitando qualquer apelido. A regra entra em `text-evidence-v12`. No banco local de 2026-09-29, a do Xlov é a única prova, entre 90 gravadoras aceitas, que ela recusa.
+
+Recusar todo apelido foi descartado: perderia Peppertones (`[[Antenna Music]]`) e S.E.S. (`VAP`). Deixar de fora todo grupo com mais de uma gravadora vigente foi descartado: cortaria pares corretos por causa de um erro na escolha do nome.

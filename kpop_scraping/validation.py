@@ -38,6 +38,8 @@ class ValidationContext:
     person_pages: Mapping[str, WikipediaPage] = field(default_factory=dict)
     person_evidence_statements: frozenset[str] | None = None
     person_evidence_predicates: frozenset[str] = frozenset()
+    # Wikidata aliases mix in names of sister and successor companies.
+    predicate_names: Mapping[str, Mapping[str, tuple[str, ...]]] = field(default_factory=dict)
 
 @dataclass(frozen=True)
 class FactDecision:
@@ -113,12 +115,13 @@ def _wikipedia_search(candidate: FactCandidate, context: ValidationContext) -> _
     if not pages:
         return _PageSearch(())
     person_or_value = candidate.subject_id if predicate == "member_of" else candidate.value_id
+    value_names = context.predicate_names.get(predicate, context.names)
     for page in pages:
         item = text_evidence(
             predicate,
             page,
             context.names.get(group_id or "", ()),
-            context.names.get(person_or_value or "", ()),
+            value_names.get(person_or_value or "", ()),
             candidate.time,
             context.release_performers.get(group_id or "", ()),
         )

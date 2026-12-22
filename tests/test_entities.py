@@ -1,6 +1,8 @@
 import unittest
 
 from kpop_scraping.entities import (
+    Alias,
+    company_names,
     GREGORIAN_CALENDAR,
     TimeValueError,
     canonical_name,
@@ -88,6 +90,17 @@ class EntityParsingTest(unittest.TestCase):
         self.assertEqual(dated.references[0].properties, ("P143",))
         self.assertEqual(undated.start_times, ())
         self.assertEqual(instance_of(entity), frozenset({"Q5"}))
+
+
+class CompanyNamesTest(unittest.TestCase):
+    def test_alias_counts_only_as_a_short_or_long_form_of_a_label(self):
+        aliases = [
+            Alias("Antenna", "en", "label"),
+            Alias("Antenna Music", "en", "alias"),
+            Alias("Antennae", "en", "alias"),
+            Alias("Toy Music", "en", "alias"),
+        ]
+        self.assertEqual(company_names(aliases), {"Antenna", "Antenna Music"})
 
 
 if __name__ == "__main__":
