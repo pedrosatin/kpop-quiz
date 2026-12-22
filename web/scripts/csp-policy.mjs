@@ -160,7 +160,7 @@ export function injectMetaPolicy(html, policy) {
  */
 export function scriptViolations(html, sources) {
   const errors = [];
-  for (const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const [, attrs, body] = match;
     const src = /\ssrc="([^"]+)"/.exec(attrs)?.[1];
     if (src) {

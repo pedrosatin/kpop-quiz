@@ -72,7 +72,7 @@ describe("csp-verify", () => {
   });
 
   it("checks mixed-case script tags against script-src", () => {
-    const dir = site(`/*\n  Content-Security-Policy: default-src 'self'\n`, { "index.html": "<ScRiPt>run()</SCRIPT>" });
+    const dir = site(`/*\n  Content-Security-Policy: default-src 'self'\n`, { "index.html": "<ScRiPt>run()</SCRIPT >" });
     expect(verifyDist(dir).join("\n")).toContain("missing from script-src");
   });
 
