@@ -61,7 +61,6 @@ const NAME_GUESS_AREAS = [
   ".name-guess .game-layout",
   ".name-guess-play",
   ".name-guess-hud",
-  ".name-guess-toast",
   ".virtual-keyboard",
   ".name-guess-result",
   ".name-guess-options",
@@ -112,7 +111,7 @@ describe("board and side panel layout", () => {
     const right = rows.slice(0, -1).map((row) => row[1]).filter((name) => name && name !== ".");
     expect(right).toEqual(["hud", "options"]);
     expect(area(".name-guess-hud")).toBe("hud");
-    expect(area(".name-guess-toast")).toBe("hud");
+    expect(area(".name-guess-toast")).toBeUndefined();
     expect(area(".name-guess-result")).toBe("result");
     expect(area(".name-guess-options")).toBe("options");
   });
