@@ -11,3 +11,15 @@ export function guessLetterFromKey(key: string): string | null {
   const letter = normalizeCrosswordText(key);
   return /^[A-Z]$/.test(letter) ? letter : null;
 }
+
+export function typeGuessKey(
+  key: string,
+  target: HTMLElement | null,
+  addLetter: (letter: string) => void,
+  canType: boolean,
+): void {
+  const letter = guessLetterFromKey(key);
+  if (!letter) return;
+  addLetter(letter);
+  if (canType && target?.closest(".consent-banner")) target.blur();
+}
