@@ -71,6 +71,11 @@ describe("csp-verify", () => {
     expect(result.stderr).toContain("Report-Only");
   });
 
+  it("checks mixed-case script tags against script-src", () => {
+    const dir = site(`/*\n  Content-Security-Policy: default-src 'self'\n`, { "index.html": "<ScRiPt>run()</SCRIPT data-test>" });
+    expect(verifyDist(dir).join("\n")).toContain("missing from script-src");
+  });
+
   it("fails when an inline script is missing from script-src", () => {
     const result = runVerify(site(`/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n`));
     expect(result.status).toBe(1);
@@ -205,7 +210,7 @@ describe("staging meta policy", () => {
 
   it("rejects a meta policy that differs from _headers or follows a script", () => {
     const stale = PAGE.replace('<meta charset="UTF-8">', `<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src *">`);
-    const late = PAGE.replace("</head>", `<meta http-equiv="Content-Security-Policy" content="${stagingMetaPolicy(POLICY)}"></head>`);
+    const late = PAGE.replaceAll("script>", "ScRiPt>").replace("</head>", `<meta http-equiv="Content-Security-Policy" content="${stagingMetaPolicy(POLICY)}"></head>`);
     const dir = site(`/*\n  Content-Security-Policy: ${POLICY}\n`, { "stale.html": stale, "late.html": late });
     const errors = verifyDist(dir);
     expect(errors.some((error: string) => error.includes("stale.html") && error.includes("differs from _headers"))).toBe(true);
