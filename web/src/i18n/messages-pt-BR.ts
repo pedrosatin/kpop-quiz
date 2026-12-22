@@ -681,6 +681,7 @@ export const messages: Messages = {
     gamesMenuButton: "Jogos",
     gamesMenuLabel: (done, total) => `Jogos de hoje, ${done} de ${total} feitos`,
     gamesMenuTitle: "Jogos de hoje",
+    activeStreak: days => `Sequência de ${days} dias`,
     gamesMenuProgress: (done, total) => `${done} de ${total} feitos`,
     gamesMenuClose: "Fechar a lista de jogos",
     gameStatePlaying: "Em andamento",

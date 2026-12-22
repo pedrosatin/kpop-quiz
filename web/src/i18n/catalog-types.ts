@@ -484,6 +484,7 @@ export interface Messages {
   gamesMenuButton: string;
   gamesMenuLabel: (done: number, total: number) => string;
   gamesMenuTitle: string;
+  activeStreak: (days: number) => string;
   gamesMenuProgress: (done: number, total: number) => string;
   gamesMenuClose: string;
   gameStatePlaying: string;

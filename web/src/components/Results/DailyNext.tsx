@@ -12,12 +12,13 @@ import {
 } from "../../lib/daily-set";
 import { completedDailyGames, DAILY_DONE_EVENT, dailyGamePath, formatCountdown, nextDailyGame, statsGameId } from "../../lib/daily-progress";
 import { trackDailySetComplete } from "../../lib/game-analytics";
-import { loadPlayerStats } from "../../lib/player-stats";
+import { activeOverallStreak, loadPlayerStats } from "../../lib/player-stats";
 import type { Locale } from "../../lib/quiz-types";
 import { seoGameName } from "../../lib/seo-routes";
 import { useGameShareAction } from "./use-game-share-action";
 
 interface Plan {
+  streak: number;
   next: SeoRouteKey | null;
   deadline: number;
   setComplete: boolean;
@@ -86,6 +87,7 @@ export function DailyNext({
       }
       const stats = loadPlayerStats();
       setPlan({
+        streak: activeOverallStreak(stats.overall, today),
         next: nextDailyGame(game, done),
         deadline: start.getTime() + secondsUntilNextDaily(start) * 1000,
         setComplete,
@@ -172,6 +174,7 @@ export function DailyNext({
         </div>
       )}
       <div class="daily-next-meta">
+        {plan.streak > 0 && <p class="daily-next-progress">{messages.activeStreak(plan.streak)}</p>}
         {secondsLeft > 0 ? (
           <p class="daily-next-countdown" aria-live="off">{messages.dailyNextIn(formatCountdown(secondsLeft))}</p>
         ) : (
