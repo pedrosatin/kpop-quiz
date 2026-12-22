@@ -653,6 +653,31 @@ class FactPipelineTest(unittest.TestCase):
             extract_facts(repository, FixtureWikidataClient(fixture), wikitext_client=wikitext_client)
         self.assertEqual(len(wikitext_client.calls), 1)
 
+    def test_infobox_label_needs_the_label_entity_name_not_an_alias(self):
+        fixture, page_id = self._fixture_without_member_sentence()
+        label = copy.deepcopy(fixture["subject_profile"][TWICE]["claims"]["P264"][0])
+        label["id"] = f"{WONDER_GIRLS}$label"
+        label.pop("references")
+        fixture["subject_profile"][WONDER_GIRLS]["claims"]["P264"] = [label]
+        fixture["label_profile"]["Q483238"]["aliases"]["en"].append({"language": "en", "value": "StrangeLab"})
+
+        for cited, expected in (("StrangeLab", "rejected"), ("JYP Entertainment", "accepted")):
+            wikitext = f"{{{{Infobox musical artist\n| label = [[{cited}]]\n}}}}\n"
+            client = FixtureWikitextClient(fixture, {page_id: wikitext})
+            database = Repository(self.root / f"{expected}.db", raw_dir=self.root / f"{expected}-raw")
+            with self.subTest(cited=cited), database as repository:
+                build_catalog(repository, fixture)
+                extract_facts(repository, FixtureWikidataClient(fixture), wikitext_client=client)
+                status = scalar(
+                    repository,
+                    """
+                    SELECT f.status FROM facts f JOIN entities s ON s.id = f.subject_entity_id
+                    WHERE f.predicate = 'record_label' AND s.wikidata_id = ?
+                    """,
+                    (WONDER_GIRLS,),
+                )
+                self.assertEqual(status, expected)
+
     def test_changed_wikitext_for_the_same_revision_is_rejected(self):
         fixture, page_id = self._fixture_without_member_sentence()
         with self.repository() as repository:
