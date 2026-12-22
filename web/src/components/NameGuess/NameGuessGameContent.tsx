@@ -34,9 +34,10 @@ function usePhysicalKeyboard(
   enabled: boolean,
   submit: () => void,
   removeLetter: () => void,
-  addLetter: (letter: string) => void,
-  canType: boolean,
+  input: { addLetter: (letter: string) => void; status: string; currentInput: string; puzzle: NameGuessPuzzle },
 ): void {
+  const { addLetter, status, currentInput, puzzle } = input;
+  const canType = status === "playing" && currentInput.length < puzzle.word_length;
   useEffect(() => {
     if (!enabled) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -110,8 +111,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
   useEffect(() => {
     if (didRevealHint.current) lastHint.current?.focus();
   }, [hintsUsed]);
-  usePhysicalKeyboard(!dayDone && !hintConfirmOpen, submit, removeLetter, addLetter,
-    status === "playing" && currentInput.length < puzzle.word_length);
+  usePhysicalKeyboard(!dayDone && !hintConfirmOpen, submit, removeLetter, { addLetter, status, currentInput, puzzle });
 
   const confirmHint = () => {
     closeHintConfirm();
