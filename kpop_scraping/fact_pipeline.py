@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from itertools import islice
 
 from .catalog import MUSICAL_GROUP_CLASSES
-from .entities import extract_aliases, instance_of, matching_names
+from .entities import company_names, extract_aliases, instance_of, matching_names
 from .evidence import WikipediaPage, assess_references
 from .fact_limits import (
     FactTruncation,
@@ -211,7 +211,7 @@ class _Run:
 
         context = ValidationContext(
             names=state.names,
-            label_names=state.label_names,
+            predicate_names={"record_label": state.label_names},
             entity_types=state.entity_types,
             group_pages=pages,
             countries=frozenset(countries),
@@ -311,18 +311,18 @@ class _Run:
             document, snapshot_id, profile.name, entity_type, source_page_id
         )
         aliases = extract_aliases(document.payload)
-        label_names = matching_names(a for a in aliases if a.alias_type != "alias")
         names, name_cut = cap_matching_names(
             matching_names(aliases),
             document.wikidata_id,
         )
         if name_cut is not None:
             self.state.truncations.append(name_cut)
+        own_names = company_names(aliases)
         for key in {requested_id, document.wikidata_id}:
             self.state.entity_ids[key] = entity_id
             self.state.entity_types[key] = stored_type
             self.state.names[key] = names
-            self.state.label_names[key] = label_names
+            self.state.label_names[key] = tuple(n for n in names if n in own_names)
         return entity_id
 
     def _cap_group_memberships(self) -> None:

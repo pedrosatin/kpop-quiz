@@ -661,10 +661,10 @@ class FactPipelineTest(unittest.TestCase):
         fixture["subject_profile"][WONDER_GIRLS]["claims"]["P264"] = [label]
         fixture["label_profile"]["Q483238"]["aliases"]["en"].append({"language": "en", "value": "StrangeLab"})
 
-        for cited, expected in (("StrangeLab", "rejected"), ("JYP Entertainment", "accepted")):
+        for cited, expected in (("StrangeLab", "rejected"), ("JYP", "accepted"), ("JYP Entertainment", "accepted")):
             wikitext = f"{{{{Infobox musical artist\n| label = [[{cited}]]\n}}}}\n"
             client = FixtureWikitextClient(fixture, {page_id: wikitext})
-            database = Repository(self.root / f"{expected}.db", raw_dir=self.root / f"{expected}-raw")
+            database = Repository(self.root / f"{cited}.db", raw_dir=self.root / f"{cited}-raw")
             with self.subTest(cited=cited), database as repository:
                 build_catalog(repository, fixture)
                 extract_facts(repository, FixtureWikidataClient(fixture), wikitext_client=client)
