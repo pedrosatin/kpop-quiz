@@ -160,7 +160,7 @@ export function injectMetaPolicy(html, policy) {
  */
 export function scriptViolations(html, sources) {
   const errors = [];
-  for (const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+  for (const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const [, attrs, body] = match;
     const src = /\ssrc="([^"]+)"/.exec(attrs)?.[1];
     if (src) {
@@ -218,7 +218,7 @@ export function verifyDist(dist, { requireMeta = false } = {}) {
     for (const error of scriptViolations(html, scriptSources(meta))) {
       errors.push(`${file}: ${error} in the meta Content-Security-Policy`);
     }
-    const script = html.search(/<script[\s>]/);
+    const script = html.search(/<script[\s>]/i);
     if (script !== -1 && script < html.search(META_TAG)) {
       errors.push(`${file}: a script comes before the Content-Security-Policy meta tag`);
     }
