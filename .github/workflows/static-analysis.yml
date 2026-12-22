@@ -54,8 +54,27 @@ jobs:
         working-directory: web
       - run: python -m pip install --require-hashes --only-binary ':all:' -r requirements-lint.txt
       - uses: ./.github/actions/qlty
+        id: qlty
       - name: Compare the pull request with its base
         run: python scripts/static_gate.py --base HEAD^1
+      - name: Show loosened rules
+        if: ${{ !cancelled() && steps.qlty.outcome == 'success' }}
+        uses: pedrosatin/.github/rule-changes@6c4352be55f1a0a1732c3338e2f94e8bc706c94a # v1.0.0
+        with:
+          base: HEAD^1
+          link: web/.astro
+          checker: |
+            .github/workflows/static-analysis.yml
+            .github/actions/qlty/action.yml
+            scripts/check_comments.py
+            scripts/static_gate.py
+            scripts/static_gate_parsers.py
+            scripts/static_gate_symbols.py
+          recheck: |
+            ruff.toml: python scripts/static_gate.py --base "$BASE" --tool ruff
+            .qlty/qlty.toml: python scripts/static_gate.py --base "$BASE" --tool qlty
+            web/.oxlintrc.json: python scripts/static_gate.py --base "$BASE" --tool oxlint
+            web/knip.json: python scripts/static_gate.py --base "$BASE" --tool knip
 
   full-report:
     name: Full report
