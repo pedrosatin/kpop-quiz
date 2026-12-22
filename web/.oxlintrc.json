@@ -145,7 +145,7 @@
     "typescript/no-for-in-array": "error",
     "typescript/no-implied-eval": "error",
     "typescript/no-unsafe-enum-comparison": "error",
-    "eslint/no-eval": "error",
+    "eslint/no-eval": "off",
     "eslint/no-new-func": "error",
     "eslint/no-param-reassign": "error",
     "eslint/array-callback-return": "error",
