@@ -198,6 +198,7 @@ class ReusedSearchTest(unittest.TestCase):
         candidates = group_fact_candidates(GROUP, {"claims": {"P264": statements}}).candidates
         context = ValidationContext(
             names={GROUP: ("Twice",), "Q30": ("JYP Entertainment",)},
+            label_names={"Q30": ("JYP Entertainment",)},
             entity_types={"Q30": "organization"},
             group_pages={GROUP: page},
         )

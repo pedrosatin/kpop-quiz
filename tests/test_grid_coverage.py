@@ -59,7 +59,7 @@ def decide(subject: str, claims: dict, page: WikipediaPage, names: dict[str, tup
     extracted = group_fact_candidates(subject, {"id": subject, "claims": claims})
     types = {value: "organization" for value in names if value != subject}
     context = ValidationContext(
-        names=names, entity_types={subject: "group", **types}, group_pages={subject: page}
+        names=names, label_names=names, entity_types={subject: "group", **types}, group_pages={subject: page}
     )
     return validate_facts(extracted.candidates, context)
 
