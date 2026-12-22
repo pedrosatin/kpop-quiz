@@ -1,4 +1,5 @@
-import { activeOverallStreak, loadPlayerStats } from "../../lib/player-stats";
+import { activeOverallStreak } from "../../lib/active-streak";
+import { loadPlayerStats } from "../../lib/player-stats";
 import { useState } from "preact/hooks";
 import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
