@@ -486,7 +486,7 @@ export const messages: Messages = {
       backspace: "Apagar",
       notEnoughLetters: "Preencha todas as letras.",
       tooManyLetters: (length) => `O nome de hoje tem ${length} letras.`,
-      notInWordList: "Esse nome não está na lista de palpites aceitos.",
+      notInWordList: "Digite um idol ou grupo de K-pop da lista, sem espaços.",
       alreadyGuessed: "Você já tentou essa palavra.",
       wonTitle: "Você acertou!",
       lostTitle: "Não foi dessa vez",

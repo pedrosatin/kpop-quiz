@@ -152,3 +152,23 @@ test.describe("name guess keyboard input", () => {
     expect(reduced).toBeLessThan(20);
   });
 });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`invalid name leaves attempts and keyboard in place at ${viewport.width}px`, async ({ page, baseURL }) => {
+    await page.setViewportSize(viewport);
+    await serveFixedNameGuess(page);
+    await page.goto(joinBaseUrl(baseURL!, "/en/guess/"));
+    await expectBoardDirectReady(page);
+    const keyboard = page.locator(".virtual-keyboard");
+    await page.keyboard.type("Z".repeat(fixedNameGuess.word_length));
+    const before = await keyboard.boundingBox();
+    await page.keyboard.press("Enter");
+    const toast = page.locator(".name-guess-toast");
+    await expect(toast).toBeVisible();
+    const error = (await toast.boundingBox())!;
+    const hud = (await page.locator(".name-guess-hud").boundingBox())!;
+    expect(error.y + error.height <= hud.y || error.y >= hud.y + hud.height ||
+      error.x + error.width <= hud.x || error.x >= hud.x + hud.width).toBe(true);
+    expect((await keyboard.boundingBox())!.y).toBe(before!.y);
+  });
+}

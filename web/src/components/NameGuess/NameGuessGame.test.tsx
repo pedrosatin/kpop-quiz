@@ -462,7 +462,7 @@ describe("NameGuessGame component", () => {
     expect(screen.queryByRole("button", { name: tPt.showSource })).not.toBeInTheDocument();
   });
 
-  it("shows the error over the HUD in the bar, away from the board, and announces it from the bar", () => {
+  it("shows the error on the board, and announces it from the bar", () => {
     render(<NameGuessGame locale="pt-BR" puzzle={puzzle} />);
 
     typeGuess("T");
@@ -474,9 +474,8 @@ describe("NameGuessGame component", () => {
     expect(toast).toHaveTextContent(tPt.notEnoughLetters);
     expect(toast).toHaveAttribute("aria-hidden", "true");
     // It sits right after the HUD it covers, never over the rows.
-    expect(toast!.closest(".game-actions")).not.toBeNull();
-    expect(toast!.previousElementSibling).toHaveClass("game-hud");
-    expect(toast!.closest(".name-guess-play")).toBeNull();
+    expect(toast!.closest(".name-guess-play")).not.toBeNull();
+    expect(toast!.closest(".game-actions")).toBeNull();
     expect(live.contains(toast)).toBe(false);
   });
 

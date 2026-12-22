@@ -474,7 +474,7 @@ export const messages: Messages = {
       backspace: "Delete",
       notEnoughLetters: "Fill in every letter.",
       tooManyLetters: (length) => `Today's name has ${length} letters.`,
-      notInWordList: "That name isn't on the list of accepted guesses.",
+      notInWordList: "Use a K-pop idol or group name from the list, without spaces.",
       alreadyGuessed: "You already tried that word.",
       wonTitle: "You got it!",
       lostTitle: "Not this time",

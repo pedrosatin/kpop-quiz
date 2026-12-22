@@ -168,6 +168,11 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
     >
       <div class="game-layout">
         <div class="name-guess-play">
+          {errorDisplay && (
+            <p class="alert-error name-guess-toast" aria-hidden="true">
+              {errorDisplay}
+            </p>
+          )}
           <NameGuessBoard
             wordLength={puzzle.word_length}
             maxAttempts={puzzle.max_attempts}
@@ -190,11 +195,6 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
                 {t.attemptsLeft}: {attemptsRemaining}/{puzzle.max_attempts}
               </p>
             </div>
-            {errorDisplay && (
-              <p class="alert-error name-guess-toast" aria-hidden="true">
-                {errorDisplay}
-              </p>
-            )}
             <div class="game-actions-message visually-hidden" role="status" aria-live="polite">
               {errorDisplay && <p>{errorDisplay}</p>}
               {shareMessage}
