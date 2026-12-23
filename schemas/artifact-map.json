@@ -30,6 +30,10 @@
       "list_entry": "crossword-publication.<date>.json"
     },
     {
+      "regex": "^crossword-history\\.\\d{4}-\\d{2}-\\d{2}\\.[0-9a-f]{64}\\.json$",
+      "list_entry": "crossword-history.<date>.<sha256>.json"
+    },
+    {
       "regex": "^catalog\\..+\\.json$",
       "list_entry": "catalog.<locale>.<mode>.<sha256>.json"
     },
@@ -69,6 +73,7 @@
     "manifest-v3.json",
     "catalog-manifest-v1.json",
     "crossword-publication.<date>.json",
+    "crossword-history.<date>.<sha256>.json",
     "catalog.<locale>.<mode>.<sha256>.json",
     "map-pilot/**"
   ],

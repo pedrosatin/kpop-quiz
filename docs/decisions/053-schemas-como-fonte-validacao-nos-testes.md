@@ -58,6 +58,7 @@ Embutir Ajv no navegador acrescentava ~35 KB por ilha sem cobrir essas regras: o
    - `manifest.json`, `manifest-v2.json` e `manifest-v3.json` das sessões do Quiz;
    - `daily-set.json`;
    - registros `crossword-publication.<data>.json` (o envelope diário usa `crossword-daily-v1.json`);
+   - cópias `crossword-history.<data>.<sha256>.json` dos registros de Cruzadinha substituídos;
    - conjunto do Mapa (`data/map-pilot/`, contrato na ADR 015), quando publicado.
 
 6. **Rejeição do Ajv no navegador.** Os números do protótipo justificam a recusa: +35 KB na ilha de Conexões sem cobrir as quatro divergências que a guarda manual já recusa. Tickets 04 a 06 (migrar carregadores para validadores gerados) são `wontfix`.

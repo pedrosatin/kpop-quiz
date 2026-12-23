@@ -23,6 +23,7 @@ from tests.published_schema_map import (
     WEB_DATA_ROOT,
     classify_directory,
     load_artifact_map,
+    resolve_artifact,
 )
 from tests.test_grid_schema import sample_intersection_grid
 from tests.test_web_publish import build_code_groups_puzzle
@@ -107,6 +108,7 @@ class PublishedSchemasTest(unittest.TestCase):
             [
                 "catalog-manifest-v1.json",
                 "catalog.<locale>.<mode>.<sha256>.json",
+                "crossword-history.<date>.<sha256>.json",
                 "crossword-publication.<date>.json",
                 "daily-set.json",
                 "manifest-v2.json",
@@ -194,6 +196,27 @@ class PublishedSchemasTest(unittest.TestCase):
             target.write_text(json.dumps(payload) + "\n", encoding="utf-8")
             restored = validate_data_dir(output)
             self.assertEqual(restored, [], msg="\n".join(restored))
+
+    def test_crossword_history_archive_is_classified_in_next_and_main(self):
+        name = f"crossword-history.2026-12-17.{'0a' * 32}.json"
+        for relative_path in (f"next/{name}", name):
+            with (
+                self.subTest(relative_path=relative_path),
+                tempfile.TemporaryDirectory(prefix="published_schemas_hist_") as directory,
+            ):
+                target = Path(directory) / relative_path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("{}\n", encoding="utf-8")
+                self.assertEqual(validate_data_dir(Path(directory)), [])
+
+    def test_crossword_history_name_off_pattern_fails_classification(self):
+        for name in (
+            f"crossword-history.2026-12-17.{'0a' * 31}.json",
+            f"crossword-history.2026-12-17.{'0A' * 32}.json",
+            f"crossword-history.{'0a' * 32}.json",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(resolve_artifact(f"next/{name}"), {"kind": "unknown"})
 
     def test_unknown_artifact_fails_classification(self):
         with tempfile.TemporaryDirectory(prefix="published_schemas_unk_") as directory:
