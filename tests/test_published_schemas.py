@@ -200,12 +200,14 @@ class PublishedSchemasTest(unittest.TestCase):
     def test_crossword_history_archive_is_classified_in_next_and_main(self):
         name = f"crossword-history.2026-12-17.{'0a' * 32}.json"
         for relative_path in (f"next/{name}", name):
-            with self.subTest(relative_path=relative_path):
-                with tempfile.TemporaryDirectory(prefix="published_schemas_hist_") as directory:
-                    target = Path(directory) / relative_path
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text("{}\n", encoding="utf-8")
-                    self.assertEqual(validate_data_dir(Path(directory)), [])
+            with (
+                self.subTest(relative_path=relative_path),
+                tempfile.TemporaryDirectory(prefix="published_schemas_hist_") as directory,
+            ):
+                target = Path(directory) / relative_path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("{}\n", encoding="utf-8")
+                self.assertEqual(validate_data_dir(Path(directory)), [])
 
     def test_crossword_history_name_off_pattern_fails_classification(self):
         for name in (
