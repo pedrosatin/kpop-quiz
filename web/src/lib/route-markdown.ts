@@ -4,8 +4,9 @@ import type { GameAboutKey } from "../i18n/game-about";
 import { getGroupPageCopy, groupFactRevisionLabel } from "../i18n/group-pages";
 import { isGroupPageKey } from "./group-pages";
 import type { Locale } from "./quiz-types";
+import { ARCHIVE_GAMES, ARCHIVE_PATHS } from "./daily-archive";
 import { RELATED_GAMES, RELATED_GAMES_HEADING } from "./related-games";
-import { SEO_ROUTES, seoAbsoluteUrl, seoRoute, seoRouteSlug, type SeoRoute } from "./seo-routes";
+import { SEO_ROUTES, seoAbsoluteUrl, seoGameName, seoRoute, seoRouteSlug, type SeoRoute } from "./seo-routes";
 import { MAP_SOURCES_NOTE, WIKIDATA_SOURCE, WIKIPEDIA_SOURCE } from "./site-sources";
 
 const GAME_FIELD_PREFIX = {
@@ -63,6 +64,9 @@ function gameCards(route: SeoRoute, messages: Messages, keys: readonly SeoRouteK
 function homeBody(route: SeoRoute, messages: Messages): string[] {
   const { overview } = messages;
   const gameKeys = SEO_ROUTES.filter((r) => r.locale === route.locale).map((r) => r.key);
+  const archiveLinks = ARCHIVE_GAMES.map((game) =>
+    `- ${link(seoGameName(game, messages), seoAbsoluteUrl(ARCHIVE_PATHS[game][route.locale]))}`,
+  );
   return [
     ...header(route, messages.hubTitle),
     `## ${overview.title}`,
@@ -83,6 +87,10 @@ function homeBody(route: SeoRoute, messages: Messages): string[] {
     `### ${overview.recordsTitle}`,
     "",
     overview.recordsBody,
+    "",
+    `## ${overview.archivesTitle}`,
+    "",
+    ...archiveLinks,
     "",
   ];
 }

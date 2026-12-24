@@ -173,6 +173,7 @@ export const messages: Messages = {
       quizTitle: "How the 10-question quiz works",
       recordsTitle: "Sources and browser storage",
       recordsBody: "Quiz questions link to Wikipedia or Wikidata revisions and identify where the fact appears in the source. The map game uses BLACKPINK's official tour schedule and MusicBrainz references. Statistics and preferences are saved in this browser; clearing local data removes those records.",
+      archivesTitle: "Past puzzles",
     },
     eyebrow: "10 questions · multiple choice",
     title: "Free online K-pop quiz",
@@ -728,9 +729,14 @@ export const messages: Messages = {
       listLabel: "Published days, newest first",
       empty: "No past days yet. Today's board shows up here tomorrow.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `${ARCHIVE_LIST_TITLE_EN[game]}: play past puzzles`,
+      metaTitle: (game) =>
+        game === "nameGuess"
+          ? "K-pop Wordle archive: play past puzzles"
+          : `${ARCHIVE_LIST_TITLE_EN[game]}: play past puzzles`,
       metaDescription: (game) =>
-        `Every past K-pop ${ARCHIVE_DAY_NAME_EN[game]} board, newest first. Play any day; archive games don't count toward your streak.`,
+        game === "nameGuess"
+          ? "Play as many past K-pop Wordle days as you want. Newest first; archive games stay off your streak."
+          : `Every past K-pop ${ARCHIVE_DAY_NAME_EN[game]} board, newest first. Play any day; archive games don't count toward your streak.`,
       dayTitle: (game, number, date) =>
         number === null
           ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`

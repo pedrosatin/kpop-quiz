@@ -1,7 +1,8 @@
 ---
 import type { Locale } from "../lib/quiz-types";
 import { getMessages } from "../i18n/catalog";
-import { SEO_ROUTES } from "../lib/seo-routes";
+import { ARCHIVE_GAMES, ARCHIVE_PATHS } from "../lib/daily-archive";
+import { SEO_ROUTES, seoGameName } from "../lib/seo-routes";
 
 interface Props {
   locale: Locale;
@@ -11,6 +12,10 @@ const { locale } = Astro.props;
 const messages = getMessages(locale);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const games = SEO_ROUTES.filter((route) => route.locale === locale);
+const archives = ARCHIVE_GAMES.map((game) => ({
+  href: `${base}${ARCHIVE_PATHS[game][locale]}`,
+  label: seoGameName(game, messages),
+}));
 ---
 <section class="platform-overview" aria-labelledby="overview-title">
   <h2 id="overview-title">{messages.overview.title}</h2>
@@ -38,4 +43,10 @@ const games = SEO_ROUTES.filter((route) => route.locale === locale);
       <p>{messages.overview.recordsBody}</p>
     </div>
   </div>
+  <h2 id="overview-archives">{messages.overview.archivesTitle}</h2>
+  <ul class="platform-archive-list" aria-labelledby="overview-archives">
+    {archives.map((archive) => (
+      <li><a href={archive.href}>{archive.label}</a></li>
+    ))}
+  </ul>
 </section>

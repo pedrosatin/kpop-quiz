@@ -185,6 +185,7 @@ export const messages: Messages = {
       quizTitle: "Como funciona o quiz de 10 perguntas",
       recordsTitle: "Fontes e progresso no navegador",
       recordsBody: "As perguntas do quiz apontam para revisões da Wikipedia ou do Wikidata, com o local do fato na fonte. O jogo de mapa usa a agenda oficial da turnê BLACKPINK e referências do MusicBrainz. As estatísticas e preferências ficam salvas neste navegador; limpar seus dados locais apaga esses registros.",
+      archivesTitle: "Jogos anteriores",
     },
     eyebrow: "10 perguntas · múltipla escolha",
     title: "Quiz de K-pop online grátis em português",
@@ -741,9 +742,14 @@ export const messages: Messages = {
       listLabel: "Dias publicados, do mais recente ao mais antigo",
       empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `${ARCHIVE_DAY_NAME_PT[game]} de K-pop: jogos anteriores`,
+      metaTitle: (game) =>
+        game === "nameGuess"
+          ? "Wordle de K-pop: jogos anteriores"
+          : `${ARCHIVE_DAY_NAME_PT[game]} de K-pop: jogos anteriores`,
       metaDescription: (game) =>
-        `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
+        game === "nameGuess"
+          ? "Jogue quantos dias anteriores do Wordle de K-pop quiser. Do mais recente ao mais antigo; o arquivo não conta na sequência."
+          : `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
       dayTitle: (game, number, date) =>
         number === null
           ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`

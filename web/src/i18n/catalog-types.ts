@@ -183,6 +183,7 @@ export interface Messages {
     quizTitle: string;
     recordsTitle: string;
     recordsBody: string;
+    archivesTitle: string;
   };
   eyebrow: string;
   title: string;
