@@ -14,8 +14,9 @@ import {
   noteDailyBoard,
   preferNextDaily,
   sha256Hex,
+  preferredDailyDates,
+  tryPreferredDailyLoad,
 } from "./daily-artifact";
-import { preferredDailyPath } from "./published-daily-dates";
 
 export type StrandsArtifactKind = "missing" | "invalid" | "incompatible" | "offline";
 
@@ -55,18 +56,16 @@ function refusePayload(payload: unknown): never {
  * back to data/next/ via loadNextDailyWhenMissing.
  */
 async function loadBakedStrandsPuzzle(baseUrl: string, today: string): Promise<StrandsPuzzle | null> {
-  const relative = preferredDailyPath(FILENAME, today);
-  if (!relative) return null;
-  try {
+  return tryPreferredDailyLoad(async () => {
+    const { preferredDailyPath } = await preferredDailyDates();
+    const relative = preferredDailyPath(FILENAME, today);
+    if (!relative) return null;
     const response = await fetch(dataUrl(relative, baseUrl));
     if (isMissingDailyResponse(response) || !response.ok) return null;
     const payload: unknown = await response.json();
     if (!isStrandsPuzzle(payload) || payload.reference_date !== today) return null;
-    return verifyStrandsIdentity(noteDailyBoard(payload, payload.reference_date, today));
-  } catch (error) {
-    if (error instanceof StrandsArtifactError) throw error;
-    return null;
-  }
+    return await verifyStrandsIdentity(noteDailyBoard(payload, payload.reference_date, today));
+  });
 }
 
 export async function loadStrandsPuzzle(

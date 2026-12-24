@@ -8,7 +8,7 @@ import {
   secondsUntilNextDaily,
   staleDailyDate,
 } from "./daily-artifact";
-import { loadQuizSession, QuizArtifactError } from "./session-loader";
+import { loadQuizSession, loadQuizSessionWithAvailability, QuizArtifactError } from "./session-loader";
 import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 import ptSession from "../tests/fixtures/session.pt-BR.standard.cfd5c3457b985e8171255a5b4fe7b8328ef25c5f5d9e5a4632f5179120fc1d47.json";
 import manifest from "../tests/fixtures/manifest-v2.json";
@@ -379,9 +379,41 @@ describe("direct origin from baked daily dates", () => {
     const urls = fetch.mock.calls.map(([url]) => url);
     expect(urls).toContain("/data/next/manifest-v2.json");
     expect(urls).toContain(`/data/next/${next.path}`);
-    expect(urls).not.toContain("/data/manifest-v2.json");
     expect(urls).not.toContain(`/data/${main.path}`);
-    expect(urls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("keeps main manifest decades when the preferred origin is next/", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const next = await dailyArtifacts("2026-09-25");
+    const template = next.manifest.sessions["daily.pt-BR.standard"]!;
+    const decadeSessions: Record<string, typeof template> = {};
+    for (const decade of [1990, 2000, 2010, 2020] as const) {
+      for (const locale of ["pt-BR", "en"] as const) {
+        for (const mode of ["assisted", "standard", "expert"] as const) {
+          const key = `decade.${decade}.${locale}.${mode}`;
+          decadeSessions[key] = {
+            ...template,
+            path: `session.${key}.${template.sha256}.json`,
+          };
+        }
+      }
+    }
+    const mainWithDecades = {
+      ...next.manifest,
+      sessions: { ...next.manifest.sessions, ...decadeSessions },
+    };
+    const fetch = routeFetch({
+      "/data/manifest-v2.json": mainWithDecades,
+      "/data/next/manifest-v2.json": next.manifest,
+      [`/data/next/${next.path}`]: next.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const loaded = await loadQuizSessionWithAvailability("pt-BR", "standard", "daily", "/");
+    expect(loaded.session.config.seed).toBe("kpop-daily-2026-09-25");
+    expect(loaded.availableDecades).toEqual([1990, 2000, 2010, 2020]);
+    expect(fetch.mock.calls.map(([url]) => url)).toContain("/data/manifest-v2.json");
   });
 
   it("loads a board from next/ without fetching yesterday's copy", async () => {

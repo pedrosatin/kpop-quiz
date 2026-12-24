@@ -1,9 +1,13 @@
 import { isIntersectionGrid, type IntersectionGrid } from "../lib/quiz-types";
-import { dailyReferenceDate, isMissingDailyResponse } from "./daily-artifact";
+import {
+  dailyReferenceDate,
+  isMissingDailyResponse,
+  preferredDailyDates,
+  tryPreferredDailyLoad,
+} from "./daily-artifact";
 import { loadArchiveBoard } from "./archive-loader";
 import { withCurrentFormationLabels } from "./grid-legacy-labels";
 import { isGridPublication, isPublicationDate, type GridPublication } from "./grid-publication";
-import { preferredDailyOrigin, preferredDailyPath } from "./published-daily-dates";
 
 export class GridArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
@@ -37,11 +41,6 @@ function admitted(grid: IntersectionGrid | null, authority: GridPublication | nu
 
 async function loadAuthority(root: string, day: string, today: string): Promise<GridPublication | null> {
   const marker = `grid-publication.${day}.json?d=${today}`;
-  const baked = preferredDailyPath(`grid-publication.${day}.json`, today);
-  if (baked) {
-    const fromBaked = await readPublication(`${root}${baked}?d=${today}`, day);
-    if (fromBaked) return fromBaked;
-  }
   return await readPublication(root + marker, day)
     ?? await readPublication(`${root}next/${marker}`, day);
 }
@@ -63,7 +62,8 @@ async function tryBakedGrid(
   authority: GridPublication | null,
   today: string,
 ): Promise<LoadedIntersectionGrid | null> {
-  try {
+  return tryPreferredDailyLoad(async () => {
+    const { preferredDailyOrigin } = await preferredDailyDates();
     const origin = preferredDailyOrigin(today);
     if (!origin) return null;
     const grid = origin === "next"
@@ -72,9 +72,7 @@ async function tryBakedGrid(
     const selectedAuthority = await authorityForGrid(root, grid, authority, today);
     if (!admitted(grid, selectedAuthority, today) || !grid || grid.reference_date !== today) return null;
     return finishGrid(grid, selectedAuthority, today);
-  } catch {
-    return null;
-  }
+  });
 }
 
 async function authorityForGrid(root: string, grid: IntersectionGrid | null, authority: GridPublication | null, today: string) {

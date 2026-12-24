@@ -1,8 +1,14 @@
 import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
 import type { QuizDecadeSelection, QuizDecadeValue, QuizTheme } from "../components/Quiz/url-params";
-import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
-import { dailyOriginPrefix, preferredDailyOrigin } from "./published-daily-dates";
+import {
+  dailyReferenceDate,
+  dataUrl,
+  noteDailyBoard,
+  sha256Hex as sha256,
+  preferredDailyDates,
+  tryPreferredDailyLoad,
+} from "./daily-artifact";
 import {
   availableDecadesFromManifest,
   decadesInManifest,
@@ -120,6 +126,14 @@ async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue
   };
 }
 
+async function decadesFromMainManifest(baseUrl: string): Promise<QuizDecadeValue[]> {
+  try {
+    return await withQuizManifest(baseUrl, "", async (manifest) => decadesInManifest(manifest));
+  } catch {
+    return [];
+  }
+}
+
 async function dailyFromPreferredOrigin(options: {
   sessionKey: string;
   locale: Locale;
@@ -127,24 +141,26 @@ async function dailyFromPreferredOrigin(options: {
   baseUrl: string;
   origin: "main" | "next";
 }): Promise<LoadedQuizSession | null> {
-  const today = dailyReferenceDate();
-  const dir = dailyOriginPrefix(options.origin);
-  try {
+  return tryPreferredDailyLoad(async () => {
+    const { dailyOriginPrefix } = await preferredDailyDates();
+    const today = dailyReferenceDate();
+    const dir = dailyOriginPrefix(options.origin);
     return await withQuizManifest(options.baseUrl, dir, async (manifest) => {
       const entry = manifest.sessions[options.sessionKey];
       if (!entry) return null;
       const session = await readSession(entry, manifest, options.locale, options.playMode, null, options.baseUrl, dir);
       const date = dailySessionDate(session);
       if (date !== today) return null;
+      const availableDecades = options.origin === "main"
+        ? decadesInManifest(manifest)
+        : await decadesFromMainManifest(options.baseUrl);
       return {
         session: noteDailyBoard(session, date, today),
-        availableDecades: options.origin === "main" ? decadesInManifest(manifest) : [],
+        availableDecades,
         decades: [],
       };
     });
-  } catch {
-    return null;
-  }
+  });
 }
 
 export async function loadQuizSessionWithAvailability(
@@ -154,6 +170,7 @@ export async function loadQuizSessionWithAvailability(
 ): Promise<LoadedQuizSession> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
   if (theme === "daily" && decades.length === 0) {
+    const { preferredDailyOrigin } = await preferredDailyDates();
     const origin = preferredDailyOrigin(dailyReferenceDate());
     if (origin) {
       const direct = await dailyFromPreferredOrigin({

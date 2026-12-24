@@ -1,6 +1,3 @@
-import mainDailySet from "../../public/data/daily-set.json" with { type: "json" };
-import nextDailySet from "../../public/data/next/daily-set.json" with { type: "json" };
-
 export type PublishedDailyDates = {
   main: string | null;
   next: string | null;
@@ -14,10 +11,33 @@ function referenceDateOf(value: unknown): string | null {
   return typeof date === "string" ? date : null;
 }
 
-const builtIn: PublishedDailyDates = Object.freeze({
-  main: referenceDateOf(mainDailySet),
-  next: referenceDateOf(nextDailySet),
-});
+export function datesFromModuleMaps(
+  mainModules: Record<string, unknown>,
+  nextModules: Record<string, unknown>,
+): PublishedDailyDates {
+  return {
+    main: referenceDateOf(Object.values(mainModules)[0]),
+    next: referenceDateOf(Object.values(nextModules)[0]),
+  };
+}
+
+function bakedDatesFromGlob(): PublishedDailyDates {
+  try {
+    const mainDailySets = import.meta.glob("../../public/data/daily-set.json", {
+      eager: true,
+      import: "default",
+    });
+    const nextDailySets = import.meta.glob("../../public/data/next/daily-set.json", {
+      eager: true,
+      import: "default",
+    });
+    return datesFromModuleMaps(mainDailySets, nextDailySets);
+  } catch {
+    return { main: null, next: null };
+  }
+}
+
+const builtIn: PublishedDailyDates = Object.freeze(bakedDatesFromGlob());
 
 const vitestQuietDates: PublishedDailyDates | null =
   typeof process !== "undefined" && Boolean(process.env.VITEST)

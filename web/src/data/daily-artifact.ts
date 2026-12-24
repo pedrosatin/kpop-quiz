@@ -1,6 +1,18 @@
-import { preferredDailyPath } from "./published-daily-dates";
-
 const DAILY_TIME_ZONE = "America/Sao_Paulo";
+
+export async function tryPreferredDailyLoad<T>(load: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return await load();
+  } catch {
+    return null;
+  }
+}
+
+const publishedDailyDatesModule = import("./published-daily-dates");
+
+export async function preferredDailyDates() {
+  return publishedDailyDatesModule;
+}
 
 export function dailyReferenceDate(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -180,20 +192,18 @@ async function loadBakedDailyBoard<T extends { reference_date: string }>(options
   today: string;
   cacheBust?: boolean;
 }): Promise<T | null> {
-  const relative = preferredDailyPath(options.filename, options.today);
-  if (!relative) return null;
-  const baseTarget = dataUrl(relative, options.baseUrl);
-  const targetUrl = options.cacheBust && !relative.startsWith("next/")
-    ? `${baseTarget}?d=${options.today}`
-    : baseTarget;
-  try {
+  return tryPreferredDailyLoad(async () => {
+    const { preferredDailyPath } = await preferredDailyDates();
+    const relative = preferredDailyPath(options.filename, options.today);
+    if (!relative) return null;
+    const baseTarget = dataUrl(relative, options.baseUrl);
+    const targetUrl = options.cacheBust && !relative.startsWith("next/")
+      ? `${baseTarget}?d=${options.today}`
+      : baseTarget;
     const direct = await readDailyJson(targetUrl, options.guard, options.ErrorType);
-    if (direct !== "missing" && direct.reference_date === options.today) {
-      return noteDailyBoard(direct, direct.reference_date, options.today);
-    }
-  } catch {
-  }
-  return null;
+    if (direct === "missing" || direct.reference_date !== options.today) return null;
+    return noteDailyBoard(direct, direct.reference_date, options.today);
+  });
 }
 
 export async function loadDailyBoard<T extends { reference_date: string }>(options: {

@@ -3,10 +3,10 @@ import "../../styles/archive.css";
 import "../../styles/games/crossword.css";
 import {
   CrosswordArtifactError,
-  loadCrosswordPuzzle,
   type CrosswordErrorKind,
 } from "../../data/crossword";
 import { loadCrosswordArchivePuzzle } from "../../data/crossword-archive";
+import { loadCrosswordPuzzle } from "../../data/crossword-load";
 import { getMessages } from "../../i18n/registry";
 import { assertNever } from "../../lib/guards";
 import { useDailyBoard } from "../../lib/use-daily-board";

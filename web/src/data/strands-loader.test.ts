@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StrandsArtifactError, loadStrandsPuzzle, verifyStrandsIdentity } from "./strands-loader";
 import { isStrandsPuzzle } from "../lib/strands-types";
 import validPuzzle from "../tests/fixtures/strands.daily.json";
+import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 import { guardAfterChange, guardRows, withoutEachField, type GuardCase } from "../test/guard-table";
 
 describe("published strands puzzle loader and validator", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setPublishedDailyDatesForTests(null);
+  });
 
   it("validates a compliant strands puzzle payload", () => {
     expect(isStrandsPuzzle(validPuzzle)).toBe(true);
@@ -85,6 +89,25 @@ describe("published strands puzzle loader and validator", () => {
     await expect(loadStrandsPuzzle()).rejects.toEqual(
       new StrandsArtifactError("invalid"),
     );
+  });
+
+  it("falls through to data/ when next/ has a bad puzzle_id hash", async () => {
+    const today = validPuzzle.reference_date;
+    setPublishedDailyDatesForTests({ main: today, next: today });
+    const brokenNext = {
+      ...structuredClone(validPuzzle),
+      puzzle_id: "a".repeat(64),
+    };
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async (url: string) =>
+      url.includes("/next/")
+        ? new Response(JSON.stringify(brokenNext), { headers: { "content-type": "application/json" } })
+        : new Response(JSON.stringify(validPuzzle), { headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const result = await loadStrandsPuzzle("/base", today);
+    expect(result.puzzle_id).toBe(validPuzzle.puzzle_id);
+    expect(fetch).toHaveBeenCalledWith("/base/data/next/strands.daily.json");
+    expect(fetch).toHaveBeenCalledWith("/base/data/strands.daily.json");
   });
 
   it("rejects extra root fields", () => {
