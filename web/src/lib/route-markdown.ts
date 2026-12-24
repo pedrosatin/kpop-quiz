@@ -88,7 +88,7 @@ function homeBody(route: SeoRoute, messages: Messages): string[] {
     "",
     overview.recordsBody,
     "",
-    `## ${overview.archivesTitle}`,
+    `## ${messages.gameArchive.homeTitle}`,
     "",
     ...archiveLinks,
     "",

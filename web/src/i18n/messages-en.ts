@@ -43,6 +43,28 @@ const ARCHIVE_DAY_NAME_EN: Record<ArchiveGameKey, string> = {
   code: "Code",
 };
 
+const ARCHIVE_META_TITLE_EN: Record<ArchiveGameKey, string> = {
+  grid: "K-pop Group Grid archive: play past puzzles",
+  connections: "K-pop Connections archive: play past puzzles",
+  nameGuess: "K-pop Wordle archive: play past puzzles",
+  wordSearch: "K-pop Word Search archive: play past puzzles",
+  timeline: "K-pop Timeline archive: play past puzzles",
+  strands: "K-pop Strands archive: play past puzzles",
+  crossword: "K-pop Crossword archive: play past puzzles",
+  code: "K-pop Code archive: play past puzzles",
+};
+
+const ARCHIVE_META_DESCRIPTION_EN: Record<ArchiveGameKey, string> = {
+  grid: "Every past K-pop Group Grid board, newest first. Play any day; archive games don't count toward your streak.",
+  connections: "Every past K-pop Connections board, newest first. Play any day; archive games don't count toward your streak.",
+  nameGuess: "Play as many past K-pop Wordle days as you want. Newest first; archive games stay off your streak.",
+  wordSearch: "Every past K-pop Word Search board, newest first. Play any day; archive games don't count toward your streak.",
+  timeline: "Every past K-pop Timeline board, newest first. Play any day; archive games don't count toward your streak.",
+  strands: "Every past K-pop Strands board, newest first. Play any day; archive games don't count toward your streak.",
+  crossword: "Every past K-pop Crossword board, newest first. Play any day; archive games don't count toward your streak.",
+  code: "Every past K-pop Code board, newest first. Play any day; archive games don't count toward your streak.",
+};
+
 export const messages: Messages = {
   viewSource: "View source",
   openSource: "Open source",
@@ -173,7 +195,6 @@ export const messages: Messages = {
       quizTitle: "How the 10-question quiz works",
       recordsTitle: "Sources and browser storage",
       recordsBody: "Quiz questions link to Wikipedia or Wikidata revisions and identify where the fact appears in the source. The map game uses BLACKPINK's official tour schedule and MusicBrainz references. Statistics and preferences are saved in this browser; clearing local data removes those records.",
-      archivesTitle: "Past puzzles",
     },
     eyebrow: "10 questions · multiple choice",
     title: "Free online K-pop quiz",
@@ -723,20 +744,15 @@ export const messages: Messages = {
     staleDaily: (date) => `This is the challenge from ${date}. Today's is not out yet.`,
     gameArchive: {
       link: "Play past puzzles",
+      homeTitle: "Past puzzles",
       kicker: "Archive",
       title: (game) => ARCHIVE_LIST_TITLE_EN[game],
       intro: "Pick a day to play the board published on that date. Archive games are free play: they don't change your streak or the daily set.",
       listLabel: "Published days, newest first",
       empty: "No past days yet. Today's board shows up here tomorrow.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) =>
-        game === "nameGuess"
-          ? "K-pop Wordle archive: play past puzzles"
-          : `${ARCHIVE_LIST_TITLE_EN[game]}: play past puzzles`,
-      metaDescription: (game) =>
-        game === "nameGuess"
-          ? "Play as many past K-pop Wordle days as you want. Newest first; archive games stay off your streak."
-          : `Every past K-pop ${ARCHIVE_DAY_NAME_EN[game]} board, newest first. Play any day; archive games don't count toward your streak.`,
+      metaTitle: (game) => ARCHIVE_META_TITLE_EN[game],
+      metaDescription: (game) => ARCHIVE_META_DESCRIPTION_EN[game],
       dayTitle: (game, number, date) =>
         number === null
           ? `K-pop ${ARCHIVE_DAY_NAME_EN[game]}, ${date}`

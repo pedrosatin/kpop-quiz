@@ -43,7 +43,7 @@ const archives = ARCHIVE_GAMES.map((game) => ({
       <p>{messages.overview.recordsBody}</p>
     </div>
   </div>
-  <h2 id="overview-archives">{messages.overview.archivesTitle}</h2>
+  <h2 id="overview-archives">{messages.gameArchive.homeTitle}</h2>
   <ul class="platform-archive-list" aria-labelledby="overview-archives">
     {archives.map((archive) => (
       <li><a href={archive.href}>{archive.label}</a></li>

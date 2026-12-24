@@ -112,7 +112,7 @@ describe("game page copy", () => {
         messages.nameGuessIntro,
         messages.overview.games.nameGuess.title,
         messages.overview.games.nameGuess.description,
-        messages.overview.archivesTitle,
+        messages.gameArchive.homeTitle,
         messages.gameArchive.title("nameGuess"),
         messages.gameArchive.intro,
         messages.gameArchive.link,

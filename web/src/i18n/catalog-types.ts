@@ -183,7 +183,6 @@ export interface Messages {
     quizTitle: string;
     recordsTitle: string;
     recordsBody: string;
-    archivesTitle: string;
   };
   eyebrow: string;
   title: string;
@@ -531,6 +530,7 @@ export interface Messages {
    */
   gameArchive: {
     link: string;
+    homeTitle: string;
     kicker: string;
     title: (game: ArchiveGameKey) => string;
     intro: string;
