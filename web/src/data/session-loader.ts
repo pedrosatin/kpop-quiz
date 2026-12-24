@@ -186,25 +186,25 @@ async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue
   };
 }
 
-async function dailyFromPreferredOrigin(
-  sessionKey: string,
-  locale: Locale,
-  playMode: PlayMode,
-  baseUrl: string,
-  origin: "main" | "next",
-): Promise<LoadedQuizSession | null> {
+async function dailyFromPreferredOrigin(options: {
+  sessionKey: string;
+  locale: Locale;
+  playMode: PlayMode;
+  baseUrl: string;
+  origin: "main" | "next";
+}): Promise<LoadedQuizSession | null> {
   const today = dailyReferenceDate();
-  const dir = dailyOriginPrefix(origin);
+  const dir = dailyOriginPrefix(options.origin);
   try {
-    return await withManifest(baseUrl, dir, async (manifest) => {
-      const entry = manifest.sessions[sessionKey];
+    return await withManifest(options.baseUrl, dir, async (manifest) => {
+      const entry = manifest.sessions[options.sessionKey];
       if (!entry) return null;
-      const session = await readSession(entry, manifest, locale, playMode, null, baseUrl, dir);
+      const session = await readSession(entry, manifest, options.locale, options.playMode, null, options.baseUrl, dir);
       const date = dailySessionDate(session);
       if (date !== today) return null;
       return {
         session: noteDailyBoard(session, date, today),
-        availableDecades: origin === "main" ? availableDecades(manifest) : [],
+        availableDecades: options.origin === "main" ? availableDecades(manifest) : [],
         decades: [],
       };
     });
@@ -222,13 +222,13 @@ export async function loadQuizSessionWithAvailability(
   if (theme === "daily" && decades.length === 0) {
     const origin = preferredDailyOrigin(dailyReferenceDate());
     if (origin) {
-      const direct = await dailyFromPreferredOrigin(
-        `daily.${locale}.${playMode}`,
+      const direct = await dailyFromPreferredOrigin({
+        sessionKey: `daily.${locale}.${playMode}`,
         locale,
         playMode,
-        effectiveBaseUrl,
+        baseUrl: effectiveBaseUrl,
         origin,
-      );
+      });
       if (direct) return direct;
     }
   }

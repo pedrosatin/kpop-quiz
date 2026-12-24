@@ -50,3 +50,14 @@ export function preferredDailyOrigin(
 export function dailyOriginPrefix(origin: DailyOrigin): string {
   return origin === "next" ? "next/" : "";
 }
+
+export function preferredDailyPath(
+  filename: string,
+  today: string,
+  dates: PublishedDailyDates = publishedDailyDates(),
+): string | null {
+  const origin = preferredDailyOrigin(today, dates);
+  if (origin === "next") return `next/${filename}`;
+  if (origin === "main") return filename;
+  return null;
+}

@@ -1,7 +1,7 @@
 import type { Locale } from "../lib/quiz-types";
 import { isLenientIsoDate } from "../lib/guards";
 import { canonicalJson, dailyReferenceDate, dataUrl as buildDataUrl, nextDataUrl, sha256Hex } from "./daily-artifact";
-import { preferredDailyOrigin } from "./published-daily-dates";
+import { preferredDailyPath } from "./published-daily-dates";
 
 export type CrosswordDirection = "across" | "down";
 
@@ -420,6 +420,24 @@ function validateCrosswordRecord(value: unknown, referenceDate: string): "played
  * ("unavailable") from one not published yet ("missing"). A record that says
  * played without its board, or any unreadable file, is "invalid".
  */
+function crosswordFromToday(daily: CrosswordDaily): CrosswordPuzzle {
+  if (daily.status === "ready") return daily.puzzle;
+  throw new CrosswordArtifactError("omitted");
+}
+
+async function loadBakedCrossword(
+  base: string,
+  today: string,
+  signal?: AbortSignal,
+): Promise<CrosswordPuzzle | null> {
+  const relative = preferredDailyPath(CROSSWORD_DATA_FILE, today);
+  if (!relative) return null;
+  const prefix = base.endsWith("/") ? base : `${base}/`;
+  const daily = await fetchValidated(`${prefix}data/${relative}`, validateCrosswordDaily, signal);
+  if (!daily || daily === "invalid" || daily.reference_date !== today) return null;
+  return crosswordFromToday(daily);
+}
+
 export async function loadCrosswordPuzzle(
   baseUrl?: string,
   signal?: AbortSignal,
@@ -427,21 +445,8 @@ export async function loadCrosswordPuzzle(
 ): Promise<CrosswordPuzzle> {
   const base = baseUrl ?? import.meta.env.BASE_URL;
   const isToday = (c: CrosswordDaily | null | "invalid"): c is CrosswordDaily => !!c && c !== "invalid" && c.reference_date === today;
-  const origin = preferredDailyOrigin(today);
-
-  if (origin === "next") {
-    const next = await fetchValidated(nextDataUrl(CROSSWORD_DATA_FILE, base), validateCrosswordDaily, signal);
-    if (isToday(next)) {
-      if (next.status === "ready") return next.puzzle;
-      throw new CrosswordArtifactError("omitted");
-    }
-  } else if (origin === "main") {
-    const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
-    if (isToday(current)) {
-      if (current.status === "ready") return current.puzzle;
-      throw new CrosswordArtifactError("omitted");
-    }
-  }
+  const baked = await loadBakedCrossword(base, today, signal);
+  if (baked) return baked;
 
   const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
   const copies = [current];
@@ -449,8 +454,7 @@ export async function loadCrosswordPuzzle(
     copies.push(await fetchValidated(nextDataUrl(CROSSWORD_DATA_FILE, base), validateCrosswordDaily, signal));
   }
   const found = copies.find(isToday);
-  if (found?.status === "ready") return found.puzzle;
-  if (found) throw new CrosswordArtifactError("omitted");
+  if (found) return crosswordFromToday(found);
   if (copies.includes("invalid")) throw new CrosswordArtifactError("invalid");
   const record = await loadRecord(base, today, signal);
   if (record === "omitted") throw new CrosswordArtifactError("unavailable");

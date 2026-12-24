@@ -6,7 +6,7 @@ import {
   isMissingDailyResponse,
   nextDataUrl,
 } from "./daily-artifact";
-import { preferredDailyOrigin } from "./published-daily-dates";
+import { preferredDailyPath } from "./published-daily-dates";
 import { fetchShared } from "./shared-fetch";
 
 export const DAILY_SET_FILENAME = "daily-set.json";
@@ -101,23 +101,26 @@ async function readDailySetUrl(url: string): Promise<DailySetRecord | "missing" 
  * network error, unknown game, extra field, or date other than today yields
  * {@link REQUIRE_ALL_DAILY_GAMES}.
  */
+async function requirementFromToday(
+  url: string,
+  today: string,
+): Promise<DailySetRequirement | null> {
+  const record = await readDailySetUrl(url);
+  if (record === "missing" || record === "invalid" || record.reference_date !== today) {
+    return null;
+  }
+  return requirementFrom(record);
+}
+
 export async function loadDailySetRequirement(
   baseUrl?: string,
   today: string = dailyReferenceDate(),
 ): Promise<DailySetRequirement> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
-  const origin = preferredDailyOrigin(today);
-
-  if (origin === "next") {
-    const next = await readDailySetUrl(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
-    if (next !== "missing" && next !== "invalid" && next.reference_date === today) {
-      return requirementFrom(next);
-    }
-  } else if (origin === "main") {
-    const main = await readDailySetUrl(dataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
-    if (main !== "missing" && main !== "invalid" && main.reference_date === today) {
-      return requirementFrom(main);
-    }
+  const bakedPath = preferredDailyPath(DAILY_SET_FILENAME, today);
+  if (bakedPath) {
+    const baked = await requirementFromToday(dataUrl(bakedPath, effectiveBaseUrl), today);
+    if (baked) return baked;
   }
 
   const main = await readDailySetUrl(dataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
@@ -127,9 +130,6 @@ export async function loadDailySetRequirement(
   if (main !== "missing" && main !== "invalid" && main.reference_date > today) {
     return REQUIRE_ALL_DAILY_GAMES;
   }
-  const next = await readDailySetUrl(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
-  if (next !== "missing" && next !== "invalid" && next.reference_date === today) {
-    return requirementFrom(next);
-  }
-  return REQUIRE_ALL_DAILY_GAMES;
+  const next = await requirementFromToday(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl), today);
+  return next ?? REQUIRE_ALL_DAILY_GAMES;
 }

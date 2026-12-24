@@ -11,12 +11,11 @@ import {
   dataUrl,
   isMissingDailyResponse,
   loadNextDailyWhenMissing,
-  nextDataUrl,
   noteDailyBoard,
   preferNextDaily,
   sha256Hex,
 } from "./daily-artifact";
-import { preferredDailyOrigin } from "./published-daily-dates";
+import { preferredDailyPath } from "./published-daily-dates";
 
 export type StrandsArtifactKind = "missing" | "invalid" | "incompatible" | "offline";
 
@@ -55,29 +54,28 @@ function refusePayload(payload: unknown): never {
  * today; after midnight in America/Sao_Paulo, a 404 on the main file falls
  * back to data/next/ via loadNextDailyWhenMissing.
  */
+async function loadBakedStrandsPuzzle(baseUrl: string, today: string): Promise<StrandsPuzzle | null> {
+  const relative = preferredDailyPath(FILENAME, today);
+  if (!relative) return null;
+  try {
+    const response = await fetch(dataUrl(relative, baseUrl));
+    if (isMissingDailyResponse(response) || !response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isStrandsPuzzle(payload) || payload.reference_date !== today) return null;
+    return verifyStrandsIdentity(noteDailyBoard(payload, payload.reference_date, today));
+  } catch (error) {
+    if (error instanceof StrandsArtifactError) throw error;
+    return null;
+  }
+}
+
 export async function loadStrandsPuzzle(
   baseUrl?: string,
   today: string = dailyReferenceDate(),
 ): Promise<StrandsPuzzle> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
-  const origin = preferredDailyOrigin(today);
-
-  if (origin === "next" || origin === "main") {
-    const url = origin === "next"
-      ? nextDataUrl(FILENAME, effectiveBaseUrl)
-      : dataUrl(FILENAME, effectiveBaseUrl);
-    try {
-      const response = await fetch(url);
-      if (!isMissingDailyResponse(response) && response.ok) {
-        const payload: unknown = await response.json();
-        if (isStrandsPuzzle(payload) && payload.reference_date === today) {
-          return verifyStrandsIdentity(noteDailyBoard(payload, payload.reference_date, today));
-        }
-      }
-    } catch (error) {
-      if (error instanceof StrandsArtifactError) throw error;
-    }
-  }
+  const baked = await loadBakedStrandsPuzzle(effectiveBaseUrl, today);
+  if (baked) return baked;
 
   const targetUrl = dataUrl(FILENAME, effectiveBaseUrl);
 
