@@ -106,6 +106,12 @@ jobs:
               if [ -z "$base" ]; then
                 finish true true 'no published commit to compare with'
               fi
+              # After a force push the merge base is older than the published
+              # commit, and the diff would hide what the push took back.
+              status=$(gh api "repos/$REPOSITORY/compare/$base...$head?per_page=1" --jq .status) || status=unknown
+              if [ "$status" != ahead ]; then
+                finish true true "the published commit is not behind this one ($status)"
+              fi
               ;;
             *) finish true true "$EVENT_NAME runs the whole suite" ;;
           esac
