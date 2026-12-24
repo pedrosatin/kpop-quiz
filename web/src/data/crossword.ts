@@ -1,6 +1,7 @@
 import type { Locale } from "../lib/quiz-types";
 import { isLenientIsoDate } from "../lib/guards";
 import { canonicalJson, dailyReferenceDate, dataUrl as buildDataUrl, nextDataUrl, sha256Hex } from "./daily-artifact";
+import { preferredDailyOrigin } from "./published-daily-dates";
 
 export type CrosswordDirection = "across" | "down";
 
@@ -426,6 +427,22 @@ export async function loadCrosswordPuzzle(
 ): Promise<CrosswordPuzzle> {
   const base = baseUrl ?? import.meta.env.BASE_URL;
   const isToday = (c: CrosswordDaily | null | "invalid"): c is CrosswordDaily => !!c && c !== "invalid" && c.reference_date === today;
+  const origin = preferredDailyOrigin(today);
+
+  if (origin === "next") {
+    const next = await fetchValidated(nextDataUrl(CROSSWORD_DATA_FILE, base), validateCrosswordDaily, signal);
+    if (isToday(next)) {
+      if (next.status === "ready") return next.puzzle;
+      throw new CrosswordArtifactError("omitted");
+    }
+  } else if (origin === "main") {
+    const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
+    if (isToday(current)) {
+      if (current.status === "ready") return current.puzzle;
+      throw new CrosswordArtifactError("omitted");
+    }
+  }
+
   const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
   const copies = [current];
   if (!isToday(current)) {

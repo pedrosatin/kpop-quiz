@@ -6,6 +6,7 @@ import {
   isMissingDailyResponse,
   nextDataUrl,
 } from "./daily-artifact";
+import { preferredDailyOrigin } from "./published-daily-dates";
 import { fetchShared } from "./shared-fetch";
 
 export const DAILY_SET_FILENAME = "daily-set.json";
@@ -105,6 +106,20 @@ export async function loadDailySetRequirement(
   today: string = dailyReferenceDate(),
 ): Promise<DailySetRequirement> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
+  const origin = preferredDailyOrigin(today);
+
+  if (origin === "next") {
+    const next = await readDailySetUrl(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
+    if (next !== "missing" && next !== "invalid" && next.reference_date === today) {
+      return requirementFrom(next);
+    }
+  } else if (origin === "main") {
+    const main = await readDailySetUrl(dataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
+    if (main !== "missing" && main !== "invalid" && main.reference_date === today) {
+      return requirementFrom(main);
+    }
+  }
+
   const main = await readDailySetUrl(dataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
   if (main !== "missing" && main !== "invalid" && main.reference_date === today) {
     return requirementFrom(main);

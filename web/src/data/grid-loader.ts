@@ -3,6 +3,7 @@ import { dailyReferenceDate, isMissingDailyResponse } from "./daily-artifact";
 import { loadArchiveBoard } from "./archive-loader";
 import { withCurrentFormationLabels } from "./grid-legacy-labels";
 import { isGridPublication, isPublicationDate, type GridPublication } from "./grid-publication";
+import { preferredDailyOrigin } from "./published-daily-dates";
 
 export class GridArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
@@ -36,6 +37,15 @@ function admitted(grid: IntersectionGrid | null, authority: GridPublication | nu
 
 async function loadAuthority(root: string, day: string, today: string): Promise<GridPublication | null> {
   const marker = `grid-publication.${day}.json?d=${today}`;
+  const origin = preferredDailyOrigin(today);
+  if (origin === "next") {
+    const fromNext = await readPublication(`${root}next/${marker}`, day);
+    if (fromNext) return fromNext;
+  }
+  if (origin === "main") {
+    const fromMain = await readPublication(root + marker, day);
+    if (fromMain) return fromMain;
+  }
   return await readPublication(root + marker, day)
     ?? await readPublication(`${root}next/${marker}`, day);
 }
@@ -62,8 +72,37 @@ export async function loadIntersectionGrid(
     if (!isPublicationDate(today)) throw new GridArtifactError("invalid");
     const base = baseUrl ?? import.meta.env.BASE_URL;
     const root = `${base.endsWith("/") ? base : `${base}/`}data/`;
+    const origin = preferredDailyOrigin(today);
     const authority = await loadAuthority(root, today, today);
     if (authority?.grid_id === null) throw new GridArtifactError("missing");
+
+    if (origin === "next") {
+      try {
+        const next = await readGrid(`${root}next/grid.daily.json`);
+        const nextAuthority = await authorityForGrid(root, next, authority, today);
+        if (admitted(next, nextAuthority, today) && next?.reference_date === today) {
+          return {
+            ...withCurrentFormationLabels(next),
+            corrected: nextAuthority?.reference_date === today && nextAuthority.replaces.length > 0,
+            challengeDate: today,
+          };
+        }
+      } catch {
+      }
+    }
+
+    if (origin === "main") {
+      const current = await readGrid(`${root}grid.daily.json?d=${today}`);
+      const currentAuthority = await authorityForGrid(root, current, authority, today);
+      if (admitted(current, currentAuthority, today) && current.reference_date === today) {
+        return {
+          ...withCurrentFormationLabels(current),
+          corrected: currentAuthority?.reference_date === today && currentAuthority.replaces.length > 0,
+          challengeDate: today,
+        };
+      }
+    }
+
     const current = await readGrid(`${root}grid.daily.json?d=${today}`);
     const currentAuthority = await authorityForGrid(root, current, authority, today);
     let selected = admitted(current, currentAuthority, today) ? current : null;

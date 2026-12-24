@@ -2,6 +2,7 @@ import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
 import type { QuizDecadeSelection, QuizDecadeValue, QuizTheme } from "../components/Quiz/url-params";
 import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
+import { dailyOriginPrefix, preferredDailyOrigin } from "./published-daily-dates";
 
 export class QuizArtifactError extends Error {
   constructor(public readonly kind: "missing" | "invalid") {
@@ -185,12 +186,52 @@ async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue
   };
 }
 
+async function dailyFromPreferredOrigin(
+  sessionKey: string,
+  locale: Locale,
+  playMode: PlayMode,
+  baseUrl: string,
+  origin: "main" | "next",
+): Promise<LoadedQuizSession | null> {
+  const today = dailyReferenceDate();
+  const dir = dailyOriginPrefix(origin);
+  try {
+    return await withManifest(baseUrl, dir, async (manifest) => {
+      const entry = manifest.sessions[sessionKey];
+      if (!entry) return null;
+      const session = await readSession(entry, manifest, locale, playMode, null, baseUrl, dir);
+      const date = dailySessionDate(session);
+      if (date !== today) return null;
+      return {
+        session: noteDailyBoard(session, date, today),
+        availableDecades: origin === "main" ? availableDecades(manifest) : [],
+        decades: [],
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function loadQuizSessionWithAvailability(
   locale: Locale,
   playMode: PlayMode,
   theme: QuizTheme = "history", baseUrl?: string, decades: readonly QuizDecadeValue[] = [],
 ): Promise<LoadedQuizSession> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
+  if (theme === "daily" && decades.length === 0) {
+    const origin = preferredDailyOrigin(dailyReferenceDate());
+    if (origin) {
+      const direct = await dailyFromPreferredOrigin(
+        `daily.${locale}.${playMode}`,
+        locale,
+        playMode,
+        effectiveBaseUrl,
+        origin,
+      );
+      if (direct) return direct;
+    }
+  }
   try {
     return await withManifest(effectiveBaseUrl, "", (manifest) =>
       loadFromManifest(manifest, locale, playMode, theme, effectiveBaseUrl, decades));
