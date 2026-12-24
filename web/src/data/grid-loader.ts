@@ -46,11 +46,11 @@ async function loadAuthority(root: string, day: string, today: string): Promise<
     ?? await readPublication(`${root}next/${marker}`, day);
 }
 
-async function finishGrid(
+function finishGrid(
   selected: IntersectionGrid,
   selectedAuthority: GridPublication | null,
   today: string,
-): Promise<LoadedIntersectionGrid> {
+): LoadedIntersectionGrid {
   return {
     ...withCurrentFormationLabels(selected),
     corrected: selectedAuthority?.reference_date === today && selectedAuthority.replaces.length > 0,
@@ -63,14 +63,18 @@ async function tryBakedGrid(
   authority: GridPublication | null,
   today: string,
 ): Promise<LoadedIntersectionGrid | null> {
-  const origin = preferredDailyOrigin(today);
-  if (!origin) return null;
-  const grid = origin === "next"
-    ? await readGrid(`${root}next/grid.daily.json`)
-    : await readGrid(`${root}grid.daily.json?d=${today}`);
-  const selectedAuthority = await authorityForGrid(root, grid, authority, today);
-  if (!admitted(grid, selectedAuthority, today) || !grid || grid.reference_date !== today) return null;
-  return finishGrid(grid, selectedAuthority, today);
+  try {
+    const origin = preferredDailyOrigin(today);
+    if (!origin) return null;
+    const grid = origin === "next"
+      ? await readGrid(`${root}next/grid.daily.json`)
+      : await readGrid(`${root}grid.daily.json?d=${today}`);
+    const selectedAuthority = await authorityForGrid(root, grid, authority, today);
+    if (!admitted(grid, selectedAuthority, today) || !grid || grid.reference_date !== today) return null;
+    return finishGrid(grid, selectedAuthority, today);
+  } catch {
+    return null;
+  }
 }
 
 async function authorityForGrid(root: string, grid: IntersectionGrid | null, authority: GridPublication | null, today: string) {
@@ -80,10 +84,29 @@ async function authorityForGrid(root: string, grid: IntersectionGrid | null, aut
   return authority ?? origin;
 }
 
-/** Board plus the publication day it is served as (ADR 047). */
+async function selectFresherGrid(options: {
+  root: string;
+  selected: IntersectionGrid | null;
+  selectedAuthority: GridPublication | null;
+  authority: GridPublication | null;
+  today: string;
+}): Promise<{ selected: IntersectionGrid | null; selectedAuthority: GridPublication | null }> {
+  const { root, selected, selectedAuthority, authority, today } = options;
+  if (selected && selected.reference_date >= today) return { selected, selectedAuthority };
+  try {
+    const next = await readGrid(`${root}next/grid.daily.json`);
+    const nextAuthority = await authorityForGrid(root, next, authority, today);
+    if (admitted(next, nextAuthority, today) && (!selected || next.reference_date > selected.reference_date)) {
+      return { selected: next, selectedAuthority: nextAuthority };
+    }
+  } catch (error) {
+    if (!selected && authority) throw error;
+  }
+  return { selected, selectedAuthority };
+}
+
 export type LoadedIntersectionGrid = IntersectionGrid & {
   corrected: boolean;
-  /** Publication day of this challenge; equals `reference_date` unless reused. */
   challengeDate: string;
 };
 
@@ -97,38 +120,26 @@ export async function loadIntersectionGrid(
     const root = `${base.endsWith("/") ? base : `${base}/`}data/`;
     const authority = await loadAuthority(root, today, today);
     if (authority?.grid_id === null) throw new GridArtifactError("missing");
-
-    try {
-      const baked = await tryBakedGrid(root, authority, today);
-      if (baked) return baked;
-    } catch {
-    }
-
+    const baked = await tryBakedGrid(root, authority, today);
+    if (baked) return baked;
     const current = await readGrid(`${root}grid.daily.json?d=${today}`);
     const currentAuthority = await authorityForGrid(root, current, authority, today);
-    let selected = admitted(current, currentAuthority, today) ? current : null;
-    let selectedAuthority = currentAuthority;
-    if (!selected || selected.reference_date < today) {
-      try {
-        const next = await readGrid(`${root}next/grid.daily.json`);
-        const nextAuthority = await authorityForGrid(root, next, authority, today);
-        if (admitted(next, nextAuthority, today) && (!selected || next.reference_date > selected.reference_date)) {
-          selected = next;
-          selectedAuthority = nextAuthority;
-        }
-      } catch (error) {
-        if (!selected && authority) throw error;
-      }
-    }
-    if (!selected) throw new GridArtifactError("missing");
-    return finishGrid(selected, selectedAuthority, today);
+    const initial = admitted(current, currentAuthority, today) ? current : null;
+    const fresher = await selectFresherGrid({
+      root,
+      selected: initial,
+      selectedAuthority: currentAuthority,
+      authority,
+      today,
+    });
+    if (!fresher.selected) throw new GridArtifactError("missing");
+    return finishGrid(fresher.selected, fresher.selectedAuthority, today);
   } catch (error) {
     if (error instanceof GridArtifactError) throw error;
     throw new GridArtifactError("invalid");
   }
 }
 
-/** Dated board of an archived day (`grid.<date>.json`). */
 export async function loadIntersectionGridArchive(
   date: string,
   baseUrl?: string,

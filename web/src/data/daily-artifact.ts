@@ -212,7 +212,7 @@ export async function loadDailyBoard<T extends { reference_date: string }>(optio
     ErrorType: options.ErrorType,
     baseUrl: effectiveBaseUrl,
     today,
-    cacheBust: options.cacheBust,
+    ...(options.cacheBust === undefined ? {} : { cacheBust: options.cacheBust }),
   });
   if (baked) return baked;
 
