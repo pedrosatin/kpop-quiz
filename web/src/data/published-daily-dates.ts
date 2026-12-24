@@ -1,9 +1,5 @@
-import mainDailySet from "../../public/data/daily-set.json";
-
-const nextDailySets = import.meta.glob("../../public/data/next/daily-set.json", {
-  eager: true,
-  import: "default",
-});
+import mainDailySet from "../../public/data/daily-set.json" with { type: "json" };
+import nextDailySet from "../../public/data/next/daily-set.json" with { type: "json" };
 
 export type PublishedDailyDates = {
   main: string | null;
@@ -20,7 +16,7 @@ function referenceDateOf(value: unknown): string | null {
 
 const builtIn: PublishedDailyDates = Object.freeze({
   main: referenceDateOf(mainDailySet),
-  next: referenceDateOf(Object.values(nextDailySets)[0]),
+  next: referenceDateOf(nextDailySet),
 });
 
 const vitestQuietDates: PublishedDailyDates | null =
