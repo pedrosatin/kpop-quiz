@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import { render as mount } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import validPuzzleJson from "../../tests/fixtures/name-guess.daily.json";
@@ -919,6 +920,20 @@ describe("NameGuessGame component", () => {
     await waitFor(() => {
       expect(screen.getByText("Você acertou!")).toBeInTheDocument();
     });
+  });
+
+  it("types a key pressed as soon as the board is on the page", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    try {
+      mount(<NameGuessGame locale="pt-BR" puzzle={puzzle} />, host);
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+
+      const row1 = within(host).getByRole("group", { name: "Palpite 1" });
+      expect(await within(row1).findByLabelText("Posição 1: letra A")).toBeInTheDocument();
+    } finally {
+      mount(null, host);
+      host.remove();
+    }
   });
 
   it("ignores key events already handled elsewhere or pressed with a modifier", () => {

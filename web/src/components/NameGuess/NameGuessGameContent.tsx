@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { NameGuessPuzzle, Locale } from "../../lib/quiz-types";
 import { NameGuessBoard } from "./NameGuessBoard";
 import { NameGuessHints } from "./NameGuessHints";
@@ -38,7 +38,7 @@ function usePhysicalKeyboard(
 ): void {
   const { addLetter, status, currentInput, puzzle } = input;
   const canType = status === "playing" && currentInput.length < puzzle.word_length;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
