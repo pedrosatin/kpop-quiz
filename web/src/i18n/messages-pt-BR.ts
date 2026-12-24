@@ -54,6 +54,28 @@ const ARCHIVE_OF_PT: Record<ArchiveGameKey, string> = {
   code: "do Código",
 };
 
+const ARCHIVE_META_TITLE_PT: Record<ArchiveGameKey, string> = {
+  grid: "Grade de grupos de K-pop: jogos anteriores",
+  connections: "Conexões de K-pop: jogos anteriores",
+  nameGuess: "Wordle de K-pop: jogos anteriores",
+  wordSearch: "Caça-palavras de K-pop: jogos anteriores",
+  timeline: "Linha do Tempo de K-pop: jogos anteriores",
+  strands: "Palavras conectadas de K-pop: jogos anteriores",
+  crossword: "Cruzadinha de K-pop: jogos anteriores",
+  code: "Código de K-pop: jogos anteriores",
+};
+
+const ARCHIVE_META_DESCRIPTION_PT: Record<ArchiveGameKey, string> = {
+  grid: "Todos os tabuleiros anteriores da Grade de grupos de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  connections: "Todos os tabuleiros anteriores das Conexões de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  nameGuess: "Jogue quantos dias anteriores do Wordle de K-pop quiser. Do mais recente ao mais antigo; o arquivo não conta na sequência.",
+  wordSearch: "Todos os tabuleiros anteriores do Caça-palavras de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  timeline: "Todos os tabuleiros anteriores da Linha do Tempo de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  strands: "Todos os tabuleiros anteriores das Palavras conectadas de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  crossword: "Todos os tabuleiros anteriores da Cruzadinha de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+  code: "Todos os tabuleiros anteriores do Código de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.",
+};
+
 export const messages: Messages = {
   viewSource: "Ver fonte",
   openSource: "Abrir fonte",
@@ -735,15 +757,15 @@ export const messages: Messages = {
     staleDaily: (date) => `Este é o desafio de ${date}. O de hoje ainda não saiu.`,
     gameArchive: {
       link: "Jogar dias anteriores",
+      homeTitle: "Jogos anteriores",
       kicker: "Arquivo",
       title: (game) => ARCHIVE_LIST_TITLE_PT[game],
       intro: "Escolha um dia para jogar o tabuleiro publicado naquela data. A partida do arquivo é jogo livre: não muda sua sequência nem o set do dia.",
       listLabel: "Dias publicados, do mais recente ao mais antigo",
       empty: "Ainda não há dias anteriores. O tabuleiro de hoje entra aqui amanhã.",
       entry: (number, date) => (number === null ? date : `#${number} · ${date}`),
-      metaTitle: (game) => `${ARCHIVE_DAY_NAME_PT[game]} de K-pop: jogos anteriores`,
-      metaDescription: (game) =>
-        `Todos os tabuleiros anteriores ${ARCHIVE_OF_PT[game]} de K-pop, do mais recente ao mais antigo. Jogue qualquer dia; o arquivo não conta na sequência.`,
+      metaTitle: (game) => ARCHIVE_META_TITLE_PT[game],
+      metaDescription: (game) => ARCHIVE_META_DESCRIPTION_PT[game],
       dayTitle: (game, number, date) =>
         number === null
           ? `${ARCHIVE_DAY_NAME_PT[game]} de K-pop de ${date}`

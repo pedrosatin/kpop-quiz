@@ -93,11 +93,15 @@ describe("game page copy", () => {
     }
   });
 
-  it("keeps Wordle only in the name-guess title, meta description and one FAQ entry", () => {
+  it("keeps Wordle only in name-guess page meta, archive index meta and one FAQ entry", () => {
     expect(getMessages("pt-BR").meta.nameGuess.title).toContain("Wordle de K-pop");
     expect(getMessages("pt-BR").meta.nameGuess.description).toContain("Wordle de K-pop");
     expect(getMessages("en").meta.nameGuess.title).toContain("K-pop Wordle");
     expect(getMessages("en").meta.nameGuess.description).toContain("K-pop Wordle");
+    expect(getMessages("pt-BR").gameArchive.metaTitle("nameGuess")).toContain("Wordle");
+    expect(getMessages("pt-BR").gameArchive.metaDescription("nameGuess")).toContain("Wordle");
+    expect(getMessages("en").gameArchive.metaTitle("nameGuess")).toContain("Wordle");
+    expect(getMessages("en").gameArchive.metaDescription("nameGuess")).toContain("Wordle");
 
     for (const locale of ["pt-BR", "en"] as const) {
       const messages = getMessages(locale);
@@ -108,12 +112,22 @@ describe("game page copy", () => {
         messages.nameGuessIntro,
         messages.overview.games.nameGuess.title,
         messages.overview.games.nameGuess.description,
+        messages.gameArchive.homeTitle,
+        messages.gameArchive.title("nameGuess"),
+        messages.gameArchive.intro,
+        messages.gameArchive.link,
         ...messages.about.games.nameGuess.howToPlay,
         messages.about.games.nameGuess.howToPlayHeading,
         messages.about.games.nameGuess.dataSourcesHeading,
         messages.about.games.nameGuess.faqHeading,
       ].join("\n");
       expect(visible).not.toMatch(/Wordle/i);
+
+      for (const game of ARCHIVE_GAMES) {
+        if (game === "nameGuess") continue;
+        expect(messages.gameArchive.metaTitle(game)).not.toMatch(/Wordle/i);
+        expect(messages.gameArchive.metaDescription(game)).not.toMatch(/Wordle/i);
+      }
 
       const wordleFaq = messages.about.games.nameGuess.faq.filter((item) =>
         /Wordle/i.test(`${item.question} ${item.answer}`),

@@ -530,6 +530,7 @@ export interface Messages {
    */
   gameArchive: {
     link: string;
+    homeTitle: string;
     kicker: string;
     title: (game: ArchiveGameKey) => string;
     intro: string;
