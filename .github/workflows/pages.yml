@@ -54,14 +54,16 @@ jobs:
 
   # Decides whether vitest, build and e2e run: `web` is false only in a pull
   # request that leaves the site alone. The detection and its fail-open rule
-  # (any result but success runs the jobs below) are in changes.yml. The
-  # `python` output is for ci.yml; the Python job here runs outside pull
-  # requests, where everything runs.
+  # (any result but success runs the jobs below) are in changes.yml. `python`
+  # is false when nothing the Python suite reads changed.
   #
   # `paths` on the trigger is not used to skip these jobs: the artifact
   # check below has to keep running in the pull requests that skip them.
   changes:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/changes.yml
 
   # The published artifacts are data, not site code, so this check runs in
@@ -85,8 +87,12 @@ jobs:
         # Checks data/ and data/next/. A day the runner published without a grid passes only when its grid-publication record has grid_id null.
         run: python -m kpop_scraping.web_publish --output-dir web/public/data --verify --require-grid --require-connections --require-name-guess --require-word-search --require-timeline
 
+  # deploy needs this job, and a skipped job would skip deploy and smoke-prod,
+  # so without Python changes it runs with no steps instead of being skipped.
   python:
+    needs: changes
     if: >-
+      !cancelled() &&
       github.event_name != 'pull_request' &&
       (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -96,15 +102,19 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
         with:
           python-version: "3.12"
       # This workflow builds the published site, so the runner comes pinned
       # by hash and as wheels only: nothing runs at install time.
       - name: Install Python test runner
+        if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
         run: python -m pip install --require-hashes --only-binary ':all:' -r requirements-ci.txt
       # One worker per vCPU, single tests handed out, slowest tests listed.
       - name: Run Python verification
+        if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
         run: |
           python -m pytest tests -n logical --dist load --durations=20 -rfEs -p no:cacheprovider
           python -m compileall -q .

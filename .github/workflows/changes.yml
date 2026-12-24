@@ -5,9 +5,10 @@ name: Detect changes
 # behaviour live in one place.
 #
 # In a pull request it lists the files that differ from the merge base through
-# the compare API, so it needs no checkout and no history. Every other event
-# runs everything. When the detection fails, the step fails and the caller's
-# jobs run anyway: their condition treats any `changes` result but success as
+# the compare API, so it needs no checkout and no history. In a push the site
+# always runs, and only the Python suite can be spared. Every other event runs
+# everything. When the detection fails in a pull request, the step fails and
+# the caller's jobs run anyway: their condition treats any `changes` result but success as
 # "run". A job skipped by `if` counts as passed for a required check, so that
 # must never be the outcome of a failure. (No check is required on master
 # today; the rule holds if one becomes required.)
@@ -27,6 +28,7 @@ on:
         value: ${{ jobs.detect.outputs.python }}
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -45,6 +47,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
 
@@ -88,9 +91,24 @@ jobs:
             exit 0
           }
 
-          if [ "$EVENT_NAME" != pull_request ]; then
-            finish true true "$EVENT_NAME runs the whole suite"
-          fi
+          case "$EVENT_NAME" in
+            pull_request)
+              base=$PR_BASE_SHA
+              head=$PR_HEAD_SHA
+              ;;
+            push)
+              # The last published commit, not the previous push: a push whose
+              # Python failed must stay in the diff of the next one. A
+              # workflow_run succeeds even when its jobs were all skipped.
+              base=$(gh api "repos/$REPOSITORY/actions/workflows/pages.yml/runs?branch=master&status=success&per_page=30" \
+                --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].head_sha // empty') || base=
+              head=$PUSH_HEAD_SHA
+              if [ -z "$base" ]; then
+                finish true true 'no published commit to compare with'
+              fi
+              ;;
+            *) finish true true "$EVENT_NAME runs the whole suite" ;;
+          esac
 
           # base...head is the diff from the merge base to the head. The
           # renamed files list their old path too, so moving a file out of
@@ -98,9 +116,12 @@ jobs:
           # Three attempts: a failure here only costs a red `changes` job and
           # a full run, but a transient API error is not worth either.
           attempt=1
-          until files=$(gh api --paginate "repos/$REPOSITORY/compare/$PR_BASE_SHA...$PR_HEAD_SHA?per_page=100" \
+          until files=$(gh api --paginate "repos/$REPOSITORY/compare/$base...$head?per_page=100" \
             --jq '(.files // [])[] | .filename, (.previous_filename // empty)'); do
             if [ "$attempt" -ge 3 ]; then
+              if [ "$EVENT_NAME" = push ]; then
+                finish true true 'could not list the changed files'
+              fi
               echo "::error::Could not list the changed files; everything runs."
               exit 1
             fi
@@ -124,8 +145,14 @@ jobs:
           fi
 
           web=false
+          if [ "$EVENT_NAME" = push ]; then
+            web=true
+          fi
           python=false
           web_why='nothing the site build reads changed'
+          if [ "$web" = true ]; then
+            web_why='a push always builds the site'
+          fi
           python_why='nothing the Python suite reads changed'
           while IFS= read -r file; do
             printable=${file//[^[:print:]]/?}
