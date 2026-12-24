@@ -32,6 +32,9 @@ jobs:
 
   changes:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/changes.yml
 
   python:
