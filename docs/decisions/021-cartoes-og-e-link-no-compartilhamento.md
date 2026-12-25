@@ -37,6 +37,7 @@ Regra do marco: o primeiro `reference_date` cujo artefato chegou à produção p
 | Mapa | 2026-09-25 | `9a2cffd` (piloto DEADLINE) | `36157926732` (`9a2cffd`, 2026-09-25) |
 | Código | 2026-10-19 | `8cf7d06` (`code-groups.daily.json`; piloto `2026-10-12` era `noindex`) | `39358063423` (`8cf7d06`, 2026-10-20) |
 | Cruzadinha | 2026-11-03 | `d6a6a3e` (`crossword.daily.json`, `reference_date` 2026-11-03) | `41719444183` (`d6a6a3e`, 2026-11-03); os artefatos de `0632dae` (registro `crossword-publication.2026-10-30.json`, sem tabuleiro) e `e4b2ee3` (10-31) e os deploys seguintes até 11-02 (`41232989774`, `41290699256`, `41342719890`) não chegaram ao ar |
+| Palavras conectadas | 2026-11-23 | `2611b468` (`strands.daily.json`) | `45314485891` (`2611b468`, 2026-11-24) |
 
 Os geradores que usam `withShareUrl` (Quiz/`ShareResult`, Grade, Conexões, Adivinhe, Caça-palavras, Mapa, Linha do Tempo) e os textos próprios de Código e Cruzadinha terminam com essa URL numa linha própria. O texto vai inteiro, com o link na última linha, tanto para o share sheet (`navigator.share({ text })`) quanto para a área de transferência e para o campo de cópia manual.
 
