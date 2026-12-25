@@ -10,7 +10,7 @@ import { useDailyBoard } from "../../lib/use-daily-board";
 import { CodeGroupsGameContent } from "./CodeGroupsGameContent";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
-import { SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
+import { SkeletonBar, SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 import "../../styles/archive.css";
 import "./code-groups.css";
 
@@ -35,9 +35,13 @@ export function CodeGroupsGame({
   switch (state.status) {
     case "loading":
       return (
-        <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true">
+        <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state code-groups code-groups-loading" aria-live="polite" aria-busy="true">
           <SkeletonRegion label={messages.loading}>
             <div class="code-skeleton">
+              <p class="code-hud">
+                <SkeletonBar class="code-skeleton-line" />
+              </p>
+              <SkeletonBar class="code-skeleton-legend" />
               <div class="code-skeleton-slots">
                 <SkeletonBars count={4} class="code-skeleton-slot" />
               </div>

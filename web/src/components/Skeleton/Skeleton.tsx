@@ -45,3 +45,29 @@ export function SkeletonRegion({
     </div>
   );
 }
+
+export function SkeletonLetterGrid({
+  size,
+  cellClass,
+}: {
+  size: number;
+  cellClass: string;
+}) {
+  return (
+    <div class="word-search-board">
+      <div
+        class="word-search-grid"
+        style={{
+          "--grid-rows": size,
+          "--grid-cols": size,
+        }}
+      >
+        {Array.from({ length: size }, (_, row) => (
+          <div class="word-search-row" key={row}>
+            <SkeletonBars count={size} class={cellClass} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

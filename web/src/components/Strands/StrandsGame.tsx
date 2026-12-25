@@ -13,7 +13,7 @@ import { assertNever } from "../../lib/guards";
 import { useDailyBoard } from "../../lib/use-daily-board";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
-import { SkeletonBar, SkeletonRegion } from "../Skeleton/Skeleton";
+import { SkeletonLetterGrid, SkeletonRegion } from "../Skeleton/Skeleton";
 import { StrandsGameContent } from "./StrandsGameContent";
 import type { StrandsGameProps } from "./types";
 
@@ -28,7 +28,7 @@ function StrandsLoading({ label }: { label: string }) {
       data-testid="strands-loading"
     >
       <SkeletonRegion label={label}>
-        <SkeletonBar class="strands-skeleton-board" />
+        <SkeletonLetterGrid size={9} cellClass="strands-skeleton-cell" />
       </SkeletonRegion>
     </section>
   );

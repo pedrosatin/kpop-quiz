@@ -490,10 +490,9 @@
   }
 }
 
-.word-search-skeleton-board {
-  width: min(100%, 34rem);
+.word-search-skeleton-cell {
+  width: 100%;
   aspect-ratio: 1;
-  margin-inline: auto;
   border-radius: var(--radius-small);
 }
 

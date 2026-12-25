@@ -14,7 +14,22 @@ import { useDailyBoard } from "../../lib/use-daily-board";
 import type { WordSearchGameProps } from "./types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
-import { SkeletonBar, SkeletonRegion } from "../Skeleton/Skeleton";
+import { SkeletonLetterGrid, SkeletonRegion } from "../Skeleton/Skeleton";
+
+function WordSearchLoading({ label }: { label: string }) {
+  return (
+    <section
+      id="word-search"
+      aria-live="polite"
+      aria-busy="true"
+      class="game-card game-card--wide state word-search-state word-search-loading"
+    >
+      <SkeletonRegion label={label}>
+        <SkeletonLetterGrid size={12} cellClass="word-search-skeleton-cell" />
+      </SkeletonRegion>
+    </section>
+  );
+}
 
 export function WordSearchGame({
   puzzle: initialPuzzle,
@@ -38,18 +53,7 @@ export function WordSearchGame({
 
   switch (state.status) {
     case "loading":
-      return (
-        <section
-          id="word-search"
-          aria-live="polite"
-          aria-busy="true"
-          class="game-card game-card--wide state word-search-state word-search-loading"
-        >
-          <SkeletonRegion label={t.loading}>
-            <SkeletonBar class="word-search-skeleton-board" />
-          </SkeletonRegion>
-        </section>
-      );
+      return <WordSearchLoading label={t.loading} />;
     case "today":
       return (
         <div id="word-search">

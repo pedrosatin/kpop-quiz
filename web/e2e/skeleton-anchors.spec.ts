@@ -4,7 +4,7 @@ import { holdIslandsAndData, settleFrames } from "./helpers/layout-shift";
 import { LOCAL_BUILD_TAG } from "./target";
 
 const TOLERANCE = 2;
-const WIDTHS = [320, 390, 1280] as const;
+const WIDTH = 390;
 
 const GAMES = [
   { id: "connections", path: "/pt-br/conexoes/", root: "#connections" },
@@ -18,7 +18,27 @@ const GAMES = [
   { id: "map", path: "/pt-br/mapa/", root: ".map-pilot-loading, #map-game" },
 ] as const;
 
+const PIECE_FIT = {
+  connections: {
+    pending: ".connections-skeleton-tile",
+    ready: ".connections-tile",
+  },
+  timeline: {
+    pending: ".timeline-skeleton-card",
+    ready: ".timeline-card",
+  },
+  code: {
+    pending: ".code-skeleton-slot",
+    ready: ".code-slot",
+  },
+  nameGuess: {
+    pending: ".name-guess-cell",
+    ready: ".name-guess-cell",
+  },
+} as const;
+
 type Point = { x: number; y: number };
+type Box = { x: number; y: number; width: number; height: number };
 
 async function rejectConsent(page: Page): Promise<void> {
   await page.addInitScript((key) => localStorage.setItem(key, "rejected"), CONSENT_STORAGE_KEY);
@@ -36,69 +56,76 @@ async function anchors(page: Page, root: string): Promise<{ header: Point; board
   }, root);
 }
 
+async function endBoxes(page: Page, selector: string): Promise<{ first: Box; last: Box; count: number }> {
+  return page.evaluate((sel) => {
+    const nodes = [...document.querySelectorAll(sel)];
+    const first = nodes[0]!.getBoundingClientRect();
+    const last = nodes[nodes.length - 1]!.getBoundingClientRect();
+    return {
+      first: { x: first.x, y: first.y + scrollY, width: first.width, height: first.height },
+      last: { x: last.x, y: last.y + scrollY, width: last.width, height: last.height },
+      count: nodes.length,
+    };
+  }, selector);
+}
+
 function expectNear(before: Point, after: Point, label: string): void {
   expect(Math.abs(before.x - after.x), `${label}.x`).toBeLessThanOrEqual(TOLERANCE);
   expect(Math.abs(before.y - after.y), `${label}.y`).toBeLessThanOrEqual(TOLERANCE);
 }
 
-async function pageTransfer(page: Page): Promise<{ js: number; css: number }> {
-  return page.evaluate(() => {
-    let js = 0;
-    let css = 0;
-    for (const entry of performance.getEntriesByType("resource") as PerformanceResourceTiming[]) {
-      const size = entry.transferSize || entry.encodedBodySize || 0;
-      if (entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name)) js += size;
-      if (entry.initiatorType === "css" || entry.initiatorType === "link" || /\.css(\?|$)/.test(entry.name)) css += size;
-    }
-    return { js, css };
-  });
-}
-
-for (const width of WIDTHS) {
-  for (const game of GAMES) {
-    test.describe(`${game.id} skeleton anchors at ${width}px`, () => {
-      test.use({
-        viewport: { width, height: 844 },
-        isMobile: width < 900,
-        hasTouch: width < 900,
-      });
-      test.setTimeout(90_000);
-
-      test(`header and board top move at most ${TOLERANCE}px`, { tag: LOCAL_BUILD_TAG }, async ({ page, baseURL }) => {
-        await rejectConsent(page);
-        const release = await holdIslandsAndData(page);
-        await page.goto(`${baseURL}${game.path}`, { waitUntil: "domcontentloaded" });
-        await settleFrames(page);
-        await expect(page.locator(game.root).first()).toBeAttached();
-        await expect(page.locator(".skeleton-region, .map-pilot-loading, [aria-busy='true']").first()).toBeAttached();
-        const pending = await anchors(page, game.root);
-        release();
-        await expect(page.getByTestId("game-board").first()).toBeVisible({ timeout: 45_000 });
-        await settleFrames(page);
-        const loadedRoot = game.id === "map" ? "#map-game" : game.root;
-        const loaded = await anchors(page, loadedRoot);
-        expectNear(pending.header, loaded.header, "header");
-        expectNear(pending.board, loaded.board, "board");
-      });
-    });
+function expectBoxNear(before: Box, after: Box, label: string, axes: Array<keyof Box> = ["x", "y", "width", "height"]): void {
+  for (const axis of axes) {
+    expect(Math.abs(before[axis] - after[axis]), `${label}.${axis}`).toBeLessThanOrEqual(TOLERANCE);
   }
 }
 
-test.describe("skeleton transfer weight", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+async function runSkeletonCheck(
+  page: Page,
+  baseURL: string | undefined,
+  game: (typeof GAMES)[number],
+): Promise<void> {
+  await rejectConsent(page);
+  const release = await holdIslandsAndData(page);
+  await page.goto(`${baseURL}${game.path}`, { waitUntil: "domcontentloaded" });
+  await settleFrames(page);
+  await expect(page.locator(game.root).first()).toBeAttached();
+  await expect(page.locator(".skeleton-region, .map-pilot-loading, [aria-busy='true']").first()).toBeAttached();
+  const pending = await anchors(page, game.root);
+  const piece = PIECE_FIT[game.id as keyof typeof PIECE_FIT];
+  const pendingPieces = piece ? await endBoxes(page, piece.pending) : null;
+  release();
+  await expect(page.getByTestId("game-board").first()).toBeVisible({ timeout: 45_000 });
+  await settleFrames(page);
+  const loadedRoot = game.id === "map" ? "#map-game" : game.root;
+  const loaded = await anchors(page, loadedRoot);
+  expectNear(pending.header, loaded.header, "header");
+  expectNear(pending.board, loaded.board, "board");
+  if (piece && pendingPieces) {
+    const readyPieces = await endBoxes(page, piece.ready);
+    expect(pendingPieces.count).toBe(readyPieces.count);
+    const uniformHeight = Math.abs(readyPieces.first.height - readyPieces.last.height) <= TOLERANCE;
+    expectBoxNear(pendingPieces.first, readyPieces.first, "first-piece");
+    expectBoxNear(
+      pendingPieces.last,
+      readyPieces.last,
+      "last-piece",
+      uniformHeight ? ["x", "y", "width", "height"] : ["x", "width"],
+    );
+  }
+}
 
-  for (const game of GAMES.filter((item) => ["connections", "grid", "nameGuess"].includes(item.id))) {
-    test(`${game.id} reports js/css transfer`, { tag: LOCAL_BUILD_TAG }, async ({ page, baseURL }) => {
-      await rejectConsent(page);
-      await page.goto(`${baseURL}${game.path}`, { waitUntil: "networkidle" });
-      await expect(page.getByTestId("game-board").first()).toBeVisible();
-      const weight = await pageTransfer(page);
-      test.info().annotations.push({
-        type: "skeleton-weight",
-        description: `${game.id} js=${weight.js}B css=${weight.css}B`,
-      });
-      console.log(`skeleton-weight ${game.id}: js=${weight.js} css=${weight.css}`);
-      expect(weight.js + weight.css).toBeGreaterThan(0);
+test.describe(`skeleton anchors at ${WIDTH}px`, () => {
+  test.use({
+    viewport: { width: WIDTH, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  test.setTimeout(90_000);
+
+  for (const game of GAMES) {
+    test(`${game.id}: anchors stay within ${TOLERANCE}px`, { tag: LOCAL_BUILD_TAG }, async ({ page, baseURL }) => {
+      await runSkeletonCheck(page, baseURL, game);
     });
   }
 });

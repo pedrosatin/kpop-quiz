@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
-import { SkeletonBar, SkeletonBars, SkeletonRegion } from "./Skeleton";
+import { SkeletonBar, SkeletonBars, SkeletonLetterGrid, SkeletonRegion } from "./Skeleton";
 
 afterEach(cleanup);
 
@@ -21,5 +21,11 @@ describe("SkeletonRegion", () => {
   it("renders a single bar when asked", () => {
     const { container } = render(<SkeletonBar class="solo" />);
     expect(container.querySelector(".skeleton-bar.solo")).toBeTruthy();
+  });
+
+  it("builds a letter grid of the asked size", () => {
+    const { container } = render(<SkeletonLetterGrid size={3} cellClass="cell" />);
+    expect(container.querySelectorAll(".word-search-row")).toHaveLength(3);
+    expect(container.querySelectorAll(".skeleton-bar.cell")).toHaveLength(9);
   });
 });
