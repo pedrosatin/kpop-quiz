@@ -387,7 +387,7 @@ describe("direct origin from baked daily dates", () => {
     vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
     setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
     const next = await dailyArtifacts("2026-09-25");
-    const template = next.manifest.sessions["daily.pt-BR.standard"]!;
+    const template = next.manifest.sessions["daily.pt-BR.standard"];
     const decadeSessions: Record<string, typeof template> = {};
     for (const decade of [1990, 2000, 2010, 2020] as const) {
       for (const locale of ["pt-BR", "en"] as const) {

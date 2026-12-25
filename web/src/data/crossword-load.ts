@@ -47,7 +47,7 @@ async function fetchValidated<T>(url: string, validate: (value: unknown) => T | 
     if (!response.ok) return "invalid";
     return await validate(await response.json());
   } catch (error) {
-    if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
+    if (error instanceof Error && error.name === "AbortError") throw error;
     return "invalid";
   }
 }

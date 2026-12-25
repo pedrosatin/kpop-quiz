@@ -113,26 +113,30 @@ async function requirementFromToday(
   return requirementFrom(record);
 }
 
+async function loadBakedDailySetRequirement(
+  baseUrl: string,
+  today: string,
+): Promise<DailySetRequirement | null> {
+  return tryPreferredDailyLoad(async () => {
+    const { preferredDailyPath } = await preferredDailyDates();
+    const bakedPath = preferredDailyPath(DAILY_SET_FILENAME, today);
+    return bakedPath ? requirementFromToday(dataUrl(bakedPath, baseUrl), today) : null;
+  });
+}
+
 export async function loadDailySetRequirement(
   baseUrl?: string,
   today: string = dailyReferenceDate(),
 ): Promise<DailySetRequirement> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
-  const baked = await tryPreferredDailyLoad(async () => {
-    const { preferredDailyPath } = await preferredDailyDates();
-    const bakedPath = preferredDailyPath(DAILY_SET_FILENAME, today);
-    if (!bakedPath) return null;
-    return requirementFromToday(dataUrl(bakedPath, effectiveBaseUrl), today);
-  });
+  const baked = await loadBakedDailySetRequirement(effectiveBaseUrl, today);
   if (baked) return baked;
 
   const main = await readDailySetUrl(dataUrl(DAILY_SET_FILENAME, effectiveBaseUrl));
-  if (main !== "missing" && main !== "invalid" && main.reference_date === today) {
-    return requirementFrom(main);
+  if (main !== "missing" && main !== "invalid") {
+    if (main.reference_date === today) return requirementFrom(main);
+    if (main.reference_date > today) return REQUIRE_ALL_DAILY_GAMES;
   }
-  if (main !== "missing" && main !== "invalid" && main.reference_date > today) {
-    return REQUIRE_ALL_DAILY_GAMES;
-  }
-  const next = await requirementFromToday(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl), today);
-  return next ?? REQUIRE_ALL_DAILY_GAMES;
+  return (await requirementFromToday(nextDataUrl(DAILY_SET_FILENAME, effectiveBaseUrl), today))
+    ?? REQUIRE_ALL_DAILY_GAMES;
 }

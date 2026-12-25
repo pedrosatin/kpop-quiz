@@ -191,8 +191,8 @@ describe("crossword artifact contract", () => {
     const omitted = await buildOmittedCrosswordDaily(TODAY);
     setPublishedDailyDatesForTests({ main: TODAY, next: TODAY });
     const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
-      if (String(url).includes("crossword-publication.")) return new Response("", { status: 404 });
-      if (String(url).includes("/next/")) {
+      if (url.includes("crossword-publication.")) return new Response("", { status: 404 });
+      if (url.includes("/next/")) {
         return new Response(JSON.stringify(omitted), { headers: { "content-type": "application/json" } });
       }
       return new Response(JSON.stringify(ready), { headers: { "content-type": "application/json" } });
@@ -211,7 +211,7 @@ describe("crossword artifact contract", () => {
     const played = { ...buildCrosswordOmissionRecord(TODAY), state: "played", qids: [...board.vocabulary], reason: null };
     const serve = (files: Record<string, unknown>) => {
       const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockImplementation((url: string) => {
-        const body = files[String(url)];
+        const body = files[url];
         if (body === undefined) return Promise.resolve(new Response("", { status: 404 }));
         return Promise.resolve(new Response(typeof body === "string" ? body : JSON.stringify(body)));
       });
