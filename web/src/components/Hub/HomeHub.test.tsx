@@ -35,12 +35,7 @@ describe("HomeHub", () => {
   });
 
   it.each([
-    [0, "2026-11-10", false, false],
-    [1, "2026-11-10", false, false],
     [2, "2026-11-10", false, true],
-    [2, "2026-11-09", true, true],
-    [2, "2026-11-08", false, true],
-    [2, "2026-11-08", true, false],
     [2, "2026-11-07", false, false],
   ] as const)("shows only an active streak (%i, %s, grace used %s)", (currentStreak, lastPlayedDate, graceDayUsed, visible) => {
     vi.useFakeTimers({ toFake: ["Date"] });

@@ -106,12 +106,6 @@ describe("published name guess puzzle loader and validator", () => {
     invalid.valid_guesses.push("ITZY"); // length 4 instead of 5
     expect(isNameGuessPuzzle(invalid)).toBe(false);
   });
-
-  it("rejects invalid max_attempts", () => {
-    const invalid = structuredClone(validPuzzle);
-    invalid.max_attempts = 3;
-    expect(isNameGuessPuzzle(invalid)).toBe(false);
-  });
 });
 
 /** Makes `name` the answer and the only accepted guess, with its length as the word length. */

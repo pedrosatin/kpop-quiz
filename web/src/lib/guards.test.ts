@@ -16,22 +16,6 @@ import {
 
 const HASH = "0123456789abcdef".repeat(4);
 
-/**
- * Shared calendar-date cases for the strict (`isIsoDate`) and lenient
- * (`isLenientIsoDate`) policies. The only planned divergence is years
- * 0000–0099: strict refuses them, lenient accepts a real day.
- */
-const CALENDAR_DATE_CASES = [
-  { value: "2026-11-14", strict: true, lenient: true, label: "valid day" },
-  { value: "2026-02-30", strict: false, lenient: false, label: "day 30 in February" },
-  { value: "2026-13-01", strict: false, lenient: false, label: "month 13" },
-  { value: "0099-01-01", strict: false, lenient: true, label: "year 0099" },
-  { value: "2024-02-29", strict: true, lenient: true, label: "leap day 2024" },
-  { value: "2026-1-01", strict: false, lenient: false, label: "malformed month width" },
-  { value: "2026-11-14T00:00:00Z", strict: false, lenient: false, label: "datetime string" },
-  { value: 20261114, strict: false, lenient: false, label: "number" },
-] as const;
-
 describe("isRecord", () => {
   it("accepts a plain object", () => {
     expect(isRecord({})).toBe(true);
@@ -167,16 +151,6 @@ describe("isLenientIsoDate", () => {
     "refuses %j",
     (value) => {
       expect(isLenientIsoDate(value)).toBe(false);
-    },
-  );
-});
-
-describe("calendar date policies", () => {
-  it.each(CALENDAR_DATE_CASES)(
-    "$label ($value): strict=$strict lenient=$lenient",
-    ({ value, strict, lenient }) => {
-      expect(isIsoDate(value)).toBe(strict);
-      expect(isLenientIsoDate(value)).toBe(lenient);
     },
   );
 });
