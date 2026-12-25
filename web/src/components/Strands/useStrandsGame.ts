@@ -6,6 +6,7 @@ import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
 import { vibrateOnSuccess } from "../../lib/motion";
 import { useAcceptFlash } from "../WordSearch/use-accept-flash";
+import { loadStoredProgress, storeProgress } from "../WordSearch/word-search-save";
 import {
   foundCellColors,
   isSpangramFound,
@@ -37,19 +38,12 @@ function roundOutcome(
   return foundCount >= totalWords ? "win" : "give_up";
 }
 
-export function useStrandsGame(
-  puzzle: StrandsPuzzle,
-  locale: Locale,
-  options: { daily?: boolean } = {},
-) {
-  const daily = options.daily !== false;
-  const [foundKeys, setFoundKeys] = useState<string[]>([]);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [status, setStatus] = useState<GameStatus>("in_progress");
-  const { flash, justAcceptedKeys } = useAcceptFlash();
-
-  const foundRef = useRef(foundKeys);
-  foundRef.current = foundKeys;
+function useSavedRound(puzzle: StrandsPuzzle) {
+  const storageKey = `kpop-strands-${puzzle.puzzle_id}`;
+  const saved = useMemo(() => loadStoredProgress(storageKey, new Set(puzzle.words.map(strandsWordKey))), [storageKey, puzzle]);
+  const [foundKeys, setFoundKeys] = useState<string[]>(saved.foundWordIds);
+  const [elapsedSeconds, setElapsedSeconds] = useState(saved.elapsedSeconds);
+  const [status, setStatus] = useState<GameStatus>(saved.status);
 
   useEffect(() => {
     if (status !== "in_progress") return;
@@ -58,6 +52,25 @@ export function useStrandsGame(
     }, 1000);
     return () => clearInterval(interval);
   }, [status]);
+
+  useEffect(() => {
+    storeProgress(storageKey, { foundWordIds: foundKeys, elapsedSeconds, status });
+  }, [storageKey, foundKeys, elapsedSeconds, status]);
+
+  return { foundKeys, setFoundKeys, elapsedSeconds, status, setStatus };
+}
+
+export function useStrandsGame(
+  puzzle: StrandsPuzzle,
+  locale: Locale,
+  options: { daily?: boolean } = {},
+) {
+  const daily = options.daily !== false;
+  const { foundKeys, setFoundKeys, elapsedSeconds, status, setStatus } = useSavedRound(puzzle);
+  const { flash, justAcceptedKeys } = useAcceptFlash();
+
+  const foundRef = useRef(foundKeys);
+  foundRef.current = foundKeys;
 
   const { start: startAnalytics } = useGameAnalytics(
     {
@@ -86,7 +99,7 @@ export function useStrandsGame(
       }
       return verdict;
     },
-    [puzzle, status, flash, startAnalytics],
+    [puzzle, status, flash, startAnalytics, setFoundKeys, setStatus],
   );
 
   const trail = useStrandsTrail({
@@ -117,7 +130,7 @@ export function useStrandsGame(
     startAnalytics();
     trail.clear();
     setStatus("completed");
-  }, [trail, status, startAnalytics]);
+  }, [trail, status, startAnalytics, setStatus]);
 
   return {
     foundKeys,
