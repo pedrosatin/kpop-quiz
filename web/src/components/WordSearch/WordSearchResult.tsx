@@ -9,6 +9,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
+import { WikidataLink } from "../Source/WikidataLink";
 import { SourceToggleLabel } from "../Source/SourceToggleLabel";
 
 interface SourceLine {
@@ -166,14 +167,7 @@ export function WordSearchResult({
               )}
               <ul>
                 <li>
-                  <a
-                    href={`https://www.wikidata.org/wiki/${word.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={messages.openWikidataNamed(displayNames.get(word.id) ?? word.canonical_name)}
-                  >
-                    {t.evidenceWikidataId}
-                  </a>
+                  <WikidataLink id={word.id} name={displayNames.get(word.id) ?? word.canonical_name} messages={messages} />
                 </li>
                 {wordSources(puzzle, word.id).map((line) => (
                   <li key={line.key}>
