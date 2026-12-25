@@ -55,8 +55,9 @@ describe.each(Object.entries(FETCHED_ISLANDS))("reserva de altura: %s", (_patter
     );
 
     const { container } = render(<>{island()}</>);
-    const loading = container.querySelector<HTMLElement>("[aria-busy='true']");
+    const loading = container.querySelector<HTMLElement>(`.${loadingClass}`);
     expect(loading).toHaveClass(loadingClass);
+    expect(screen.getByRole("status").closest("[aria-busy=true]")).toBeNull();
 
     release();
     const error = await screen.findByTestId("game-missing");
@@ -72,6 +73,7 @@ describe("reserva de altura: dados locais sem fetch", () => {
     try {
       host.innerHTML = renderToString(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />);
       expect(host.firstElementChild).toHaveClass("map-pilot-loading");
+      expect(host.querySelector("[role=status]")!.closest("[aria-busy=true]")).toBeNull();
 
       await act(() => {
         hydrate(<MapPilotGame locale="pt-BR" seedDate="2026-09-24" />, host);

@@ -69,7 +69,7 @@ for (const visit of visits) {
 
       await holdIslands(page);
       await page.goto(url, { waitUntil: "domcontentloaded" });
-      await expect(game).toHaveAttribute("aria-busy", "true");
+      await expect(game.getByRole("status")).toHaveCount(1);
       const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
 
       await page.unrouteAll({ behavior: "ignoreErrors" });

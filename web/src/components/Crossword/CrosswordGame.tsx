@@ -37,7 +37,7 @@ export function CrosswordGame({
   switch (state.status) {
     case "loading":
       return (
-        <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading" aria-live="polite" aria-busy="true">
+        <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading">
           <SkeletonRegion label={messages.loading}>
             <div class="crossword-skeleton">
               <SkeletonBar class="crossword-skeleton-board" />

@@ -20,8 +20,6 @@ function WordSearchLoading({ label }: { label: string }) {
   return (
     <section
       id="word-search"
-      aria-live="polite"
-      aria-busy="true"
       class="game-card game-card--wide state word-search-state word-search-loading"
     >
       <SkeletonRegion label={label}>

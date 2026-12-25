@@ -294,7 +294,7 @@ test.describe("code groups by touch", () => {
       await page.goto(joinBaseUrl(baseURL!, "/pt-br/codigo/"), { waitUntil: "domcontentloaded" });
       await page.evaluate(() => document.fonts.ready);
       const game = page.locator("#code-groups");
-      await expect(game).toHaveAttribute("aria-busy", "true");
+      await expect(game.getByRole("status")).toHaveCount(1);
       const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
 
       await page.unrouteAll({ behavior: "ignoreErrors" });

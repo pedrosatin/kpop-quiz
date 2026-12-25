@@ -42,7 +42,7 @@ export function MapPilotGame({ locale, seedDate }: MapPilotGameProps) {
 
   if (game === null) {
     return (
-      <section class="map-pilot-state map-pilot-loading" aria-busy="true">
+      <section class="map-pilot-state map-pilot-loading">
         <SkeletonRegion label={copy.loading}>
           <div class="map-pilot-skeleton">
             <SkeletonBar class="map-pilot-skeleton-map" />
