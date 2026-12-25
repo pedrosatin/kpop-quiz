@@ -763,6 +763,9 @@
 }
 
 .quiz-review-answers {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
   margin: var(--space-1) 0 0;
   font-size: 0.875rem;
   line-height: 1.4;

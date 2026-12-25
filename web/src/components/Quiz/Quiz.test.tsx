@@ -264,7 +264,7 @@ describe("Quiz", () => {
     expect(screen.getByRole("radio", { name: /Quiz geral/ })).not.toBeChecked();
     const customize = screen.getByTestId("setup-customize-summary").closest("details")!;
     expect(customize.open).toBe(false);
-    expect(screen.getByTestId("setup-customize-summary")).toHaveTextContent("Modo Padrão · sem limite de tempo");
+    expect(screen.getByTestId("setup-customize-summary")).toHaveTextContent("Modo Padrão, sem limite de tempo");
     const requested = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map(([url]) => url);
     expect(requested.some((url) => url.includes("session.daily.pt-BR.standard"))).toBe(true);
     // Today's challenge never draws from the general catalog.
@@ -472,7 +472,7 @@ describe("Quiz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Responder" }));
     const status = screen.getAllByRole("status").find((node) => node.closest(".game-actions"))!;
     expect(status).toHaveClass("game-actions-message");
-    expect(status).toHaveTextContent(`Sua resposta: ${wrong.label} · Resposta correta: ${correct.label}`);
+    expect(status).toHaveTextContent(`Sua resposta: ${wrong.label}. Resposta correta: ${correct.label}`);
     expect(status.querySelector("button, a")).toBeNull();
     expect(status).not.toHaveTextContent(question.explanation);
     expect(screen.getAllByRole("status").filter((node) => node.closest(".game-actions"))).toHaveLength(1);
@@ -529,7 +529,7 @@ describe("Quiz", () => {
     container.innerHTML = renderToString(<Quiz locale="pt-BR" initialAvailableDecades={[1990, 2000, 2010, 2020]} />);
     document.body.appendChild(container);
     const details = container.querySelector<HTMLDetailsElement>("details.setup-customize")!;
-    expect(container.querySelector("[data-testid=setup-customize-summary]")).toHaveTextContent("Modo Padrão · sem limite de tempo");
+    expect(container.querySelector("[data-testid=setup-customize-summary]")).toHaveTextContent("Modo Padrão, sem limite de tempo");
     details.open = true;
     window.localStorage.setItem("kpop-quiz-play-mode", "expert");
     window.localStorage.setItem("kpop-quiz-timer-enabled", "true");
@@ -538,7 +538,7 @@ describe("Quiz", () => {
     await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>("[data-testid=game-start]")).toBeEnabled());
     expect(container.querySelector("details.setup-customize")).toBe(details);
     expect(details.open).toBe(true);
-    expect(container.querySelector("[data-testid=setup-customize-summary]")).toHaveTextContent("Modo Especialista · 20 segundos por pergunta");
+    expect(container.querySelector("[data-testid=setup-customize-summary]")).toHaveTextContent("Modo Especialista, 20 segundos por pergunta");
     expect(container.querySelector<HTMLInputElement>(".timer-choice input")?.checked).toBe(true);
     await act(() => preactRender(null, container));
     container.remove();

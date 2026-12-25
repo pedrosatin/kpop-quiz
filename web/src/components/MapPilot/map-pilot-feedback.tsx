@@ -48,7 +48,7 @@ export function MapPilotFeedbackMessage({
       <>
         <p class="game-actions-title">{answerState === "correct" ? copy.correct : copy.incorrect}</p>
         <p>
-          {selectedCountry && answerState === "incorrect" && <>{copy.yourAnswer}: <strong>{mapPilotCountryLabel(selectedCountry, locale)}</strong> · </>}
+          {selectedCountry && answerState === "incorrect" && <>{copy.yourAnswer}: <strong>{mapPilotCountryLabel(selectedCountry, locale)}</strong>. </>}
           {copy.answerWas}: <strong>{mapPilotCountryLabel(answerCountry, locale)}</strong>
         </p>
         <p class="map-pilot-evidence">

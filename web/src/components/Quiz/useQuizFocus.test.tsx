@@ -7,7 +7,6 @@ function Harness({ match }: { match: QuizMatch }) {
   const { setupHeadingRef } = useQuizFocus(match);
   return (
     <section class="quiz-setup" data-testid="game-setup">
-      <p class="kicker">Antes de começar</p>
       <h2 ref={setupHeadingRef} tabIndex={-1}>Monte sua partida</h2>
     </section>
   );

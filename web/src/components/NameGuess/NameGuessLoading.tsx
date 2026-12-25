@@ -33,7 +33,7 @@ export function NameGuessLoading({ reserve, locale, t, giveUpLabel }: {
             <div class="game-hud name-guess-hud">
               <p class="hud-item hud-label">
                 {t.subtitle}
-                {reserve && <> · <span class="name-guess-date">{formatCalendarDate(reserve.referenceDate, locale)}</span></>}
+                {reserve && <>, <span class="name-guess-date">{formatCalendarDate(reserve.referenceDate, locale)}</span></>}
               </p>
               <p class="hud-item hud-value">
                 {t.attemptsLeft}: {maxAttempts}/{maxAttempts}

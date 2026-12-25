@@ -100,7 +100,7 @@ describe("TimelineBoard", () => {
     expect(items).toHaveLength(5);
 
     events.forEach((event, i) => {
-      expect(within(items[i]!).getByText(`#${i + 1}`)).toBeInTheDocument();
+      expect(within(items[i]!).getByText(String(i + 1))).toBeInTheDocument();
       expect(within(items[i]!).getByText(event.title["pt-BR"])).toBeInTheDocument();
       expect(within(items[i]!).getByText(event.description["pt-BR"])).toBeInTheDocument();
     });

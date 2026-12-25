@@ -29,7 +29,7 @@ const rounds = [
     submit: "Responder",
     next: /Próxima pergunta/,
     question3: "Pergunta 3 de 10",
-    to: { id: "en", path: "/en/", hint: "Game in Portuguese at question 3 · Continue in Portuguese" },
+    to: { id: "en", path: "/en/", hint: "Game in Portuguese at question 3. Continue in Portuguese" },
   },
   {
     id: "en",
@@ -37,7 +37,7 @@ const rounds = [
     submit: "Submit answer",
     next: /Next question/,
     question3: "Question 3 of 10",
-    to: { id: "pt", path: "/pt-br/", hint: "Partida em inglês na pergunta 3 · Continuar em inglês" },
+    to: { id: "pt", path: "/pt-br/", hint: "Partida em inglês na pergunta 3. Continuar em inglês" },
   },
 ] as const;
 

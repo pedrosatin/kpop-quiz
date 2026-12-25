@@ -65,7 +65,7 @@ export const gameAbout: GameAboutMessages = {
           {
             question: "Todo mundo recebe o mesmo tabuleiro?",
             answer:
-              "Sim. O tabuleiro muda à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores, então o resultado compartilhado pode ser comparado. Só o tabuleiro do dia está disponível para jogar; ainda não há arquivo de dias anteriores.",
+              "Sim. O tabuleiro muda à meia-noite no horário de Brasília (03:00 UTC) e é o mesmo para todos os jogadores, então o resultado compartilhado pode ser comparado. Para jogar tabuleiros passados, abra Jogar dias anteriores.",
           },
           { question: "O jogo é grátis?", answer: PT_FREE },
         ],

@@ -159,9 +159,13 @@ export function StrandsResult({
               <ul>
                 {word.id && (
                   <li>
-                    {messages.wordSearch.evidenceWikidataId}{" "}
-                    <a href={`https://www.wikidata.org/wiki/${word.id}`} target="_blank" rel="noreferrer">
-                      {word.id}
+                    <a
+                      href={`https://www.wikidata.org/wiki/${word.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={messages.openWikidataNamed(name)}
+                    >
+                      {messages.wordSearch.evidenceWikidataId}
                     </a>
                   </li>
                 )}

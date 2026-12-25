@@ -173,7 +173,7 @@ describe("Connections archive list", () => {
       "/pt-br/conexoes/arquivo/2026-11-28/",
       "/pt-br/conexoes/arquivo/2026-11-20/",
     ]);
-    expect(links[0]).toHaveTextContent(`#${dailyChallengeNumber("connections", "2026-11-28")} · 28 de nov. de 2026`);
+    expect(links[0]).toHaveTextContent(`#${dailyChallengeNumber("connections", "2026-11-28")}, 28 de nov. de 2026`);
   });
 
   it("renders on the server without the build's own day, so hydration keeps the list in place", () => {

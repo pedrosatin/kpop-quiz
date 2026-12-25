@@ -199,7 +199,7 @@ describe("GridResults component", () => {
     for (const link of evidenceLinks) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expect(link).toHaveAccessibleName(/^Abrir fonte · Wikidata · /);
+      expect(link).toHaveAccessibleName(/^Abrir fonte, Wikidata, /);
     }
     expect(within(panel).getAllByText(/^Wikidata\.$/).length).toBeGreaterThan(0);
     expect(panel.querySelector(".grid-source-locator")).toHaveTextContent("Local na fonte: declaração P264 e sua referência");
@@ -215,7 +215,7 @@ describe("GridResults component", () => {
     const cells = [{ ...first!, evidence: first!.evidence.map((e) => ({ ...e, revision_id: 77, source_url: url })) }, ...rest];
     renderResults({ grid: { ...validGrid, cells } });
     fireEvent.click(screen.getByRole("button", { name: "Ver fonte" }));
-    const link = screen.getAllByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / })[0]!;
+    const link = screen.getAllByRole("link", { name: /^Abrir fonte, Wikipédia em inglês, / })[0]!;
     expect(link.closest("li")!.textContent).toMatch(/^Wikipédia em inglês\./);
     expect(link.closest("li")).toHaveTextContent("revisão 77 · CC BY-SA 4.0");
     expect(link).toHaveAttribute("title", "77");

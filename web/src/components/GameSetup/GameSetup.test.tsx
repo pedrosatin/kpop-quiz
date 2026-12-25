@@ -86,7 +86,7 @@ describe("GameSetup components", () => {
     const rules = container.querySelector(".setup-hint .setup-rules")!;
     expect(rules).toHaveTextContent(messages.roundRules);
     expect(rules).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link", { name: "Partida em inglês na pergunta 3 · Continuar em inglês" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Partida em inglês na pergunta 3. Continuar em inglês" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: messages.start })).toBeEnabled();
 
     // Without a hint the bar is the markup it always was.
@@ -207,11 +207,11 @@ describe("GameSetup components", () => {
     const { rerender } = render(<GameSetup {...props} playMode="standard" decades={[]} timerEnabled={false} messages={messages} />);
     const summary = screen.getByTestId("setup-customize-summary");
     expect(summary.closest("summary")).toHaveTextContent("Personalizar");
-    expect(summary).toHaveTextContent("Modo Padrão · sem limite de tempo");
+    expect(summary).toHaveTextContent("Modo Padrão, sem limite de tempo");
     rerender(<GameSetup {...props} playMode="expert" decades={[1990, 2010]} timerEnabled={true} messages={messages} />);
-    expect(summary).toHaveTextContent("Modo Especialista · 20 segundos por pergunta · anos 1990, 2010");
+    expect(summary).toHaveTextContent("Modo Especialista, 20 segundos por pergunta, anos 1990, 2010");
     rerender(<GameSetup {...props} playMode="assisted" decades={[2000]} timerEnabled={false} messages={getMessages("en")} />);
-    expect(screen.getByTestId("setup-customize-summary")).toHaveTextContent("Assisted mode · no time limit · 2000s");
+    expect(screen.getByTestId("setup-customize-summary")).toHaveTextContent("Assisted mode, no time limit, 2000s");
     expect(screen.getByTestId("setup-customize-summary").closest("summary")).toHaveTextContent("Customize");
   });
 

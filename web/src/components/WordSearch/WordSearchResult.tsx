@@ -166,9 +166,13 @@ export function WordSearchResult({
               )}
               <ul>
                 <li>
-                  {t.evidenceWikidataId}{" "}
-                  <a href={`https://www.wikidata.org/wiki/${word.id}`} target="_blank" rel="noreferrer">
-                    {word.id}
+                  <a
+                    href={`https://www.wikidata.org/wiki/${word.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={messages.openWikidataNamed(displayNames.get(word.id) ?? word.canonical_name)}
+                  >
+                    {t.evidenceWikidataId}
                   </a>
                 </li>
                 {wordSources(puzzle, word.id).map((line) => (
