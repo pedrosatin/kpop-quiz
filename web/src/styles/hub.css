@@ -254,6 +254,9 @@
 }
 
 .hub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
   min-height: 1.35em;
   margin: 0;
   color: var(--color-text-muted);
@@ -444,7 +447,8 @@
   }
 
   .quiz-feature-resume::before {
-    content: " · ";
+    content: "";
+    margin-inline-start: var(--space-3);
   }
 }
 

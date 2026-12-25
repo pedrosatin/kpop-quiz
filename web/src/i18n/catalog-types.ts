@@ -156,6 +156,7 @@ export interface StrandsMessages {
 export interface Messages {
   viewSource: string;
   openSource: string;
+  openWikidataNamed: (entity: string) => string;
   openSourceNamed: (site: string, entity: string) => string;
   photocardVerdict: {
     grid: { win: string; partial: string; loss: string; giveUp: string; };
@@ -236,7 +237,6 @@ export interface Messages {
   questionCounter: (current: number, total: number) => string;
   score: string;
   points: string;
-  setupKicker: string;
   setupTitle: string;
   chooseDifficulty: string;
   chooseDecades: string;

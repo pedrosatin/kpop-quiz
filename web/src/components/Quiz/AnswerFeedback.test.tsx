@@ -174,14 +174,14 @@ describe("AnswerFeedback", () => {
     renderBar({ isCorrect: false, selectedOption: itzy });
     const toggle = screen.getByRole("button", { name: "Ver fonte" });
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    expect(panel).toHaveTextContent("Sua resposta: ITZY · Resposta correta: TWICE");
+    expect(panel).toHaveTextContent("Sua resposta: ITZY. Resposta correta: TWICE");
   });
 
   it("labels the player's answer next to the correct one after a miss", () => {
     renderBar({ isCorrect: false, selectedOption: itzy });
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Não foi dessa vez.");
-    expect(status).toHaveTextContent("Sua resposta: ITZY · Resposta correta: TWICE");
+    expect(status).toHaveTextContent("Sua resposta: ITZY. Resposta correta: TWICE");
   });
 
   it("keeps the live region to the message", () => {

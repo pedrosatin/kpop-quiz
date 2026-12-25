@@ -35,7 +35,7 @@ const phones = [
 
 const viewports = [...phones, { width: 1280, height: 800 }] as const;
 
-const LINK_NAME = /^Abrir esta revisão (na Wikipédia em [a-zà-ú]+|no Wikidata)$|^Abrir fonte · (Wikipédia em [a-zà-ú]+|Wikidata) · .+$/;
+const LINK_NAME = /^Abrir esta revisão (na Wikipédia em [a-zà-ú]+|no Wikidata)$|^Abrir fonte, (Wikipédia em [a-zà-ú]+|Wikidata), .+$/;
 // Language editions (ko, en, …) match LINK_NAME / CITATION; Wikidata uses the same revision form.
 const REVISION_HREF = /^https:\/\/([a-z]{2,3}(?:-[a-z]+)?\.wikipedia\.org|www\.wikidata\.org)\/w\/index\.php\?.*oldid=\d+/;
 const CITATION = /(Wikipédia em [a-zà-ú]+|Wikidata)( \(versão de [^)]+\))?, (no resumo do artigo|na caixa de informações do artigo|na declaração "[^"]+"|no trecho citado)\./;

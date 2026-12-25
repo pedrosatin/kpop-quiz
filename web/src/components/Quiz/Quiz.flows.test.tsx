@@ -1386,7 +1386,7 @@ describe("Quiz flows", () => {
       expect(resume).toHaveAttribute("hreflang", "en");
       // The action bar shows the short link over the round rules.
       const hint = screen.getByTestId("quiz-other-locale-hint");
-      expect(hint).toHaveTextContent("Partida em inglês na pergunta 9 · Continuar em inglês");
+      expect(hint).toHaveTextContent("Partida em inglês na pergunta 9. Continuar em inglês");
       expect(hint).toHaveAttribute("href", "/en/?mode=standard&theme=history");
       expect(hint.closest(".setup-actions")).not.toBeNull();
 
@@ -1588,7 +1588,7 @@ describe("Quiz flows", () => {
       await screen.findByRole("heading", { level: 2, name: "Quiz geral" });
       await vi.waitFor(() => expect(screen.getByRole("button", { name: "Jogar" })).toBeEnabled());
       expect(new URLSearchParams(window.location.search).get("theme")).toBe("history");
-      expect(screen.getByTestId("quiz-feature-sub")).toHaveTextContent("Modo Padrão · sem limite de tempo");
+      expect(screen.getByTestId("quiz-feature-sub")).toHaveTextContent("Modo Padrão, sem limite de tempo");
       expect(screen.queryByRole("heading", { name: "Monte sua partida" })).toBeNull();
 
       fireEvent.click(screen.getByRole("button", { name: "Usar Quiz do dia" }));

@@ -36,7 +36,7 @@ export function AnswerSummary({
   return (
     <>
       {!timedOut && selectedOption && (
-        <>{messages.yourAnswer}: <strong>{selectedOption.label}</strong> · </>
+        <>{messages.yourAnswer}: <strong>{selectedOption.label}</strong>. </>
       )}
       {messages.answerWas}: <strong>{correctOption?.label}</strong>
     </>

@@ -147,7 +147,7 @@ describe("ReviewAnswers", () => {
     expect(details).not.toHaveAttribute("open");
     expect(within(details).getByText("Red Velvet estreou em agosto de 2014.")).toBeInTheDocument();
     expect(details).toHaveTextContent("CC BY-SA 4.0");
-    const wikipediaLink = within(details).getByRole("link", { name: /^Abrir fonte · Wikipédia em português · / });
+    const wikipediaLink = within(details).getByRole("link", { name: /^Abrir fonte, Wikipédia em português, / });
     expect(wikipediaLink).toHaveAttribute("href", "https://pt.wikipedia.org/wiki/Red_Velvet");
     expect(wikipediaLink).toHaveAttribute("rel", "noopener noreferrer");
 
@@ -157,7 +157,7 @@ describe("ReviewAnswers", () => {
     expect(screen.getByText("Você acertou.")).toBeInTheDocument();
     const first = screen.getByText("1. Qual grupo lançou Cheer Up?").closest("li")!;
     expect(within(first).queryByText("Resposta correta:")).not.toBeInTheDocument();
-    expect(within(first).getByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveAttribute(
+    expect(within(first).getByRole("link", { name: /^Abrir fonte, Wikidata, / })).toHaveAttribute(
       "href",
       "https://www.wikidata.org/wiki/Q1",
     );

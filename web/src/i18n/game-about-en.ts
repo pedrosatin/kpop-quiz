@@ -70,7 +70,7 @@ export const gameAbout: GameAboutMessages = {
           {
             question: "Does everyone get the same board?",
             answer:
-              "Yes. The board changes at midnight São Paulo time (03:00 UTC) and is the same for every player that day, so shared results can be compared. Only today's board is available to play; there is no archive of past boards yet.",
+              "Yes. The board changes at midnight São Paulo time (03:00 UTC) and is the same for every player that day, so shared results can be compared. To play past boards, open Play past puzzles.",
           },
           { question: "Is it free?", answer: EN_FREE },
         ],

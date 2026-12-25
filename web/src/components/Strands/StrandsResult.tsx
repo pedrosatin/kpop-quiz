@@ -7,6 +7,7 @@ import { archiveEndActions } from "../Archive/archive-end-actions";
 import { EndActions, END_ACTION_LINK } from "../Results/EndActions";
 import { ResultCard } from "../Results/ResultCard";
 import { SourceCitation } from "../Source/SourceCitation";
+import { WikidataLink } from "../Source/WikidataLink";
 import { formatStrandsTime, generateStrandsShareSummary } from "./strands-share";
 import { strandsWordKey } from "../../lib/strands-types";
 import { SourceToggleLabel } from "../Source/SourceToggleLabel";
@@ -159,10 +160,7 @@ export function StrandsResult({
               <ul>
                 {word.id && (
                   <li>
-                    {messages.wordSearch.evidenceWikidataId}{" "}
-                    <a href={`https://www.wikidata.org/wiki/${word.id}`} target="_blank" rel="noreferrer">
-                      {word.id}
-                    </a>
+                    <WikidataLink id={word.id} name={name} messages={messages} />
                   </li>
                 )}
                 {wordSources(puzzle, key).map((line) => (

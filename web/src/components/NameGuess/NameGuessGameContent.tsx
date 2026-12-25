@@ -190,7 +190,7 @@ export function NameGuessGameContent({ puzzle, locale, t, giveUpLabel, archive =
           <div class={`game-actions name-guess-actions${actionsState}`}>
             <div class="game-hud name-guess-hud">
               <p class="hud-item hud-label">
-                {t.subtitle} · <span class="name-guess-date">{formatCalendarDate(puzzle.reference_date, locale)}</span>
+                {t.subtitle}, <span class="name-guess-date">{formatCalendarDate(puzzle.reference_date, locale)}</span>
               </p>
               <p role="status" aria-live="polite" class="hud-item hud-value">
                 {t.attemptsLeft}: {attemptsRemaining}/{puzzle.max_attempts}

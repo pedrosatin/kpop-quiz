@@ -338,7 +338,6 @@
 }
 
 .selection-letters {
-  font-family: var(--font-mono);
   font-weight: 800;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;
@@ -385,7 +384,7 @@
 }
 
 .timer-display {
-  font-family: var(--font-mono);
+  font-family: var(--font-title);
   font-variant-numeric: tabular-nums;
 }
 
