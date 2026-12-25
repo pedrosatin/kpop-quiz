@@ -13,9 +13,9 @@ import { getMessages, type SeoRouteKey } from "../i18n/catalog";
 import { seoShareUrl } from "./seo-routes";
 import {
   ALL_GAME_IDS,
+  applyPlayerStatsFile,
   createInitialPlayerStats,
   exportPlayerStatsJson,
-  importPlayerStatsJson,
   loadPlayerStats,
   parsePlayerStatsJson,
   PLAYER_STATS_STORAGE_KEY,
@@ -270,10 +270,10 @@ describe("daily set", () => {
     const exported = exportPlayerStatsJson();
     resetPlayerStats();
     expect(loadPlayerStats().dailySetsCompleted).toBe(0);
-    expect(parsePlayerStatsJson(exported)).toEqual(
-      expect.objectContaining({ success: true }),
-    );
-    expect(importPlayerStatsJson(exported)).toEqual({ success: true });
+    const parsed = parsePlayerStatsJson(exported);
+    expect(parsed).toEqual(expect.objectContaining({ success: true }));
+    if (!parsed.success) throw new Error("fixture must parse");
+    expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
     const restored = loadPlayerStats();
     expect(restored.dailySetsCompleted).toBe(1);
     expect(restored.lastDailySetDate).toBe(TODAY);

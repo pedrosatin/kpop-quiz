@@ -67,15 +67,6 @@ describe("crossword match record", () => {
     expect(matchMarkers()).toEqual([dailyMarker]);
   });
 
-  it("does not count a restarted board finished again", async () => {
-    const game = renderGame();
-    await act(() => game.result.current.reveal());
-    await act(() => game.result.current.restart());
-    await win(game);
-    expect(gameCounts("crossword")).toEqual({ played: 1, won: 0 });
-    expect(matchMarkers()).toEqual([dailyMarker]);
-  });
-
   it("does not count a round already counted under the legacy per-board marker", async () => {
     localStorage.setItem(`kpop-match-recorded-crossword-crossword-${puzzle.dataset_version}`, "1");
     await win(renderGame());

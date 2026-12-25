@@ -17,7 +17,7 @@ import {
   submitAnswer,
 } from "./quiz-round-actions";
 import { countedDailyDate, QuizScreen, restoredDailyDate } from "./QuizScreen";
-import type { QuizLoadContext, QuizPlayContext } from "./types";
+import type { QuizPlayContext } from "./types";
 import { useQuizAnalytics } from "./useQuizAnalytics";
 import { useQuizFocus } from "./useQuizFocus";
 import { useQuizMatch } from "./useQuizMatch";
@@ -56,17 +56,16 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   const timerSeconds = settings.timerEnabled ? 20 : match.session?.config.timer_seconds ?? null;
   const play: QuizPlayContext = { locale, settings, match, question, timerSeconds, persistProgress, analytics };
 
-  const { secondsLeft, stopTimer } = useQuizTimer({
+  const { secondsLeft } = useQuizTimer({
     active: match.state === "question.ready" && Boolean(question),
     deadlineMs: match.state === "question.ready" ? match.deadlineMs : null,
     onExpire: () => expireQuestion(play),
   });
-  const loading: QuizLoadContext = { ...play, stopTimer };
-  const load = () => loadRound(loading);
+  const load = () => loadRound(play);
 
   useEffect(() => setHydrated(true), []);
 
-  useQuizRoundLoad(settings.requestKey, load, match.loadRequestRef, stopTimer);
+  useQuizRoundLoad(settings.requestKey, load, match.loadRequestRef);
 
   const focus = useQuizFocus(match);
   const { setupHeadingRef } = focus;
@@ -129,7 +128,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
         load,
         retryUnavailable: () => { if (!settings.clearDecadeFilter()) load(); },
         start: () => { setStarting(true); startRound(play); },
-        restart: () => restartRound(loading),
+        restart: () => restartRound(play),
         submit: () => submitAnswer(play),
         advance: () => advanceRound(play),
         requestGiveUp: match.requestGiveUp,

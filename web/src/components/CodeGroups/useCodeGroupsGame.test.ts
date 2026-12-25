@@ -17,7 +17,9 @@ it("counts same-turn duplicate submission once and refuses a later repeat withou
   const puzzle = fixture;
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
   const guess = [...puzzle.secret].reverse();
-  await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
+  for (const id of guess) {
+    await act(() => { result.current.pickGroup(id); });
+  }
   await act(() => {
     result.current.submit();
     result.current.submit();
@@ -27,8 +29,10 @@ it("counts same-turn duplicate submission once and refuses a later repeat withou
   expect(result.current.history).toHaveLength(1);
   expect(result.current.feedback).toEqual({ kind: "alreadyGuessed" });
   // Changing one slot makes it a new guess again.
-  await act(() => result.current.selectValue(0, guess[1]!));
-  await act(() => result.current.selectValue(1, guess[0]!));
+  await act(() => { result.current.clearSlot(0); });
+  await act(() => { result.current.clearSlot(1); });
+  await act(() => result.current.pickGroup(guess[1]!));
+  await act(() => result.current.pickGroup(guess[0]!));
   await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(2);
   expect(result.current.feedback?.kind).toBe("attempt");
@@ -43,7 +47,9 @@ it("plays a guess without a save when localStorage throws", async () => {
   expect(() => clearCodeGroupsSave(puzzle)).not.toThrow();
   const { result } = renderHook(() => useCodeGroupsGame(puzzle, "pt-BR"));
   const guess = [...puzzle.secret].reverse();
-  await act(() => { guess.forEach((id, index) => result.current.selectValue(index, id)); });
+  for (const id of guess) {
+    await act(() => { result.current.pickGroup(id); });
+  }
   await act(() => result.current.submit());
   expect(result.current.history).toHaveLength(1);
 });

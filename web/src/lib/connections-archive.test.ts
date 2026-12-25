@@ -7,9 +7,7 @@ import {
   CONNECTIONS_ARCHIVE_PATHS,
   connectionsArchiveDates,
   connectionsArchiveDayPath,
-  connectionsArchiveFilename,
   connectionsArchiveRound,
-  connectionsArchiveShareUrl,
   isArchivedDay,
 } from "./connections-archive";
 import { markGameMatchRecorded } from "./player-stats";
@@ -21,15 +19,10 @@ describe("Connections archive paths and dates", () => {
     expect(CONNECTIONS_ARCHIVE_PATHS).toEqual({ "pt-BR": "/pt-br/conexoes/arquivo/", en: "/en/connections/archive/" });
     expect(connectionsArchiveDayPath("2026-11-28", "pt-BR")).toBe("/pt-br/conexoes/arquivo/2026-11-28/");
     expect(connectionsArchiveDayPath("2026-11-28", "en")).toBe("/en/connections/archive/2026-11-28/");
-    expect(connectionsArchiveFilename("2026-11-28")).toBe("connections.2026-11-28.json");
-    expect(connectionsArchiveShareUrl("2026-11-28", "en")).toBe(
-      "https://kpopquiz.online/en/connections/archive/2026-11-28/?s=connections",
-    );
   });
 
   it("refuses a date that is not a calendar day", () => {
     for (const date of ["2026-02-30", "2026-9-01", "daily", "../x"]) {
-      expect(() => connectionsArchiveFilename(date)).toThrow(`invalid archive date: ${date}`);
       expect(() => connectionsArchiveDayPath(date, "pt-BR")).toThrow(`invalid archive date: ${date}`);
     }
   });

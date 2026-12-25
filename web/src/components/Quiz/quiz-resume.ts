@@ -16,7 +16,7 @@ import {
   type QuizProgressSave,
 } from "./storage";
 import { applyRestoredSave, applyRound, progressConfig, type LoadedRound } from "./quiz-round-state";
-import type { QuizLoadContext } from "./types";
+import type { QuizPlayContext } from "./types";
 import type { QuizMatch } from "./useQuizMatch";
 
 export const isCatalogMissing = (error: unknown): boolean =>
@@ -45,7 +45,7 @@ function isOtherDaySave(theme: QuizTheme, save: QuizProgressSave, session: QuizS
   return savedDate !== undefined && liveDate !== undefined && savedDate !== liveDate;
 }
 
-export function tryResumePublished(ctx: QuizLoadContext, round: LoadedRound): void {
+export function tryResumePublished(ctx: QuizPlayContext, round: LoadedRound): void {
   const { locale, settings, match } = ctx;
   const config: QuizProgressConfigIdentity = {
     locale,
@@ -84,7 +84,7 @@ export function tryResumePublished(ctx: QuizLoadContext, round: LoadedRound): vo
 }
 
 function isResumableCatalogSave(
-  { locale, settings, match }: QuizLoadContext,
+  { locale, settings, match }: QuizPlayContext,
   save: QuizProgressSave,
   config: QuizProgressConfigIdentity,
 ): boolean {
@@ -119,7 +119,7 @@ async function catalogSessionFor(
 }
 
 function adoptCatalogSave(
-  ctx: QuizLoadContext,
+  ctx: QuizPlayContext,
   save: QuizProgressSave,
   catalog: QuizCatalog,
   session: QuizSession | null,
@@ -146,7 +146,7 @@ function adoptCatalogSave(
 }
 
 /** Restores this config's catalog save, if any. True also when a newer load took over. */
-export async function tryResumeCatalog(ctx: QuizLoadContext, request: number): Promise<boolean> {
+export async function tryResumeCatalog(ctx: QuizPlayContext, request: number): Promise<boolean> {
   const { locale, settings, match } = ctx;
   const config = progressConfig(ctx);
   const loaded = loadQuizProgressSave(config);

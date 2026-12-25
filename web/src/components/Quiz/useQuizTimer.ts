@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-function stopTimer(): void {}
-
 export interface UseQuizTimerOptions {
   active: boolean;
   /** Absolute wall-clock deadline; null when the timer is off or stopped. */
@@ -39,5 +37,5 @@ export function useQuizTimer({ active, deadlineMs, onExpire }: UseQuizTimerOptio
     return () => window.clearInterval(timerId);
   }, [active, deadlineMs]);
 
-  return { secondsLeft, stopTimer };
+  return { secondsLeft };
 }

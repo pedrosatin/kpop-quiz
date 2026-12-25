@@ -511,17 +511,6 @@ export function applyPlayerStatsFile(file: PlayerStatsFile): ImportPlayerStatsRe
   return { success: true };
 }
 
-/**
- * Runs both import steps at once, `parsePlayerStatsJson` and then
- * `applyPlayerStatsFile`, without asking. The tests use it; the stats
- * window calls the two steps itself so the player can confirm in between.
- */
-export function importPlayerStatsJson(raw: string): ImportPlayerStatsResult {
-  const parsed = parsePlayerStatsJson(raw);
-  return parsed.success ? applyPlayerStatsFile(parsed.file) : parsed;
-}
-
-
 export function resetPlayerStats(): void {
   savePlayerStats(createInitialPlayerStats());
 }

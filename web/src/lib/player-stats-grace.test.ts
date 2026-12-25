@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dailyReferenceDate } from "../data/daily-artifact";
 import {
-  ALL_GAME_IDS, PLAYER_STATS_STORAGE_KEY, createInitialPlayerStats,
-  exportPlayerStatsJson, importPlayerStatsJson, loadPlayerStats,
+  ALL_GAME_IDS, PLAYER_STATS_STORAGE_KEY, applyPlayerStatsFile, createInitialPlayerStats,
+  exportPlayerStatsJson, loadPlayerStats,
   parsePlayerStatsJson, recordGameFinish, savePlayerStats,
 } from "./player-stats";
 
@@ -111,7 +111,9 @@ describe("one grace day per streak", () => {
     const legacy = createInitialPlayerStats();
     savePlayerStats(legacy);
     expect(loadPlayerStats().overall.graceDayUsed ?? false).toBe(false);
-    expect(importPlayerStatsJson(JSON.stringify(legacy)).success).toBe(true);
+    const parsed = parsePlayerStatsJson(JSON.stringify(legacy));
+    if (!parsed.success) throw new Error("fixture must parse");
+    expect(applyPlayerStatsFile(parsed.file).success).toBe(true);
     recordGameFinish("quiz", true, "2026-09-01");
     expect(recordGameFinish("quiz", true, "2026-09-03").games.quiz.graceDayUsed).toBe(true);
   });
@@ -126,7 +128,9 @@ describe("one grace day per streak", () => {
     const before = loadPlayerStats();
     const json = exportPlayerStatsJson();
     localStorage.removeItem(PLAYER_STATS_STORAGE_KEY);
-    expect(importPlayerStatsJson(json).success).toBe(true);
+    const parsed = parsePlayerStatsJson(json);
+    if (!parsed.success) throw new Error("fixture must parse");
+    expect(applyPlayerStatsFile(parsed.file).success).toBe(true);
     expect(loadPlayerStats()).toEqual(before);
     expect(before.overall.graceDayUsed).toBe(true);
     for (const id of ALL_GAME_IDS) expect(before.games[id].graceDayUsed).toBe(true);
