@@ -603,6 +603,18 @@
   }
 }
 
+.grid-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.grid-skeleton-cell {
+  aspect-ratio: 1;
+  min-height: 4.5rem;
+  border-radius: var(--radius-control);
+}
+
 .state.grid-loading {
   min-height: 29.4375rem;
 }

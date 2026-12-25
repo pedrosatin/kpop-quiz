@@ -489,6 +489,12 @@
   }
 }
 
+.word-search-skeleton-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-small);
+}
+
 .state.word-search-loading {
   min-height: calc(
     18.7125rem + var(--daily-done-extra, 0rem) + min(100vw - 2rem, max(21.125rem, 100dvh - var(--consent-banner-height, 0px) - 24.1875rem))

@@ -539,9 +539,25 @@
   position: relative;
 }
 
-.name-guess-loading > .game-layout {
-  visibility: hidden;
+.name-guess-loading .name-guess-skeleton .game-layout {
   margin-block-end: var(--daily-done-extra, 0rem);
+}
+
+.name-guess-loading .name-guess-cell,
+.name-guess-loading .name-guess-key {
+  background: var(--color-skeleton);
+  border-color: transparent;
+  box-shadow: none;
+  color: transparent;
+}
+
+.name-guess-loading .name-guess-hud .hud-item,
+.name-guess-loading .name-guess-options .btn {
+  color: transparent;
+  background: var(--color-skeleton);
+  border-color: transparent;
+  text-decoration: none;
+  box-shadow: none;
 }
 
 [data-daily-done="name-guess"] {
@@ -558,18 +574,4 @@
   [data-daily-done="name-guess"] {
     --daily-done-extra: 23.125rem;
   }
-}
-
-.name-guess-loading-status {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-4);
-  text-align: center;
-}
-
-.name-guess-loading-status p {
-  margin: 0;
 }

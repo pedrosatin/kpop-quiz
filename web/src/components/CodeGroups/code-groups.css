@@ -232,6 +232,51 @@
 .code-source li {
   overflow-wrap: anywhere;
 }
+.code-skeleton {
+  display: grid;
+  gap: 0;
+}
+
+.code-skeleton-line {
+  width: 55%;
+  height: 1.25rem;
+}
+
+.code-skeleton-legend {
+  width: 40%;
+  height: 1.25rem;
+  margin: 0 0 var(--space-2);
+}
+
+.code-skeleton-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.code-skeleton-slot {
+  min-height: 3.5rem;
+  border-radius: var(--radius-control);
+}
+
+.code-skeleton-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (min-width: 30rem) {
+  .code-skeleton-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.code-skeleton-chip {
+  min-height: 3rem;
+  border-radius: var(--radius-control);
+}
+
 .state.code-groups-loading {
   min-height: 32.5459rem;
 }

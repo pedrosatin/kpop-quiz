@@ -14,6 +14,7 @@ import type { ConnectionsGameProps } from "./types";
 import { ConnectionsGameContent, SUBMIT_GUARD_MS } from "./ConnectionsGameContent";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 
 export { SUBMIT_GUARD_MS };
 
@@ -37,9 +38,19 @@ export function ConnectionsGame({
   switch (state.status) {
     case "loading":
       return (
-        <div id="connections" tabIndex={-1}>
-          <QuizState message={messages.loading} busy={true} wide className="connections-loading" />
-        </div>
+        <section
+          id="connections"
+          tabIndex={-1}
+          class="game-card game-card--wide state connections-loading"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <SkeletonRegion label={messages.loading}>
+            <div class="connections-skeleton-grid">
+              <SkeletonBars count={16} class="connections-skeleton-tile" />
+            </div>
+          </SkeletonRegion>
+        </section>
       );
     case "today":
       return (

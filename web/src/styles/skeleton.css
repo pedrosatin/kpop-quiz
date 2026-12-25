@@ -1,0 +1,65 @@
+.skeleton-region {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  pointer-events: none;
+}
+
+.skeleton-shape {
+  opacity: 0;
+  animation: skeleton-appear var(--duration-ui) var(--ease-out) var(--delay-skeleton) both;
+}
+
+.skeleton-bar {
+  display: block;
+  border-radius: var(--radius-control);
+  background-color: var(--color-skeleton);
+}
+
+.skeleton-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0;
+  animation: skeleton-appear var(--duration-ui) var(--ease-out) var(--delay-skeleton) both;
+}
+
+.skeleton-sheen::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 42%;
+  background-color: var(--color-skeleton-sheen);
+  transform: translateX(-120%);
+  animation: skeleton-sweep var(--duration-skeleton-sweep) linear var(--delay-skeleton) infinite;
+}
+
+.state:has(> .skeleton-region) {
+  place-content: start stretch;
+  justify-items: stretch;
+  align-content: start;
+  text-align: start;
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-sheen {
+    display: none;
+  }
+}

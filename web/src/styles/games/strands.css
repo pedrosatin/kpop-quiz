@@ -118,6 +118,12 @@
   margin: 0;
 }
 
+.strands-skeleton-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-small);
+}
+
 .state.strands-loading,
 .strands {
   min-height: calc(

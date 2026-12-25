@@ -971,7 +971,7 @@ describe("NameGuessGame component", () => {
     expect(board?.getAttribute("style")).toContain("--word-length: 10");
     expect(board?.querySelectorAll(".name-guess-row")).toHaveLength(6);
     expect(layout!.textContent).toContain(formatCalendarDate("2026-12-03", "pt-BR"));
-    expect(loading!.querySelector(".name-guess-loading-status")?.textContent).toContain(tPt.loading);
+    expect(loading!.querySelector("[role='status']")?.textContent).toContain(tPt.loading);
   });
 
   it("reserva o botão de pista só quando o tabuleiro do dia tem pistas", () => {

@@ -123,6 +123,11 @@
   --duration-fade: 150ms;
   --duration-feedback: 180ms;
   --duration-feedback-result: 220ms;
+
+  --color-skeleton: color-mix(in srgb, var(--color-border) 28%, transparent);
+  --color-skeleton-sheen: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  --delay-skeleton: 200ms;
+  --duration-skeleton-sweep: 1600ms;
 }
 
 @media (pointer: coarse) and (width > 420px) {

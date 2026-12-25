@@ -411,6 +411,18 @@
   }
 }
 
+.connections-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--cx-row);
+  gap: var(--cx-gap);
+}
+
+.connections-skeleton-tile {
+  min-height: var(--cx-row);
+  border-radius: var(--radius-control);
+}
+
 .state.connections-loading {
   min-height: calc(13.65625rem + 4 * var(--cx-row) + 3 * var(--cx-gap) + var(--daily-done-extra, 0rem));
 }

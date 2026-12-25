@@ -10,6 +10,7 @@ import { assertNever } from "../../lib/guards";
 import { useDailyBoard } from "../../lib/use-daily-board";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 
 export function TimelineGame({
   locale,
@@ -31,9 +32,19 @@ export function TimelineGame({
   switch (state.status) {
     case "loading":
       return (
-        <div id="timeline" tabIndex={-1}>
-          <QuizState message={messages.loading} busy={true} wide className="timeline-loading" />
-        </div>
+        <section
+          id="timeline"
+          tabIndex={-1}
+          class="game-card game-card--wide state timeline-loading"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <SkeletonRegion label={messages.loading}>
+            <div class="timeline-skeleton-list">
+              <SkeletonBars count={5} class="timeline-skeleton-card" />
+            </div>
+          </SkeletonRegion>
+        </section>
       );
     case "today":
       return (

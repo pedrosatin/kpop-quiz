@@ -153,8 +153,31 @@
 
 .map-pilot-loading {
   display: grid;
-  place-content: center;
+  place-content: start stretch;
+  justify-items: stretch;
   min-height: calc(20.625rem + min(0.6 * (100vw - 2rem - 2px), var(--play-max-h)));
+  padding: var(--space-4);
+}
+
+.map-pilot-skeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.map-pilot-skeleton-map {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-card);
+}
+
+.map-pilot-skeleton-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.map-pilot-skeleton-country {
+  height: var(--control-height);
+  border-radius: var(--radius-control);
 }
 
 @media (max-width: 420px) {
