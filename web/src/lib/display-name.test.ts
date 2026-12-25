@@ -214,4 +214,47 @@ describe("display-name", () => {
       "Uniq",
     ]);
   });
+
+  it("drops padding around a label before showing it", () => {
+    expect(stripTrailingDisambiguator(" Aimers ")).toBe("Aimers");
+    expect(alignLoneLabel(" Tempest (grupo) ", "Tempest")).toBe("Tempest (grupo)");
+    expect(
+      resolveDisplayLabels([
+        { label: "Tempest (grupo)", canonical: "Tempest" },
+        { label: " Tempest (banda)", canonical: "Tempest" },
+      ]),
+    ).toEqual(["Tempest (grupo)", "Tempest (banda)"]);
+    expect(resolveDisplayLabels([{ label: null, canonical: "TWICE" }])).toEqual(["TWICE"]);
+  });
+
+  it("strips a disambiguator with doubled spaces inside it", () => {
+    for (const [label, bare] of [
+      ["A (grupo  musical)", "A"],
+      ["B (grupo musical  sul-coreano)", "B"],
+      ["C (group  sul-coreano)", "C"],
+      ["D (musical  group)", "D"],
+      ["E (girl  group)", "E"],
+      ["F (boy  band)", "F"],
+      ["G (south  korean band)", "G"],
+      ["H (south korean  band)", "H"],
+      ["I (south  korean group)", "I"],
+      ["J (south korean  group)", "J"],
+    ] as const) {
+      expect(stripTrailingDisambiguator(label), label).toBe(bare);
+    }
+  });
+
+  it("keeps a parenthetical that is not at the end of the label", () => {
+    expect(stripTrailingDisambiguator("Aimers (band) extra")).toBe("Aimers (band) extra");
+  });
+
+  it("falls back to the canonical name when a pool item has no label for the locale", () => {
+    const map = buildLocalizedDisplayNames(
+      [
+        { id: "Q1", canonical_name: "TWICE", names: { en: "TWICE" } },
+      ],
+      "pt-BR",
+    );
+    expect(map.get("Q1")).toBe("TWICE");
+  });
 });

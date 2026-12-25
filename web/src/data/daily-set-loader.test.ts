@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
+  DAILY_SET_GAME_TO_ROUTE,
   DAILY_SET_VERSION,
   isDailySetRecord,
   loadDailySetRequirement,
@@ -48,6 +51,30 @@ describe("isDailySetRecord", () => {
         omitted: {},
       }),
     ).toBe(false);
+  });
+
+  it("rejects an omitted map that is not a record, covers every game, or hides control characters", () => {
+    expect(isDailySetRecord({ ...record(TODAY), omitted: [] })).toBe(false);
+    const everyGame = Object.fromEntries(
+      Object.keys(DAILY_SET_GAME_TO_ROUTE).map((game) => [game, "generation failed"]),
+    );
+    expect(isDailySetRecord(record(TODAY, everyGame))).toBe(false);
+    expect(isDailySetRecord(record(TODAY, { strands: "lin\u0000e" }))).toBe(false);
+    expect(isDailySetRecord(record(TODAY, { strands: "rea\u007Fe" }))).toBe(false);
+    expect(isDailySetRecord(record(TODAY, { strands: "failed " }))).toBe(false);
+  });
+
+  it("reads the published daily-set artifact with the current schema version", () => {
+    const published = JSON.parse(
+      readFileSync(join(__dirname, "..", "..", "public", "data", "daily-set.json"), "utf-8"),
+    );
+    expect(published.schema_version).toBe("kpop-daily-set-v1");
+    expect(isDailySetRecord(published)).toBe(true);
+  });
+
+  it("omits no game and answers membership checks like an empty set", () => {
+    expect(REQUIRE_ALL_DAILY_GAMES.omitted.has("quiz")).toBe(false);
+    expect([...REQUIRE_ALL_DAILY_GAMES.omitted]).toEqual([]);
   });
 });
 
@@ -170,6 +197,33 @@ describe("loadDailySetRequirement", () => {
   it("requires every game when fetch throws", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new TypeError("network");
+    }));
+    await expect(loadDailySetRequirement("/", TODAY)).resolves.toEqual(REQUIRE_ALL_DAILY_GAMES);
+  });
+
+  it("requires every game when the main copy answers with a server error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(record(TODAY, { strands: "generation failed" })), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      })),
+    );
+    await expect(loadDailySetRequirement("/", TODAY)).resolves.toEqual(REQUIRE_ALL_DAILY_GAMES);
+  });
+
+  it("requires every game when the main record is dated in the future", async () => {
+    vi.stubGlobal("fetch", routeFetch({
+      "/data/daily-set.json": record(TOMORROW, { strands: "generation failed" }),
+      "/data/next/daily-set.json": record(TODAY, { strands: "generation failed" }),
+    }));
+    await expect(loadDailySetRequirement("/", TODAY)).resolves.toEqual(REQUIRE_ALL_DAILY_GAMES);
+  });
+
+  it("ignores a baked next/ copy whose record is not today's", async () => {
+    setPublishedDailyDatesForTests({ main: null, next: TODAY });
+    vi.stubGlobal("fetch", routeFetch({
+      "/data/next/daily-set.json": record(YESTERDAY, { strands: "generation failed" }),
     }));
     await expect(loadDailySetRequirement("/", TODAY)).resolves.toEqual(REQUIRE_ALL_DAILY_GAMES);
   });
