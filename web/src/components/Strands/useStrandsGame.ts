@@ -6,6 +6,7 @@ import type { StrandsPuzzle } from "../../lib/strands-types";
 import { strandsWordKey } from "../../lib/strands-types";
 import { vibrateOnSuccess } from "../../lib/motion";
 import { useAcceptFlash } from "../WordSearch/use-accept-flash";
+import { loadStoredProgress, storeProgress } from "../WordSearch/word-search-save";
 import {
   foundCellColors,
   isSpangramFound,
@@ -43,9 +44,11 @@ export function useStrandsGame(
   options: { daily?: boolean } = {},
 ) {
   const daily = options.daily !== false;
-  const [foundKeys, setFoundKeys] = useState<string[]>([]);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [status, setStatus] = useState<GameStatus>("in_progress");
+  const storageKey = `kpop-strands-${puzzle.puzzle_id}`;
+  const saved = useMemo(() => loadStoredProgress(storageKey, new Set(puzzle.words.map(strandsWordKey))), [storageKey, puzzle]);
+  const [foundKeys, setFoundKeys] = useState<string[]>(saved.foundWordIds);
+  const [elapsedSeconds, setElapsedSeconds] = useState(saved.elapsedSeconds);
+  const [status, setStatus] = useState<GameStatus>(saved.status);
   const { flash, justAcceptedKeys } = useAcceptFlash();
 
   const foundRef = useRef(foundKeys);
@@ -58,6 +61,10 @@ export function useStrandsGame(
     }, 1000);
     return () => clearInterval(interval);
   }, [status]);
+
+  useEffect(() => {
+    storeProgress(storageKey, { foundWordIds: foundKeys, elapsedSeconds, status });
+  }, [storageKey, foundKeys, elapsedSeconds, status]);
 
   const { start: startAnalytics } = useGameAnalytics(
     {

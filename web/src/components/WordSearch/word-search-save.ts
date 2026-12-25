@@ -61,7 +61,9 @@ export function loadStoredProgress(key: string, validWordIds?: ReadonlySet<strin
   };
 }
 
+type SavedRound = Pick<StoredProgress, "foundWordIds" | "elapsedSeconds" | "status"> & { easyMode?: boolean };
+
 /** Writes the round in the shape loadStoredProgress reads. */
-export function storeProgress(key: string, state: StoredProgress): void {
+export function storeProgress(key: string, state: SavedRound): void {
   setLocalStorageItem(key, JSON.stringify(state));
 }

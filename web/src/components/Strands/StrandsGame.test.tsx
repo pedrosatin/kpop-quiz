@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
+import { loadPlayerStats } from "../../lib/player-stats";
 import { dayAfter, onDay, serveDailyBoard } from "../../test/stale-daily";
 import { ACCEPT_FLASH_MS } from "../WordSearch/use-accept-flash";
 import { StrandsGame } from "./StrandsGame";
@@ -328,7 +329,50 @@ describe("StrandsGame load states", () => {
   });
 });
 
+describe("StrandsGame saved round", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.useRealTimers();
+  });
+
+  it("brings back the found words and the clock after a reload", () => {
+    vi.useFakeTimers();
+    const first = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    selectByHandlers(puzzle.words[0]!);
+    act(() => void vi.advanceTimersByTime(3000));
+    first.unmount();
+
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    expect(screen.getByTestId("found-counter")).toHaveTextContent(tPt.progress(1, puzzle.words.length));
+    expect(screen.getByTestId("game-board")).toHaveTextContent("00:03");
+  });
+
+  it("shows the result again after a finished round is reloaded, without counting it twice", () => {
+    const first = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    for (const word of puzzle.words) selectByHandlers(word);
+    expect(screen.getByTestId("game-result")).toBeInTheDocument();
+    first.unmount();
+
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    expect(screen.getByTestId("game-result")).toBeInTheDocument();
+    expect(screen.queryByTestId("daily-done")).not.toBeInTheDocument();
+    expect(loadPlayerStats().games.strands).toMatchObject({ played: 1, won: 1 });
+  });
+
+  it("starts fresh when the save lists a word the board does not have", () => {
+    localStorage.setItem(
+      `kpop-strands-${puzzle.puzzle_id}`,
+      JSON.stringify({ foundWordIds: ["other"], elapsedSeconds: 9, status: "completed" }),
+    );
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    expect(screen.getByTestId("found-counter")).toHaveTextContent(tPt.progress(0, puzzle.words.length));
+  });
+});
+
 describe("StrandsGame give up", () => {
+  beforeEach(() => localStorage.clear());
   afterEach(() => cleanup());
 
   it("asks for confirmation before ending the round", async () => {

@@ -520,7 +520,7 @@ A geração abre o SQLite somente para leitura e exige seis QIDs aceitos com cla
 
 ## Palavras conectadas (Strands)
 
-O jogo fica em `/pt-br/palavras-conectadas/` e `/en/strands/`, no menu de jogos, no sitemap e com cartões OG. O jogador liga letras vizinhas (oito direções) para achar as palavras do tema e o spangram; um arraste confirma ao soltar, e toques sucessivos usam Confirmar. Limpar e Esc cancelam a trilha. A barra mostra o progresso, o estado do spangram e o tempo; ao concluir, o resultado, o compartilhamento e o painel de fontes seguem o padrão da caça-palavras. A partida diária entra nas estatísticas e no set do dia. Sem `strands.daily.json` no dia, a página mostra o estado ausente com nova tentativa.
+O jogo fica em `/pt-br/palavras-conectadas/` e `/en/strands/`, no menu de jogos, no sitemap e com cartões OG. O jogador liga letras vizinhas (oito direções) para achar as palavras do tema e o spangram; um arraste confirma ao soltar, e toques sucessivos usam Confirmar. Limpar e Esc cancelam a trilha. A barra mostra o progresso, o estado do spangram e o tempo; ao concluir, o resultado, o compartilhamento e o painel de fontes seguem o padrão da caça-palavras. A partida fica no `localStorage` (`kpop-strands-<puzzle_id>`), então recarregar a página devolve as palavras achadas, o tempo ou o resultado. A partida diária entra nas estatísticas e no set do dia. Sem `strands.daily.json` no dia, a página mostra o estado ausente com nova tentativa.
 
 ## Contrato do Strands
 
