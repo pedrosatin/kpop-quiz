@@ -21,6 +21,7 @@ export function loadTimelinePuzzle(
     ErrorType: TimelineArtifactError,
     baseUrl,
     today,
+    cacheBust: true,
   });
 }
 

@@ -195,12 +195,17 @@ async function loadBakedDailyBoard<T extends { reference_date: string }>(options
   ErrorType: new (kind: "missing" | "invalid") => Error;
   baseUrl: string;
   today: string;
+  cacheBust?: boolean;
 }): Promise<T | null> {
   return tryPreferredDailyLoad(async () => {
     const { preferredDailyPath } = await preferredDailyDates();
     const relative = preferredDailyPath(options.filename, options.today);
     if (!relative) return null;
-    const direct = await readDailyJson(dataUrl(relative, options.baseUrl), options.guard, options.ErrorType);
+    const baseTarget = dataUrl(relative, options.baseUrl);
+    const targetUrl = options.cacheBust && !relative.startsWith("next/")
+      ? `${baseTarget}?d=${options.today}`
+      : baseTarget;
+    const direct = await readDailyJson(targetUrl, options.guard, options.ErrorType);
     if (direct === "missing" || direct.reference_date !== options.today) return null;
     return noteDailyBoard(direct, direct.reference_date, options.today);
   });
@@ -212,15 +217,19 @@ export async function loadDailyBoard<T extends { reference_date: string }>(optio
   ErrorType: new (kind: "missing" | "invalid") => Error;
   baseUrl?: string | undefined;
   today?: string;
+  cacheBust?: boolean;
 }): Promise<T> {
   const effectiveBaseUrl = options.baseUrl ?? import.meta.env.BASE_URL;
   const today = options.today ?? dailyReferenceDate();
   const baked = await loadBakedDailyBoard({ ...options, baseUrl: effectiveBaseUrl, today });
   if (baked) return baked;
 
+  const baseTarget = dataUrl(options.filename, effectiveBaseUrl);
+  const targetUrl = options.cacheBust ? `${baseTarget}?d=${today}` : baseTarget;
+
   let response: Response;
   try {
-    response = await fetch(dataUrl(options.filename, effectiveBaseUrl));
+    response = await fetch(targetUrl);
   } catch {
     throw new options.ErrorType("invalid");
   }
