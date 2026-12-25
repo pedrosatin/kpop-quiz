@@ -14,6 +14,7 @@ import { useDailyBoard } from "../../lib/use-daily-board";
 import type { WordSearchGameProps } from "./types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { SkeletonBar, SkeletonRegion } from "../Skeleton/Skeleton";
 
 export function WordSearchGame({
   puzzle: initialPuzzle,
@@ -44,8 +45,9 @@ export function WordSearchGame({
           aria-busy="true"
           class="game-card game-card--wide state word-search-state word-search-loading"
         >
-          <span class="loader" aria-hidden="true" />
-          <p class="loading-message">{t.loading}</p>
+          <SkeletonRegion label={t.loading}>
+            <SkeletonBar class="word-search-skeleton-board" />
+          </SkeletonRegion>
         </section>
       );
     case "today":

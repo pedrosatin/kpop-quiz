@@ -12,6 +12,7 @@ import { dailyReferenceDate } from "../../data/daily-artifact";
 import { loadMapPilotSave, roundStateFromSave } from "./map-pilot-progress";
 import { MAP_PILOT_COPY } from "./map-pilot-copy";
 import { MapPilotGameContent, NEXT_GUARD_MS, type RoundState } from "./MapPilotGameContent";
+import { SkeletonBar, SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 
 export { NEXT_GUARD_MS };
 
@@ -40,7 +41,18 @@ export function MapPilotGame({ locale, seedDate }: MapPilotGameProps) {
   );
 
   if (game === null) {
-    return <section class="map-pilot-state map-pilot-loading" role="status">{copy.loading}</section>;
+    return (
+      <section class="map-pilot-state map-pilot-loading" aria-busy="true">
+        <SkeletonRegion label={copy.loading}>
+          <div class="map-pilot-skeleton">
+            <SkeletonBar class="map-pilot-skeleton-map" />
+            <div class="map-pilot-skeleton-list">
+              <SkeletonBars count={4} class="map-pilot-skeleton-country" />
+            </div>
+          </div>
+        </SkeletonRegion>
+      </section>
+    );
   }
 
   if (round.length === 0) {

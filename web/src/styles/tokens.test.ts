@@ -217,9 +217,16 @@ describe("Local Font Assets and CSS Declarations", () => {
     expect(tokensCss).toContain("--duration-feedback-result:");
   });
 
+  it("exposes skeleton delay and sheen tokens", () => {
+    expect(tokensCss).toContain("--color-skeleton:");
+    expect(tokensCss).toContain("--color-skeleton-sheen:");
+    expect(tokensCss).toContain("--delay-skeleton:");
+    expect(tokensCss).toContain("--duration-skeleton-sweep:");
+  });
+
   it("imports only shared stylesheets from the global entry point", () => {
     const css = fs.readFileSync(cssPath, "utf-8");
-    for (const file of ["tokens", "base", "components", "stats"]) {
+    for (const file of ["tokens", "base", "components", "skeleton", "stats"]) {
       expect(css).toContain(`@import "./${file}.css";`);
     }
     for (const file of [

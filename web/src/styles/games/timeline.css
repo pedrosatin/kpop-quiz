@@ -262,6 +262,26 @@
   color: var(--color-text-muted);
 }
 
+.timeline-skeleton-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.timeline-skeleton-card {
+  height: 5.5rem;
+  border-radius: var(--radius-card);
+}
+
+.timeline-skeleton-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.timeline-skeleton-card {
+  height: 5.5rem;
+  border-radius: var(--radius-card);
+}
+
 .state.timeline-loading {
   min-height: calc(39.65rem + var(--daily-done-extra, 0rem));
 }

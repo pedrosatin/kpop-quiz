@@ -330,6 +330,33 @@
   }
 }
 
+.crossword-skeleton {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.crossword-skeleton-board {
+  width: min(100%, 28rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: var(--radius-small);
+}
+
+.crossword-skeleton-clues {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.crossword-skeleton-clue {
+  height: 1.25rem;
+  max-width: 22rem;
+  border-radius: var(--radius-small);
+}
+
+.crossword-skeleton-clue:nth-child(2n) {
+  max-width: 16rem;
+}
+
 .state.crossword-loading {
   min-height: 67.8rem;
 }

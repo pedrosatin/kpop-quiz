@@ -62,7 +62,7 @@ https://kpopquiz.online/pt-br/codigo/?s=code",
 exports[`code characterization > renders the play, win and share states the same way in en > 01 loading 1`] = `
 {
   "focus": "body",
-  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Loading the game...</p></section>",
+  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><div class="skeleton-region"><p class="visually-hidden" role="status">Loading the game...</p><div class="skeleton-shape" aria-hidden="true"><div class="code-skeleton"><div class="code-skeleton-slots"><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span></div><div class="code-skeleton-chips"><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span></div></div></div><span class="skeleton-sheen" aria-hidden="true"></span></div></section>",
   "saved": null,
   "scrolls": [],
 }
@@ -235,7 +235,7 @@ exports[`code characterization > renders the play, win and share states the same
 exports[`code characterization > renders the play, win and share states the same way in pt-BR > 01 loading 1`] = `
 {
   "focus": "body",
-  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><span class="loader" aria-hidden="true"></span><p class="text-muted">Carregando o jogo...</p></section>",
+  "html": "<section id="code-groups" tabindex="-1" class="game-card game-card--wide state code-groups-loading" aria-live="polite" aria-busy="true"><div class="skeleton-region"><p class="visually-hidden" role="status">Carregando o jogo...</p><div class="skeleton-shape" aria-hidden="true"><div class="code-skeleton"><div class="code-skeleton-slots"><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span><span class="skeleton-bar code-skeleton-slot"></span></div><div class="code-skeleton-chips"><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span><span class="skeleton-bar code-skeleton-chip"></span></div></div></div><span class="skeleton-sheen" aria-hidden="true"></span></div></section>",
   "saved": null,
   "scrolls": [],
 }

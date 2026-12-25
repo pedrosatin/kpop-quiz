@@ -13,6 +13,7 @@ import { useDailyBoard } from "../../lib/use-daily-board";
 import type { Locale } from "../../lib/quiz-types";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { CrosswordGameContent } from "./CrosswordGameContent";
+import { SkeletonBar, SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 
 /** Loads today's board and shows the loading, missing, omitted, unavailable and error states around it. */
 export function CrosswordGame({
@@ -37,8 +38,14 @@ export function CrosswordGame({
     case "loading":
       return (
         <section id="crossword" tabIndex={-1} class="game-card game-card--wide state crossword-loading" aria-live="polite" aria-busy="true">
-          <span class="loader" aria-hidden="true" />
-          <p class="text-muted">{messages.loading}</p>
+          <SkeletonRegion label={messages.loading}>
+            <div class="crossword-skeleton">
+              <SkeletonBar class="crossword-skeleton-board" />
+              <div class="crossword-skeleton-clues">
+                <SkeletonBars count={6} class="crossword-skeleton-clue" />
+              </div>
+            </div>
+          </SkeletonRegion>
         </section>
       );
     case "today":

@@ -30,13 +30,14 @@ describe("TimelineGame", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders loading state with QuizState while loading", () => {
+  it("renders loading state with the board skeleton while loading", () => {
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     render(<TimelineGame locale="pt-BR" />);
     const timeline = document.getElementById("timeline");
     expect(timeline).toBeInTheDocument();
     expect(within(timeline!).getByText(pt.loading)).toBeInTheDocument();
-    expect(timeline!.querySelector(".loader")).toBeInTheDocument();
+    expect(timeline!.querySelector(".skeleton-region")).toBeInTheDocument();
+    expect(timeline!.querySelector(".loader")).toBeNull();
   });
 
   it("renders missing error and retries loading when clicking retry", async () => {

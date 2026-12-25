@@ -118,6 +118,13 @@
   margin: 0;
 }
 
+.strands-skeleton-board {
+  width: min(100%, 26rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: var(--radius-small);
+}
+
 .state.strands-loading,
 .strands {
   min-height: calc(

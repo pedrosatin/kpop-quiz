@@ -232,6 +232,34 @@
 .code-source li {
   overflow-wrap: anywhere;
 }
+.code-skeleton {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.code-skeleton-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.code-skeleton-slot {
+  height: 4.5rem;
+  border-radius: var(--radius-control);
+}
+
+.code-skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.code-skeleton-chip {
+  width: 6.5rem;
+  height: var(--control-height);
+  border-radius: var(--radius-pill);
+}
+
 .state.code-groups-loading {
   min-height: 32.5459rem;
 }

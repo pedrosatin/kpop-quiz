@@ -8,6 +8,7 @@ import type { Messages } from "../../i18n/catalog-types";
 import { useGridGame } from "./useGridGame";
 import { IntersectionGridContent } from "./IntersectionGridContent";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
+import { SkeletonBars, SkeletonRegion } from "../Skeleton/Skeleton";
 import { CELL_GUARD_MS, nextCellAfterGuess } from "./next-cell-after-guess";
 
 export interface IntersectionGridProps {
@@ -19,6 +20,18 @@ export interface IntersectionGridProps {
 }
 
 export { CELL_GUARD_MS, nextCellAfterGuess };
+
+function GridLoading({ label }: { label: string }) {
+  return (
+    <section id="grid" tabIndex={-1} class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
+      <SkeletonRegion label={label}>
+        <div class="grid-skeleton">
+          <SkeletonBars count={16} class="grid-skeleton-cell" />
+        </div>
+      </SkeletonRegion>
+    </section>
+  );
+}
 
 export function IntersectionGrid({
   locale,
@@ -58,14 +71,7 @@ export function IntersectionGrid({
     );
   }
 
-  if (status === "loading") {
-    return (
-      <section id="grid" tabIndex={-1} class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
-        <span class="loader" aria-hidden="true" />
-        <p>{messages.loading}</p>
-      </section>
-    );
-  }
+  if (status === "loading") return <GridLoading label={messages.loading} />;
 
   if (status === "error" || !grid) {
     const errorMsg = errorKind === "missing" ? messages.gridDailyMissing : messages.loadError;

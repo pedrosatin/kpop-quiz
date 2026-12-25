@@ -13,13 +13,27 @@ import { assertNever } from "../../lib/guards";
 import { useDailyBoard } from "../../lib/use-daily-board";
 import { ArchiveTodayNotice } from "../Archive/ArchiveTodayNotice";
 import { StaleDailyNotice } from "../Results/StaleDailyNotice";
+import { SkeletonBar, SkeletonRegion } from "../Skeleton/Skeleton";
 import { StrandsGameContent } from "./StrandsGameContent";
 import type { StrandsGameProps } from "./types";
 
-/**
- * Loads today's Strands board and shows loading, missing, incompatible,
- * offline and invalid states around it.
- */
+function StrandsLoading({ label }: { label: string }) {
+  return (
+    <section
+      id="strands"
+      tabIndex={-1}
+      aria-live="polite"
+      aria-busy="true"
+      class="game-card game-card--wide state strands-state strands-loading"
+      data-testid="strands-loading"
+    >
+      <SkeletonRegion label={label}>
+        <SkeletonBar class="strands-skeleton-board" />
+      </SkeletonRegion>
+    </section>
+  );
+}
+
 export function StrandsGame({
   puzzle: initialPuzzle,
   locale,
@@ -40,19 +54,7 @@ export function StrandsGame({
 
   switch (state.status) {
     case "loading":
-      return (
-        <section
-          id="strands"
-          tabIndex={-1}
-          aria-live="polite"
-          aria-busy="true"
-          class="game-card game-card--wide state strands-state strands-loading"
-          data-testid="strands-loading"
-        >
-          <span class="loader" aria-hidden="true" />
-          <p class="loading-message">{t.loading}</p>
-        </section>
-      );
+      return <StrandsLoading label={t.loading} />;
     case "today":
       return (
         <div id="strands">
@@ -75,12 +77,7 @@ export function StrandsGame({
           data-error-kind={state.kind}
         >
           <p class="state-error">{errorByKind[state.kind]}</p>
-          <button
-            type="button"
-            onClick={reload}
-            class="btn btn-primary"
-            data-testid="game-retry"
-          >
+          <button type="button" onClick={reload} class="btn btn-primary" data-testid="game-retry">
             {t.retry}
           </button>
         </section>
