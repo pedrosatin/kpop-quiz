@@ -341,7 +341,7 @@ describe("StrandsGame saved round", () => {
     vi.useFakeTimers();
     const first = render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     selectByHandlers(puzzle.words[0]!);
-    act(() => void vi.advanceTimersByTime(3000));
+    void act(() => void vi.advanceTimersByTime(3000));
     first.unmount();
 
     render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
