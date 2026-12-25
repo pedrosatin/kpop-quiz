@@ -25,6 +25,7 @@ from typing import Any
 
 from .http_request import DEFAULT_USER_AGENT, open_url
 from .media_registry import PERMITTED_LICENSES, validate_licensed_media
+from .wikitext_markup import strip_html_tags
 
 POOL_SCHEMA_VERSION = "photo-pool-v1"
 POOL_MIN_PER_IDOL = 2
@@ -61,7 +62,7 @@ def license_deed_url(license_name: str) -> str:
 
 def strip_html_markup(value: str) -> str:
     """Drop HTML tags from Commons Artist strings, keeping readable text."""
-    text = re.sub(r"<[^>]+>", " ", value or "")
+    text = strip_html_tags(value or "")
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
 
 

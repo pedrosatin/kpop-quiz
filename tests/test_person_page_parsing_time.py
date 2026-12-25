@@ -77,6 +77,32 @@ class TimeLimitTest(unittest.TestCase):
         )
         self.assertEqual(check.rejection_reason, VALUE_AMBIGUOUS)
 
+    def test_unclosed_markup_in_person_field_stays_linear(self):
+        size = 100_000
+        for token in ("<ref ", "<ref>", "<!--", "<nowiki>", "<a "):
+            payload = (token * ((size // len(token)) + 1))[:size]
+            with self.subTest(token=token):
+                page = person_page("birth_place", payload)
+                self.timed(
+                    lambda page=page: person_infobox_check(
+                        "born_in", page, PERSON, None, ["Seoul"]
+                    )
+                )
+
+    def test_unclosed_inert_markup_before_person_infobox_stays_linear(self):
+        size = 100_000
+        for token in ("<!--", "<nowiki>"):
+            payload = (token * ((size // len(token)) + 1))[:size]
+            wikitext = payload + "\n{{Infobox person\n| birth_place = [[Seoul]]\n}}\n"
+            page = WikipediaPage(7, "en", 10, 20, "", "Someone", wikitext, PERSON, False)
+            with self.subTest(token=token):
+                check = self.timed(
+                    lambda page=page: person_infobox_check(
+                        "born_in", page, PERSON, None, ["Seoul"]
+                    )
+                )
+                self.assertIsNotNone(check.evidence)
+
 
 class TrailingNotesTest(unittest.TestCase):
     def cut(self, text):

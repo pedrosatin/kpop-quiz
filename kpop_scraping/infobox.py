@@ -12,13 +12,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .wikitext_markup import (
+    mask_inert_text,
+    strip_comments,
+    strip_refs,
+    strip_tags,
+    strip_trailing_note,
+)
+
 INFOBOX_START = re.compile(r"\{\{\s*Infobox[ _]+musical[ _]+artist\s*(?=[|}<\n])", re.I)
 _ANY_INFOBOX_START = re.compile(
     r"\{\{\s*+Infobox(?:[ _]++([^|{}<\n]*+))?+"
     r"(?:\s*+(?=[|}<])|[^\S\n]*+(?:\n[^\S\n]*+(?=\n))*(?=\n))",
     re.I,
 )
-_INERT_TEXT = re.compile(r"<!--.*?-->|<nowiki\b[^>]*>.*?</nowiki\s*>", re.I | re.S)
 LIST_TEMPLATES = frozenset({
     "hlist", "flatlist", "plainlist", "ubl", "unbulleted list", "ublist",
     "bulleted list", "blist", "collapsible list", "ordered list",
@@ -26,11 +33,8 @@ LIST_TEMPLATES = frozenset({
 _TEMPLATE_NAME = re.compile(r"\{\{\s*+([^|{}]*+)(?=\||\}\})")
 _BRACE = re.compile(r"([{}])")
 _ITEM_BREAK = re.compile(r"<br\s*/?>|\n|,|•|·", re.I)
-_REF = re.compile(r"<ref[^>/]*/>|<ref[^>]*>.*?</ref>", re.I | re.S)
-_COMMENT = re.compile(r"<!--.*?-->", re.S)
-_TAG = re.compile(r"</?[a-z][^>]*>", re.I)
+_REF_CLOSE = re.compile(r"</ref>", re.I)
 _LINK = re.compile(r"\[\[([^\[\]|]+)(?:\|([^\[\]]*))?\]\]")
-_TRAILING_NOTE = re.compile(r"\s*\([^()]*\)\s*$")
 
 @dataclass(frozen=True)
 class InfoboxItem:
@@ -59,7 +63,7 @@ def first_infobox_fields(
     fields, instead of falling through to a later infobox. Commented-out and
     ``<nowiki>`` infoboxes are ignored.
     """
-    inert = _INERT_TEXT.sub(lambda found: " " * len(found.group(0)), wikitext)
+    inert = mask_inert_text(wikitext)
     match = _ANY_INFOBOX_START.search(inert)
     if match is None:
         return {}
@@ -145,15 +149,15 @@ def _skip_comments(text: str, start: int, end: int) -> tuple[int, int]:
             return start, end
 
 def _item_names(raw: str) -> tuple[str, ...]:
-    text = _COMMENT.sub("", _REF.sub("", raw))
+    text = strip_comments(strip_refs(raw))
     text = _strip_templates(text)
-    text = _TAG.sub("", text).strip()
+    text = strip_tags(text).strip()
     if not text:
         return ()
     links = list(_LINK.finditer(text))
     names: list[str] = []
     if links:
-        outside = _TRAILING_NOTE.sub("", _LINK.sub("", text)).strip(" '\"")
+        outside = strip_trailing_note(_LINK.sub("", text)).strip(" '\"")
         if outside or len(links) != 1:
             return ()
         target, label = links[0].group(1), links[0].group(2)
@@ -163,7 +167,7 @@ def _item_names(raw: str) -> tuple[str, ...]:
         if label and label.strip():
             names.append(label.strip())
     else:
-        plain = _TRAILING_NOTE.sub("", text).strip(" '\"")
+        plain = strip_trailing_note(text).strip(" '\"")
         if plain and not re.search(r"[\[\]{}|=]", plain):
             names.append(plain)
     return tuple(dict.fromkeys(name for name in names if name))
@@ -291,5 +295,5 @@ def _ref_end(text: str, start: int, end: int) -> int:
         return end
     if text[tag_end - 1] == "/":
         return tag_end + 1
-    closing = text.lower().find("</ref>", tag_end, end)
-    return end if closing < 0 else closing + len("</ref>")
+    closing = _REF_CLOSE.search(text, tag_end, end)
+    return end if closing is None else closing.end()

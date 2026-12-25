@@ -9,7 +9,9 @@ from dataclasses import dataclass
 
 from .entities import PRECISION_DAY, PRECISION_MONTH, PRECISION_YEAR, Statement, TimeValue
 from .infobox import field_items, infobox_fields
+from .infobox_cache import cached_field_items, cached_infobox_fields
 from .sources import RELIABLE, UNRELIABLE, UNREVIEWED, classify_source
+from .wikitext_markup import strip_parentheticals
 
 EVIDENCE_RULES_VERSION = "text-evidence-v12"
 MIN_NAME_LENGTH = 4
@@ -51,7 +53,6 @@ _MEMBER_COUNT_ADJECTIVE = re.compile(
     _I,
 )
 _MEMBER_AS_SUBJECT = re.compile(r"\bmember,?\s+[A-Z][\w'.-]*")
-_PARENTHETICAL = re.compile(r"\([^()]*\)")
 _PLACE_BLOCKERS = re.compile(r"\bdebut\w*", _I)
 _LABEL_BLOCKERS = re.compile(r"\b(?:trainee\w*|from|former\w*)\b", _I)
 _LABEL_TRIGGER = re.compile(
@@ -786,12 +787,13 @@ def infobox_evidence(
     }
     if not wanted:
         return None
-    spans = infobox_fields(page.wikitext)
+    page_key = (id(page), page.revision_id)
+    spans = cached_infobox_fields(page_key, page.wikitext, infobox_fields)
     for field in fields:
         span = spans.get(field)
         if span is None:
             continue
-        for item in field_items(page.wikitext, span):
+        for item in cached_field_items((*page_key, field), page.wikitext, span, field_items):
             if any(" ".join(name.split()).casefold() in wanted for name in item.names):
                 return infobox_item_evidence(page, field, item.start, item.end)
     return None
@@ -975,11 +977,7 @@ def _is_appositive(sentence: str, verb_start: int) -> bool:
     return sentence[:verb_start].rstrip().endswith(",")
 
 def _strip_parentheticals(text: str) -> str:
-    previous = None
-    while previous != text:
-        previous = text
-        text = _PARENTHETICAL.sub(" ", text)
-    return text
+    return strip_parentheticals(text)
 
 def _member_shifts_subject(relation_head: str) -> bool:
     cleaned = _MEMBER_COUNT_ADJECTIVE.sub(" ", relation_head)
