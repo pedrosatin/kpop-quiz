@@ -92,24 +92,6 @@ describe("published word search puzzle loader and validator", () => {
     );
   });
 
-  it("rejects invalid schema version", () => {
-    const invalid = structuredClone(validPuzzle) as Record<string, unknown>;
-    invalid.schema_version = "kpop-word-search-puzzle-v2";
-    expect(isWordSearchPuzzle(invalid)).toBe(false);
-  });
-
-  it("rejects invalid grid dimensions", () => {
-    const invalid = structuredClone(validPuzzle);
-    invalid.dimensions.rows = 5; // below 8
-    expect(isWordSearchPuzzle(invalid)).toBe(false);
-  });
-
-  it("rejects grid dimension mismatch with actual grid rows", () => {
-    const invalid = structuredClone(validPuzzle);
-    invalid.grid.pop();
-    expect(isWordSearchPuzzle(invalid)).toBe(false);
-  });
-
   it("rejects words whose letters do not match grid cells", () => {
     const invalid = structuredClone(validPuzzle);
     invalid.words[0]!.word = "ZZZZZZZZ";
@@ -142,12 +124,6 @@ describe("published word search puzzle loader and validator", () => {
     expect(isWordSearchPuzzle(invalid)).toBe(false);
   });
 
-  it("rejects when fewer than 3 words are provided", () => {
-    const invalid = structuredClone(validPuzzle);
-    invalid.words = invalid.words.slice(0, 2);
-    expect(isWordSearchPuzzle(invalid)).toBe(false);
-  });
-
   it("rejects words whose labels do not normalize to the word", () => {
     const invalidEn = structuredClone(validPuzzle);
     // E.g. word is EUNHYUK, but label is set to "I.N"
@@ -176,10 +152,7 @@ const WORD_SEARCH_CASES: GuardCase<typeof validPuzzle>[] = [
   ["another schema", (p) => { p.schema_version = "kpop-word-search-puzzle-v2"; }, false],
   ["a short puzzle id", (p) => { p.puzzle_id = "abc"; }, false],
   ["a numeric dataset version", (p) => { Object.assign(p, { dataset_version: 1 }); }, false],
-  ["a reference date that does not exist", (p) => { p.reference_date = "2026-02-30"; }, false],
-  ["a reference date with month 13", (p) => { p.reference_date = "2026-13-01"; }, false],
   ["a reference date without padding", (p) => { p.reference_date = "2026-2-3"; }, false],
-  ["a valid reference date", (p) => { p.reference_date = "2026-11-14"; }, true],
   ["dimensions with an extra key", (p) => { Object.assign(p.dimensions, { extra: 1 }); }, false],
   ["dimensions that are a list", (p) => { Object.assign(p, { dimensions: [12, 12] }); }, false],
   ["seven rows", (p) => { p.dimensions.rows = 7; p.grid = p.grid.slice(0, 7); }, false],

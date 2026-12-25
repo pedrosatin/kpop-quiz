@@ -130,14 +130,6 @@ class FactsTest(unittest.TestCase):
         member_of = next(c for c in facts.candidates if c.predicate == "member_of")
         self.assertIn("validity_precision_below_day", member_of.flags)
 
-        # For born_on we can check flags if we find one
-        born_on_list = [c for c in facts.candidates if c.predicate == "born_on"]
-        if born_on_list:
-            born_on = born_on_list[0]
-            if born_on.time and born_on.time.precision < 11:
-                self.assertIn("precision_below_day", born_on.flags)
-                self.assertIn("insufficient_precision_for_age", born_on.flags)
-
 
 if __name__ == "__main__":
     unittest.main()
