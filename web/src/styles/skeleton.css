@@ -59,11 +59,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-shape {
-    opacity: 1;
-    animation: none;
-  }
-
   .skeleton-sheen {
     display: none;
   }
