@@ -13,7 +13,7 @@ import { StrandsResult } from "../Strands/StrandsResult";
 import { WordSearchResult } from "../WordSearch/WordSearchResult";
 
 const wordSearch = wordSearchJson as unknown as WordSearchPuzzle;
-const strands = strandsJson as unknown as StrandsPuzzle;
+const strands = { ...strandsJson, reference_date: "2026-11-24" } as unknown as StrandsPuzzle;
 
 type Mode = { daily: boolean; archive: boolean };
 
@@ -31,7 +31,7 @@ const GAMES = [
   {
     game: "strands" as const,
     nameKey: "gameStrands" as const,
-    header: { "pt-BR": "K-pop Quiz #34 · Palavras conectadas", en: "K-pop Quiz #34 · Strands" },
+    header: { "pt-BR": "K-pop Quiz #2 · Palavras conectadas", en: "K-pop Quiz #2 · Strands" },
     date: strands.reference_date,
     total: strands.words.length,
     render: (locale: Locale, mode: Mode): VNode => (

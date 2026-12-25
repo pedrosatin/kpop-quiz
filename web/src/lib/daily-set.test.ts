@@ -216,15 +216,16 @@ describe("daily set", () => {
     });
 
     it(`${locale}: each game's own share keeps K-pop Quiz #N · <Jogo>`, () => {
-      finishAllDaily(TODAY);
-      const shares = gameShares(TODAY, locale);
-      for (const key of DAILY_GAMES) rememberDailySetLine(TODAY, statsGameId(key), shares[key]);
-      buildDailySetShareText(TODAY, locale);
+      const date = "2026-12-10";
+      finishAllDaily(date);
+      const shares = gameShares(date, locale);
+      for (const key of DAILY_GAMES) rememberDailySetLine(date, statsGameId(key), shares[key]);
+      buildDailySetShareText(date, locale);
       const m = getMessages(locale);
-      expect(shares.grid.split("\n")[0]).toBe(`K-pop Quiz #55 · ${m.gameGrid}`);
-      expect(shares.quiz.split("\n")[0]).toBe(`K-pop Quiz #54 · ${m.gameQuiz}`);
+      expect(shares.grid.split("\n")[0]).toBe(`K-pop Quiz #85 · ${m.gameGrid}`);
+      expect(shares.quiz.split("\n")[0]).toBe(`K-pop Quiz #84 · ${m.gameQuiz}`);
       for (const key of DAILY_GAMES) expect(shares[key]).toMatch(/^K-pop Quiz #\d+ · \S/);
-      expect(loadPlayerStats().dailySetLines?.[TODAY]?.grid).toBe(stripShareUrl(shares.grid));
+      expect(loadPlayerStats().dailySetLines?.[date]?.grid).toBe(stripShareUrl(shares.grid));
     });
   }
 
