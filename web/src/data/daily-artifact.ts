@@ -1,14 +1,19 @@
 const DAILY_TIME_ZONE = "America/Sao_Paulo";
 
-export async function tryPreferredDailyLoad<T>(load: () => Promise<T | null>): Promise<T | null> {
+export async function tryPreferredDailyLoad<T>(
+  load: () => Promise<T | null>,
+  signal?: AbortSignal,
+): Promise<T | null> {
   try {
     return await load();
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     return null;
   }
 }
 
 const publishedDailyDatesModule = import("./published-daily-dates");
+publishedDailyDatesModule.catch(() => undefined);
 
 export async function preferredDailyDates() {
   return publishedDailyDatesModule;

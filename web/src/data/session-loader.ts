@@ -139,19 +139,20 @@ async function dailyFromPreferredOrigin(options: {
   locale: Locale;
   playMode: PlayMode;
   baseUrl: string;
-  origin: "main" | "next";
 }): Promise<LoadedQuizSession | null> {
   return tryPreferredDailyLoad(async () => {
-    const { dailyOriginPrefix } = await preferredDailyDates();
+    const { dailyOriginPrefix, preferredDailyOrigin } = await preferredDailyDates();
     const today = dailyReferenceDate();
-    const dir = dailyOriginPrefix(options.origin);
+    const origin = preferredDailyOrigin(today);
+    if (!origin) return null;
+    const dir = dailyOriginPrefix(origin);
     return await withQuizManifest(options.baseUrl, dir, async (manifest) => {
       const entry = manifest.sessions[options.sessionKey];
       if (!entry) return null;
       const session = await readSession(entry, manifest, options.locale, options.playMode, null, options.baseUrl, dir);
       const date = dailySessionDate(session);
       if (date !== today) return null;
-      const availableDecades = options.origin === "main"
+      const availableDecades = origin === "main"
         ? decadesInManifest(manifest)
         : await decadesFromMainManifest(options.baseUrl);
       return {
@@ -170,18 +171,13 @@ export async function loadQuizSessionWithAvailability(
 ): Promise<LoadedQuizSession> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
   if (theme === "daily" && decades.length === 0) {
-    const { preferredDailyOrigin } = await preferredDailyDates();
-    const origin = preferredDailyOrigin(dailyReferenceDate());
-    if (origin) {
-      const direct = await dailyFromPreferredOrigin({
-        sessionKey: `daily.${locale}.${playMode}`,
-        locale,
-        playMode,
-        baseUrl: effectiveBaseUrl,
-        origin,
-      });
-      if (direct) return direct;
-    }
+    const direct = await dailyFromPreferredOrigin({
+      sessionKey: `daily.${locale}.${playMode}`,
+      locale,
+      playMode,
+      baseUrl: effectiveBaseUrl,
+    });
+    if (direct) return direct;
   }
   try {
     return await withQuizManifest(effectiveBaseUrl, "", (manifest) =>

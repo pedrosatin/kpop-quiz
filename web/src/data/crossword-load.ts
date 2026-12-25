@@ -66,7 +66,6 @@ function validateCrosswordRecord(value: unknown, referenceDate: string): "played
   return state;
 }
 
-
 async function loadBakedCrossword(
   base: string,
   today: string,
@@ -81,7 +80,7 @@ async function loadBakedCrossword(
     if (!daily || daily === "invalid" || daily.reference_date !== today) return null;
     if (daily.status !== "ready") return null;
     return daily.puzzle;
-  });
+  }, signal);
 }
 
 export async function loadCrosswordPuzzle(
