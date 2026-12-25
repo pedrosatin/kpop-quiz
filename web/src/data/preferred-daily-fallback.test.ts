@@ -7,6 +7,8 @@ vi.mock("./published-daily-dates", () => {
   throw new TypeError("Failed to fetch dynamically imported module");
 });
 
+const cancelledLoad = () => Promise.reject(new DOMException("cancelada", "AbortError"));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("queda do atalho do dia", () => {
@@ -25,8 +27,7 @@ describe("queda do atalho do dia", () => {
   it("repassa o cancelamento em vez de começar outra carga", async () => {
     const controller = new AbortController();
     controller.abort();
-    const load = () => Promise.reject(new DOMException("cancelada", "AbortError"));
-    await expect(tryPreferredDailyLoad(load, controller.signal)).rejects.toThrow("cancelada");
-    await expect(tryPreferredDailyLoad(load)).resolves.toBeNull();
+    await expect(tryPreferredDailyLoad(cancelledLoad, controller.signal)).rejects.toThrow("cancelada");
+    await expect(tryPreferredDailyLoad(cancelledLoad)).resolves.toBeNull();
   });
 });
