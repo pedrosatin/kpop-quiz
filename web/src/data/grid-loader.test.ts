@@ -3,6 +3,7 @@ import { GridArtifactError, loadIntersectionGrid } from "./grid-loader";
 import { staleDailyDate } from "./daily-artifact";
 import { isIntersectionGrid } from "../lib/quiz-types";
 import validGrid from "../tests/fixtures/grid.daily.json";
+import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 import { guardAfterChange, guardRows, withoutEachField, type GuardCase } from "../test/guard-table";
 import legacyMain from "../tests/fixtures/grid.published-legacy-20261026.json";
 import legacyNext from "../tests/fixtures/grid.published-legacy-20261027.json";
@@ -13,7 +14,10 @@ function stubLegacy(fetch: (url: string, options?: RequestInit) => Promise<Respo
 }
 
 describe("published intersection grid loader and validator", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setPublishedDailyDatesForTests(null);
+  });
 
   it("validates a compliant intersection grid payload", () => {
     expect(isIntersectionGrid(validGrid)).toBe(true);
@@ -115,6 +119,39 @@ describe("published intersection grid loader and validator", () => {
     expect(result.challengeDate).toBe(today);
     expect(fetch).toHaveBeenCalledWith(`/base/data/grid.daily.json?d=${today}`, { cache: "no-store" });
     expect(fetch).toHaveBeenCalledWith("/base/data/next/grid.daily.json", { cache: "no-store" });
+  });
+
+  it("falls through to data/ when the preferred next/ publication marker is 500", async () => {
+    const today = validGrid.reference_date;
+    setPublishedDailyDatesForTests({ main: today, next: today });
+    const marker = {
+      schema_version: "kpop-grid-publication-v1",
+      reference_date: today,
+      grid_reference_date: today,
+      grid_id: validGrid.grid_id,
+      replaces: [] as string[],
+    };
+    const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url: string) => {
+      if (url.includes("/next/grid-publication.")) {
+        return new Response(null, { status: 500 });
+      }
+      if (url.includes("/next/grid.daily.json")) {
+        return new Response(null, { status: 500 });
+      }
+      if (url.includes("grid-publication.")) {
+        return new Response(JSON.stringify(marker), { headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("grid.daily.json")) {
+        return new Response(JSON.stringify(validGrid), { headers: { "content-type": "application/json" } });
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const result = await loadIntersectionGrid("/base", today);
+    expect(result.grid_id).toBe(validGrid.grid_id);
+    expect(result.challengeDate).toBe(today);
+    expect(fetch).toHaveBeenCalledWith(`/base/data/grid-publication.${today}.json?d=${today}`, { cache: "no-store" });
+    expect(fetch).toHaveBeenCalledWith(`/base/data/grid.daily.json?d=${today}`, { cache: "no-store" });
   });
 
   it("falls back to data/next/ when root artifact returns HTML fallback", async () => {

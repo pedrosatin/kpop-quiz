@@ -1,6 +1,6 @@
 import type { Locale } from "../lib/quiz-types";
 import { isLenientIsoDate } from "../lib/guards";
-import { canonicalJson, dailyReferenceDate, dataUrl as buildDataUrl, nextDataUrl, sha256Hex } from "./daily-artifact";
+import { canonicalJson, sha256Hex } from "./daily-artifact";
 
 export type CrosswordDirection = "across" | "down";
 
@@ -376,99 +376,4 @@ export async function validateCrosswordDaily(value: unknown): Promise<CrosswordD
   );
   ensure(puzzle.vocabulary.every((q) => !previous.qids.includes(q)));
   return { status: "ready", reference_date: referenceDate, puzzle };
-}
-
-function dataUrl(baseUrl: string): string {
-  return buildDataUrl(CROSSWORD_DATA_FILE, baseUrl);
-}
-
-async function fetchValidated<T>(url: string, validate: (value: unknown) => T | Promise<T>, signal?: AbortSignal): Promise<T | null | "invalid"> {
-  try {
-    const response = await fetch(url, signal ? { signal } : undefined);
-    if (response.status === 404) return null;
-    if (!response.ok) return "invalid";
-    return await validate(await response.json());
-  } catch (error) {
-    if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
-    return "invalid";
-  }
-}
-
-function validateCrosswordRecord(value: unknown, referenceDate: string): "played" | "omitted" {
-  ensure(hasKeys(value, CROSSWORD_PUBLICATION_KEYS));
-  ensure(value.schema_version === CROSSWORD_PUBLICATION_VERSION && value.reference_date === referenceDate);
-  ensure(value.source === "daily" || value.source === "pilot");
-  const { state, qids } = value;
-  ensure(isQidList(qids));
-  if (state === "played") {
-    ensure(qids.length >= CROSSWORD_MIN_ENTRIES && qids.length <= CROSSWORD_MAX_ENTRIES);
-  } else {
-    ensure(state === "omitted" && qids.length === 0 && isText(value.reason));
-  }
-  return state;
-}
-
-/**
- * Loads today's board from data/ or, published ahead, from data/next/.
- *
- * Only a board dated today plays: an earlier day's board is never shown as
- * today's (the daily runner never reuses one either), and a day published as
- * omitted is "omitted". When both copies carry today, data/ wins, since a
- * promoted day is confirmed there. Without any envelope for today, the
- * publication record of today tells a day whose generation failed
- * ("unavailable") from one not published yet ("missing"). A record that says
- * played without its board, or any unreadable file, is "invalid".
- */
-export async function loadCrosswordPuzzle(
-  baseUrl?: string,
-  signal?: AbortSignal,
-  today: string = dailyReferenceDate(),
-): Promise<CrosswordPuzzle> {
-  const base = baseUrl ?? import.meta.env.BASE_URL;
-  const isToday = (c: CrosswordDaily | null | "invalid"): c is CrosswordDaily => !!c && c !== "invalid" && c.reference_date === today;
-  const current = await fetchValidated(dataUrl(base), validateCrosswordDaily, signal);
-  const copies = [current];
-  if (!isToday(current)) {
-    copies.push(await fetchValidated(nextDataUrl(CROSSWORD_DATA_FILE, base), validateCrosswordDaily, signal));
-  }
-  const found = copies.find(isToday);
-  if (found?.status === "ready") return found.puzzle;
-  if (found) throw new CrosswordArtifactError("omitted");
-  if (copies.includes("invalid")) throw new CrosswordArtifactError("invalid");
-  const record = await loadRecord(base, today, signal);
-  if (record === "omitted") throw new CrosswordArtifactError("unavailable");
-  throw new CrosswordArtifactError(record === null ? "missing" : "invalid");
-}
-
-async function loadRecord(base: string, today: string, signal?: AbortSignal): Promise<"played" | "omitted" | null | "invalid"> {
-  const validate = (value: unknown) => validateCrosswordRecord(value, today);
-  const file = crosswordPublicationFile(today);
-  const prefix = base.endsWith("/") ? base : `${base}/`;
-  const current = await fetchValidated(`${prefix}data/${file}`, validate, signal);
-  if (current !== null) return current;
-  return fetchValidated(nextDataUrl(file, base), validate, signal);
-}
-
-/** Dated envelope of an archived day (`crossword.<date>.json`). */
-export async function loadCrosswordArchivePuzzle(date: string, baseUrl?: string): Promise<CrosswordPuzzle> {
-  const base = baseUrl ?? import.meta.env.BASE_URL;
-  const prefix = base.endsWith("/") ? base : `${base}/`;
-  const url = `${prefix}data/crossword.${date}.json`;
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new CrosswordArtifactError("invalid");
-  }
-  if (response.status === 404) throw new CrosswordArtifactError("missing");
-  if (!response.ok) throw new CrosswordArtifactError("invalid");
-  let daily: CrosswordDaily;
-  try {
-    daily = await validateCrosswordDaily(await response.json());
-  } catch {
-    throw new CrosswordArtifactError("invalid");
-  }
-  if (daily.reference_date !== date) throw new CrosswordArtifactError("invalid");
-  if (daily.status !== "ready") throw new CrosswordArtifactError("omitted");
-  return daily.puzzle;
 }

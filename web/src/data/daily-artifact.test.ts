@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dailyReferenceDate,
   isMissingDailyResponse,
+  loadDailyBoard,
   loadNextDailyWhenMissing,
   preferNextDaily,
   secondsUntilNextDaily,
   staleDailyDate,
 } from "./daily-artifact";
-import { loadQuizSession, QuizArtifactError } from "./session-loader";
+import { loadQuizSession, loadQuizSessionWithAvailability, QuizArtifactError } from "./session-loader";
+import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 import ptSession from "../tests/fixtures/session.pt-BR.standard.cfd5c3457b985e8171255a5b4fe7b8328ef25c5f5d9e5a4632f5179120fc1d47.json";
 import manifest from "../tests/fixtures/manifest-v2.json";
 
@@ -349,5 +351,238 @@ describe("daily quiz when the main directory has no daily session", () => {
     await expect(loadQuizSession("pt-BR", "standard", "daily", "/")).rejects.toEqual(
       new QuizArtifactError("missing"),
     );
+  });
+});
+
+describe("direct origin from baked daily dates", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    setPublishedDailyDatesForTests(null);
+  });
+
+  it("opens today's quiz from next/ without downloading yesterday's session", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const main = await dailyArtifacts("2026-09-24");
+    const next = await dailyArtifacts("2026-09-25");
+    const fetch = routeFetch({
+      "/data/manifest-v2.json": main.manifest,
+      [`/data/${main.path}`]: main.bytes,
+      "/data/next/manifest-v2.json": next.manifest,
+      [`/data/next/${next.path}`]: next.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const session = await loadQuizSession("pt-BR", "standard", "daily", "/");
+    expect(session.config.seed).toBe("kpop-daily-2026-09-25");
+    const urls = fetch.mock.calls.map(([url]) => url);
+    expect(urls).toContain("/data/next/manifest-v2.json");
+    expect(urls).toContain(`/data/next/${next.path}`);
+    expect(urls).not.toContain(`/data/${main.path}`);
+  });
+
+  it("keeps main manifest decades when the preferred origin is next/", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const next = await dailyArtifacts("2026-09-25");
+    const template = next.manifest.sessions["daily.pt-BR.standard"];
+    const decadeSessions: Record<string, typeof template> = {};
+    for (const decade of [1990, 2000, 2010, 2020] as const) {
+      for (const locale of ["pt-BR", "en"] as const) {
+        for (const mode of ["assisted", "standard", "expert"] as const) {
+          const key = `decade.${decade}.${locale}.${mode}`;
+          decadeSessions[key] = {
+            ...template,
+            path: `session.${key}.${template.sha256}.json`,
+          };
+        }
+      }
+    }
+    const mainWithDecades = {
+      ...next.manifest,
+      sessions: { ...next.manifest.sessions, ...decadeSessions },
+    };
+    const fetch = routeFetch({
+      "/data/manifest-v2.json": mainWithDecades,
+      "/data/next/manifest-v2.json": next.manifest,
+      [`/data/next/${next.path}`]: next.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const loaded = await loadQuizSessionWithAvailability("pt-BR", "standard", "daily", "/");
+    expect(loaded.session.config.seed).toBe("kpop-daily-2026-09-25");
+    expect(loaded.availableDecades).toEqual([1990, 2000, 2010, 2020]);
+    expect(fetch.mock.calls.map(([url]) => url)).toContain("/data/manifest-v2.json");
+  });
+
+  it("loads a board from next/ without fetching yesterday's copy", async () => {
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const fetch = routeFetch({
+      "/data/grid.daily.json": { reference_date: "2026-09-24", label: "main" },
+      "/data/next/grid.daily.json": { reference_date: "2026-09-25", label: "next" },
+    });
+    vi.stubGlobal("fetch", fetch);
+    class BoardError extends Error {
+      constructor(public readonly kind: "missing" | "invalid") {
+        super(kind);
+      }
+    }
+    const board = await loadDailyBoard({
+      filename: "grid.daily.json",
+      guard: isDated,
+      ErrorType: BoardError,
+      baseUrl: "/",
+      today: "2026-09-25",
+    });
+    expect(board).toMatchObject({ label: "next" });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/next/grid.daily.json"]);
+  });
+
+  it("skips next/ when baked data/ already holds today", async () => {
+    setPublishedDailyDatesForTests({ main: "2026-09-25", next: "2026-09-26" });
+    const fetch = routeFetch({
+      "/data/grid.daily.json": { reference_date: "2026-09-25", label: "main" },
+      "/data/next/grid.daily.json": { reference_date: "2026-09-26", label: "next" },
+    });
+    vi.stubGlobal("fetch", fetch);
+    class BoardError extends Error {
+      constructor(public readonly kind: "missing" | "invalid") {
+        super(kind);
+      }
+    }
+    const board = await loadDailyBoard({
+      filename: "grid.daily.json",
+      guard: isDated,
+      ErrorType: BoardError,
+      baseUrl: "/",
+      today: "2026-09-25",
+    });
+    expect(board).toMatchObject({ label: "main" });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/grid.daily.json"]);
+  });
+
+  it("falls back when next/ is absent", async () => {
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const fetch = routeFetch({
+      "/data/grid.daily.json": { reference_date: "2026-09-24", label: "main" },
+    });
+    vi.stubGlobal("fetch", fetch);
+    class BoardError extends Error {
+      constructor(public readonly kind: "missing" | "invalid") {
+        super(kind);
+      }
+    }
+    const board = await loadDailyBoard({
+      filename: "grid.daily.json",
+      guard: isDated,
+      ErrorType: BoardError,
+      baseUrl: "/",
+      today: "2026-09-25",
+    });
+    expect(board).toMatchObject({ label: "main" });
+    expect(staleDailyDate(board)).toBe("2026-09-24");
+  });
+
+  it("falls back when next/ is invalid", async () => {
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const fetch = routeFetch({
+      "/data/next/grid.daily.json": { label: "no date" },
+      "/data/grid.daily.json": { reference_date: "2026-09-24", label: "main" },
+    });
+    vi.stubGlobal("fetch", fetch);
+    class BoardError extends Error {
+      constructor(public readonly kind: "missing" | "invalid") {
+        super(kind);
+      }
+    }
+    const board = await loadDailyBoard({
+      filename: "grid.daily.json",
+      guard: isDated,
+      ErrorType: BoardError,
+      baseUrl: "/",
+      today: "2026-09-25",
+    });
+    expect(board).toMatchObject({ label: "main" });
+  });
+
+  it("falls back when next/ has a future date", async () => {
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const fetch = routeFetch({
+      "/data/next/grid.daily.json": { reference_date: "2026-09-26", label: "future" },
+      "/data/grid.daily.json": { reference_date: "2026-09-24", label: "main" },
+    });
+    vi.stubGlobal("fetch", fetch);
+    class BoardError extends Error {
+      constructor(public readonly kind: "missing" | "invalid") {
+        super(kind);
+      }
+    }
+    const board = await loadDailyBoard({
+      filename: "grid.daily.json",
+      guard: isDated,
+      ErrorType: BoardError,
+      baseUrl: "/",
+      today: "2026-09-25",
+    });
+    expect(board).toMatchObject({ label: "main" });
+  });
+
+  it("falls back when the baked dates are older than today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-26T04:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const main = await dailyArtifacts("2026-09-25");
+    const next = await dailyArtifacts("2026-09-26");
+    const fetch = routeFetch({
+      "/data/manifest-v2.json": main.manifest,
+      [`/data/${main.path}`]: main.bytes,
+      "/data/next/manifest-v2.json": next.manifest,
+      [`/data/next/${next.path}`]: next.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const session = await loadQuizSession("pt-BR", "standard", "daily", "/");
+    expect(session.config.seed).toBe("kpop-daily-2026-09-26");
+    expect(fetch.mock.calls.map(([url]) => url)).toContain("/data/manifest-v2.json");
+    expect(fetch.mock.calls.map(([url]) => url)).toContain("/data/next/manifest-v2.json");
+  });
+
+  it("falls back when next/ hash does not match the manifest", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-25T04:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const main = await dailyArtifacts("2026-09-24");
+    const next = await dailyArtifacts("2026-09-25");
+    const badManifest = structuredClone(next.manifest);
+    badManifest.sessions["daily.pt-BR.standard"].sha256 = "a".repeat(64);
+    badManifest.sessions["daily.pt-BR.standard"].path = `session.daily.pt-BR.standard.${"a".repeat(64)}.json`;
+    const fetch = routeFetch({
+      "/data/next/manifest-v2.json": badManifest,
+      [`/data/next/${next.path}`]: next.bytes,
+      "/data/manifest-v2.json": main.manifest,
+      [`/data/${main.path}`]: main.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const session = await loadQuizSession("pt-BR", "standard", "daily", "/");
+    expect(session.config.seed).toBe("kpop-daily-2026-09-24");
+    expect(staleDailyDate(session)).toBe("2026-09-24");
+  });
+
+  it("keeps the midnight switch: before midnight next/ stays unused", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-25T02:00:00Z"));
+    setPublishedDailyDatesForTests({ main: "2026-09-24", next: "2026-09-25" });
+    const main = await dailyArtifacts("2026-09-24");
+    const next = await dailyArtifacts("2026-09-25");
+    const fetch = routeFetch({
+      "/data/manifest-v2.json": main.manifest,
+      [`/data/${main.path}`]: main.bytes,
+      "/data/next/manifest-v2.json": next.manifest,
+      [`/data/next/${next.path}`]: next.bytes,
+    });
+    vi.stubGlobal("fetch", fetch);
+    const session = await loadQuizSession("pt-BR", "standard", "daily", "/");
+    expect(session.config.seed).toBe("kpop-daily-2026-09-24");
+    expect(fetch.mock.calls.map(([url]) => url)).not.toContain("/data/next/manifest-v2.json");
   });
 });

@@ -11,8 +11,11 @@ import {
   dataUrl,
   isMissingDailyResponse,
   loadNextDailyWhenMissing,
+  noteDailyBoard,
   preferNextDaily,
   sha256Hex,
+  preferredDailyDates,
+  tryPreferredDailyLoad,
 } from "./daily-artifact";
 
 export type StrandsArtifactKind = "missing" | "invalid" | "incompatible" | "offline";
@@ -52,11 +55,27 @@ function refusePayload(payload: unknown): never {
  * today; after midnight in America/Sao_Paulo, a 404 on the main file falls
  * back to data/next/ via loadNextDailyWhenMissing.
  */
+async function loadBakedStrandsPuzzle(baseUrl: string, today: string): Promise<StrandsPuzzle | null> {
+  return tryPreferredDailyLoad(async () => {
+    const { preferredDailyPath } = await preferredDailyDates();
+    const relative = preferredDailyPath(FILENAME, today);
+    if (!relative) return null;
+    const response = await fetch(dataUrl(relative, baseUrl));
+    if (isMissingDailyResponse(response) || !response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isStrandsPuzzle(payload) || payload.reference_date !== today) return null;
+    return await verifyStrandsIdentity(noteDailyBoard(payload, payload.reference_date, today));
+  });
+}
+
 export async function loadStrandsPuzzle(
   baseUrl?: string,
   today: string = dailyReferenceDate(),
 ): Promise<StrandsPuzzle> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
+  const baked = await loadBakedStrandsPuzzle(effectiveBaseUrl, today);
+  if (baked) return baked;
+
   const targetUrl = dataUrl(FILENAME, effectiveBaseUrl);
 
   let response: Response;
