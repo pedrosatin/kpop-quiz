@@ -221,14 +221,7 @@ export async function loadDailyBoard<T extends { reference_date: string }>(optio
 }): Promise<T> {
   const effectiveBaseUrl = options.baseUrl ?? import.meta.env.BASE_URL;
   const today = options.today ?? dailyReferenceDate();
-  const baked = await loadBakedDailyBoard({
-    filename: options.filename,
-    guard: options.guard,
-    ErrorType: options.ErrorType,
-    baseUrl: effectiveBaseUrl,
-    today,
-    ...(options.cacheBust === undefined ? {} : { cacheBust: options.cacheBust }),
-  });
+  const baked = await loadBakedDailyBoard({ ...options, baseUrl: effectiveBaseUrl, today });
   if (baked) return baked;
 
   const baseTarget = dataUrl(options.filename, effectiveBaseUrl);
