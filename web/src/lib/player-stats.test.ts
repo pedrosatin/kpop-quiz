@@ -8,7 +8,6 @@ import {
   exportPlayerStatsJson,
   getDaysDifference,
   getMatchRecordKey,
-  importPlayerStatsJson,
   isDailyMatchRecorded,
   isGameMatchRecorded,
   loadPlayerStats,
@@ -472,7 +471,9 @@ describe("player-stats module", () => {
 
     it("continues the streaks from an exported and imported file", () => {
       recordGameFinish("quiz", false, "2026-09-17");
-      expect(importPlayerStatsJson(exportPlayerStatsJson())).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(exportPlayerStatsJson());
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
 
       const stats = recordGameFinish("quiz", false, "2026-09-18");
       expect(stats.overall.currentStreak).toBe(2);
@@ -539,7 +540,9 @@ describe("player-stats module", () => {
       recordMatchOnce("grid", "grid-board-a", true, "2026-10-19");
       const exported = exportPlayerStatsJson();
       resetPlayerStats();
-      expect(importPlayerStatsJson(exported)).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(exported);
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       const imported = loadPlayerStats();
       expect(imported.games.grid).toMatchObject({ played: 1, won: 1, lastPlayedDate: "2026-10-19" });
 
@@ -561,8 +564,9 @@ describe("player-stats module", () => {
       recordGameFinish("quiz", true, "2026-09-18");
       recordGameFinish("name-guess", true, "2026-09-18", 3);
       const before = loadPlayerStats();
-      const result = importPlayerStatsJson(exportPlayerStatsJson());
-      expect(result).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(exportPlayerStatsJson());
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       expect(loadPlayerStats()).toEqual(before);
     });
 
@@ -573,8 +577,9 @@ describe("player-stats module", () => {
       stats.games.quiz.played = 2;
       stats.games.quiz.won = 1;
       stats.games.quiz.lastPlayedDate = "2026-09-18";
-      const result = importPlayerStatsJson(JSON.stringify(stats));
-      expect(result).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(JSON.stringify(stats));
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       expect(loadPlayerStats().games.quiz.won).toBe(1);
     });
 
@@ -611,8 +616,9 @@ describe("player-stats module", () => {
         games: Record<string, unknown>;
       };
       delete payload.games["code"];
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       expect(loadPlayerStats().games.code).toEqual({
         played: 0,
         won: 0,
@@ -626,7 +632,9 @@ describe("player-stats module", () => {
         games: Record<string, unknown>;
       };
       delete payload.games["map"];
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       expect(loadPlayerStats().games.map).toEqual({ played: 0, won: 0, currentStreak: 0, maxStreak: 0 });
     });
 
@@ -635,8 +643,9 @@ describe("player-stats module", () => {
         games: Record<string, unknown>;
       };
       delete payload.games["crossword"];
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result).toEqual({ success: true });
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: true });
       expect(loadPlayerStats().games.crossword).toEqual({
         played: 0,
         won: 0,
@@ -652,25 +661,22 @@ describe("player-stats module", () => {
     }
 
     it("rejects unparseable JSON", () => {
-      const result = importPlayerStatsJson("not-json{{");
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson("not-json{{");
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects wrong version", () => {
       const payload = validPayload();
       payload["version"] = 2;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects negative played", () => {
       const payload = validPayload();
       (payload["overall"] as Record<string, unknown>)["played"] = -1;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects won greater than played", () => {
@@ -678,26 +684,23 @@ describe("player-stats module", () => {
       const overall = payload["overall"] as Record<string, unknown>;
       overall["played"] = 1;
       overall["won"] = 2;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects malformed date", () => {
       const payload = validPayload();
       (payload["overall"] as Record<string, unknown>)["lastPlayedDate"] = "18/09/2026";
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects unknown game id", () => {
       const payload = validPayload();
       const games = payload["games"] as Record<string, unknown>;
       games["chess"] = { played: 1, won: 1, currentStreak: 1, maxStreak: 1 };
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects guessDistribution with key 7", () => {
@@ -707,9 +710,8 @@ describe("player-stats module", () => {
       nameGuess["played"] = 1;
       nameGuess["won"] = 1;
       nameGuess["guessDistribution"] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1 };
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects guessDistribution with negative value", () => {
@@ -719,14 +721,13 @@ describe("player-stats module", () => {
       nameGuess["played"] = 1;
       nameGuess["won"] = 1;
       nameGuess["guessDistribution"] = { 1: -1, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects __proto__ injection without polluting Object.prototype", () => {
       const before = ({} as Record<string, unknown>)["polluted"];
-      const result = importPlayerStatsJson(
+      const result = parsePlayerStatsJson(
         '{"version":1,"overall":{"played":0,"won":0,"currentStreak":0,"maxStreak":0},"games":{"__proto__":{"played":1},"quiz":{"played":0,"won":0,"currentStreak":0,"maxStreak":0},"grid":{"played":0,"won":0,"currentStreak":0,"maxStreak":0},"connections":{"played":0,"won":0,"currentStreak":0,"maxStreak":0},"name-guess":{"played":0,"won":0,"currentStreak":0,"maxStreak":0,"guessDistribution":{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0}},"word-search":{"played":0,"won":0,"currentStreak":0,"maxStreak":0},"timeline":{"played":0,"won":0,"currentStreak":0,"maxStreak":0}},"__proto__":{"polluted":true}}'
       );
       expect(result.success).toBe(false);
@@ -738,16 +739,15 @@ describe("player-stats module", () => {
       const payload = validPayload();
       const games = payload["games"] as Record<string, unknown>;
       (games["quiz"] as Record<string, unknown>)["lastPlayedDate"] = "18/09/2026";
-      const result = importPlayerStatsJson(JSON.stringify(payload));
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
       expect(result).toEqual({ success: false, error: "invalid-game-stats" });
     });
 
     it("rejects fractional counters", () => {
       const payload = validPayload();
       (payload["overall"] as Record<string, unknown>)["played"] = 1.5;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
-      expect(result.success).toBe(false);
-      expect(typeof result.error).toBe("string");
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
+      expect(result).toEqual({ success: false, error: expect.any(String) });
     });
 
     it("rejects overall maxStreak below currentStreak with invalid-overall", () => {
@@ -755,7 +755,7 @@ describe("player-stats module", () => {
       const overall = payload["overall"] as Record<string, unknown>;
       overall["currentStreak"] = 3;
       overall["maxStreak"] = 2;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
       expect(result).toEqual({ success: false, error: "invalid-overall" });
     });
 
@@ -765,7 +765,7 @@ describe("player-stats module", () => {
       const quiz = games["quiz"] as Record<string, unknown>;
       quiz["currentStreak"] = 3;
       quiz["maxStreak"] = 2;
-      const result = importPlayerStatsJson(JSON.stringify(payload));
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
       expect(result).toEqual({ success: false, error: "invalid-game-stats" });
     });
 
@@ -773,7 +773,7 @@ describe("player-stats module", () => {
       const payload = validPayload();
       const games = payload["games"] as Record<string, unknown>;
       delete games["timeline"];
-      const result = importPlayerStatsJson(JSON.stringify(payload));
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
       expect(result).toEqual({ success: false, error: "invalid-games" });
     });
 
@@ -783,7 +783,7 @@ describe("player-stats module", () => {
       (games["quiz"] as Record<string, unknown>)["guessDistribution"] = {
         1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
       };
-      const result = importPlayerStatsJson(JSON.stringify(payload));
+      const result = parsePlayerStatsJson(JSON.stringify(payload));
       expect(result).toEqual({ success: false, error: "invalid-distribution" });
     });
 
@@ -816,7 +816,7 @@ describe("player-stats module", () => {
       const payload = validPayload();
       const overall = payload["overall"] as Record<string, unknown>;
       Object.assign(overall, { played: 1, won: 1, currentStreak: 1, maxStreak: 1, lastPlayedDate: "9999-12-31" });
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
       expect(localStorage.getItem(PLAYER_STATS_STORAGE_KEY)).toBe(before);
     });
 
@@ -845,21 +845,21 @@ describe("player-stats module", () => {
     ])("rejects the overall counter %s = %d, which is past the safe integer range", (key, value) => {
       const payload = validPayload();
       (payload["overall"] as Record<string, unknown>)[key] = value;
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
     });
 
     it("rejects a per-game counter of 1e300", () => {
       const payload = validPayload();
       const quiz = (payload["games"] as Record<string, Record<string, unknown>>)["quiz"]!;
       quiz["played"] = 1e300;
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-game-stats" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-game-stats" });
     });
 
     it("rejects a guessDistribution count of 1e300", () => {
       const payload = validPayload();
       const nameGuess = (payload["games"] as Record<string, Record<string, unknown>>)["name-guess"]!;
       nameGuess["guessDistribution"] = { 1: 1e300, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-distribution" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-distribution" });
     });
 
     it("accepts the largest safe integer as a counter", () => {
@@ -873,14 +873,14 @@ describe("player-stats module", () => {
       Object.assign(payload["overall"] as Record<string, unknown>, {
         played: 2, won: 2, currentStreak: 3, maxStreak: 3,
       });
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-overall" });
     });
 
     it("rejects a per-game currentStreak above played with invalid-game-stats", () => {
       const payload = validPayload();
       const quiz = (payload["games"] as Record<string, Record<string, unknown>>)["quiz"]!;
       Object.assign(quiz, { played: 1, won: 1, currentStreak: 2, maxStreak: 2 });
-      expect(importPlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-game-stats" });
+      expect(parsePlayerStatsJson(JSON.stringify(payload))).toEqual({ success: false, error: "invalid-game-stats" });
     });
 
     it("returns io-error when the import write does not persist", () => {
@@ -891,7 +891,9 @@ describe("player-stats module", () => {
         throw new Error("quota exceeded");
       });
       try {
-        const result = importPlayerStatsJson(JSON.stringify(payload));
+        const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+        if (!parsed.success) throw new Error("fixture must parse");
+        const result = applyPlayerStatsFile(parsed.file);
         expect(result).toEqual({ success: false, error: "io-error" });
       } finally {
         spy.mockRestore();

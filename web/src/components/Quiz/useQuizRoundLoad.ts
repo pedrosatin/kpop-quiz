@@ -4,7 +4,6 @@ export function useQuizRoundLoad(
   requestKey: string,
   load: () => void,
   requestId: MutableRef<number>,
-  stopTimer: () => void,
 ): void {
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -12,7 +11,6 @@ export function useQuizRoundLoad(
     loadRef.current();
     return () => {
       requestId.current += 1;
-      stopTimer();
     };
-  }, [requestKey, requestId, stopTimer]);
+  }, [requestKey, requestId]);
 }

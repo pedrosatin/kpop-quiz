@@ -5,7 +5,7 @@ import { isArchivedDay } from "../../lib/daily-archive";
 import { buildLocalizedDisplayNames } from "../../lib/display-name";
 import { useGameAnalytics } from "../../lib/game-analytics";
 import { isIntegerInRange, isRecord } from "../../lib/guards";
-import { getLocalStorageItem, removeLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
+import { getLocalStorageItem, setLocalStorageItem } from "../../lib/local-storage";
 import { isDailyMatchRecorded } from "../../lib/player-stats";
 import type { CandidateEntity, IntersectionGrid, Locale } from "../../lib/quiz-types";
 import type { DailyRound } from "../../lib/use-record-daily-match";
@@ -216,7 +216,7 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
   const [usedEntityIds, setUsedEntityIds] = useState<Set<string>>(new Set());
   const [uniquenessError, setUniquenessError] = useState<string | null>(null);
 
-  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
+  const { start: startAnalytics } = useGameAnalytics(
     {
       game: "grid",
       locale,
@@ -343,20 +343,6 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
     setStatus("complete");
   }, [grid, status, startAnalytics]);
 
-  const restartGame = useCallback(() => {
-    resetAnalytics();
-    if (grid && challengeDate) {
-      removeLocalStorageItem(gridStorageKey(grid, challengeDate));
-    }
-    setCells(createEmptyCells());
-    setUsedEntityIds(new Set());
-    setGuessesUsed(0);
-    setGaveUp(false);
-    setSelectedCell(null);
-    setUniquenessError(null);
-    setStatus("ready");
-  }, [grid, challengeDate, resetAnalytics]);
-
   return {
     corrected,
     challengeDate,
@@ -376,7 +362,6 @@ export function useGridGame(locale: Locale, baseUrl?: string, archiveDate?: stri
     makeGuess,
     giveUp,
     gaveUp,
-    restartGame,
     reload: loadData,
   };
 }

@@ -72,24 +72,14 @@ export function GroupWordSearch({ slug, locale, baseUrl }: Props) {
 
   return (
     <div id="group-word-search" data-testid="group-word-search">
-      {baseUrl === undefined ? (
-        <WordSearchGame
-          locale={locale}
-          puzzle={puzzle}
-          daily={false}
-          shareUrl={shareUrl}
-          headingLevel={3}
-        />
-      ) : (
-        <WordSearchGame
-          locale={locale}
-          puzzle={puzzle}
-          baseUrl={baseUrl}
-          daily={false}
-          shareUrl={shareUrl}
-          headingLevel={3}
-        />
-      )}
+      <WordSearchGame
+        locale={locale}
+        puzzle={puzzle}
+        {...(baseUrl !== undefined ? { baseUrl } : {})}
+        daily={false}
+        shareUrl={shareUrl}
+        headingLevel={3}
+      />
     </div>
   );
 }

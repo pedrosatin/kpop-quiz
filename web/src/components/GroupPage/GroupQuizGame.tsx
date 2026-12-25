@@ -15,7 +15,7 @@ import {
 import { applyRound } from "../Quiz/quiz-round-state";
 import { restartRound } from "../Quiz/quiz-replay";
 import { QuizScreen } from "../Quiz/QuizScreen";
-import type { QuizLoadContext, QuizPlayContext } from "../Quiz/types";
+import type { QuizPlayContext } from "../Quiz/types";
 import { useQuizAnalytics } from "../Quiz/useQuizAnalytics";
 import { useQuizFocus } from "../Quiz/useQuizFocus";
 import { useQuizMatch } from "../Quiz/useQuizMatch";
@@ -50,12 +50,11 @@ export function GroupQuizGame({ slug, locale, baseUrl, startLabel, startBlurb }:
   const play: QuizPlayContext = { locale, settings, match, question, timerSeconds, persistProgress, analytics };
   const shareUrl = seoAbsoluteUrl(groupPagePath(slug, locale));
 
-  const { secondsLeft, stopTimer } = useQuizTimer({
+  const { secondsLeft } = useQuizTimer({
     active: match.state === "question.ready" && Boolean(question),
     deadlineMs: match.state === "question.ready" ? match.deadlineMs : null,
     onExpire: () => expireQuestion(play),
   });
-  const loading: QuizLoadContext = { ...play, stopTimer };
 
   const load = () => {
     match.loadRequestRef.current += 1;
@@ -67,7 +66,7 @@ export function GroupQuizGame({ slug, locale, baseUrl, startLabel, startBlurb }:
       .then((session) => {
         if (requestId !== match.loadRequestRef.current) return;
         applyRound(
-          { ...play, stopTimer },
+          play,
           {
             session,
             availableDecades: [],
@@ -86,7 +85,7 @@ export function GroupQuizGame({ slug, locale, baseUrl, startLabel, startBlurb }:
   };
 
   useEffect(() => setHydrated(true), []);
-  useQuizRoundLoad(`${locale}|${slug}`, load, match.loadRequestRef, stopTimer);
+  useQuizRoundLoad(`${locale}|${slug}`, load, match.loadRequestRef);
 
   const focus = useQuizFocus(match);
 
@@ -139,7 +138,7 @@ export function GroupQuizGame({ slug, locale, baseUrl, startLabel, startBlurb }:
           load,
           retryUnavailable: load,
           start: () => startRound(play),
-          restart: () => restartRound(loading),
+          restart: () => restartRound(play),
           submit: () => submitAnswer(play),
           advance: () => advanceRound(play),
           requestGiveUp: match.requestGiveUp,

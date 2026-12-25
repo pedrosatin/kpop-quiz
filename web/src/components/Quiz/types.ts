@@ -39,7 +39,3 @@ export interface QuizPlayContext {
   persistProgress: PersistProgress;
   analytics: { start: () => void; reset: () => void; resume: () => void };
 }
-
-export interface QuizLoadContext extends QuizPlayContext {
-  stopTimer: () => void;
-}

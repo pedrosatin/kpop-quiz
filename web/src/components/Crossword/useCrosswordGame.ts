@@ -6,7 +6,6 @@ import type { Locale } from "../../lib/quiz-types";
 import { archiveRound } from "../../lib/daily-archive";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
 import {
-  clearCrosswordSave,
   isEntrySolved,
   loadCrosswordSave,
   storeCrosswordSave,
@@ -32,7 +31,6 @@ export interface UseCrosswordGame {
   /** Checks the board and returns true when it is solved. */
   check: () => boolean;
   reveal: () => void;
-  restart: () => void;
 }
 
 /**
@@ -69,7 +67,7 @@ export function useCrosswordGame(
 
   const finished = status !== "playing";
   const resumed = initialSave !== null;
-  const { start: startAnalytics, reset: resetAnalytics } = useGameAnalytics(
+  const { start: startAnalytics } = useGameAnalytics(
     {
       game: "crossword",
       locale,
@@ -125,19 +123,9 @@ export function useCrosswordGame(
     setStatus("revealed");
   }, [finished, startAnalytics]);
 
-  const restart = useCallback(() => {
-    resetAnalytics();
-    clearCrosswordSave(puzzle, archive);
-    setValues({});
-    setStatus("playing");
-    setChecks(0);
-    setWrongCheck(0);
-    setWrongCells(NO_SQUARES);
-  }, [puzzle, archive, resetAnalytics]);
-
   const correctWords = status === "won"
     ? puzzle.entries.length
     : puzzle.entries.filter((entry) => isEntrySolved(entry, values)).length;
 
-  return { values, status, finished, checks, correctWords, wrongCheck, wrongCells, setLetters, check, reveal, restart };
+  return { values, status, finished, checks, correctWords, wrongCheck, wrongCells, setLetters, check, reveal };
 }

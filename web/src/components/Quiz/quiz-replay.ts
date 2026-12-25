@@ -4,10 +4,10 @@ import { clearQuizProgress } from "./storage";
 import { catalogLoadedRound, loadPublished } from "./quiz-load";
 import { isCatalogMissing } from "./quiz-resume";
 import { applyRound, computeDeadline, progressConfig, resetRound } from "./quiz-round-state";
-import type { QuizLoadContext } from "./types";
+import type { QuizPlayContext } from "./types";
 import { freshRoundProgress, type QuizProgressOverrides } from "./useQuizProgress";
 
-function replayPublishedRound(ctx: QuizLoadContext, extra: QuizProgressOverrides = {}): void {
+function replayPublishedRound(ctx: QuizPlayContext, extra: QuizProgressOverrides = {}): void {
   const { match, analytics, timerSeconds, persistProgress } = ctx;
   const startedAt = Date.now();
   match.startTimeRef.current = startedAt;
@@ -19,7 +19,7 @@ function replayPublishedRound(ctx: QuizLoadContext, extra: QuizProgressOverrides
   persistProgress("question.ready", { ...freshRoundProgress(nextDeadline, startedAt), ...extra });
 }
 
-function beginReplayedRound({ match, analytics }: QuizLoadContext): number {
+function beginReplayedRound({ match, analytics }: QuizPlayContext): number {
   const startedAt = Date.now();
   match.startTimeRef.current = startedAt;
   analytics.start();
@@ -28,7 +28,7 @@ function beginReplayedRound({ match, analytics }: QuizLoadContext): number {
   return startedAt;
 }
 
-function applyCatalogReplay(ctx: QuizLoadContext, round: CatalogRound): void {
+function applyCatalogReplay(ctx: QuizPlayContext, round: CatalogRound): void {
   const loaded = catalogLoadedRound(ctx, round);
   applyRound(ctx, loaded, "question.ready");
   const startedAt = beginReplayedRound(ctx);
@@ -40,7 +40,7 @@ function applyCatalogReplay(ctx: QuizLoadContext, round: CatalogRound): void {
   });
 }
 
-function replayFromPublished(ctx: QuizLoadContext, request: number): void {
+function replayFromPublished(ctx: QuizPlayContext, request: number): void {
   const { match } = ctx;
   loadPublished(ctx, request, "legacy-repeats", "question.ready", true)
     .then(() => {
@@ -53,7 +53,7 @@ function replayFromPublished(ctx: QuizLoadContext, request: number): void {
     });
 }
 
-function handleReplayFailure(ctx: QuizLoadContext, request: number, error: unknown): void {
+function handleReplayFailure(ctx: QuizPlayContext, request: number, error: unknown): void {
   const { match } = ctx;
   if (request !== match.loadRequestRef.current) return;
   if (error instanceof CatalogSelectionError && error.kind === "unavailable") {
@@ -67,7 +67,7 @@ function handleReplayFailure(ctx: QuizLoadContext, request: number, error: unkno
   match.setState("invalid");
 }
 
-function replayCatalogRound(ctx: QuizLoadContext): void {
+function replayCatalogRound(ctx: QuizPlayContext): void {
   const { locale, settings: { playMode, decades }, match } = ctx;
   const request = ++match.loadRequestRef.current;
   match.setState("loading");
@@ -85,7 +85,7 @@ function replayCatalogRound(ctx: QuizLoadContext): void {
  * general quiz draws a new set; a missing catalog on restart falls back to
  * legacy with the same notice as load.
  */
-export function restartRound(ctx: QuizLoadContext): void {
+export function restartRound(ctx: QuizPlayContext): void {
   const { settings, match } = ctx;
   if (settings.persist) {
     clearQuizProgress(progressConfig(ctx));

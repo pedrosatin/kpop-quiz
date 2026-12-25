@@ -4,10 +4,10 @@ import { CatalogSelectionError, selectCatalogRound, type CatalogRound } from "..
 import { loadQuizProgressSave } from "./storage";
 import { isCatalogMissing, tryResumeCatalog, tryResumePublished } from "./quiz-resume";
 import { applyRound, progressConfig, type LoadedRound } from "./quiz-round-state";
-import type { QuizLoadContext, QuizMachineState, ReplayNotice } from "./types";
+import type { QuizMachineState, QuizPlayContext, ReplayNotice } from "./types";
 import type { QuizMatch } from "./useQuizMatch";
 
-export function catalogLoadedRound(ctx: QuizLoadContext, round: CatalogRound): LoadedRound {
+export function catalogLoadedRound(ctx: QuizPlayContext, round: CatalogRound): LoadedRound {
   return {
     session: round.session,
     availableDecades: round.availableDecades,
@@ -18,7 +18,7 @@ export function catalogLoadedRound(ctx: QuizLoadContext, round: CatalogRound): L
 }
 
 export async function loadPublished(
-  ctx: QuizLoadContext,
+  ctx: QuizPlayContext,
   request: number,
   status: ReplayNotice = null,
   nextState: QuizMachineState = "setup",
@@ -42,7 +42,7 @@ export async function loadPublished(
 }
 
 async function drawCatalogForSetup(
-  ctx: QuizLoadContext,
+  ctx: QuizPlayContext,
   request: number,
   keepExistingSave = false,
 ): Promise<void> {
@@ -74,7 +74,7 @@ async function drawCatalogForSetup(
   }
 }
 
-async function loadCatalogRound(ctx: QuizLoadContext, request: number, skipResume = false): Promise<void> {
+async function loadCatalogRound(ctx: QuizPlayContext, request: number, skipResume = false): Promise<void> {
   const { match } = ctx;
   if (skipResume) return drawCatalogForSetup(ctx, request, true);
   const resumed = await tryResumeCatalog(ctx, request);
@@ -101,7 +101,7 @@ function showLoadFailure(match: QuizMatch, request: number, error: unknown): voi
  * sessions with an explicit repeat notice (operator decision 28/10/2026).
  * Corrupted catalog is a closed error with no unvalidated fallback.
  */
-export function loadRound(ctx: QuizLoadContext): void {
+export function loadRound(ctx: QuizPlayContext): void {
   const { settings, match } = ctx;
   const request = ++match.loadRequestRef.current;
   if (match.state !== "setup") match.setState("loading");

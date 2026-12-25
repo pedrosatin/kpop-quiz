@@ -496,8 +496,11 @@ describe("outcome of each game", () => {
     const play = (guesses: string[][]) => outcomeOf(async () => {
       const { result, unmount } = renderHook(() => useCodeGroupsGame(code, "en"));
       for (const ids of guesses) {
-        for (const [index, id] of ids.entries()) {
-          await act(() => result.current.selectValue(index, id));
+        for (const index of [0, 1, 2, 3]) {
+          await act(() => { result.current.clearSlot(index); });
+        }
+        for (const id of ids) {
+          await act(() => result.current.pickGroup(id));
         }
         await act(() => result.current.submit());
       }

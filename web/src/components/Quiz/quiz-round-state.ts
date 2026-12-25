@@ -2,7 +2,7 @@ import { noteDailyBoard } from "../../data/daily-artifact";
 import { isQuizSession, type QuizSession } from "../../lib/quiz-types";
 import { dailySeedDate } from "./daily-seed";
 import { clearQuizProgress, expandHistory, type QuizProgressConfigIdentity, type QuizProgressSave } from "./storage";
-import type { QuizLoadContext, QuizMachineState, QuizPlayContext, ReplayNotice, SessionSource } from "./types";
+import type { QuizMachineState, QuizPlayContext, ReplayNotice, SessionSource } from "./types";
 import type { QuizDecadeSelection, QuizDecadeValue } from "./url-params";
 import { updateUrlParams } from "./url-params";
 
@@ -47,7 +47,7 @@ export function resetRound(
 }
 
 export function applyRestoredSave(
-  ctx: QuizLoadContext,
+  ctx: QuizPlayContext,
   save: QuizProgressSave,
   available: QuizDecadeValue[],
   source: SessionSource,
@@ -64,7 +64,6 @@ export function applyRestoredSave(
     match.setResumeNotice("invalid");
     return;
   }
-  ctx.stopTimer();
   match.closeGiveUpConfirm();
   ctx.analytics.resume();
   match.setSession(noteDailyBoard(save.session, dailySeedDate(save.session)));
@@ -91,14 +90,13 @@ export function applyRestoredSave(
 }
 
 export function applyRound(
-  ctx: QuizLoadContext,
+  ctx: QuizPlayContext,
   round: LoadedRound,
   nextState: QuizMachineState = "setup",
 ): void {
   const { locale, settings, match, timerSeconds } = ctx;
   const { session, decades: loadedDecades } = round;
   if (!isQuizSession(session)) throw new Error("Invalid quiz session");
-  ctx.stopTimer();
   match.setSession(session);
   match.setSessionSource(round.source);
   match.setReplayStatus(round.replayStatus);

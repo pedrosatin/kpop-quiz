@@ -45,7 +45,7 @@ describe("published timeline puzzle loader and validator", () => {
     const result = await loadTimelinePuzzle("/base", validTimeline.reference_date);
     expect(result.schema_version).toBe("kpop-timeline-puzzle-v1");
     expect(result.events).toHaveLength(5);
-    expect(fetch).toHaveBeenCalledWith(`/base/data/timeline.daily.json?d=${validTimeline.reference_date}`);
+    expect(fetch).toHaveBeenCalledWith(`/base/data/timeline.daily.json`);
   });
 
   it("keeps a reused puzzle from an earlier day", async () => {
@@ -58,7 +58,7 @@ describe("published timeline puzzle loader and validator", () => {
 
     const result = await loadTimelinePuzzle("/", "2099-01-01");
     expect(result.reference_date).toBe(validTimeline.reference_date);
-    expect(fetch).toHaveBeenCalledWith("/data/timeline.daily.json?d=2099-01-01");
+    expect(fetch).toHaveBeenCalledWith("/data/timeline.daily.json");
   });
 
   it("treats the host's HTML fallback as a missing artifact", async () => {
@@ -85,7 +85,7 @@ describe("published timeline puzzle loader and validator", () => {
     const result = await loadTimelinePuzzle("/base", today);
     expect(result.schema_version).toBe("kpop-timeline-puzzle-v1");
     expect(result.reference_date).toBe(today);
-    expect(fetch).toHaveBeenCalledWith(`/base/data/timeline.daily.json?d=${today}`);
+    expect(fetch).toHaveBeenCalledWith(`/base/data/timeline.daily.json`);
     expect(fetch).toHaveBeenCalledWith("/base/data/next/timeline.daily.json");
   });
 
@@ -122,7 +122,7 @@ describe("published timeline puzzle loader and validator", () => {
     await expect(loadTimelinePuzzle("/base", "2026-03-30")).rejects.toEqual(
       new TimelineArtifactError("missing")
     );
-    expect(fetch).toHaveBeenCalledWith("/base/data/timeline.daily.json?d=2026-03-30");
+    expect(fetch).toHaveBeenCalledWith("/base/data/timeline.daily.json");
     expect(fetch).toHaveBeenCalledWith("/base/data/next/timeline.daily.json");
   });
 
@@ -139,7 +139,7 @@ describe("published timeline puzzle loader and validator", () => {
     await expect(loadTimelinePuzzle("/base", "2026-09-30")).rejects.toEqual(
       new TimelineArtifactError("missing")
     );
-    expect(fetch).toHaveBeenCalledWith("/base/data/timeline.daily.json?d=2026-09-30");
+    expect(fetch).toHaveBeenCalledWith("/base/data/timeline.daily.json");
     expect(fetch).toHaveBeenCalledWith("/base/data/next/timeline.daily.json");
   });
 
