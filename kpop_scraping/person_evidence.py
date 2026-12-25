@@ -22,6 +22,7 @@ from datetime import date
 from .entities import GREGORIAN_CALENDAR, PRECISION_DAY, PRECISION_YEAR, TimeValue
 from .evidence import MONTHS, EvidenceItem, WikipediaPage, infobox_item_evidence
 from .infobox import _closing_braces, _split_top_level, field_items, first_infobox_fields
+from .wikitext_markup import mask_person_markup
 
 PERSON_INFOBOX_TYPES = frozenset({"person", "musical artist"})
 PERSON_BIRTH_FIELDS = {"born_on": "birth_date", "born_in": "birth_place"}
@@ -31,9 +32,6 @@ COARSE_PLACE = "coarse_place"
 
 _BIRTH_TEMPLATES = frozenset({"birth date", "birth date and age", "bda", "dob"})
 _DISPLAY_OPTIONS = frozenset({"df", "mf"})
-_MARKUP = re.compile(
-    r"<!--.*?-->|<ref[^>/]*/>|<ref[^>]*>.*?</ref\s*>|</?[a-z][^>]*>", re.I | re.S
-)
 _TRAILING_NOTE = re.compile(r"\([^()]*\)\s*$")
 _REF_CLOSE = re.compile(r"</ref\s*>", re.I)
 _PIPED_LINK = re.compile(r"\[\[(?:[^\[\]|]*\|)?([^\[\]|]*)\]\]")
@@ -186,7 +184,7 @@ def _visible(wikitext: str, span: tuple[int, int]) -> tuple[int, int] | None:
     return start, start + len(stripped)
 
 def _mask(text: str) -> str:
-    return _MARKUP.sub(lambda found: " " * len(found.group(0)), text)
+    return mask_person_markup(text)
 
 def _stated_date(wikitext: str, start: int, end: int) -> tuple[int, ...] | None:
     raw = wikitext[start:end]

@@ -15,6 +15,7 @@ from .evidence import (
     text_evidence,
 )
 from .facts import FactCandidate
+from .infobox_cache import infobox_cache_scope
 from .person_evidence import PERSON_BIRTH_FIELDS, VALUE_AMBIGUOUS, VALUE_DIFFERS, person_infobox_check
 
 ACCEPTED = "accepted"
@@ -165,9 +166,10 @@ def validate_facts(
     for candidate in ordered:
         groups.setdefault((candidate.subject_id, candidate.predicate), []).append(candidate)
     decisions: dict[str, FactDecision] = {}
-    for group in groups.values():
-        for decision in _validate_group(group, context):
-            decisions[decision.candidate.statement.statement_id] = decision
+    with infobox_cache_scope():
+        for group in groups.values():
+            for decision in _validate_group(group, context):
+                decisions[decision.candidate.statement.statement_id] = decision
     _cross_check_memberships(decisions, list(reference_candidates))
     return [decisions[candidate.statement.statement_id] for candidate in ordered]
 
