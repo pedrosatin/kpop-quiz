@@ -231,7 +231,7 @@ test.describe("every game ends on the result card", () => {
     await page.getByTestId("end-actions").getByRole("button", { name: "Ver fonte", exact: true }).click();
     const link = page.locator(".map-pilot-review .source-citation-link").first();
     await expect(link).toHaveText("Abrir fonte");
-    await expect(link).toHaveAccessibleName(/^Abrir fonte · .+ · .+$/);
+    await expect(link).toHaveAccessibleName(/^Abrir fonte, .+, .+$/);
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     await page.emulateMedia({ forcedColors: "active" });
@@ -344,7 +344,7 @@ test.describe("coming back home with today's quiz done", () => {
     await page.evaluate(() => document.fonts.ready);
     const done = page.getByTestId("quiz-feature-done");
     await expect(done).toBeVisible();
-    await expect(done.getByTestId("quiz-feature-done-score")).toHaveText(/Feito hoje · 0\/10/);
+    await expect(done.getByTestId("quiz-feature-done-score")).toHaveText(/Feito hoje, 0\/10/);
     const score = done.getByTestId("quiz-feature-done-score");
     const button = done.getByRole("button", { name: "Ver resultado" });
     const icon = done.locator(".game-icon").first();

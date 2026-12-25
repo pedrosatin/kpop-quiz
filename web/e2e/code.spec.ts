@@ -47,12 +47,12 @@ test("rejects input errors, returns aggregate displacement, then wins", async ({
   await choose(page,[secret[1],secret[2],secret[3],secret[0]]);
   await submit.click();
   await expect(page.locator(".code-history li")).toHaveCount(1);
-  await expect(page.locator(".code-history li")).toContainText("0 exatos · 4 deslocados");
+  await expect(page.locator(".code-history li")).toContainText("0 exatos, 4 deslocados");
   await expect(page.getByTestId("code-remaining")).toContainText("9");
   const unused: string[] = artifact.symbols.filter((s: {qid:string}) => !secret.includes(s.qid)).map((s: {qid:string}) => s.qid);
   await choose(page,[unused[0]!,unused[1]!,secret[0],secret[1]]);
   await submit.click();
-  await expect(page.locator(".code-history li").nth(1)).toContainText("0 exatos · 2 deslocados");
+  await expect(page.locator(".code-history li").nth(1)).toContainText("0 exatos, 2 deslocados");
   await choose(page,secret);
   await submit.click();
   await expect(page.locator(".game-result")).toContainText("Você quebrou o código!");

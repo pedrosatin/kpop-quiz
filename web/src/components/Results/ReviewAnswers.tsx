@@ -89,7 +89,7 @@ export function ReviewAnswers({ items, messages, locale = "pt-BR", report }: Rev
                   </span>
                   {item.isCorrect ? null : (
                     <>
-                      <span aria-hidden="true"> · </span>
+                      {" "}
                       <span>
                         <span class="review-label">{messages.correctAnswer}: </span>
                         <strong>{correctOption ? correctOption.label : ""}</strong>

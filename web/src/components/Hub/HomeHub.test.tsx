@@ -66,7 +66,7 @@ describe("HomeHub", () => {
     const games = gameNavItems("en", enMessages, "", "quiz");
     render(<HomeHub locale="en" games={games} />);
     const hub = screen.getByTestId("home-hub");
-    expect(screen.getByTestId("hub-meta")).toHaveTextContent(/ · 0 of 10 done$/);
+    expect(screen.getByTestId("hub-meta")).toHaveTextContent(/ 0 of 10 done$/);
 
     await act(() => stageListeners.at(-1)!("play"));
     expect(hub).toHaveAttribute("data-stage", "play");

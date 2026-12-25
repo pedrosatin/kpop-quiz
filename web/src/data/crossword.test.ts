@@ -16,7 +16,6 @@ import {
   CROSSWORD_SOURCE_KEYS,
   CrosswordArtifactError,
   crosswordChecksum,
-  loadCrosswordPuzzle,
   validateCrosswordDaily,
   validateCrosswordPuzzle,
   CROSSWORD_DAILY_BOARD_KEYS,
@@ -25,6 +24,8 @@ import {
   CROSSWORD_DAILY_SCHEMA_VERSION,
   type CrosswordPuzzle,
 } from "./crossword";
+import { loadCrosswordPuzzle } from "./crossword-load";
+import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 import { buildCrosswordDaily, buildCrosswordOmissionRecord, buildOmittedCrosswordDaily } from "../test/crossword-daily-fixture";
 
 // The schema and the rejection cases are shared with the Python validator
@@ -57,6 +58,7 @@ async function applyCase(payload: unknown, testCase: (typeof cases)[number]): Pr
 describe("crossword artifact contract", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    setPublishedDailyDatesForTests(null);
   });
 
   it("uses the constants and field sets of the JSON schema", () => {
@@ -184,12 +186,32 @@ describe("crossword artifact contract", () => {
     await expect(loadCrosswordPuzzle("/", undefined, TODAY)).rejects.toMatchObject({ kind: "invalid" });
   });
 
+  it("falls through to data/ when preferred next/ is omitted and data/ is ready", async () => {
+    const ready = await buildCrosswordDaily(board, TODAY);
+    const omitted = await buildOmittedCrosswordDaily(TODAY);
+    setPublishedDailyDatesForTests({ main: TODAY, next: TODAY });
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
+      if (url.includes("crossword-publication.")) return new Response("", { status: 404 });
+      if (url.includes("/next/")) {
+        return new Response(JSON.stringify(omitted), { headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify(ready), { headers: { "content-type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(loadCrosswordPuzzle("/", undefined, TODAY)).resolves.toMatchObject({
+      dataset_version: ready.dataset_version,
+      reference_date: TODAY,
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/data/next/crossword.daily.json", undefined);
+    expect(fetchMock).toHaveBeenCalledWith("/data/crossword.daily.json", undefined);
+  });
+
   it("tells a day whose generation failed from one not published yet by today's record", async () => {
     const yesterday = await buildCrosswordDaily(board, "2026-10-28");
     const played = { ...buildCrosswordOmissionRecord(TODAY), state: "played", qids: [...board.vocabulary], reason: null };
     const serve = (files: Record<string, unknown>) => {
       const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>().mockImplementation((url: string) => {
-        const body = files[String(url)];
+        const body = files[url];
         if (body === undefined) return Promise.resolve(new Response("", { status: 404 }));
         return Promise.resolve(new Response(typeof body === "string" ? body : JSON.stringify(body)));
       });

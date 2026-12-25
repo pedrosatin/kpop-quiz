@@ -522,7 +522,7 @@ describe("ConnectionsGame component integration", () => {
     render(<ConnectionsGame locale="pt-BR" puzzle={wikipedia} messages={pt} />);
     for (const category of wikipedia.categories) guess(category.item_ids);
     fireEvent.click(screen.getByRole("button", { name: pt.showSource }));
-    const link = screen.getByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / });
+    const link = screen.getByRole("link", { name: /^Abrir fonte, Wikipédia em inglês, / });
     const line = link.closest("li")!;
     expect(line.textContent).toMatch(/Wikipédia em inglês\./);
     expect(line).toHaveTextContent("revisão 42 · CC BY-SA 4.0");

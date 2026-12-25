@@ -71,7 +71,6 @@
 .stats-tab-btn.is-active {
   background: var(--color-action);
   color: var(--color-action-text);
-  font-weight: 700;
 }
 
 .stats-tab-panel {

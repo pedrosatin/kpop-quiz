@@ -40,7 +40,7 @@ export function TimelineCard({
     >
       <div class="timeline-card-header">
         <div class="timeline-card-badge-wrap">
-          <span class="timeline-card-badge">#{index + 1}</span>
+          <span class="timeline-card-badge">{index + 1}</span>
           <span
             class={`timeline-drag-handle${isSubmitted ? " is-disabled" : ""}`}
             aria-hidden="true"

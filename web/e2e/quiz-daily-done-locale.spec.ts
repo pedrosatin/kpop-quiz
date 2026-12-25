@@ -26,7 +26,6 @@ const copy = {
     next: /Próxima pergunta|Ver resultado/,
     playGeneral: "Jogar o Quiz geral",
     openSetup: "Montar partida",
-    setupKicker: "Antes de começar",
     generalNote: (question: number) => `Quiz geral na pergunta ${question} de 10.`,
     daily: /Quiz do dia/,
     doneNotice: "Você já concluiu o Quiz do dia de hoje. Este é o resultado salvo, e ele conta uma vez nas estatísticas.",
@@ -42,7 +41,6 @@ const copy = {
     next: /Next question|See results/,
     playGeneral: "Play the general quiz",
     openSetup: "Set up a round",
-    setupKicker: "Before you start",
     generalNote: (question: number) => `General quiz at question ${question} of 10.`,
     daily: /Daily quiz/,
     doneNotice: "You already finished today's daily quiz. This is your saved result, and it counts once in your stats.",
@@ -166,12 +164,12 @@ for (const locale of ["pt-BR", "en"] as const) {
     expect(openBox.y + openBox.height).toBeLessThanOrEqual(844);
     await openSetup.click();
     await expect(page.getByTestId("game-setup")).toBeVisible({ timeout: 30_000 });
-    const kicker = page.locator(".quiz-setup .kicker");
-    await expect(kicker).toHaveText(t.setupKicker);
-    await expect(page.locator(".quiz-setup .game-card-title")).toBeFocused();
-    await expect.poll(async () => (await kicker.boundingBox())!.y).toBeGreaterThanOrEqual(0);
-    const kickerBox = (await kicker.boundingBox())!;
-    expect(kickerBox.y + kickerBox.height).toBeLessThanOrEqual(844);
+    await expect(page.locator(".quiz-setup .kicker")).toHaveCount(0);
+    const setupTitle = page.locator(".quiz-setup .game-card-title");
+    await expect(setupTitle).toBeFocused();
+    await expect.poll(async () => (await setupTitle.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    const titleBox = (await setupTitle.boundingBox())!;
+    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(844);
 
     // Drop the seeded general save so "Jogar o Quiz geral" opens a fresh setup.
     await page.evaluate((key) => window.localStorage.removeItem(key), slot(locale, "history"));

@@ -171,9 +171,9 @@ describe("CodeGroupsGame", () => {
     expect(screen.queryByTestId("code-remaining")).toBeNull();
     expect(screen.getByTestId("game-result").closest(".game-actions")).not.toBeNull();
     // The cited groups stay behind "Ver fonte", as in the other games.
-    expect(screen.queryAllByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveLength(0);
+    expect(screen.queryAllByRole("link", { name: /^Abrir fonte, Wikidata, / })).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: pt.viewSource }));
-    expect(screen.getAllByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveLength(6);
+    expect(screen.getAllByRole("link", { name: /^Abrir fonte, Wikidata, / })).toHaveLength(6);
     expect(loadPlayerStats().games.code?.played).toBe(1);
 
     // A reload of the finished game must not replay the stats.

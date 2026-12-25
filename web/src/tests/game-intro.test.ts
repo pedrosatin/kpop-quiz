@@ -59,7 +59,7 @@ describe("GameIntro page shell", () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(GameIntro, {
       props: {
-        kicker: "9 squares · 9 guesses",
+        kicker: "9 squares and 9 guesses",
         title: "Title",
         intro: "One sentence.",
         howToPlayTitle: "How to play",
@@ -78,7 +78,7 @@ describe("GameIntro page shell", () => {
     expect([...section.children].map((node) => node.className || node.tagName)).toEqual(["H1", "intro-meta"]);
     const meta = section.querySelector(".intro-meta")!;
     expect([...meta.children].map((node) => node.className)).toEqual(["kicker", "how-to-play"]);
-    expect(meta.querySelector(".kicker")!.textContent).toBe("9 squares · 9 guesses");
+    expect(meta.querySelector(".kicker")!.textContent).toBe("9 squares and 9 guesses");
     const details = section.querySelector("details.how-to-play")!;
     expect(details.hasAttribute("open")).toBe(false);
     const summary = details.firstElementChild!;

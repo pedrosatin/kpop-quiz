@@ -1,66 +1,29 @@
 import { requireDefined } from "../lib/guards";
 import { isQuizSession, type Locale, type PlayMode, type QuizSession } from "../lib/quiz-types";
 import type { QuizDecadeSelection, QuizDecadeValue, QuizTheme } from "../components/Quiz/url-params";
-import { dailyReferenceDate, dataUrl, noteDailyBoard, sha256Hex as sha256 } from "./daily-artifact";
+import {
+  dailyReferenceDate,
+  dataUrl,
+  noteDailyBoard,
+  sha256Hex as sha256,
+  preferredDailyDates,
+  tryPreferredDailyLoad,
+} from "./daily-artifact";
+import {
+  availableDecadesFromManifest,
+  decadesInManifest,
+  QuizArtifactError,
+  withQuizManifest,
+  type Manifest,
+  type ManifestEntry,
+} from "./quiz-manifest";
 
-export class QuizArtifactError extends Error {
-  constructor(public readonly kind: "missing" | "invalid") {
-    super(`Quiz artifact ${kind}`);
-  }
-}
-
-type ManifestEntry = { path: string; sha256: string; session_id: string };
-type ManifestSchema = "kpop-quiz-web-manifest-v2" | "kpop-quiz-web-manifest-v3";
-type Manifest = {
-  schema_version: ManifestSchema;
-  dataset_version: string;
-  sessions: Record<string, ManifestEntry>;
-};
-
-const ENRICHED_MANIFEST = { filename: "manifest-v3.json", schema: "kpop-quiz-web-manifest-v3" } as const;
-const LEGACY_MANIFEST = { filename: "manifest-v2.json", schema: "kpop-quiz-web-manifest-v2" } as const;
-
-const HASH = /^[0-9a-f]{64}$/;
-
-const validKey = (key: string) => /^(?:daily\.)?(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key)
-  || /^decade\.(?:1990|2000|2010|2020)\.(?:pt-BR|en)\.(?:assisted|standard|expert)$/.test(key);
-
-function isManifest(value: unknown, schema: ManifestSchema = LEGACY_MANIFEST.schema): value is Manifest {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const manifest = value as Record<string, unknown>;
-  if (Object.keys(manifest).sort().join() !== "dataset_version,schema_version,sessions"
-    || manifest.schema_version !== schema
-    || typeof manifest.dataset_version !== "string" || !HASH.test(manifest.dataset_version)
-    || typeof manifest.sessions !== "object" || manifest.sessions === null || Array.isArray(manifest.sessions)) return false;
-  const sessions = manifest.sessions as Record<string, unknown>;
-  if (!Object.keys(sessions).length || !Object.keys(sessions).every(validKey)) return false;
-  return Object.keys(sessions).every((key) => {
-    const entry = sessions[key];
-    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
-    const fields = entry as Record<string, unknown>;
-    return Object.keys(fields).sort().join() === "path,session_id,sha256"
-      && typeof fields.sha256 === "string" && HASH.test(fields.sha256)
-      && fields.path === `session.${key}.${fields.sha256}.json`
-      && typeof fields.session_id === "string" && HASH.test(fields.session_id);
-  });
-}
+export { availableDecadesFromManifest, QuizArtifactError };
 
 export interface LoadedQuizSession {
   session: QuizSession;
   availableDecades: QuizDecadeValue[];
   decades: QuizDecadeSelection;
-}
-
-function availableDecades(manifest: Manifest): QuizDecadeValue[] {
-  return ([1990, 2000, 2010, 2020] as const).filter((decade) =>
-    (["pt-BR", "en"] as const).every((locale) =>
-      (["assisted", "standard", "expert"] as const).every((mode) =>
-        Boolean(manifest.sessions[`decade.${decade}.${locale}.${mode}`]))));
-}
-
-/** Decades offered by a manifest; an invalid manifest offers none. */
-export function availableDecadesFromManifest(value: unknown): QuizDecadeValue[] {
-  return isManifest(value) ? availableDecades(value) : [];
 }
 
 const DECADES = [1990, 2000, 2010, 2020] as const;
@@ -97,7 +60,7 @@ async function nextDailySession(current: QuizSession, sessionKey: string, locale
   const currentDate = dailySessionDate(current);
   if (currentDate === null || currentDate >= today) return null;
   try {
-    return await withManifest(baseUrl, "next/", async (manifest) => {
+    return await withQuizManifest(baseUrl, "next/", async (manifest) => {
       const entry = manifest.sessions[sessionKey];
       if (!entry) throw new QuizArtifactError("missing");
       const session = await readSession(entry, manifest, locale, playMode, null, baseUrl, "next/");
@@ -117,7 +80,7 @@ async function dailyFromNextOnly(
 ): Promise<QuizSession | null> {
   const today = dailyReferenceDate();
   try {
-    return await withManifest(baseUrl, "next/", async (manifest) => {
+    return await withQuizManifest(baseUrl, "next/", async (manifest) => {
       const entry = manifest.sessions[sessionKey];
       if (!entry) throw new QuizArtifactError("missing");
       const session = await readSession(entry, manifest, locale, playMode, null, baseUrl, "next/");
@@ -128,28 +91,6 @@ async function dailyFromNextOnly(
   } catch {
     return null;
   }
-}
-
-async function withManifest<T>(baseUrl: string, dir: string, read: (manifest: Manifest) => Promise<T>): Promise<T> {
-  try {
-    const response = await fetch(dataUrl(`${dir}${ENRICHED_MANIFEST.filename}`, baseUrl));
-    if (response.ok) {
-      const manifest: unknown = await response.json();
-      if (isManifest(manifest, ENRICHED_MANIFEST.schema)) return await read(manifest);
-    }
-  } catch {
-  }
-  const response = await fetch(dataUrl(`${dir}${LEGACY_MANIFEST.filename}`, baseUrl));
-  if (response.status === 404) throw new QuizArtifactError("missing");
-  if (!response.ok) throw new QuizArtifactError("invalid");
-  let manifest: unknown;
-  try {
-    manifest = await response.json();
-  } catch {
-    throw new QuizArtifactError("invalid");
-  }
-  if (!isManifest(manifest, LEGACY_MANIFEST.schema)) throw new QuizArtifactError("invalid");
-  return read(manifest);
 }
 
 async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue[]): Promise<QuizSession> {
@@ -185,14 +126,61 @@ async function combineSessions(sessions: QuizSession[], decades: QuizDecadeValue
   };
 }
 
+async function decadesFromMainManifest(baseUrl: string): Promise<QuizDecadeValue[]> {
+  try {
+    return await withQuizManifest(baseUrl, "", async (manifest) => decadesInManifest(manifest));
+  } catch {
+    return [];
+  }
+}
+
+async function dailyFromPreferredOrigin(options: {
+  sessionKey: string;
+  locale: Locale;
+  playMode: PlayMode;
+  baseUrl: string;
+}): Promise<LoadedQuizSession | null> {
+  return tryPreferredDailyLoad(async () => {
+    const { dailyOriginPrefix, preferredDailyOrigin } = await preferredDailyDates();
+    const today = dailyReferenceDate();
+    const origin = preferredDailyOrigin(today);
+    if (!origin) return null;
+    const dir = dailyOriginPrefix(origin);
+    return await withQuizManifest(options.baseUrl, dir, async (manifest) => {
+      const entry = manifest.sessions[options.sessionKey];
+      if (!entry) return null;
+      const session = await readSession(entry, manifest, options.locale, options.playMode, null, options.baseUrl, dir);
+      const date = dailySessionDate(session);
+      if (date !== today) return null;
+      const availableDecades = origin === "main"
+        ? decadesInManifest(manifest)
+        : await decadesFromMainManifest(options.baseUrl);
+      return {
+        session: noteDailyBoard(session, date, today),
+        availableDecades,
+        decades: [],
+      };
+    });
+  });
+}
+
 export async function loadQuizSessionWithAvailability(
   locale: Locale,
   playMode: PlayMode,
   theme: QuizTheme = "history", baseUrl?: string, decades: readonly QuizDecadeValue[] = [],
 ): Promise<LoadedQuizSession> {
   const effectiveBaseUrl = baseUrl ?? import.meta.env.BASE_URL;
+  if (theme === "daily" && decades.length === 0) {
+    const direct = await dailyFromPreferredOrigin({
+      sessionKey: `daily.${locale}.${playMode}`,
+      locale,
+      playMode,
+      baseUrl: effectiveBaseUrl,
+    });
+    if (direct) return direct;
+  }
   try {
-    return await withManifest(effectiveBaseUrl, "", (manifest) =>
+    return await withQuizManifest(effectiveBaseUrl, "", (manifest) =>
       loadFromManifest(manifest, locale, playMode, theme, effectiveBaseUrl, decades));
   } catch (error) {
     if (theme === "daily" && error instanceof QuizArtifactError && error.kind === "missing") {
@@ -208,7 +196,7 @@ async function loadFromManifest(
   decades: readonly QuizDecadeValue[],
 ): Promise<LoadedQuizSession> {
   const selected = [...new Set(decades)].filter((decade) => DECADES.includes(decade)).sort((a, b) => a - b);
-  const available = availableDecades(manifest);
+  const available = decadesInManifest(manifest);
   if (selected.length) {
     const resolved = selected.filter((decade) => Boolean(manifest.sessions[`decade.${decade}.${locale}.${playMode}`]));
     if (resolved.length) {

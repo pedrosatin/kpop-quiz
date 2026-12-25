@@ -76,6 +76,15 @@ Direção "Photocard" (ADR 058). Paleta e contraste são testados em `web/src/st
   <!-- 2026-12-05: polimento pós-redesign, ticket 01 (LS-03); GSUB da DM Sans 4.004 sem tnum e sem glifos .tf -->
 - **Proibido também: degradê, brilho neon, glassmorphism, emoji como ícone de interface, cor oficial de fandom, logo, foto de idol, silhueta de lightstick e gíria de fandom. Estado nunca depende só de cor.**
   <!-- 2026-12-04: spec, "Proibido" -->
+- **Texto de tela não une palavras com "·" ou "|".**
+  Why: a frase diz a relação entre as partes; o ponto só as empilha. Dados independentes na mesma linha separam por espaço no layout. Continuam com "·": crédito e licença de fonte, links do rodapé, texto compartilhado e nomes de grupos no enunciado das perguntas.
+  <!-- 2026-12-24: pedido do operador: aplicar o post deslop-ui -->
+- **Seleção não muda o peso da fonte.**
+  Why: o texto muda de largura e a linha treme ao selecionar; o fundo já mostra a seleção.
+  <!-- 2026-12-24: pedido do operador: aplicar o post deslop-ui -->
+- **Número de posição não ganha pílula.**
+  Why: a pílula colorida no índice da carta vira enfeite; o número em texto simples basta.
+  <!-- 2026-12-24: pedido do operador: aplicar o post deslop-ui -->
 
 ## Motion
 

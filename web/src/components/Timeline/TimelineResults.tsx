@@ -151,7 +151,7 @@ function TimelineResultItem({ event, index, locale, isCorrect, correctLabel, inc
           {playerPosition !== undefined && (
             <>
               <span>{positionLabels.player(playerPosition)}</span>
-              <span aria-hidden="true"> · </span>
+              {" "}
             </>
           )}
           <span>{positionLabels.right(index + 1)}</span>

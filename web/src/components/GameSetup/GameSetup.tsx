@@ -73,7 +73,6 @@ export function GameSetup({
     <section id="quiz" tabIndex={-1} class="game-card game-card--wide quiz-setup" data-testid="game-setup" aria-labelledby="difficulty-heading" aria-busy={busy}>
       <div class="setup-options">
         <div class="setup-heading">
-          <p class="kicker">{messages.setupKicker}</p>
           <h2 id="difficulty-heading" class="game-card-title" tabIndex={-1} {...(headingRef ? { ref: headingRef } : {})}>{messages.setupTitle}</h2>
         </div>
         {onSelectTheme && (

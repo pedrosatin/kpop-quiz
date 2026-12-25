@@ -36,10 +36,21 @@ export function HomeHub({
     <div class="home-hub" id={GAMES_HUB_ID} data-stage={stage} data-testid="home-hub">
       <div class="hub-head">
         <p class="hub-meta" data-testid="hub-meta">
-          {daily
-            ? `${hubDateLabel(daily.today, locale)} · ${messages.gamesMenuProgress(daily.done, daily.total)}`
-            : " "}
-          {streak > 0 && ` · ${messages.activeStreak(streak)}`}
+          {daily ? (
+            <>
+              <span>{hubDateLabel(daily.today, locale)}</span>
+              {" "}
+              <span>{messages.gamesMenuProgress(daily.done, daily.total)}</span>
+              {streak > 0 && (
+                <>
+                  {" "}
+                  <span>{messages.activeStreak(streak)}</span>
+                </>
+              )}
+            </>
+          ) : (
+            " "
+          )}
         </p>
         <h1 id="page-title" class="hub-title">{messages.hubTitle}</h1>
       </div>

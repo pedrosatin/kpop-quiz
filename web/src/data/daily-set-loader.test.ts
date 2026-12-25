@@ -5,6 +5,7 @@ import {
   loadDailySetRequirement,
   REQUIRE_ALL_DAILY_GAMES,
 } from "./daily-set-loader";
+import { setPublishedDailyDatesForTests } from "./published-daily-dates";
 
 const TODAY = "2026-11-21";
 const TOMORROW = "2026-11-22";
@@ -51,7 +52,10 @@ describe("isDailySetRecord", () => {
 });
 
 describe("loadDailySetRequirement", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setPublishedDailyDatesForTests(null);
+  });
 
   it("reads each daily-set URL once when the header and the hub ask together", async () => {
     const fetch = routeFetch({ "/data/daily-set.json": record(YESTERDAY), "/data/next/daily-set.json": record(TODAY, { strands: "generation failed" }) });
@@ -60,6 +64,30 @@ describe("loadDailySetRequirement", () => {
     expect([...header.omitted]).toEqual(["strands"]);
     expect([...hub.omitted]).toEqual(["strands"]);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/daily-set.json", "/data/next/daily-set.json"]);
+  });
+
+  it("goes straight to next/ when its baked date is today", async () => {
+    setPublishedDailyDatesForTests({ main: YESTERDAY, next: TODAY });
+    const fetch = routeFetch({
+      "/data/daily-set.json": record(YESTERDAY),
+      "/data/next/daily-set.json": record(TODAY, { strands: "generation failed (ValueError)" }),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const result = await loadDailySetRequirement("/", TODAY);
+    expect([...result.omitted]).toEqual(["strands"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/next/daily-set.json"]);
+  });
+
+  it("goes straight to data/ when its baked date is today", async () => {
+    setPublishedDailyDatesForTests({ main: TODAY, next: TOMORROW });
+    const fetch = routeFetch({
+      "/data/daily-set.json": record(TODAY, { crossword: "generation failed (ValueError)" }),
+      "/data/next/daily-set.json": record(TOMORROW),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const result = await loadDailySetRequirement("/", TODAY);
+    expect([...result.omitted]).toEqual(["crossword"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/data/daily-set.json"]);
   });
 
   it("returns omitted SeoRouteKeys for today's main record", async () => {

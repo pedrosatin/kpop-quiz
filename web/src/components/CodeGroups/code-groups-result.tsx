@@ -109,7 +109,7 @@ export function CodeGroupsResult({
             const entity = nameByQid.get(s.qid) ?? s.name;
             return (
               <li key={s.qid}>
-                <strong>{entity}</strong>{" · "}
+                <strong>{entity}</strong>{": "}
                 <SourceCitation
                   url={s.source.url}
                   revision={s.source.revision_id}

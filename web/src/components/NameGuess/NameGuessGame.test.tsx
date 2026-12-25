@@ -279,7 +279,7 @@ describe("NameGuessGame component", () => {
     expect(hints).toBeVisible();
     expect(within(hints!).getAllByText(/JYP Entertainment/).length).toBeGreaterThanOrEqual(1);
     expect(within(hints!).getAllByText(/2015/).length).toBeGreaterThanOrEqual(1);
-    expect(within(hints!).getByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveAttribute(
+    expect(within(hints!).getByRole("link", { name: /^Abrir fonte, Wikidata, / })).toHaveAttribute(
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
@@ -306,7 +306,7 @@ describe("NameGuessGame component", () => {
     fireEvent.click(toggle);
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(panel).toBeVisible();
-    expect(within(panel).getByRole("link", { name: /^Abrir fonte · Wikidata · / })).toHaveAttribute(
+    expect(within(panel).getByRole("link", { name: /^Abrir fonte, Wikidata, / })).toHaveAttribute(
       "href",
       puzzle.target.evidence[0]!.source_url,
     );
@@ -444,7 +444,7 @@ describe("NameGuessGame component", () => {
     const toggle = screen.getByRole("button", { name: getMessages(locale).nameGuess.showSource });
     fireEvent.click(toggle);
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    const link = within(panel).getByRole("link", { name: /^Abrir fonte · Wikipédia em inglês · / });
+    const link = within(panel).getByRole("link", { name: /^Abrir fonte, Wikipédia em inglês, / });
     expect(link).toHaveAttribute("href", url);
     expect(link).toHaveAttribute("title", "1382324617");
     expect(link.closest(".source-citation")).toHaveAttribute("data-locator", locator);

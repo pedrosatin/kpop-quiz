@@ -160,7 +160,7 @@ for (const row of feedbackMatrix) {
         await submit.click();
         await expect(page.locator(".code-history li")).toHaveCount(1);
         await expect(page.locator(".code-feedback")).toContainText(locale === "pt" ? "1 exato, 1 deslocado" : "1 exact, 1 misplaced");
-        await expect(page.locator(".code-history li")).toContainText(locale === "pt" ? "1 exato · 1 deslocado" : "1 exact · 1 misplaced");
+        await expect(page.locator(".code-history li")).toContainText(locale === "pt" ? "1 exato, 1 deslocado" : "1 exact, 1 misplaced");
         await visibleAboveBanner(page, ".code-feedback");
         await expect(submit).toBeFocused();
 

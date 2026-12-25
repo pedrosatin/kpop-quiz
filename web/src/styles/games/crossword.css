@@ -198,10 +198,6 @@
   white-space: normal;
 }
 
-.crossword-clues .btn[aria-pressed="true"] {
-  font-weight: 700;
-}
-
 .crossword-actions:has(.crossword-result) {
   flex-wrap: wrap;
 }

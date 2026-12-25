@@ -90,11 +90,11 @@ describe("TimelineResults", () => {
       results={results} shareText={sampleShareText} locale="pt-BR" />);
     const items = Array.from(document.querySelectorAll<HTMLElement>(".timeline-results-item"));
     expect(screen.getAllByTestId("timeline-result-positions").map((line) => line.textContent)).toEqual([
-      "Sua posição: 3 · Posição certa: 1",
-      "Sua posição: 2 · Posição certa: 2",
-      "Sua posição: 4 · Posição certa: 3",
-      "Sua posição: 1 · Posição certa: 4",
-      "Sua posição: 5 · Posição certa: 5",
+      "Sua posição: 3 Posição certa: 1",
+      "Sua posição: 2 Posição certa: 2",
+      "Sua posição: 4 Posição certa: 3",
+      "Sua posição: 1 Posição certa: 4",
+      "Sua posição: 5 Posição certa: 5",
     ]);
     expect(within(items[0]!).getByLabelText("Posição incorreta")).toBeInTheDocument();
     expect(within(items[1]!).getByLabelText("Posição correta")).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("TimelineResults", () => {
 
     render(<TimelineResults score={2} totalEvents={5} canonicalEvents={canonicalEvents} events={playerOrder}
       results={results} shareText={sampleShareText} locale="en" />);
-    expect(screen.getAllByTestId("timeline-result-positions")[0]).toHaveTextContent("Your position: 3 · Right position: 1");
+    expect(screen.getAllByTestId("timeline-result-positions")[0]).toHaveTextContent("Your position: 3 Right position: 1");
   });
 
   it("shows only the right position when the player's order is unknown", () => {
@@ -120,7 +120,7 @@ describe("TimelineResults", () => {
       ],
     };
     render(<TimelineResults score={3} totalEvents={5} canonicalEvents={[eventWithInvalidUrl]} results={[true]} shareText={sampleShareText} locale="pt-BR" />);
-    expect(screen.getByRole("link", { name: /^Abrir fonte · example.com · / })).toHaveAttribute("href", "https://example.com/");
+    expect(screen.getByRole("link", { name: /^Abrir fonte, example.com, / })).toHaveAttribute("href", "https://example.com/");
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
     expect(screen.getByText("unsafe, no trecho citado.")).toBeInTheDocument();
   });
