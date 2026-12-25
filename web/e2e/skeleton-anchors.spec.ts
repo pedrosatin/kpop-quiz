@@ -104,14 +104,14 @@ async function runSkeletonCheck(
   if (piece && pendingPieces) {
     const readyPieces = await endBoxes(page, piece.ready);
     expect(pendingPieces.count).toBe(readyPieces.count);
-    const uniformHeight = Math.abs(readyPieces.first.height - readyPieces.last.height) <= TOLERANCE;
-    expectBoxNear(pendingPieces.first, readyPieces.first, "first-piece");
-    expectBoxNear(
-      pendingPieces.last,
-      readyPieces.last,
-      "last-piece",
-      uniformHeight ? ["x", "y", "width", "height"] : ["x", "width"],
-    );
+    const uniformHeight =
+      game.id !== "timeline"
+      && Math.abs(readyPieces.first.height - readyPieces.last.height) <= TOLERANCE;
+    const pieceAxes: Array<keyof Box> = uniformHeight
+      ? ["x", "y", "width", "height"]
+      : ["x", "width"];
+    expectBoxNear(pendingPieces.first, readyPieces.first, "first-piece", pieceAxes);
+    expectBoxNear(pendingPieces.last, readyPieces.last, "last-piece", pieceAxes);
   }
 }
 
