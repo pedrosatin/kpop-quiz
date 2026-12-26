@@ -38,7 +38,7 @@ jobs:
     uses: ./.github/workflows/changes.yml
 
   python:
-    name: Verify Python
+    name: Verify Python (${{ matrix.shard }}/2)
     needs: changes
     # !cancelled() keeps the job running when `changes` failed, which would
     # otherwise skip it: a failed detection means "run", never "skip".
@@ -48,6 +48,10 @@ jobs:
       (needs.changes.result != 'success' || needs.changes.outputs.python == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -65,6 +69,8 @@ jobs:
       # out single tests, not files: one file holds most of the run time.
       # --durations lists the slowest tests in every run.
       - name: Run Python verification
+        env:
+          PYTEST_SHARD: ${{ matrix.shard }}/2
         run: |
           python -m compileall -q .
           python -m pytest tests -n logical --dist load --durations=20 -rfEs -p no:cacheprovider

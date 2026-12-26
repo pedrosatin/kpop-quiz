@@ -100,6 +100,10 @@ jobs:
       contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event.workflow_run.event)))
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
@@ -115,6 +119,8 @@ jobs:
       # One worker per vCPU, single tests handed out, slowest tests listed.
       - name: Run Python verification
         if: needs.changes.result != 'success' || needs.changes.outputs.python == 'true'
+        env:
+          PYTEST_SHARD: ${{ matrix.shard }}/2
         run: |
           python -m pytest tests -n logical --dist load --durations=20 -rfEs -p no:cacheprovider
           python -m compileall -q .
