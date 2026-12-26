@@ -603,37 +603,40 @@
   }
 }
 
+.state.grid-loading {
+  --grid-reserve: 29.4375rem;
+  --grid-loading-pad: 0rem;
+  min-height: var(--grid-reserve);
+}
+
 .grid-skeleton {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
+  height: calc(var(--grid-reserve) - 2 * var(--grid-loading-pad));
 }
 
 .grid-skeleton-cell {
-  aspect-ratio: 1;
-  min-height: 4.5rem;
   border-radius: var(--radius-control);
-}
-
-.state.grid-loading {
-  min-height: 29.4375rem;
 }
 
 @media (min-width: 30rem) {
   .state.grid-loading {
-    min-height: 28.625rem;
+    --grid-reserve: 28.625rem;
   }
 }
 
 @media (min-width: 48rem) {
   .state.grid-loading {
-    min-height: 30.625rem;
+    --grid-reserve: 30.625rem;
+    --grid-loading-pad: var(--space-6);
   }
 }
 
 @media (min-width: 60rem) {
   .state.grid-loading {
-    min-height: calc(
+    --grid-reserve: calc(
       14.6875rem + 3 * clamp(5rem, (100dvh - var(--consent-banner-height, 0px) - var(--grid-above) - var(--grid-below)) / 3 - var(--space-2), 6.5rem)
     );
   }
