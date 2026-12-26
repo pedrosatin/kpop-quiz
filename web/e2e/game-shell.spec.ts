@@ -77,6 +77,7 @@ async function open(page: Page, baseURL: string | undefined, game: Game) {
   await page.goto(joinBaseUrl(baseURL!, game.path));
   await page.evaluate(() => document.fonts.ready);
   await game.start?.(page);
+  await expect(page.locator("main .skeleton-region")).toHaveCount(0);
   await expect(page.locator(game.board).first()).toBeVisible();
 }
 
