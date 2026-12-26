@@ -306,8 +306,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-shell-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      # No --with-deps: the runner has the libraries, and apt only adds fonts from a slow mirror.
       - name: Install Playwright Chromium headless shell
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
       - name: Run boot smoke and playthroughs against dist
         env:
           CI: true
@@ -442,9 +443,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+          key: playwright-shell-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - name: Install Playwright Chromium headless shell
+        run: npx playwright install --only-shell chromium
       - name: Run boot smoke against production
         env:
           CI: true
