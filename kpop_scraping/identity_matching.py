@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Iterable
+from functools import lru_cache
 
 
+@lru_cache(maxsize=65536)
 def match_tokens(label: str) -> tuple[str, ...]:
     normalized = unicodedata.normalize("NFKD", label).casefold()
     characters = (
