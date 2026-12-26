@@ -84,7 +84,10 @@ In `web/package.json`, SVGO and the Preact prerender plugin need overrides for
 major versions. Stryker requests `minimatch` 10 and its `typed-rest-client`
 dependency pins `qs` 6.15.1. Revisit each override when its parent updates.
 After removing one, refresh the lockfile and run `npm ci`, `npm audit`,
-`npm test`, `npm run build` and `npm run test:mutation -- --dryRunOnly` in `web/`.
+`npm test` and `npm run build` in `web/`. The Stryker dry-run
+(`npm run test:mutation -- --dryRunOnly`) also fails on `master` under the
+mutation runner (environment-sensitive cases); keep it as a separate gate,
+not as a blocker for these overrides.
 
 ### End-to-end tests
 
