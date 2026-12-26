@@ -38,7 +38,7 @@ from kpop_scraping.quiz_catalog import (
     validate_sessions_in_catalog,
     verify_catalog,
 )
-from kpop_scraping.quiz_generator import generate_dataset, generate_dataset_pair
+from kpop_scraping.quiz_generator import generate_dataset, generate_quiz_banks
 from kpop_scraping.quiz_models import QuizConfig
 from kpop_scraping.quiz_session import eligible_questions
 from kpop_scraping.web_publish import (
@@ -780,12 +780,12 @@ class DailyRunCatalogTest(unittest.TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
-        pair = patch(
-            "kpop_scraping.daily_puzzles_runner.generate_dataset_pair",
-            side_effect=lambda connection: generate_dataset_pair(self.quiz_connection),
+        banks = patch(
+            "kpop_scraping.daily_puzzles_runner.generate_quiz_banks",
+            side_effect=lambda connection, related_clues: generate_quiz_banks(self.quiz_connection, related_clues),
         )
-        pair.start()
-        self.addCleanup(pair.stop)
+        banks.start()
+        self.addCleanup(banks.stop)
 
     def run_day(self, out: Path, day: str = DAY, **kwargs):
         return run_daily_puzzles(self.db, out, reference_date=day, **kwargs)

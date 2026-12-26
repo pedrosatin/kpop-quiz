@@ -15,7 +15,7 @@ from pathlib import Path
 
 from kpop_scraping.daily_puzzles_runner import NEXT_DIRNAME, _quiz_sessions, run_daily_puzzles
 from kpop_scraping.quiz_clue_coverage import published_clue_coverage, published_clue_coverage_lines
-from kpop_scraping.quiz_generator import generate_dataset, generate_dataset_pair
+from kpop_scraping.quiz_generator import generate_dataset, generate_quiz_banks
 from kpop_scraping.quiz_schema import validate_legacy_clues, validate_session, write_json_atomic
 from kpop_scraping.web_publish import (
     ENRICHED_MANIFEST_FILENAME,
@@ -263,12 +263,12 @@ class DailyRunEnrichedTest(unittest.TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
-        pair = patch(
-            "kpop_scraping.daily_puzzles_runner.generate_dataset_pair",
-            side_effect=lambda connection: generate_dataset_pair(self.quiz_connection),
+        banks = patch(
+            "kpop_scraping.daily_puzzles_runner.generate_quiz_banks",
+            side_effect=lambda connection, related_clues: generate_quiz_banks(self.quiz_connection, related_clues),
         )
-        pair.start()
-        self.addCleanup(pair.stop)
+        banks.start()
+        self.addCleanup(banks.stop)
 
     def run_day(self, out: Path, day: str, **kwargs):
         return run_daily_puzzles(self.db, out, reference_date=day, **kwargs)

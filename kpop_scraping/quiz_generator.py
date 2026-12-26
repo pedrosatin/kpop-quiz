@@ -57,6 +57,16 @@ def generate_dataset_pair(
     return _render_bank(bank, False), _render_bank(bank, True)
 
 
+def generate_quiz_banks(
+    connection: sqlite3.Connection, related_clues: bool
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if not related_clues:
+        dataset, _ = generate_dataset(connection)
+        return dataset, None
+    (dataset, _), (enriched_dataset, _) = generate_dataset_pair(connection)
+    return dataset, enriched_dataset
+
+
 class _Bank(NamedTuple):
     reference_date: date
     selected_languages: tuple[str, ...]

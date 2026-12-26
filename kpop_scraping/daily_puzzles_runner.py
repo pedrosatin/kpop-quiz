@@ -102,7 +102,7 @@ from .quiz_catalog import (
     publish_catalog,
     remove_catalog,
 )
-from .quiz_generator import QuizConfig, generate_dataset, generate_dataset_pair
+from .quiz_generator import QuizConfig, generate_dataset, generate_quiz_banks
 from .quiz_session import create_session
 from .quiz_schema import validate_session, write_json_atomic
 from .quiz_utils import reference_date_today
@@ -195,11 +195,7 @@ def _generate_quiz(
     timer_seconds: int | None,
     related_clues: bool,
 ) -> dict[str, Any]:
-    if related_clues:
-        (dataset, _), (enriched_dataset, _) = generate_dataset_pair(connection)
-    else:
-        dataset, _ = generate_dataset(connection)
-        enriched_dataset = None
+    dataset, enriched_dataset = generate_quiz_banks(connection, related_clues)
     sessions = _quiz_sessions(dataset, iso_date, base_seed, timer_seconds)
     enriched_sessions = None
     if enriched_dataset is not None:
