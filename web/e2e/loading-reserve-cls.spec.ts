@@ -160,6 +160,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   });
 }
 
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1280, height: 800 }]) {
+  test(`grid ${viewport.width}px, first visit with the consent banner: the skeleton keeps the reserved height`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
+    await page.setViewportSize(viewport);
+    const result = await coldLoad(page, `${consentURL}/pt-br/grid/`, "[data-testid=game-board]");
+    expect(result.cls).toBeLessThan(0.02);
+  });
+}
+
 for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
   for (const game of GAMES.filter((item) => ["connections", "map", "strands"].includes(item.id))) {
     test(`${game.id} ${viewport.width}px: the reserve takes the consent banner off like the board does`, { tag: LOCAL_BUILD_TAG }, async ({ page, consentURL }) => {
