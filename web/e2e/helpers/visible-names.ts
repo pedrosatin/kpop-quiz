@@ -6,7 +6,7 @@
  * Contract: a trailing Wikipedia note ("Tempest (grupo)") is hidden when the
  * short form stays unique among the labels shown together; nothing else
  * changes spelling, except reviewed per-entity overrides listed here by hand.
- * Only the notes the README documents count as Wikipedia notes. Any other
+ * Only the notes listed in WIKIPEDIA_NOTES (ADR 050) are hidden, by exact match. Any other
  * trailing parenthetical, such as "(duo)" or "(álbum de Aespa)", is part of
  * the label and stays. `src/lib/visible-names-contract.test.ts` runs this
  * file and the product over every published label so the two cannot drift.
@@ -17,7 +17,6 @@ const REVIEWED: Record<string, { published: string; visible: string }> = {
   "Q269836:pt-BR": { published: "shinee", visible: "SHINee" },
 };
 
-/** The Wikipedia notes the README documents, spelled out, not matched by shape. */
 const WIKIPEDIA_NOTES = [
   "grupo",
   "grupo musical",
