@@ -102,9 +102,9 @@ from .quiz_catalog import (
     publish_catalog,
     remove_catalog,
 )
-from .quiz_generator import QuizConfig, generate_dataset
+from .quiz_generator import QuizConfig, generate_dataset, generate_quiz_banks
 from .quiz_session import create_session
-from .quiz_schema import validate_dataset, validate_session, write_json_atomic
+from .quiz_schema import validate_session, write_json_atomic
 from .quiz_utils import reference_date_today
 from .timeline_generator import generate_timeline_puzzle
 from .timeline_schema import validate_timeline_puzzle, write_timeline_puzzle_atomic
@@ -173,7 +173,6 @@ def get_reference_date(date_val: str | date | None = None) -> str:
 def _quiz_sessions(
     dataset: dict[str, Any], iso_date: str, base_seed: str, timer_seconds: int | None
 ) -> dict[str, dict[str, Any]]:
-    validate_dataset(dataset)
     base_sessions = {
         f"{locale}.{difficulty}": create_session(
             dataset,
@@ -196,11 +195,10 @@ def _generate_quiz(
     timer_seconds: int | None,
     related_clues: bool,
 ) -> dict[str, Any]:
-    dataset, _ = generate_dataset(connection)
+    dataset, enriched_dataset = generate_quiz_banks(connection, related_clues)
     sessions = _quiz_sessions(dataset, iso_date, base_seed, timer_seconds)
-    enriched_dataset = enriched_sessions = None
-    if related_clues:
-        enriched_dataset, _ = generate_dataset(connection, related_clues=True)
+    enriched_sessions = None
+    if enriched_dataset is not None:
         enriched_sessions = _quiz_sessions(enriched_dataset, iso_date, base_seed, timer_seconds)
     validate_quiz_sessions(sessions, enriched_sessions)
     return {

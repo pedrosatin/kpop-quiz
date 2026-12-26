@@ -14,6 +14,7 @@ from kpop_scraping.quiz_generator import (
     QuizConfig,
 
     generate_dataset,
+    generate_dataset_pair,
 )
 from kpop_scraping.quiz_cli import main as quiz_main
 from kpop_scraping.quiz_models import Entity
@@ -29,6 +30,14 @@ class QuizGeneratorTest(unittest.TestCase):
 
     def tearDown(self):
         self.connection.close()
+
+    def test_paired_banks_match_separate_serializations_from_one_snapshot(self):
+        separate = [generate_dataset(self.connection, related_clues=mode) for mode in (False, True)]
+        from kpop_scraping.quiz_generator import _build_drafts
+        with patch("kpop_scraping.quiz_generator._build_drafts", wraps=_build_drafts) as build:
+            paired = generate_dataset_pair(self.connection)
+        build.assert_called_once()
+        self.assertEqual(json.dumps(separate), json.dumps(paired))
 
     def test_relevance_snapshot_is_loaded_once_per_dataset(self):
         with patch(

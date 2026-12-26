@@ -5,13 +5,14 @@ from __future__ import annotations
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date
-from typing import Any
+from typing import Any, NamedTuple
 from collections.abc import Sequence
 
 from .quiz_drafts import _build_drafts, _membership_pairs
 from .quiz_models import (
     DEFAULT_REFERENCE_DATE,
     Draft,
+    Entity,
     Fact,
     GENERATOR_VERSION,
     InsufficientQuestionsError as InsufficientQuestionsError,
@@ -45,6 +46,44 @@ def generate_dataset(
     ``related_clues`` is set. Publish them only after the client that accepts
     them has been live long enough for stale pages to be gone.
     """
+    bank = _load_bank(connection, reference_date, languages)
+    return _render_bank(bank, related_clues)
+
+
+def generate_dataset_pair(
+    connection: sqlite3.Connection,
+) -> tuple[tuple[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]:
+    bank = _load_bank(connection, DEFAULT_REFERENCE_DATE, SUPPORTED_LANGUAGES)
+    return _render_bank(bank, False), _render_bank(bank, True)
+
+
+def generate_quiz_banks(
+    connection: sqlite3.Connection, related_clues: bool
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if not related_clues:
+        dataset, _ = generate_dataset(connection)
+        return dataset, None
+    (dataset, _), (enriched_dataset, _) = generate_dataset_pair(connection)
+    return dataset, enriched_dataset
+
+
+class _Bank(NamedTuple):
+    reference_date: date
+    selected_languages: tuple[str, ...]
+    entities_by_qid: dict[str, Entity]
+    facts: list[Fact]
+    rejected: Counter[str]
+    person_memberships: dict
+    relevance_by_group: dict
+    dataset_version: str
+    drafts: list[Draft]
+    group_decades: dict[str, int]
+    performers: dict
+
+
+def _load_bank(
+    connection: sqlite3.Connection, reference_date: date, languages: Sequence[str]
+) -> _Bank:
     requested_languages = set(languages)
     selected_languages = tuple(
         language for language in SUPPORTED_LANGUAGES if language in requested_languages
@@ -78,11 +117,24 @@ def generate_dataset(
         and (fact.value_time or "")[:4].isdigit()
     }
     performers = _performers_by_release(facts)
+    return _Bank(
+        reference_date, selected_languages, entities_by_qid, facts, rejected,
+        person_memberships, relevance_by_group, dataset_version, drafts,
+        group_decades, performers,
+    )
+
+
+def _render_bank(bank: _Bank, related_clues: bool) -> tuple[dict[str, Any], dict[str, Any]]:
+    (
+        reference_date, selected_languages, entities_by_qid, facts, rejected,
+        person_memberships, relevance_by_group, dataset_version, _, group_decades, performers,
+    ) = bank
+    rejected = rejected.copy()
     dated_facts = index_dated_facts(facts) if related_clues else None
     questions = []
     kept_drafts = []
     clue_outcomes_by_type: dict[str, Counter[str]] = defaultdict(Counter)
-    for draft in drafts:
+    for draft in bank.drafts:
         decades = _subject_decades(draft, group_decades, person_memberships, performers)
         try:
             rendered = []

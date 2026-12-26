@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from .media_registry import validate_licensed_media
 from .storage import canonical_json
 
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 DATASET_SCHEMA_VERSION = "kpop-quiz-dataset-v2"
 SESSION_SCHEMA_VERSION = "kpop-quiz-session-v2"
 REPORT_SCHEMA_VERSION = "kpop-quiz-generation-report-v4"
@@ -595,9 +596,7 @@ def _require(condition: bool, field: str) -> None:
 
 def _require_hash(value: Any, field: str) -> None:
     _require(
-        isinstance(value, str)
-        and len(value) == 64
-        and all(character in "0123456789abcdef" for character in value),
+        isinstance(value, str) and _SHA256_HEX.fullmatch(value) is not None,
         field,
     )
 
