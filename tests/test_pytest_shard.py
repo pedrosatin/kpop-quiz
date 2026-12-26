@@ -12,7 +12,7 @@ class ShardItemsTest(unittest.TestCase):
     def test_the_shards_run_every_test_exactly_once(self):
         items = list(range(11))
         parts = [shard_items(items, f"{index}/3") for index in (1, 2, 3)]
-        self.assertEqual(sorted(sum(parts, [])), items)
+        self.assertEqual(sorted(item for part in parts for item in part), items)
 
     def test_a_shard_outside_the_total_is_rejected(self):
         for shard in ("0/2", "3/2", "2"):
