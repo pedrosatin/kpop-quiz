@@ -19,8 +19,8 @@ describe("withIslandPreloads", () => {
   it("preloads the static graph of client:load islands and nothing else", () => {
     const html = `<head></head><body>${island("Game", "load")}${island("Menu", "idle")}`;
     const result = withIslandPreloads(html, (url) => modules[url] ?? null);
-    const preloaded = [...result.matchAll(/rel="modulepreload" href="\/base\/_astro\/(\w+)\.js"/g)].map((m) => m[1]);
-    expect(preloaded.toSorted()).toEqual(["Game", "client", "deep", "shared", "side"]);
+    const preloaded = [...result.matchAll(/rel="modulepreload" href="\/base\/_astro\/(\w+)\.js"/g)].map(([, name = ""]) => name);
+    expect(preloaded.toSorted((a, b) => a.localeCompare(b))).toEqual(["client", "deep", "Game", "shared", "side"]);
     expect(result.indexOf("modulepreload")).toBeLessThan(result.indexOf("</head>"));
   });
 
