@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from tests import quiz_file_cache
+from tests.pytest_shard import SHARD_ENV, shard_items
 
 # Side effect: register and load the parser-ci profile when Hypothesis is in
 # the environment (requirements-ci.txt). Harmless when it is absent.
@@ -42,6 +43,12 @@ def pytest_configure(config: pytest.Config) -> None:
         directory = tempfile.mkdtemp(prefix="kpop_quiz_cache_")
         os.environ[quiz_file_cache.CACHE_DIR_ENV] = directory
     config.stash[_quiz_directory] = directory
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    shard = os.environ.get(SHARD_ENV)
+    if shard:
+        items[:] = shard_items(items, shard)
 
 
 def pytest_terminal_summary(terminalreporter, config: pytest.Config) -> None:
