@@ -36,8 +36,6 @@ export function TimelineGame({
           id="timeline"
           tabIndex={-1}
           class="game-card game-card--wide state timeline-loading"
-          aria-live="polite"
-          aria-busy="true"
         >
           <SkeletonRegion label={messages.loading}>
             <div class="timeline-skeleton-list">

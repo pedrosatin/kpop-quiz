@@ -23,7 +23,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 
 
       await page.route("**/data/**", () => {});
       await page.goto(url, { waitUntil: "domcontentloaded" });
-      await expect(game).toHaveAttribute("aria-busy", "true");
+      await expect(game.getByRole("status")).toHaveCount(1);
       const reserved = await game.evaluate((element) => element.getBoundingClientRect().height);
 
       await page.unrouteAll({ behavior: "ignoreErrors" });

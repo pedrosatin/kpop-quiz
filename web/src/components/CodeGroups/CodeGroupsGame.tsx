@@ -35,7 +35,7 @@ export function CodeGroupsGame({
   switch (state.status) {
     case "loading":
       return (
-        <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state code-groups code-groups-loading" aria-live="polite" aria-busy="true">
+        <section id="code-groups" tabIndex={-1} class="game-card game-card--wide state code-groups code-groups-loading">
           <SkeletonRegion label={messages.loading}>
             <div class="code-skeleton">
               <p class="code-hud">

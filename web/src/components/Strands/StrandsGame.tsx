@@ -22,8 +22,6 @@ function StrandsLoading({ label }: { label: string }) {
     <section
       id="strands"
       tabIndex={-1}
-      aria-live="polite"
-      aria-busy="true"
       class="game-card game-card--wide state strands-state strands-loading"
       data-testid="strands-loading"
     >

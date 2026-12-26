@@ -42,8 +42,6 @@ export function ConnectionsGame({
           id="connections"
           tabIndex={-1}
           class="game-card game-card--wide state connections-loading"
-          aria-live="polite"
-          aria-busy="true"
         >
           <SkeletonRegion label={messages.loading}>
             <div class="connections-skeleton-grid">

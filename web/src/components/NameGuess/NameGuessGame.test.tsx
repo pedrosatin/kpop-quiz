@@ -962,7 +962,7 @@ describe("NameGuessGame component", () => {
     );
     const host = document.createElement("div");
     host.innerHTML = html;
-    const loading = host.querySelector<HTMLElement>("[aria-busy='true']");
+    const loading = host.querySelector<HTMLElement>(".name-guess-loading");
     expect(loading).toHaveClass("name-guess", "name-guess-loading");
     const layout = loading!.querySelector<HTMLElement>(".game-layout");
     expect(layout).toHaveAttribute("aria-hidden", "true");

@@ -23,7 +23,7 @@ export { CELL_GUARD_MS, nextCellAfterGuess };
 
 function GridLoading({ label }: { label: string }) {
   return (
-    <section id="grid" tabIndex={-1} class="game-card game-card--wide state grid-loading" aria-live="polite" aria-busy="true">
+    <section id="grid" tabIndex={-1} class="game-card game-card--wide state grid-loading">
       <SkeletonRegion label={label}>
         <div class="grid-skeleton">
           <SkeletonBars count={16} class="grid-skeleton-cell" />
