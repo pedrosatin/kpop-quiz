@@ -45,8 +45,8 @@ Para validar a web, use `npm --prefix web run build` ou `npm run check`: os dois
 
 - Mantenha coleta, extração, normalização, validação e geração de perguntas separadas.
 - Adicione teste de regressão para cada correção de parser.
-- Atualize o README ao alterar contratos ou escopo públicos.
-- Registre decisões caras de reverter na descrição da PR e preserve o contexto essencial no README.
+- O README apresenta o site a quem joga: atualize-o só quando mudar o que o jogador vê. Contratos, comandos, testes e operação ficam no arquivo do assunto em `docs/`.
+- Registre decisões caras de reverter na descrição da PR e preserve o contexto essencial em `docs/decisions/`.
 - Não adicione uma fonte sem documentar licença, atribuição, limites de uso e cobertura.
 
 ## Definição de pronto
