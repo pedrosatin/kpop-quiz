@@ -149,15 +149,13 @@ async function dailyFromPreferredOrigin(options: {
     return await withQuizManifest(options.baseUrl, dir, async (manifest) => {
       const entry = manifest.sessions[options.sessionKey];
       if (!entry) return null;
+      const mainDecades = origin === "main" ? decadesInManifest(manifest) : decadesFromMainManifest(options.baseUrl);
       const session = await readSession(entry, manifest, options.locale, options.playMode, null, options.baseUrl, dir);
       const date = dailySessionDate(session);
       if (date !== today) return null;
-      const availableDecades = origin === "main"
-        ? decadesInManifest(manifest)
-        : await decadesFromMainManifest(options.baseUrl);
       return {
         session: noteDailyBoard(session, date, today),
-        availableDecades,
+        availableDecades: await mainDecades,
         decades: [],
       };
     });
