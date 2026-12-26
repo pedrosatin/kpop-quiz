@@ -6,14 +6,8 @@ const STATIC_IMPORT = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+\.js)["']/g;
 const ISLAND = /<astro-island\b[^>]*>/g;
 const ISLAND_URL = /(?:component-url|renderer-url)="([^"]+)"/g;
 
-/**
- * Add a modulepreload link for every module the `client:load` islands of a
- * page import statically. Without it the browser finds one level of the graph
- * per round trip.
- *
- * @param {string} html
- * @param {(url: string) => string | null} readModule source of a module URL, or null
- */
+// Without the links the browser finds the module graph one level per round trip.
+/** @param {string} html @param {(url: string) => string | null} readModule */
 export function withIslandPreloads(html, readModule) {
   const found = new Set();
   const visit = (url) => {
