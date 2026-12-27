@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .name_guess_generator import generate_name_guess_puzzle
 from .name_guess_schema import write_name_guess_puzzle_atomic
-from .quiz_utils import paths_refer_to_same_file
+from .quiz_utils import validate_database_and_output
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -57,11 +57,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if not args.database.is_file():
-        sys.stderr.write(f"Database does not exist: {args.database}\n")
-        return 1
-    if args.output is not None and paths_refer_to_same_file(args.database, args.output):
-        sys.stderr.write(f"Output path must not overwrite the input database: {args.output}\n")
+    path_error = validate_database_and_output(args.database, args.output)
+    if path_error is not None:
+        sys.stderr.write(f"{path_error}\n")
         return 1
 
     if args.date is not None:

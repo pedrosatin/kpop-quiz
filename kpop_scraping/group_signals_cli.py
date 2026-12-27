@@ -8,7 +8,6 @@ Search volume on Google is not collected. There is no public API for it.
 from __future__ import annotations
 
 import argparse
-from .quiz_utils import paths_refer_to_same_file
 import json
 import os
 import sqlite3
@@ -23,6 +22,7 @@ from .group_signals import (
     fetch_youtube_statistics,
     select_rankable_signals,
 )
+from .quiz_utils import paths_refer_to_same_file
 from .wikidata import MAX_ENTITIES_PER_REQUEST, EntityProfile, WikidataEntityClient
 
 CLAIMS_PROFILE = EntityProfile(name="youtube-signals-v1", props="claims|info")

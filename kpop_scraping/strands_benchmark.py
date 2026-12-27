@@ -53,12 +53,17 @@ def _name_pool(themes) -> list[str]:
     return sorted(words)
 
 
+def _format_times(closed_times: list[float]) -> str:
+    return (
+        f"{statistics.median(closed_times):.2f} / {max(closed_times):.2f}"
+        if closed_times else "—"
+    )
+
+
 def _word_list(pool: list[str], rows: int, cols: int, count: int, rng: random.Random) -> list[str] | None:
     side = min(rows, cols)
     spangrams = [w for w in pool if len(w) >= side]
-    if not spangrams:
-        return None
-    for _ in range(50):
+    for _ in range(50 * bool(spangrams)):
         spangram = rng.choice(spangrams)
         others = [StrandsWord(word=w, labels={}) for w in pool if w != spangram]
         chosen = choose_word_subset(
@@ -104,10 +109,7 @@ def benchmark_solver(pool: list[str], sizes, counts, samples: int, seed: str) ->
                     closed += 1
                     closed_times.append(elapsed)
             per_attempt = 1000 * elapsed_total / attempts
-            times = (
-                f"{statistics.median(closed_times):.2f} / {max(closed_times):.2f}"
-                if closed_times else "—"
-            )
+            times = _format_times(closed_times)
             lines.append(
                 f"| {rows}×{cols} | {count} | {len(lists)} | {closed} ({100 * closed / len(lists):.0f}%) "
                 f"| {layouts}/{attempts} ({100 * layouts / attempts:.0f}%) | {per_attempt:.0f} "
@@ -153,10 +155,7 @@ def benchmark_themes(connection: sqlite3.Connection, themes, seeds: int) -> list
                 except StrandsGenerationError:
                     continue
                 closed_times.append(time.perf_counter() - started)
-            times = (
-                f"{statistics.median(closed_times):.2f} / {max(closed_times):.2f}"
-                if closed_times else "—"
-            )
+            times = _format_times(closed_times)
             lines.append(
                 f"| {rows}×{cols} | {theme.theme['en']} | {seeds} | {len(closed_times)} | {times} |"
             )
