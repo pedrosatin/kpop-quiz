@@ -42,3 +42,7 @@ class StrandsBenchmarkTests(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "unexpected"),
         ):
             benchmark_solver([], [(9, 9)], [6], samples=1, seed="test")
+
+    def test_empty_spangram_pool_reports_zero_lists_without_crashing(self) -> None:
+        lines = benchmark_solver(["SHORT"], [(9, 9)], [6], samples=2, seed="test")
+        self.assertEqual(lines[2], "| 9×9 | 6 | 0 | — | — | — | — | — | — |")

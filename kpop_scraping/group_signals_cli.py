@@ -8,6 +8,7 @@ Search volume on Google is not collected. There is no public API for it.
 from __future__ import annotations
 
 import argparse
+from .quiz_utils import paths_refer_to_same_file
 import json
 import os
 import sqlite3
@@ -42,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--limit must be positive")
     if args.pause_seconds < 0:
         parser.error("--pause-seconds cannot be negative")
+    if paths_refer_to_same_file(args.database, args.output):
+        parser.exit(1, f"Output path must not overwrite the input database: {args.output}\n")
     try:
         groups = load_accepted_groups(args.database, args.limit)
         report = collect_report(

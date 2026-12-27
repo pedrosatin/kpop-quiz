@@ -9,6 +9,7 @@ import sys
 from datetime import date, datetime, UTC
 from pathlib import Path
 
+from .quiz_utils import paths_refer_to_same_file
 from .word_search_generator import generate_word_search_puzzle
 from .word_search_schema import (
     validate_word_search_puzzle,
@@ -72,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.database.is_file():
         sys.stderr.write(f"Database does not exist: {args.database}\n")
+        return 1
+    if args.output is not None and paths_refer_to_same_file(args.database, args.output):
+        sys.stderr.write(f"Output path must not overwrite the input database: {args.output}\n")
         return 1
 
     if args.date is not None:

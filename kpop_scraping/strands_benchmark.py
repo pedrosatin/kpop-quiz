@@ -56,6 +56,8 @@ def _name_pool(themes) -> list[str]:
 def _word_list(pool: list[str], rows: int, cols: int, count: int, rng: random.Random) -> list[str] | None:
     side = min(rows, cols)
     spangrams = [w for w in pool if len(w) >= side]
+    if not spangrams:
+        return None
     for _ in range(50):
         spangram = rng.choice(spangrams)
         others = [StrandsWord(word=w, labels={}) for w in pool if w != spangram]

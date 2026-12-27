@@ -36,6 +36,18 @@ class IntersectionGridCLITest(unittest.TestCase):
         exit_code = cli_main(["--database", str(missing_db)])
         self.assertEqual(exit_code, 1)
 
+    def test_cli_refuses_to_overwrite_database_with_output(self) -> None:
+        original_bytes = self.db_path.read_bytes()
+        with patch("sys.stderr", io.StringIO()) as stderr_capture:
+            exit_code = cli_main([
+                "--database", str(self.db_path),
+                "--output", str(self.db_path),
+                "--seed", "same-path-seed",
+            ])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("must not overwrite", stderr_capture.getvalue())
+        self.assertEqual(self.db_path.read_bytes(), original_bytes)
+
     def test_cli_generates_atomic_output_with_seed(self) -> None:
         output_file = self.tmp_path / "grid_output.json"
         exit_code = cli_main([

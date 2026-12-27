@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import unicodedata
 from collections import defaultdict
@@ -65,6 +66,16 @@ class PuzzleCliSpec:
     connect: Any = None
 
 
+def paths_refer_to_same_file(first: Path, second: Path) -> bool:
+    """Return True if two paths refer to the same file, including via symlinks or hard links."""
+    try:
+        if first.exists() and second.exists():
+            return os.path.samefile(first, second)
+    except OSError:
+        pass
+    return first.resolve() == second.resolve()
+
+
 def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
     """Shared CLI execution flow for deterministic single-puzzle generators."""
     import json
@@ -73,6 +84,9 @@ def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
     args = spec.parser.parse_args(argv)
     if not args.database.is_file():
         sys.stderr.write(f"Database does not exist: {args.database}\n")
+        return 1
+    if args.output is not None and paths_refer_to_same_file(args.database, args.output):
+        sys.stderr.write(f"Output path must not overwrite the input database: {args.output}\n")
         return 1
 
     reference_date, seed = resolve_cli_date_and_seed(args.date, args.seed, spec.game_slug)

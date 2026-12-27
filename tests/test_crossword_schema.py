@@ -12,9 +12,9 @@ import unittest
 from pathlib import Path
 
 try:
-    import fastjsonschema
+    import jsonschema
 except ImportError:
-    fastjsonschema = None
+    jsonschema = None
 
 from kpop_scraping import crossword_cli
 from kpop_scraping.storage import canonical_json
@@ -68,8 +68,8 @@ class CrosswordSchemaTest(unittest.TestCase):
         self.assertEqual(set(defs["cell"]["required"]), crossword_cli.CELL_KEYS)
 
     def test_published_artifact_passes_schema_and_validator(self):
-        if fastjsonschema is not None:
-            fastjsonschema.compile(self.schema)(copy.deepcopy(self.published))
+        if jsonschema is not None:
+            jsonschema.validate(copy.deepcopy(self.published), self.schema)
         crossword_cli.validate(copy.deepcopy(self.published))
 
     def test_shared_cases_are_rejected(self):
@@ -78,9 +78,9 @@ class CrosswordSchemaTest(unittest.TestCase):
             with self.subTest(case=case["name"]), self.assertRaises(ValueError):
                 crossword_cli.validate(apply_case(self.published, case))
 
-    @unittest.skipIf(fastjsonschema is None, "fastjsonschema not installed")
+    @unittest.skipIf(jsonschema is None, "jsonschema not installed")
     def test_schema_rejects_structural_cases(self):
-        validator = fastjsonschema.compile(self.schema)
+        validator = jsonschema.Draft202012Validator(self.schema)
         structural = {
             "missing evidence",
             "clue matching two groups",
@@ -96,8 +96,8 @@ class CrosswordSchemaTest(unittest.TestCase):
         for case in self.cases:
             if case["name"] not in structural:
                 continue
-            with self.subTest(case=case["name"]), self.assertRaises(fastjsonschema.JsonSchemaException):
-                validator(apply_case(self.published, case))
+            with self.subTest(case=case["name"]), self.assertRaises(jsonschema.ValidationError):
+                validator.validate(apply_case(self.published, case))
 
 
 if __name__ == "__main__":
