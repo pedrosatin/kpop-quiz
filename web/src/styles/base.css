@@ -420,6 +420,10 @@ a.btn,
   position: relative;
 }
 
+.intro--with-help .intro-meta {
+  min-height: var(--intro-help-height);
+}
+
 .intro .kicker {
   overflow: hidden;
   line-height: var(--intro-help-height);
@@ -447,6 +451,10 @@ a.btn,
   font-size: 0.9375rem;
   line-height: 1.45;
   text-wrap: pretty;
+}
+
+.intro h1 + .intro-text {
+  margin-top: var(--space-2);
 }
 
 @media (pointer: coarse) {

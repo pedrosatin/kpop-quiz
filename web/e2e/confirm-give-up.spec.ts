@@ -111,13 +111,7 @@ for (const locale of quizLocales) {
 
   test(`${locale.id} grid: Escape keeps the board and confirm reveals answers`, async ({ page, baseURL }) => {
     await openBoard(page, baseURL!, locale.gridPath, serveFixedGrid);
-    const board = page.getByTestId("game-board");
-    const missing = page.getByTestId("game-missing");
-    await expect(board.or(missing)).toBeVisible();
-    if (await missing.isVisible()) {
-      test.skip(true, "grid.daily.json absent in this build");
-      return;
-    }
+    await expect(page.getByTestId("game-board")).toBeVisible();
 
     await page.getByRole("button", { name: locale.giveUp }).click();
     const dialog = page.getByRole("dialog", { name: locale.title });
@@ -165,13 +159,7 @@ for (const locale of locales) {
     const path = game.paths[locale.id as "pt" | "en"];
     test(`${locale.id} ${game.name}: cancel keeps play and confirm ends it`, async ({ page, baseURL }) => {
       await openBoard(page, baseURL!, path, game.serve);
-      const board = page.getByTestId("game-board");
-      const missing = page.getByTestId("game-missing");
-      await expect(board.or(missing)).toBeVisible();
-      if (await missing.isVisible()) {
-        test.skip(true, `${game.name} artifact absent in this build`);
-        return;
-      }
+      await expect(page.getByTestId("game-board")).toBeVisible();
 
       await page.getByRole("button", { name: locale.giveUp }).click();
       const dialog = page.getByRole("dialog", { name: locale.title });
@@ -190,13 +178,7 @@ for (const locale of locales) {
   test(`${locale.id} crossword: cancel keeps the board and confirm reveals answers`, async ({ page, baseURL }) => {
     const path = locale.id === "pt" ? "/pt-br/cruzadinha/" : "/en/crossword/";
     await openBoard(page, baseURL!, path, serveFixedCrossword);
-    const board = page.getByTestId("game-board");
-    const missing = page.getByTestId("game-missing");
-    await expect(board.or(missing)).toBeVisible();
-    if (await missing.isVisible()) {
-      test.skip(true, "crossword artifact absent in this build");
-      return;
-    }
+    await expect(page.getByTestId("game-board")).toBeVisible();
 
     await page.getByRole("button", { name: locale.reveal! }).click();
     const dialog = page.getByRole("dialog", { name: locale.revealTitle! });
