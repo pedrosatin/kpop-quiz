@@ -154,9 +154,7 @@ async function openResultSource(page: Page): Promise<void> {
 
 async function openGrid(page: Page, baseURL: string): Promise<Locator> {
   await new GridPage(page, baseURL).open();
-  const board = page.getByTestId("game-board");
-  await expect(board.or(page.getByTestId("game-missing"))).toBeVisible();
-  test.skip(await page.getByTestId("game-missing").isVisible(), "grid.daily.json absent in this build");
+  await expect(page.getByTestId("game-board")).toBeVisible();
   await page.getByRole("button", { name: "Desistir" }).click();
   await page.getByRole("button", { name: "Sim, desistir" }).click();
   await openResultSource(page);

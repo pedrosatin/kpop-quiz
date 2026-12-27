@@ -77,6 +77,18 @@ npm run test:e2e:staging     # Chromium suite against staging, without @local-bu
 npm run test:e2e:prod        # Chromium suite against https://kpopquiz.online, without @local-build tests
 ```
 
+### Security overrides
+
+In `web/package.json`, SVGO and the Preact prerender plugin need overrides for
+`css-what` and `domutils` because their selector libraries still request older
+major versions. Stryker requests `minimatch` 10 and its `typed-rest-client`
+dependency pins `qs` 6.15.1. Revisit each override when its parent updates.
+After removing one, refresh the lockfile and run `npm ci`, `npm audit`,
+`npm test` and `npm run build` in `web/`. The Stryker dry-run
+(`npm run test:mutation -- --dryRunOnly`) also fails on `master` under the
+mutation runner (environment-sensitive cases); keep it as a separate gate,
+not as a blocker for these overrides.
+
 ### End-to-end tests
 
 On mobile, the Quiz keeps a scrollable question area above its sticky actions.

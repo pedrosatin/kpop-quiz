@@ -38,7 +38,7 @@ const paths = ARCHIVE_PATHS[game];
   skipLinkText={copy.skipLink}
 >
   <div class="page-shell" data-testid="game-shell">
-    <GameIntro kicker={copy.kicker} title={copy.title(game)} intro={copy.intro} />
+    <GameIntro title={copy.title(game)} intro={copy.intro} />
     <section id="game-archive" class="game-card game-archive" aria-labelledby="page-title" tabindex="-1">
       {locale === "pt-BR"
         ? <ArchiveListPt game={game} dates={dates} locale={locale} builtOn={builtOn} client:load />

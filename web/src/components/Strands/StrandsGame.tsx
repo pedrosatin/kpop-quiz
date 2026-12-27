@@ -87,6 +87,7 @@ export function StrandsGame({
         <>
           {daily && !archive ? <StaleDailyNotice board={state.board} locale={locale} /> : null}
           <StrandsGameContent
+            key={state.board.puzzle_id}
             puzzle={state.board}
             locale={locale}
             daily={daily}
