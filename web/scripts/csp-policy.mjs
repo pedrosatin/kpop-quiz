@@ -205,8 +205,10 @@ export function verifyDist(dist, { requireMeta = false } = {}) {
   }
   const sources = scriptSources(policy);
   const expectedMeta = stagingMetaPolicy(policy);
+  const files = [...htmlFiles(dist)];
+  if (files.length === 0) return ["no HTML files found in dist"];
   const errors = [];
-  for (const file of htmlFiles(dist)) {
+  for (const file of files) {
     const html = readFileSync(file, "utf8");
     for (const error of scriptViolations(html, sources)) errors.push(`${file}: ${error}`);
     const meta = pageMetaPolicy(html);
