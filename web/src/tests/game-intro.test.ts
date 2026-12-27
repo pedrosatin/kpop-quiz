@@ -101,6 +101,17 @@ describe("GameIntro page shell", () => {
     expect(doc.querySelector(".intro-text")!.textContent).toBe("One sentence.");
   });
 
+  it("omits the kicker and intro-meta when neither kicker nor How to play is set", async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(GameIntro, {
+      props: { title: "Arquivo das Conexões de K-pop", intro: "Escolha um dia." },
+    });
+    const doc = new JSDOM(html).window.document;
+    expect(doc.querySelector(".kicker")).toBeNull();
+    expect(doc.querySelector(".intro-meta")).toBeNull();
+    expect(doc.querySelector(".intro-text")!.textContent).toBe("Escolha um dia.");
+  });
+
   it("keeps a notice visible next to How to play", async () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(GameIntro, {
@@ -121,5 +132,28 @@ describe("GameIntro page shell", () => {
     expect(ruleBody(base, ".intro--wide")).toContain("max-width: var(--game-max-wide);");
     expect(ruleBody(components, ".game-card")).toContain("max-width: var(--game-max);");
     expect(ruleBody(components, ".game-card--wide")).toContain("max-width: var(--game-max-wide);");
+  });
+
+  it("keeps intro-meta tall enough when How to play is present without a kicker", async () => {
+    const base = read("styles/base.css");
+    expect(ruleBody(base, ".intro--with-help .intro-meta")).toContain(
+      "min-height: var(--intro-help-height);",
+    );
+
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(GameIntro, {
+      props: {
+        title: "Title",
+        intro: "One sentence.",
+        howToPlayTitle: "How to play",
+        howToPlaySteps: ["First"],
+      },
+    });
+    const doc = new JSDOM(html).window.document;
+    const section = doc.querySelector("section.intro")!;
+    expect(section.classList.contains("intro--with-help")).toBe(true);
+    expect(doc.querySelector(".kicker")).toBeNull();
+    expect(doc.querySelector(".intro-meta")).not.toBeNull();
+    expect(doc.querySelector("details.how-to-play")).not.toBeNull();
   });
 });
