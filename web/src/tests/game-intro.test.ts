@@ -133,4 +133,27 @@ describe("GameIntro page shell", () => {
     expect(ruleBody(components, ".game-card")).toContain("max-width: var(--game-max);");
     expect(ruleBody(components, ".game-card--wide")).toContain("max-width: var(--game-max-wide);");
   });
+
+  it("keeps intro-meta tall enough when How to play is present without a kicker", async () => {
+    const base = read("styles/base.css");
+    expect(ruleBody(base, ".intro--with-help .intro-meta")).toContain(
+      "min-height: var(--intro-help-height);",
+    );
+
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(GameIntro, {
+      props: {
+        title: "Title",
+        intro: "One sentence.",
+        howToPlayTitle: "How to play",
+        howToPlaySteps: ["First"],
+      },
+    });
+    const doc = new JSDOM(html).window.document;
+    const section = doc.querySelector("section.intro")!;
+    expect(section.classList.contains("intro--with-help")).toBe(true);
+    expect(doc.querySelector(".kicker")).toBeNull();
+    expect(doc.querySelector(".intro-meta")).not.toBeNull();
+    expect(doc.querySelector("details.how-to-play")).not.toBeNull();
+  });
 });

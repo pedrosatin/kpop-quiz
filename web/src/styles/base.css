@@ -420,6 +420,10 @@ a.btn,
   position: relative;
 }
 
+.intro--with-help .intro-meta {
+  min-height: var(--intro-help-height);
+}
+
 .intro .kicker {
   overflow: hidden;
   line-height: var(--intro-help-height);
