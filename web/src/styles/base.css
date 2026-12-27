@@ -449,6 +449,10 @@ a.btn,
   text-wrap: pretty;
 }
 
+.intro h1 + .intro-text {
+  margin-top: var(--space-2);
+}
+
 @media (pointer: coarse) {
   .intro {
     --intro-help-height: var(--control-height);

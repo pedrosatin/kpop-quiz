@@ -2,7 +2,7 @@
 import { hyphenParts } from "../lib/no-break-hyphen";
 
 interface Props {
-  kicker: string;
+  kicker?: string;
   title: string;
   intro?: string;
   notice?: string;
@@ -14,26 +14,31 @@ interface Props {
 
 const { kicker, title, intro, notice, howToPlayTitle, howToPlaySteps, wide = false } = Astro.props;
 const hasHowToPlay = Boolean(howToPlayTitle && howToPlaySteps?.length);
+const hasMeta = Boolean(kicker) || hasHowToPlay;
 ---
 <section
   class:list={["intro", { "intro--wide": wide, "intro--with-help": hasHowToPlay }]}
   aria-labelledby="page-title"
 >
   <h1 id="page-title">{hyphenParts(title).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</h1>
-  <div class="intro-meta">
-    <p class="kicker">{hyphenParts(kicker).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</p>
-    {hasHowToPlay && (
-      <details class="how-to-play">
-        <summary class="btn btn-tertiary btn-sm">{howToPlayTitle}</summary>
-        <div class="how-to-play-panel" data-reduced-motion="fade">
-          {intro && <p class="how-to-play-lead">{intro}</p>}
-          <ol class="how-to-play-steps">
-            {howToPlaySteps!.map((step) => <li>{step}</li>)}
-          </ol>
-        </div>
-      </details>
-    )}
-  </div>
+  {hasMeta && (
+    <div class="intro-meta">
+      {kicker && (
+        <p class="kicker">{hyphenParts(kicker).map((part) => part.keep ? <span class="no-break">{part.text}</span> : part.text)}</p>
+      )}
+      {hasHowToPlay && (
+        <details class="how-to-play">
+          <summary class="btn btn-tertiary btn-sm">{howToPlayTitle}</summary>
+          <div class="how-to-play-panel" data-reduced-motion="fade">
+            {intro && <p class="how-to-play-lead">{intro}</p>}
+            <ol class="how-to-play-steps">
+              {howToPlaySteps!.map((step) => <li>{step}</li>)}
+            </ol>
+          </div>
+        </details>
+      )}
+    </div>
+  )}
   {notice && <p class="intro-text intro-notice">{notice}</p>}
   {!hasHowToPlay && intro && <p class="intro-text">{intro}</p>}
 </section>

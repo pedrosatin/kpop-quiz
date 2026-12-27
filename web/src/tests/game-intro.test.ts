@@ -101,6 +101,17 @@ describe("GameIntro page shell", () => {
     expect(doc.querySelector(".intro-text")!.textContent).toBe("One sentence.");
   });
 
+  it("omits the kicker and intro-meta when neither kicker nor How to play is set", async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(GameIntro, {
+      props: { title: "Arquivo das Conexões de K-pop", intro: "Escolha um dia." },
+    });
+    const doc = new JSDOM(html).window.document;
+    expect(doc.querySelector(".kicker")).toBeNull();
+    expect(doc.querySelector(".intro-meta")).toBeNull();
+    expect(doc.querySelector(".intro-text")!.textContent).toBe("Escolha um dia.");
+  });
+
   it("keeps a notice visible next to How to play", async () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(GameIntro, {
