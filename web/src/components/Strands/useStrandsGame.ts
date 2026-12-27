@@ -54,13 +54,13 @@ function useSavedRound(puzzle: StrandsPuzzle) {
   }, [status]);
 
   useEffect(() => {
-    // Outra aba pode ter concluído a partida; não rebaixa completed → in_progress.
-    if (status === "in_progress") {
-      const stored = loadStoredProgress(
-        storageKey,
-        new Set(puzzle.words.map(strandsWordKey)),
-      );
-      if (stored.status === "completed") return;
+    // Não sobrescreve completed de outra aba, salvo se esta achou mais palavras.
+    const valid = new Set(puzzle.words.map(strandsWordKey));
+    const stored = loadStoredProgress(storageKey, valid);
+    if (stored.status === "completed") {
+      const oursIsBetter =
+        status === "completed" && foundKeys.length > stored.foundWordIds.length;
+      if (!oursIsBetter) return;
     }
     storeProgress(storageKey, { foundWordIds: foundKeys, elapsedSeconds, status });
   }, [storageKey, foundKeys, elapsedSeconds, status, puzzle]);
