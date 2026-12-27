@@ -216,4 +216,10 @@ describe("staging meta policy", () => {
     expect(errors.some((error: string) => error.includes("stale.html") && error.includes("differs from _headers"))).toBe(true);
     expect(errors.some((error: string) => error.includes("late.html") && error.includes("before the Content-Security-Policy meta tag"))).toBe(true);
   });
+
+  it("rejects a dist directory that contains no HTML files", () => {
+    const dir = site(`/*\n  Content-Security-Policy: ${POLICY}\n`, {});
+    expect(verifyDist(dir)).toEqual(["no HTML files found in dist"]);
+    expect(verifyDist(dir, { requireMeta: true })).toEqual(["no HTML files found in dist"]);
+  });
 });
