@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import validPuzzle from "../../tests/fixtures/strands.daily.json";
 import type { StrandsPuzzle, StrandsWord } from "../../lib/strands-types";
+import { strandsWordKey } from "../../lib/strands-types";
 import { getMessages } from "../../i18n/catalog";
 import { loadPlayerStats } from "../../lib/player-stats";
 import { dayAfter, onDay, serveDailyBoard } from "../../test/stale-daily";
@@ -368,6 +369,31 @@ describe("StrandsGame saved round", () => {
     );
     render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
     expect(screen.getByTestId("found-counter")).toHaveTextContent(tPt.progress(0, puzzle.words.length));
+  });
+
+  it("does not let an in-progress tab overwrite a completed save", () => {
+    vi.useFakeTimers();
+    const key = `kpop-strands-${puzzle.puzzle_id}`;
+    const completedIds = puzzle.words.map((word) => strandsWordKey(word));
+    render(<StrandsGame locale="pt-BR" puzzle={puzzle} />);
+    selectByHandlers(puzzle.words[0]!);
+    void act(() => void vi.advanceTimersByTime(1000));
+    expect(JSON.parse(localStorage.getItem(key)!).status).toBe("in_progress");
+
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        foundWordIds: completedIds,
+        elapsedSeconds: 12,
+        status: "completed",
+      }),
+    );
+
+    void act(() => void vi.advanceTimersByTime(2000));
+    expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
+      status: "completed",
+      foundWordIds: completedIds,
+    });
   });
 });
 
