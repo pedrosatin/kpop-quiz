@@ -9,6 +9,7 @@ import sys
 from datetime import date, datetime, UTC
 from pathlib import Path
 
+from .quiz_utils import validate_database_and_output
 from .word_search_generator import generate_word_search_puzzle
 from .word_search_schema import (
     validate_word_search_puzzle,
@@ -70,8 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if not args.database.is_file():
-        sys.stderr.write(f"Database does not exist: {args.database}\n")
+    path_error = validate_database_and_output(args.database, args.output)
+    if path_error is not None:
+        sys.stderr.write(f"{path_error}\n")
         return 1
 
     if args.date is not None:

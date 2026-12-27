@@ -22,6 +22,7 @@ from .group_signals import (
     fetch_youtube_statistics,
     select_rankable_signals,
 )
+from .quiz_utils import paths_refer_to_same_file
 from .wikidata import MAX_ENTITIES_PER_REQUEST, EntityProfile, WikidataEntityClient
 
 CLAIMS_PROFILE = EntityProfile(name="youtube-signals-v1", props="claims|info")
@@ -42,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--limit must be positive")
     if args.pause_seconds < 0:
         parser.error("--pause-seconds cannot be negative")
+    if paths_refer_to_same_file(args.database, args.output):
+        parser.exit(1, f"Output path must not overwrite the input database: {args.output}\n")
     try:
         groups = load_accepted_groups(args.database, args.limit)
         report = collect_report(

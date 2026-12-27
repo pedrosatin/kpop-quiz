@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import unicodedata
 from collections import defaultdict
@@ -65,14 +66,34 @@ class PuzzleCliSpec:
     connect: Any = None
 
 
+def paths_refer_to_same_file(first: Path, second: Path) -> bool:
+    """Return True if two paths refer to the same file, including via symlinks or hard links."""
+    try:
+        if first.exists() and second.exists():
+            return os.path.samefile(first, second)
+    except OSError:
+        pass
+    return first.resolve() == second.resolve()
+
+
+def validate_database_and_output(database: Path, output: Path | None) -> str | None:
+    """Return an error message if database is missing or output points to it."""
+    if not database.is_file():
+        return f"Database does not exist: {database}"
+    if output is not None and paths_refer_to_same_file(database, output):
+        return f"Output path must not overwrite the input database: {output}"
+    return None
+
+
 def run_puzzle_cli(spec: PuzzleCliSpec, argv: list[str] | None) -> int:
     """Shared CLI execution flow for deterministic single-puzzle generators."""
     import json
     import sys
 
     args = spec.parser.parse_args(argv)
-    if not args.database.is_file():
-        sys.stderr.write(f"Database does not exist: {args.database}\n")
+    path_error = validate_database_and_output(args.database, args.output)
+    if path_error is not None:
+        sys.stderr.write(f"{path_error}\n")
         return 1
 
     reference_date, seed = resolve_cli_date_and_seed(args.date, args.seed, spec.game_slug)

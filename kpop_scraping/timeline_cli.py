@@ -9,7 +9,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .quiz_utils import reference_date_today
+from .quiz_utils import reference_date_today, validate_database_and_output
 from .timeline_generator import generate_timeline_puzzle
 from .timeline_schema import write_timeline_puzzle_atomic
 
@@ -46,8 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if not args.database.is_file():
-        sys.stderr.write(f"Database does not exist: {args.database}\n")
+    path_error = validate_database_and_output(args.database, args.output)
+    if path_error is not None:
+        sys.stderr.write(f"{path_error}\n")
         return 1
 
     reference_date = args.date or date.fromisoformat(reference_date_today())
