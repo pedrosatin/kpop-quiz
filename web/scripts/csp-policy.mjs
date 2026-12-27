@@ -196,6 +196,25 @@ function* htmlFiles(dir) {
  * @param {{ requireMeta?: boolean }} [options]
  * @returns {string[]} errors, empty when the site passes
  */
+function verifyHtmlFile(file, sources, expectedMeta, requireMeta) {
+  const html = readFileSync(file, "utf8");
+  const errors = scriptViolations(html, sources).map((error) => `${file}: ${error}`);
+  const meta = pageMetaPolicy(html);
+  if (meta === null) {
+    if (requireMeta) errors.push(`${file}: no Content-Security-Policy meta tag`);
+    return errors;
+  }
+  if (meta !== expectedMeta) errors.push(`${file}: meta Content-Security-Policy differs from _headers`);
+  for (const error of scriptViolations(html, scriptSources(meta))) {
+    errors.push(`${file}: ${error} in the meta Content-Security-Policy`);
+  }
+  const script = html.search(/<script[\s>]/i);
+  if (script !== -1 && script < html.search(META_TAG)) {
+    errors.push(`${file}: a script comes before the Content-Security-Policy meta tag`);
+  }
+  return errors;
+}
+
 export function verifyDist(dist, { requireMeta = false } = {}) {
   let policy;
   try {
@@ -207,24 +226,7 @@ export function verifyDist(dist, { requireMeta = false } = {}) {
   const expectedMeta = stagingMetaPolicy(policy);
   const files = [...htmlFiles(dist)];
   if (files.length === 0) return ["no HTML files found in dist"];
-  const errors = [];
-  for (const file of files) {
-    const html = readFileSync(file, "utf8");
-    for (const error of scriptViolations(html, sources)) errors.push(`${file}: ${error}`);
-    const meta = pageMetaPolicy(html);
-    if (meta === null) {
-      if (requireMeta) errors.push(`${file}: no Content-Security-Policy meta tag`);
-      continue;
-    }
-    if (meta !== expectedMeta) errors.push(`${file}: meta Content-Security-Policy differs from _headers`);
-    for (const error of scriptViolations(html, scriptSources(meta))) {
-      errors.push(`${file}: ${error} in the meta Content-Security-Policy`);
-    }
-    const script = html.search(/<script[\s>]/i);
-    if (script !== -1 && script < html.search(META_TAG)) {
-      errors.push(`${file}: a script comes before the Content-Security-Policy meta tag`);
-    }
-  }
+  const errors = files.flatMap((file) => verifyHtmlFile(file, sources, expectedMeta, requireMeta));
   return [...new Set(errors)];
 }
 
