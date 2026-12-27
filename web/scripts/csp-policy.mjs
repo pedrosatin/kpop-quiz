@@ -184,18 +184,6 @@ function* htmlFiles(dir) {
   }
 }
 
-/**
- * Checks a built site against the policy in its _headers. Every inline
- * script needs its hash in script-src and every external script an allowed
- * source. A page that carries a meta policy must carry exactly the staging
- * form of the header policy (stagingMetaPolicy), before its first script,
- * and its scripts are checked against that meta policy too: the browser
- * enforces it, and it lists fewer hosts than the header. With requireMeta,
- * every page must carry it (the staging build).
- * @param {string} dist
- * @param {{ requireMeta?: boolean }} [options]
- * @returns {string[]} errors, empty when the site passes
- */
 function verifyHtmlFile(file, sources, expectedMeta, requireMeta) {
   const html = readFileSync(file, "utf8");
   const errors = scriptViolations(html, sources).map((error) => `${file}: ${error}`);
@@ -215,6 +203,18 @@ function verifyHtmlFile(file, sources, expectedMeta, requireMeta) {
   return errors;
 }
 
+/**
+ * Checks a built site against the policy in its _headers. Every inline
+ * script needs its hash in script-src and every external script an allowed
+ * source. A page that carries a meta policy must carry exactly the staging
+ * form of the header policy (stagingMetaPolicy), before its first script,
+ * and its scripts are checked against that meta policy too: the browser
+ * enforces it, and it lists fewer hosts than the header. With requireMeta,
+ * every page must carry it (the staging build).
+ * @param {string} dist
+ * @param {{ requireMeta?: boolean }} [options]
+ * @returns {string[]} errors, empty when the site passes
+ */
 export function verifyDist(dist, { requireMeta = false } = {}) {
   let policy;
   try {
