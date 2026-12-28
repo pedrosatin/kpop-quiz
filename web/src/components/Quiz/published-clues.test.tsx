@@ -81,7 +81,7 @@ function renderQuestion(question: PublishedQuestion, locale: Locale, mode: PlayM
   const answer = question.options.find((option) => option.id === question.answer_option_id);
   if (!answer) throw new Error(`Missing answer for question ${question.id}`);
   expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(question.prompt);
-  expect(screen.getByText(answer.label)).toBeInTheDocument();
+  expect(screen.getByText(answer.label, { ignore: "script, style, .option-key" })).toBeInTheDocument();
   return { renderTray, onRevealClue };
 }
 
