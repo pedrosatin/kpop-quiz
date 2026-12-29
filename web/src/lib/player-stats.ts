@@ -185,9 +185,10 @@ function normalizeOverallStats(raw: Partial<OverallStats> | undefined): OverallS
 function normalizePlayerStats(parsed: Partial<PlayerStats>): PlayerStats {
   const lastDailySetDate = normalizeLastDailySetDate(parsed.lastDailySetDate);
   const dailySetLines = normalizeDailySetLines(parsed.dailySetLines);
-  const games = Object.fromEntries(
-    ALL_GAME_IDS.map((gameId) => [gameId, normalizeGameStats(parsed.games?.[gameId], gameId === "name-guess")]),
-  ) as Record<GameId, GameStats>;
+  const games = createInitialPlayerStats().games;
+  for (const gameId of ALL_GAME_IDS) {
+    games[gameId] = normalizeGameStats(parsed.games?.[gameId], gameId === "name-guess");
+  }
   return {
     version: 1,
     overall: normalizeOverallStats(parsed.overall),
@@ -451,13 +452,12 @@ function buildImportedGameStats(gameId: GameId, record: Record<string, unknown>)
 }
 
 function buildImportedGames(gamesRaw: Record<string, unknown>): Record<GameId, GameStats> {
-  const games = {} as Record<GameId, GameStats>;
+  const games = createInitialPlayerStats().games;
   for (const gameId of ALL_GAME_IDS) {
-    if (LATER_GAME_IDS.includes(gameId) && gamesRaw[gameId] === undefined) {
-      games[gameId] = createDefaultGameStats(false);
-      continue;
+    const raw = gamesRaw[gameId];
+    if (raw !== undefined) {
+      games[gameId] = buildImportedGameStats(gameId, raw as Record<string, unknown>);
     }
-    games[gameId] = buildImportedGameStats(gameId, gamesRaw[gameId] as Record<string, unknown>);
   }
   return games;
 }
