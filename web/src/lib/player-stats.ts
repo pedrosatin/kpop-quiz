@@ -504,8 +504,11 @@ export function parsePlayerStatsJson(raw: string, today: string = dailyReference
 
 /** Replaces every local stat with the file's. Day markers stay (ADR 030). */
 export function applyPlayerStatsFile(file: PlayerStatsFile): ImportPlayerStatsResult {
-  savePlayerStats(file.stats);
-  if (JSON.stringify(loadPlayerStats()) !== JSON.stringify(file.stats)) {
+  const serialized = JSON.stringify(file.stats);
+  if (!setLocalStorageItem(PLAYER_STATS_STORAGE_KEY, serialized)) {
+    return { success: false, error: "io-error" };
+  }
+  if (getLocalStorageItem(PLAYER_STATS_STORAGE_KEY) !== serialized) {
     return { success: false, error: "io-error" };
   }
   return { success: true };

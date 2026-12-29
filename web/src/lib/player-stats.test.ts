@@ -899,6 +899,33 @@ describe("player-stats module", () => {
         spy.mockRestore();
       }
     });
+
+    it("returns io-error when setItem throws even if stored bytes already match", () => {
+      const payload = validPayload();
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(parsed.file.stats));
+      const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("quota exceeded");
+      });
+      try {
+        expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: false, error: "io-error" });
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("returns io-error when read-back bytes do not match what was written", () => {
+      const payload = validPayload();
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      const spy = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("{\"version\":1}");
+      try {
+        expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: false, error: "io-error" });
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   describe("resetPlayerStats", () => {
