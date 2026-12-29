@@ -926,6 +926,20 @@ describe("player-stats module", () => {
         spy.mockRestore();
       }
     });
+
+    it("rejects mutated noncanonical stats without overwriting prior storage", () => {
+      const existing = createInitialPlayerStats();
+      existing.overall = { played: 2, won: 1, currentStreak: 1, maxStreak: 1 };
+      localStorage.setItem(PLAYER_STATS_STORAGE_KEY, JSON.stringify(existing));
+
+      const payload = validPayload();
+      const parsed = parsePlayerStatsJson(JSON.stringify(payload));
+      if (!parsed.success) throw new Error("fixture must parse");
+      parsed.file.stats.games.quiz.won = 1;
+
+      expect(applyPlayerStatsFile(parsed.file)).toEqual({ success: false, error: "io-error" });
+      expect(loadPlayerStats()).toEqual(existing);
+    });
   });
 
   describe("resetPlayerStats", () => {
