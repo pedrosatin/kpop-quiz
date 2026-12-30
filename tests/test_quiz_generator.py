@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kpop_scraping.quiz_session import create_session
+from kpop_scraping import quiz_rendering
 from kpop_scraping.quiz_generator import (
     InsufficientQuestionsError,
     QuizConfig,
@@ -86,6 +87,30 @@ class QuizGeneratorTest(unittest.TestCase):
         )
         second = assert_pair_matches()
         self.assertNotEqual(first[1][0]["questions"], second[1][0]["questions"])
+
+    def test_paired_banks_reject_only_the_draft_whose_related_clue_fails(self):
+        def fail_one_draft(draft, language, question, dated_facts, entities):
+            if draft.key == failing_keys[0]:
+                raise ValueError("clue")
+            return related_clues(draft, language, question, dated_facts, entities)
+
+        related_clues = quiz_rendering._related_decade_clues
+        with patch.object(
+            quiz_rendering, "_related_decade_clues", wraps=related_clues
+        ) as observed:
+            generate_dataset(self.connection, related_clues=True)
+        failing_keys = [observed.call_args_list[0].args[0].key]
+
+        with patch.object(quiz_rendering, "_related_decade_clues", side_effect=fail_one_draft):
+            separate = [
+                generate_dataset(self.connection, related_clues=mode) for mode in (False, True)
+            ]
+            paired = generate_dataset_pair(self.connection)
+
+        self.assertEqual(json.dumps(separate), json.dumps(paired))
+        self.assertEqual(
+            paired[1][1]["accepted_logical"], paired[0][1]["accepted_logical"] - 1
+        )
 
     def test_relevance_snapshot_is_loaded_once_per_dataset(self):
         with patch(

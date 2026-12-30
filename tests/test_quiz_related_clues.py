@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import date
 from typing import ClassVar
 
+from kpop_scraping.quiz_enrichment import add_related_clues
 from kpop_scraping.quiz_models import Draft, Entity, Evidence, Fact
 from kpop_scraping.quiz_rendering import (
     CLUE_ISOLATES_ANSWER,
@@ -69,6 +70,21 @@ class RelatedDecadeClueTest(unittest.TestCase):
         self.assertEqual(standard["clues_shown"], [])
         self.assertEqual(expert["clues_available"], [])
         self.assertNotIn("G1$formed-2012", standard["fact_base_ids"])
+
+    def test_derived_variants_own_their_nested_data(self):
+        facts = [_formed("G1", "2012"), _formed("G2", "2013"), _formed("G3", "1999")]
+        plain = render_play_mode_variants(_draft(), "en", REFERENCE, ENTITIES, {})
+        media = {"asset": {"transformations": ["crop"]}}
+        for variant in plain:
+            variant["media"] = media
+
+        derived, _ = add_related_clues(
+            _draft(), "en", plain, index_dated_facts(facts), ENTITIES
+        )
+        derived[0]["media"]["asset"]["transformations"].append("resize")
+
+        self.assertEqual(media["asset"]["transformations"], ["crop"])
+        self.assertIs(derived[0]["media"], derived[2]["media"])
 
     def test_portuguese_text(self):
         facts = [_formed("G1", "2012"), _formed("G2", "2013"), _formed("G3", "1999")]

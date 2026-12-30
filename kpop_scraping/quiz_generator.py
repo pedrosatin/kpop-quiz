@@ -57,7 +57,11 @@ def generate_dataset_pair(
     bank = _load_bank(connection, DEFAULT_REFERENCE_DATE, SUPPORTED_LANGUAGES)
     drafts, rejected = _render_drafts(bank, related_clues=False)
     plain = _assemble(bank, drafts, rejected)
-    return plain, _assemble(bank, _with_related_clues(bank, drafts), rejected)
+    try:
+        enriched_drafts = _with_related_clues(bank, drafts)
+    except ValueError:
+        return plain, _render_bank(bank, True)
+    return plain, _assemble(bank, enriched_drafts, rejected)
 
 
 def generate_quiz_banks(
