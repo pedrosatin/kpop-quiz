@@ -12,15 +12,15 @@ def add_related_clues(
     variants: list[dict[str, Any]],
     dated_facts: DatedFacts,
     entities: dict[str, Entity],
-) -> tuple[list[dict[str, Any]], str | None]:
+) -> str | None:
     clues, reason = _clues_for_draft(draft, language, variants[0], dated_facts, entities)
-    copies: dict[int, Any] = {}
-    derived = []
     for variant in variants:
-        question = _copy_containers(variant, copies)
-        _set_clues(question, clues)
-        derived.append(question)
-    return derived, reason
+        _set_clues(variant, clues)
+    return reason
+
+
+def copy_variant_groups(groups: list[list[dict[str, Any]]]) -> list[list[dict[str, Any]]]:
+    return _copy_containers(groups, {})
 
 
 def _copy_containers(value: Any, copies: dict[int, Any]) -> Any:

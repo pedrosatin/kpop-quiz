@@ -39,6 +39,16 @@ class QuizGeneratorTest(unittest.TestCase):
             paired = generate_dataset_pair(self.connection)
         build.assert_called_once()
         self.assertEqual(json.dumps(separate), json.dumps(paired))
+        plain_questions = paired[0][0]["questions"]
+        enriched_questions = paired[1][0]["questions"]
+        matching_variants = [
+            question for question in enriched_questions
+            if question["logical_id"] == enriched_questions[0]["logical_id"]
+        ]
+        self.assertEqual({question["language"] for question in matching_variants}, {"en", "pt-BR"})
+        for question in matching_variants:
+            self.assertIs(question["decades"], enriched_questions[0]["decades"])
+        self.assertIsNot(plain_questions[0]["decades"], enriched_questions[0]["decades"])
 
     def test_paired_banks_match_with_rejections_and_a_changed_snapshot(self):
         def assert_pair_matches() -> tuple:

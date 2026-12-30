@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import date
 from typing import ClassVar
 
-from kpop_scraping.quiz_enrichment import add_related_clues
+from kpop_scraping.quiz_enrichment import add_related_clues, copy_variant_groups
 from kpop_scraping.quiz_models import Draft, Entity, Evidence, Fact
 from kpop_scraping.quiz_rendering import (
     CLUE_ISOLATES_ANSWER,
@@ -78,9 +78,8 @@ class RelatedDecadeClueTest(unittest.TestCase):
         for variant in plain:
             variant["media"] = media
 
-        derived, _ = add_related_clues(
-            _draft(), "en", plain, index_dated_facts(facts), ENTITIES
-        )
+        [derived] = copy_variant_groups([plain])
+        add_related_clues(_draft(), "en", derived, index_dated_facts(facts), ENTITIES)
         derived[0]["media"]["asset"]["transformations"].append("resize")
 
         self.assertEqual(media["asset"]["transformations"], ["crop"])

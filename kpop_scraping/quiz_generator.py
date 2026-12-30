@@ -9,7 +9,7 @@ from typing import Any, NamedTuple
 from collections.abc import Sequence
 
 from .quiz_drafts import _build_drafts, _membership_pairs
-from .quiz_enrichment import add_related_clues
+from .quiz_enrichment import add_related_clues, copy_variant_groups
 from .quiz_models import (
     DEFAULT_REFERENCE_DATE,
     Draft,
@@ -176,15 +176,16 @@ def _with_related_clues(
     dated_facts = index_dated_facts(bank.facts)
     enriched_drafts = []
     for draft, variants_by_language, _ in rendered_drafts:
-        derived = [
+        copied_groups = copy_variant_groups(variants_by_language)
+        reasons = [
             add_related_clues(draft, language, variants, dated_facts, bank.entities_by_qid)
-            for language, variants in zip(bank.selected_languages, variants_by_language, strict=True)
+            for language, variants in zip(bank.selected_languages, copied_groups, strict=True)
         ]
         enriched_drafts.append(
             _RenderedDraft(
                 draft,
-                [variants for variants, _ in derived],
-                Counter([derived[0][1] or "available"]),
+                copied_groups,
+                Counter([reasons[0] or "available"]),
             )
         )
     return enriched_drafts
