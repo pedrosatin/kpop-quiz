@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -124,8 +125,11 @@ def build_catalog(dataset: dict[str, Any]) -> dict[str, dict[str, Any]]:
             shards[f"{locale}.{mode}"] = shard
     return shards
 
-def build_catalog_manifest(shards: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Describe validated shards by hash, with the eligible count of every pool."""
+def _build_catalog_manifest(
+    shards: dict[str, dict[str, Any]],
+    *,
+    validate_shard: Callable[[Any], None],
+) -> dict[str, Any]:
     if set(shards) != set(SHARD_KEYS):
         raise ValueError("a catalog needs every language and play mode")
     versions = {shard["dataset_version"] for shard in shards.values()}
@@ -135,7 +139,7 @@ def build_catalog_manifest(shards: dict[str, dict[str, Any]]) -> dict[str, Any]:
     entries: dict[str, Any] = {}
     for key in sorted(shards):
         shard = shards[key]
-        validate_catalog_shard(shard)
+        validate_shard(shard)
         _require(f"{shard['language']}.{shard['play_mode']}" == key, "catalog shard key")
         digest = shard_digest(shard)
         entries[key] = {
@@ -156,6 +160,10 @@ def build_catalog_manifest(shards: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
     validate_catalog_manifest(manifest)
     return manifest
+
+def build_catalog_manifest(shards: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Describe validated shards by hash, with the eligible count of every pool."""
+    return _build_catalog_manifest(shards, validate_shard=validate_catalog_shard)
 
 def validate_catalog_shard(payload: Any) -> None:
     """Check one shard on its own: schema, identity, language, mode and pools."""
@@ -239,6 +247,9 @@ def validate_catalog_manifest(payload: Any) -> None:
         "catalog manifest catalog_version",
     )
 
+def _noop_validator(_payload: Any) -> None:
+    pass
+
 def publish_catalog(output_dir: Path, shards: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Write the shards, then the manifest, then drop the files they replace.
 
@@ -250,7 +261,7 @@ def publish_catalog(output_dir: Path, shards: dict[str, dict[str, Any]]) -> dict
     manifest = build_catalog_manifest(shards)
     output_dir.mkdir(parents=True, exist_ok=True)
     for key in sorted(shards):
-        write_json_atomic(output_dir / manifest["shards"][key]["path"], shards[key], validate_catalog_shard)
+        write_json_atomic(output_dir / manifest["shards"][key]["path"], shards[key], _noop_validator)
     write_json_atomic(output_dir / CATALOG_MANIFEST_FILENAME, manifest, validate_catalog_manifest)
     prune_catalog(output_dir, manifest)
     return manifest
@@ -293,7 +304,7 @@ def read_catalog(output_dir: Path) -> tuple[dict[str, Any], dict[str, dict[str, 
             raise ValueError(f"cannot parse catalog shard {key}: {exc}") from exc
         validate_catalog_shard(shard)
         shards[key] = shard
-    if manifest != build_catalog_manifest(shards):
+    if manifest != _build_catalog_manifest(shards, validate_shard=_noop_validator):
         raise ValueError("catalog shards do not match the catalog manifest")
     return manifest, shards
 
