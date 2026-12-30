@@ -65,7 +65,7 @@ function compress(state: DataView, block: DataView, offset: number, schedule: Da
   state.setInt32(28, state.getInt32(28) + h);
 }
 
-/** For ranking many ids: one WebCrypto promise per id costs more than the hash. Integrity checks use `sha256Hex`. */
+/** The parts are UTF-8 encoded separately, so split only between complete Unicode code points. */
 export function prefixSha256(prefix: string): (suffix: string) => DataView {
   const encoder = new TextEncoder();
   const schedule = new DataView(new ArrayBuffer(64 * WORD_BYTES));
@@ -92,7 +92,9 @@ export function prefixSha256(prefix: string): (suffix: string) => DataView {
     padded.set(tail, rest.length);
     padded.fill(0, used);
     padded[used] = 0x80;
-    view.setUint32(size - 4, (head.length + tail.length) * 8);
+    const bitLength = (head.length + tail.length) * 8;
+    view.setUint32(size - 8, Math.floor(bitLength / 0x100000000));
+    view.setUint32(size - 4, bitLength);
     const state = new DataView(prefixState.buffer.slice(0));
     for (let offset = 0; offset < size; offset += BLOCK_BYTES) {
       compress(state, view, offset, schedule);
