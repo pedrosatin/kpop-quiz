@@ -39,6 +39,54 @@ class QuizGeneratorTest(unittest.TestCase):
         build.assert_called_once()
         self.assertEqual(json.dumps(separate), json.dumps(paired))
 
+    def test_paired_banks_match_with_rejections_and_a_changed_snapshot(self):
+        def assert_pair_matches() -> tuple:
+            def reject_one_group(draft, options, entities):
+                if draft.question_type == "formation_year" and draft.group_ids == rejected_group:
+                    raise ValueError("echo")
+
+            with patch(
+                "kpop_scraping.quiz_rendering._assert_options_do_not_echo_prompt",
+                side_effect=reject_one_group,
+            ):
+                separate = [
+                    generate_dataset(self.connection, related_clues=mode)
+                    for mode in (False, True)
+                ]
+                paired = generate_dataset_pair(self.connection)
+            self.assertEqual(json.dumps(separate), json.dumps(paired))
+            self.assertEqual(paired[1][1]["rejected_by_reason"]["option_label_echoes_prompt"], 1)
+            return paired
+
+        dataset, _ = generate_dataset(self.connection)
+        rejected_group = tuple(next(
+            question["group_ids"]
+            for question in dataset["questions"]
+            if question["type"] == "formation_year"
+        ))
+        first = assert_pair_matches()
+
+        def containers(payload) -> set[int]:
+            found, pending = set(), [payload]
+            while pending:
+                value = pending.pop()
+                if isinstance(value, (dict, list)):
+                    found.add(id(value))
+                    pending.extend(value.values() if isinstance(value, dict) else value)
+            return found
+
+        self.assertEqual(
+            containers(first[0][0]["questions"]) & containers(first[1][0]["questions"]), set()
+        )
+        self.connection.execute(
+            "DELETE FROM fact_evidence WHERE fact_id IN "
+            "(SELECT f.id FROM facts f JOIN entities e ON e.id = f.subject_entity_id "
+            "WHERE f.predicate = 'formed_on' AND e.wikidata_id != ? LIMIT 3)",
+            rejected_group,
+        )
+        second = assert_pair_matches()
+        self.assertNotEqual(first[1][0]["questions"], second[1][0]["questions"])
+
     def test_relevance_snapshot_is_loaded_once_per_dataset(self):
         with patch(
             "kpop_scraping.quiz_generator._load_group_relevance",

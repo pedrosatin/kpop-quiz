@@ -54,6 +54,7 @@ A etapa de fatos separa os módulos por responsabilidade:
 | `quiz_repository.py` | leitura de entidades, fatos e evidências do SQLite e versão do dataset |
 | `quiz_drafts.py` | seleção de fatos e criação de alternativas sem idioma |
 | `quiz_rendering.py` | renderização das perguntas em PT-BR e inglês |
+| `quiz_enrichment.py` | cópia das perguntas já renderizadas com as pistas relacionadas, sem listas compartilhadas entre os dois bancos |
 | `quiz_session.py` | filtros e seleção determinística das dez perguntas da sessão |
 | `quiz_generator.py` | fachada pública e montagem do dataset e do relatório |
 | `quiz_schema.py` | validação dos contratos e escrita atômica |
