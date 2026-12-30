@@ -453,6 +453,19 @@ class CatalogPublicationTest(unittest.TestCase):
             publish_catalog(self.out, bad)
         self.assertFalse(self.out.exists())
 
+    def test_invalid_question_evidence_keeps_the_previous_catalog(self):
+        bad = copy.deepcopy(self.shards)
+        bad["pt-BR.standard"]["questions"][0]["evidence"] = []
+        with self.assertRaisesRegex(ValueError, "evidence"):
+            publish_catalog(self.out, bad)
+        self.assertFalse(self.out.exists())
+
+        publish_catalog(self.out, self.shards)
+        before = self.files()
+        with self.assertRaisesRegex(ValueError, "evidence"):
+            publish_catalog(self.out, bad)
+        self.assertEqual(self.files(), before)
+
     def test_remove_withdraws_manifest_and_shards_only(self):
         publish_catalog(self.out, self.shards)
         (self.out / "session.keep.json").write_text("{}", encoding="utf-8")
