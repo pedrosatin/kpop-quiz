@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 from collections.abc import Sequence
 
 from .quiz_drafts import _build_drafts, _membership_pairs
+from .quiz_enrichment import add_related_clues, copy_variant_groups
 from .quiz_models import (
     DEFAULT_REFERENCE_DATE,
     Draft,
@@ -54,7 +55,13 @@ def generate_dataset_pair(
     connection: sqlite3.Connection,
 ) -> tuple[tuple[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]:
     bank = _load_bank(connection, DEFAULT_REFERENCE_DATE, SUPPORTED_LANGUAGES)
-    return _render_bank(bank, False), _render_bank(bank, True)
+    drafts, rejected = _render_drafts(bank, related_clues=False)
+    plain = _assemble(bank, drafts, rejected)
+    try:
+        enriched_drafts = _with_related_clues(bank, drafts)
+    except ValueError:
+        return plain, _render_bank(bank, True)
+    return plain, _assemble(bank, enriched_drafts, rejected)
 
 
 def generate_quiz_banks(
@@ -124,36 +131,79 @@ def _load_bank(
     )
 
 
+class _RenderedDraft(NamedTuple):
+    draft: Draft
+    variants_by_language: list[list[dict[str, Any]]]
+    clue_outcomes: Counter[str]
+
+
 def _render_bank(bank: _Bank, related_clues: bool) -> tuple[dict[str, Any], dict[str, Any]]:
-    (
-        reference_date, selected_languages, entities_by_qid, facts, rejected,
-        person_memberships, relevance_by_group, dataset_version, _, group_decades, performers,
-    ) = bank
-    rejected = rejected.copy()
-    dated_facts = index_dated_facts(facts) if related_clues else None
-    questions = []
-    kept_drafts = []
-    clue_outcomes_by_type: dict[str, Counter[str]] = defaultdict(Counter)
+    return _assemble(bank, *_render_drafts(bank, related_clues))
+
+
+def _render_drafts(
+    bank: _Bank, related_clues: bool
+) -> tuple[list[_RenderedDraft], Counter[str]]:
+    rejected = bank.rejected.copy()
+    dated_facts = index_dated_facts(bank.facts) if related_clues else None
+    rendered_drafts = []
     for draft in bank.drafts:
-        decades = _subject_decades(draft, group_decades, person_memberships, performers)
+        decades = _subject_decades(
+            draft, bank.group_decades, bank.person_memberships, bank.performers
+        )
         try:
-            rendered = []
+            variants_by_language = []
             outcomes: Counter[str] = Counter()
-            for language in selected_languages:
-                for question in render_play_mode_variants(
-                    draft, language, reference_date, entities_by_qid,
-                    person_memberships, relevance_by_group, dated_facts,
-                    outcomes if language == selected_languages[0] else None,
-                ):
+            for language in bank.selected_languages:
+                variants = render_play_mode_variants(
+                    draft, language, bank.reference_date, bank.entities_by_qid,
+                    bank.person_memberships, bank.relevance_by_group, dated_facts,
+                    outcomes if language == bank.selected_languages[0] else None,
+                )
+                for question in variants:
                     question["decades"] = decades
-                    rendered.append(question)
+                variants_by_language.append(variants)
         except ValueError:
             rejected["option_label_echoes_prompt"] += 1
             continue
-        kept_drafts.append(draft)
+        rendered_drafts.append(_RenderedDraft(draft, variants_by_language, outcomes))
+    return rendered_drafts, rejected
+
+
+def _with_related_clues(
+    bank: _Bank, rendered_drafts: list[_RenderedDraft]
+) -> list[_RenderedDraft]:
+    dated_facts = index_dated_facts(bank.facts)
+    enriched_drafts = []
+    for draft, variants_by_language, _ in rendered_drafts:
+        copied_groups = copy_variant_groups(variants_by_language)
+        reasons = [
+            add_related_clues(draft, language, variants, dated_facts, bank.entities_by_qid)
+            for language, variants in zip(bank.selected_languages, copied_groups, strict=True)
+        ]
+        enriched_drafts.append(
+            _RenderedDraft(
+                draft,
+                copied_groups,
+                Counter([reasons[0] or "available"]),
+            )
+        )
+    return enriched_drafts
+
+
+def _assemble(
+    bank: _Bank, rendered_drafts: list[_RenderedDraft], rejected: Counter[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    reference_date = bank.reference_date
+    selected_languages = bank.selected_languages
+    dataset_version = bank.dataset_version
+    questions = []
+    clue_outcomes_by_type: dict[str, Counter[str]] = defaultdict(Counter)
+    for draft, variants_by_language, outcomes in rendered_drafts:
         clue_outcomes_by_type[draft.question_type].update(outcomes)
-        questions.extend(rendered)
-    drafts = kept_drafts
+        for variants in variants_by_language:
+            questions.extend(variants)
+    drafts = [rendered.draft for rendered in rendered_drafts]
     questions.sort(
         key=lambda question: (
             question["logical_id"], question["language"], question["play_mode"]
