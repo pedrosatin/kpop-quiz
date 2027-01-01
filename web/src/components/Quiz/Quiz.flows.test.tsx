@@ -257,6 +257,7 @@ describe("Quiz flows", () => {
       const firstSession = readSlot()!.session as QuizSession;
       const firstQuestionIds = firstSession.questions.map((q) => q.logical_id);
       await playToResults();
+      window.sessionStorage.clear();
 
       restart();
       await waitForQuestion();

@@ -71,7 +71,10 @@ function replayCatalogRound(ctx: QuizPlayContext): void {
   const { locale, settings: { playMode, decades }, match } = ctx;
   const request = ++match.loadRequestRef.current;
   match.setState("loading");
-  selectCatalogRound({ locale, playMode, decades, avoidPrevious: true })
+  selectCatalogRound({
+    locale, playMode, decades,
+    previousSemanticIds: match.session?.questions.map((question) => question.semantic_id) ?? null,
+  })
     .then((round) => {
       if (request !== match.loadRequestRef.current) return;
       applyCatalogReplay(ctx, round);

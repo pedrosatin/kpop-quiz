@@ -137,6 +137,16 @@ describe("catalog session selection", () => {
     );
   });
 
+  it("keeps advancing across eight replays in the same tab", async () => {
+    serve(publishedWorld());
+    const sets = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      const round = await selectCatalogRound({ locale: "en", playMode: "standard", baseUrl: "/" });
+      sets.add(round.semanticKey);
+    }
+    expect(sets.size).toBe(8);
+  });
+
   it("orders questions by digest(seed, catalog version, logical_id)", async () => {
     const world = publishedWorld();
     const entry = world.manifest.shards["en.standard"]!;
@@ -147,15 +157,37 @@ describe("catalog session selection", () => {
         id: question.id,
         rank: await digest(seed, version, question.logical_id),
       })));
-      return ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).slice(0, 10).map(({ id }) => id);
+      return ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map(({ id }) => id);
     };
 
     const first = await selectQuestions(shard.questions, version, "seed", null);
-    expect(first.questions.map((q) => q.id)).toEqual(await expectedFor("seed"));
+    const ranked = await expectedFor("seed");
+    expect(first.questions.map((q) => q.id)).toEqual(ranked.slice(0, 10));
 
     const previous = new Set(first.questions.map((q) => q.semantic_id));
     const second = await selectQuestions(shard.questions, version, "seed", previous);
-    expect(second.questions.map((q) => q.id)).toEqual(await expectedFor("seed:1"));
+    expect(second.questions.map((q) => q.id)).toEqual([...ranked.slice(7), ...ranked.slice(0, 5)]);
+  });
+
+  it.each([11, 20, 100, 210])("visits all starts before repeating with %i eligible questions", async (size) => {
+    const world = publishedWorld();
+    const entry = world.manifest.shards["en.standard"]!;
+    const shard: TestShard = JSON.parse(read(entry.path).toString("utf8"));
+    const pool = Array.from({ length: size }, (_, index) => ({
+      ...shard.questions[0]!, logical_id: String(index), semantic_id: String(index),
+    }));
+    const sets = new Set<string>();
+    let previous: Set<string> | null = null;
+    for (let i = 0; i < size; i += 1) {
+      const round = await selectQuestions(pool, "version", "seed", previous);
+      if (previous && size >= 100) {
+        expect(round.questions.some((question) => previous?.has(question.semantic_id))).toBe(false);
+      }
+      previous = new Set(round.questions.map((question) => question.semantic_id));
+      expect(previous.size).toBe(10);
+      sets.add([...previous].sort().join(","));
+    }
+    expect(sets.size).toBe(size);
   });
 
   it("does not treat a reordered copy of the same ten as a new selection", async () => {
