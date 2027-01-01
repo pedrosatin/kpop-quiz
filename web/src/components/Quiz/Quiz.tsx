@@ -7,7 +7,7 @@ import { dailyReferenceDate } from "../../data/daily-artifact";
 import { groupEvidence } from "./AnswerFeedback";
 import { isQuizWin, quizDailyRound } from "./quiz-match";
 import { loadRound } from "./quiz-load";
-import { restartRound } from "./quiz-replay";
+import { replayCatalogRound, restartRound } from "./quiz-replay";
 import {
   advanceRound,
   confirmGiveUp,
@@ -125,7 +125,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
       customizeOpen={setupView === "custom"}
       enter={enter}
       actions={{
-        load,
+        load: match.replayRequestRef.current === match.loadRequestRef.current ? () => replayCatalogRound(play) : load,
         retryUnavailable: () => { if (!settings.clearDecadeFilter()) load(); },
         start: () => { setStarting(true); startRound(play); },
         restart: () => restartRound(play),

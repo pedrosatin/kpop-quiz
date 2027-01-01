@@ -27,6 +27,7 @@ export function useQuizMatch() {
   const focusSetupRef = useRef(false);
   const skipResumeRef = useRef(false);
   const loadRequestRef = useRef(0);
+  const replayRequestRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
   const gaveUpRef = useRef(false);
   const persistReadyRef = useRef(false);
@@ -59,6 +60,7 @@ export function useQuizMatch() {
     focusSetupRef,
     skipResumeRef,
     loadRequestRef,
+    replayRequestRef,
     startTimeRef,
     gaveUpRef,
     persistReadyRef,

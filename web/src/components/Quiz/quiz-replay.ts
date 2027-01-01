@@ -67,9 +67,10 @@ function handleReplayFailure(ctx: QuizPlayContext, request: number, error: unkno
   match.setState("invalid");
 }
 
-function replayCatalogRound(ctx: QuizPlayContext): void {
+export function replayCatalogRound(ctx: QuizPlayContext): void {
   const { locale, settings: { playMode, decades }, match } = ctx;
   const request = ++match.loadRequestRef.current;
+  match.replayRequestRef.current = request;
   match.setState("loading");
   selectCatalogRound({
     locale, playMode, decades,

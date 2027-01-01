@@ -280,6 +280,28 @@ describe("Quiz flows", () => {
       expect(trackedEvents()).toEqual(["game_start", "game_complete", "game_start"]);
     });
 
+    it.each(["manifest-offline", "shard-offline"] as const)("retries a replay after %s without repeating the first set", async (failure) => {
+      await renderSetup();
+      startRound();
+      await waitForQuestion();
+      const first = readSlot()!.session as QuizSession;
+      await playToResults();
+
+      world.catalog = failure;
+      clearCatalogCache();
+      restart();
+      const retry = await screen.findByTestId("game-retry");
+      world.catalog = "published";
+      fireEvent.click(retry);
+      await waitForQuestion();
+
+      const next = readSlot()!.session as QuizSession;
+      expect(new Set(next.questions.map((question) => question.semantic_id))).not.toEqual(
+        new Set(first.questions.map((question) => question.semantic_id)),
+      );
+      expect(trackedEvents()).toEqual(["game_start", "game_complete", "game_start"]);
+    });
+
     it("falls back to the published session with the legacy notice when the catalog is gone", async () => {
       await renderSetup();
       startRound();
