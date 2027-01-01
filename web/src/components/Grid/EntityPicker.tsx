@@ -232,10 +232,14 @@ function CandidateOption({
       aria-disabled={badge !== null}
       onClick={() => onSelect(candidate)}
     >
-      <span class="candidate-label">
-        <span class="candidate-name">{name}</span>
-        {alias && <span class="candidate-alias">{alias}</span>}
-      </span>
+      {alias ? (
+        <span class="candidate-label">
+          <span class="candidate-name">{name}</span>
+          <span class="candidate-alias">{alias}</span>
+        </span>
+      ) : (
+        name
+      )}
       {badge && <span class="badge">{badge}</span>}
     </li>
   );

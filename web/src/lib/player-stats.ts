@@ -182,6 +182,23 @@ function normalizeOverallStats(raw: Partial<OverallStats> | undefined): OverallS
   };
 }
 
+function normalizePlayerStats(parsed: Partial<PlayerStats>): PlayerStats {
+  const lastDailySetDate = normalizeLastDailySetDate(parsed.lastDailySetDate);
+  const dailySetLines = normalizeDailySetLines(parsed.dailySetLines);
+  const games = createInitialPlayerStats().games;
+  for (const gameId of ALL_GAME_IDS) {
+    games[gameId] = normalizeGameStats(parsed.games?.[gameId], gameId === "name-guess");
+  }
+  return {
+    version: 1,
+    overall: normalizeOverallStats(parsed.overall),
+    games,
+    dailySetsCompleted: normalizeDailySetsCompleted(parsed.dailySetsCompleted),
+    ...(lastDailySetDate ? { lastDailySetDate } : {}),
+    ...(dailySetLines ? { dailySetLines } : {}),
+  };
+}
+
 export function loadPlayerStats(): PlayerStats {
   const raw = getLocalStorageItem(PLAYER_STATS_STORAGE_KEY);
   if (!raw) return createInitialPlayerStats();
@@ -190,27 +207,7 @@ export function loadPlayerStats(): PlayerStats {
     if (!parsed || parsed.version !== 1 || typeof parsed !== "object") {
       return createInitialPlayerStats();
     }
-    const lastDailySetDate = normalizeLastDailySetDate(parsed.lastDailySetDate);
-    const dailySetLines = normalizeDailySetLines(parsed.dailySetLines);
-    return {
-      version: 1,
-      overall: normalizeOverallStats(parsed.overall),
-      games: {
-        quiz: normalizeGameStats(parsed.games?.quiz, false),
-        grid: normalizeGameStats(parsed.games?.grid, false),
-        connections: normalizeGameStats(parsed.games?.connections, false),
-        "name-guess": normalizeGameStats(parsed.games?.["name-guess"], true),
-        "word-search": normalizeGameStats(parsed.games?.["word-search"], false),
-        timeline: normalizeGameStats(parsed.games?.timeline, false),
-        map: normalizeGameStats(parsed.games?.map, false),
-        code: normalizeGameStats(parsed.games?.code, false),
-        crossword: normalizeGameStats(parsed.games?.crossword, false),
-        strands: normalizeGameStats(parsed.games?.strands, false),
-      },
-      dailySetsCompleted: normalizeDailySetsCompleted(parsed.dailySetsCompleted),
-      ...(lastDailySetDate ? { lastDailySetDate } : {}),
-      ...(dailySetLines ? { dailySetLines } : {}),
-    };
+    return normalizePlayerStats(parsed);
   } catch {
     return createInitialPlayerStats();
   }
@@ -455,13 +452,12 @@ function buildImportedGameStats(gameId: GameId, record: Record<string, unknown>)
 }
 
 function buildImportedGames(gamesRaw: Record<string, unknown>): Record<GameId, GameStats> {
-  const games = {} as Record<GameId, GameStats>;
+  const games = createInitialPlayerStats().games;
   for (const gameId of ALL_GAME_IDS) {
-    if (LATER_GAME_IDS.includes(gameId) && gamesRaw[gameId] === undefined) {
-      games[gameId] = createDefaultGameStats(false);
-      continue;
+    const raw = gamesRaw[gameId];
+    if (raw !== undefined) {
+      games[gameId] = buildImportedGameStats(gameId, raw as Record<string, unknown>);
     }
-    games[gameId] = buildImportedGameStats(gameId, gamesRaw[gameId] as Record<string, unknown>);
   }
   return games;
 }
@@ -504,8 +500,12 @@ export function parsePlayerStatsJson(raw: string, today: string = dailyReference
 
 /** Replaces every local stat with the file's. Day markers stay (ADR 030). */
 export function applyPlayerStatsFile(file: PlayerStatsFile): ImportPlayerStatsResult {
-  savePlayerStats(file.stats);
-  if (JSON.stringify(loadPlayerStats()) !== JSON.stringify(file.stats)) {
+  const serialized = JSON.stringify(file.stats);
+  if (
+    JSON.stringify(normalizePlayerStats(file.stats)) !== serialized
+    || !setLocalStorageItem(PLAYER_STATS_STORAGE_KEY, serialized)
+    || getLocalStorageItem(PLAYER_STATS_STORAGE_KEY) !== serialized
+  ) {
     return { success: false, error: "io-error" };
   }
   return { success: true };

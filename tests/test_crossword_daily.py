@@ -16,7 +16,7 @@ from kpop_scraping.crossword_daily import (DAILY_MIN_ENTRIES, DEFAULT_LIMITS, ge
 from kpop_scraping.crossword_daily_cli import benchmark, protected_output
 from kpop_scraping.crossword_daily_layout import (BudgetExhausted, canonical_board,
                                                 count_assignments, geometry, place)
-from kpop_scraping.crossword_daily_repository import FactBase, clue_text, digest, load_base
+from kpop_scraping.crossword_daily_repository import FactBase, clue_text, digest, load_base, read_base
 from kpop_scraping.crossword_cli import normalize, validate_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -437,6 +437,42 @@ class RepositoryTests(unittest.TestCase):
             c.commit()
             c.close()
             self.assertNotIn('Q2', load_base(database).eligible())
+
+    def test_read_base_uses_constant_queries(self):
+        fixture_base = fixture()
+        with tempfile.TemporaryDirectory() as d:
+            database = Path(d) / 'test.sqlite'
+            c = sqlite3.connect(database)
+            c.executescript('''
+                CREATE TABLE entities(id INT, wikidata_id TEXT, canonical_name TEXT, entity_type TEXT);
+                CREATE TABLE entity_aliases(entity_id INT, name TEXT, alias_type TEXT);
+                CREATE TABLE facts(id INT, subject_entity_id INT, value_entity_id INT, predicate TEXT, status TEXT, value_time TEXT, statement_id TEXT);
+                CREATE TABLE source_pages(id INT, language TEXT, external_page_id TEXT);
+                CREATE TABLE source_revisions(id INT, source_page_id INT, external_revision_id TEXT);
+                CREATE TABLE fact_evidence(fact_id INT, source_revision_id INT, evidence_type TEXT, locator TEXT, snippet TEXT);
+            ''')
+            for i, (qid, group) in enumerate(fixture_base.groups.items(), 1):
+                s = fixture_base.sources[qid][0]
+                c.execute('INSERT INTO entities VALUES(?,?,?,?)', (i, qid, group['canonical_name'], 'group'))
+                c.execute('INSERT INTO entities VALUES(?,?,?,?)', (100 + i, f'QM{i}', s['value'], 'person'))
+                c.execute('INSERT INTO facts VALUES(?,?,?,?,?,?,?)', (i, i, 100 + i, 'has_member', 'accepted', None, s['statement_id']))
+                c.execute('INSERT INTO source_pages VALUES(?,?,?)', (i, 'en', str(i)))
+                c.execute('INSERT INTO source_revisions VALUES(?,?,?)', (i, i, str(i)))
+                c.execute('INSERT INTO fact_evidence VALUES(?,?,?,?,?)', (i, i, 'wikipedia_revision', s['locator'], s['snippet']))
+            c.commit()
+            c.close()
+
+            queries = []
+            ro = sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)
+            ro.execute('PRAGMA query_only=ON')
+            ro.set_trace_callback(queries.append)
+            try:
+                base = read_base(ro)
+            finally:
+                ro.close()
+            self.assertEqual(len(base.groups), len(fixture_base.groups))
+            self.assertEqual(len(base.sources), len(fixture_base.sources))
+            self.assertLessEqual(len(queries), 6)
 
 
 if __name__ == '__main__':

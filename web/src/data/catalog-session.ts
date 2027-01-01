@@ -9,6 +9,7 @@ import {
   type ReplayStatus,
 } from "./catalog-loader";
 import { canonicalJson, sha256Hex } from "./daily-artifact";
+import { compareDigests, prefixSha256 } from "./prefix-sha256";
 
 const SESSION_SCHEMA = "kpop-quiz-session-v2";
 const SESSION_SIZE = 10;
@@ -102,18 +103,15 @@ export async function sessionQuestion(question: QuizQuestion, seed: string): Pro
   return { ...question, options: ranked.map(({ option }) => option) };
 }
 
-async function orderBySeed(
+/** Must rank like `digest(seed, catalogVersion, logical_id)` in Python `create_session`. */
+function orderBySeed(
   questions: readonly QuizQuestion[],
   seed: string,
   catalogVersion: string,
-): Promise<QuizQuestion[]> {
-  const ranked = await Promise.all(
-    questions.map(async (question) => ({
-      question,
-      rank: await digest(seed, catalogVersion, question.logical_id),
-    })),
-  );
-  ranked.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
+): QuizQuestion[] {
+  const rankOf = prefixSha256(`${seed}\x1f${catalogVersion}\x1f`);
+  const ranked = questions.map((question) => ({ question, rank: rankOf(question.logical_id) }));
+  ranked.sort((a, b) => compareDigests(a.rank, b.rank));
   return ranked.map(({ question }) => question);
 }
 
@@ -135,20 +133,20 @@ export async function selectQuestions(
     );
   }
   if (status === "repeats") {
-    const ordered = await orderBySeed(eligible, seedBase, catalogVersion);
+    const ordered = orderBySeed(eligible, seedBase, catalogVersion);
     return { questions: ordered, status };
   }
 
   const limit = Math.max(eligible.length, SESSION_SIZE + 1);
   for (let nonce = 0; nonce < limit; nonce += 1) {
     const seed = nonce === 0 ? seedBase : `${seedBase}:${nonce}`;
-    const ordered = await orderBySeed(eligible, seed, catalogVersion);
+    const ordered = orderBySeed(eligible, seed, catalogVersion);
     const picked = ordered.slice(0, SESSION_SIZE);
     if (!previous || !sameSemanticSet(picked, previous)) {
       return { questions: picked, status };
     }
   }
-  const fallback = (await orderBySeed(eligible, seedBase, catalogVersion)).slice(0, SESSION_SIZE);
+  const fallback = orderBySeed(eligible, seedBase, catalogVersion).slice(0, SESSION_SIZE);
   return { questions: fallback, status };
 }
 
