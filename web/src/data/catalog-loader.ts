@@ -97,7 +97,7 @@ async function fetchManifest(baseUrl: string): Promise<CatalogManifest> {
   try {
     response = await fetch(dataUrl(MANIFEST_FILENAME, baseUrl));
   } catch {
-    throw new CatalogArtifactError("missing", "manifest request failed");
+    throw new CatalogArtifactError("invalid", "manifest request failed");
   }
   if (response.status === 404) throw new CatalogArtifactError("missing", "manifest not published");
   if (!response.ok) throw new CatalogArtifactError("invalid", `manifest status ${response.status}`);
@@ -222,7 +222,7 @@ export async function loadQuizCatalog(locale: Locale, playMode: PlayMode, baseUr
   try {
     response = await fetch(dataUrl(entry.path, effectiveBaseUrl));
   } catch {
-    throw new CatalogArtifactError("missing", "shard request failed");
+    throw new CatalogArtifactError("invalid", "shard request failed");
   }
   if (response.status === 404) throw new CatalogArtifactError("missing", "shard not published");
   if (!response.ok) throw new CatalogArtifactError("invalid", `shard status ${response.status}`);

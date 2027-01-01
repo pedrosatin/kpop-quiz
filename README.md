@@ -42,6 +42,8 @@ Ten free K-pop games in the browser, in Portuguese and English. Each one has a n
 | [Strands](https://kpopquiz.online/en/strands/) | Link neighboring letters to find the theme words |
 | [Map](https://kpopquiz.online/en/map/) | Pick the country of 10 dates from BLACKPINK's DEADLINE tour |
 
+If the connection drops while the game checks a saved catalog round, retry after reconnecting to resume it.
+
 ## For developers
 
 <details>
