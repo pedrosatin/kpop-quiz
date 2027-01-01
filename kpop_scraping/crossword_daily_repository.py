@@ -127,6 +127,17 @@ def _read_base(c: sqlite3.Connection) -> FactBase:
             'aliases': sorted(aliases_by_id[r['id']])
         }
     conflicts = _open_conflict_index(c.execute("SELECT * FROM facts WHERE status='conflict'").fetchall())
+    facts_with_evidence = {
+        row[0] for row in c.execute('SELECT DISTINCT fact_id FROM fact_evidence').fetchall()
+    }
+    evidence_by_fact = defaultdict(list)
+    for ev in c.execute("""SELECT fe.fact_id,fe.locator,fe.snippet,
+        sr.external_revision_id,sp.language,sp.external_page_id
+        FROM fact_evidence fe JOIN source_revisions sr ON sr.id=fe.source_revision_id
+        JOIN source_pages sp ON sp.id=sr.source_page_id
+        WHERE fe.evidence_type='wikipedia_revision'
+        ORDER BY fe.locator,fe.snippet,sr.external_revision_id,sp.external_page_id""").fetchall():
+        evidence_by_fact[ev['fact_id']].append(ev)
     matches, sources = defaultdict(set), defaultdict(list)
     rows = c.execute("""SELECT f.*,e.wikidata_id,coalesce(f.value_time,v.canonical_name) value
         FROM facts f JOIN entities e ON e.id=f.subject_entity_id
@@ -136,15 +147,10 @@ def _read_base(c: sqlite3.Connection) -> FactBase:
         if (qid not in groups or r['predicate'] not in PREDICATES or r['status'] != 'accepted'
                 or _has_open_conflict(r, conflicts) or not isinstance(r['value'], str)):
             continue
-        if not c.execute('SELECT 1 FROM fact_evidence WHERE fact_id=? LIMIT 1', (r['id'],)).fetchone():
+        if r['id'] not in facts_with_evidence:
             continue
         matches[r['predicate'], r['value']].add(qid)
-        evidence = c.execute("""SELECT fe.*,sr.external_revision_id,sp.language,sp.external_page_id
-            FROM fact_evidence fe JOIN source_revisions sr ON sr.id=fe.source_revision_id
-            JOIN source_pages sp ON sp.id=sr.source_page_id
-            WHERE fe.fact_id=? AND fe.evidence_type='wikipedia_revision'
-            ORDER BY fe.locator,fe.snippet,sr.external_revision_id,sp.external_page_id""", (r['id'],))
-        for ev in evidence:
+        for ev in evidence_by_fact[r['id']]:
             source = {'url': f"https://{ev['language']}.wikipedia.org/w/index.php?curid={ev['external_page_id']}&oldid={ev['external_revision_id']}",
                       'locator': ev['locator'], 'snippet': ev['snippet'], 'statement_id': r['statement_id'],
                       'predicate': r['predicate'], 'value': r['value']}

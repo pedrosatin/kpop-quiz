@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kpop_scraping.quiz_session import create_session
+from kpop_scraping import quiz_rendering
 from kpop_scraping.quiz_generator import (
     InsufficientQuestionsError,
     QuizConfig,
@@ -38,6 +39,88 @@ class QuizGeneratorTest(unittest.TestCase):
             paired = generate_dataset_pair(self.connection)
         build.assert_called_once()
         self.assertEqual(json.dumps(separate), json.dumps(paired))
+        plain_questions = paired[0][0]["questions"]
+        enriched_questions = paired[1][0]["questions"]
+        matching_variants = [
+            question for question in enriched_questions
+            if question["logical_id"] == enriched_questions[0]["logical_id"]
+        ]
+        self.assertEqual({question["language"] for question in matching_variants}, {"en", "pt-BR"})
+        for question in matching_variants:
+            self.assertIs(question["decades"], enriched_questions[0]["decades"])
+        self.assertIsNot(plain_questions[0]["decades"], enriched_questions[0]["decades"])
+
+    def test_paired_banks_match_with_rejections_and_a_changed_snapshot(self):
+        def assert_pair_matches() -> tuple:
+            def reject_one_group(draft, options, entities):
+                if draft.question_type == "formation_year" and draft.group_ids == rejected_group:
+                    raise ValueError("echo")
+
+            with patch(
+                "kpop_scraping.quiz_rendering._assert_options_do_not_echo_prompt",
+                side_effect=reject_one_group,
+            ):
+                separate = [
+                    generate_dataset(self.connection, related_clues=mode)
+                    for mode in (False, True)
+                ]
+                paired = generate_dataset_pair(self.connection)
+            self.assertEqual(json.dumps(separate), json.dumps(paired))
+            self.assertEqual(paired[1][1]["rejected_by_reason"]["option_label_echoes_prompt"], 1)
+            return paired
+
+        dataset, _ = generate_dataset(self.connection)
+        rejected_group = tuple(next(
+            question["group_ids"]
+            for question in dataset["questions"]
+            if question["type"] == "formation_year"
+        ))
+        first = assert_pair_matches()
+
+        def containers(payload) -> set[int]:
+            found, pending = set(), [payload]
+            while pending:
+                value = pending.pop()
+                if isinstance(value, (dict, list)):
+                    found.add(id(value))
+                    pending.extend(value.values() if isinstance(value, dict) else value)
+            return found
+
+        self.assertEqual(
+            containers(first[0][0]["questions"]) & containers(first[1][0]["questions"]), set()
+        )
+        self.connection.execute(
+            "DELETE FROM fact_evidence WHERE fact_id IN "
+            "(SELECT f.id FROM facts f JOIN entities e ON e.id = f.subject_entity_id "
+            "WHERE f.predicate = 'formed_on' AND e.wikidata_id != ? LIMIT 3)",
+            rejected_group,
+        )
+        second = assert_pair_matches()
+        self.assertNotEqual(first[1][0]["questions"], second[1][0]["questions"])
+
+    def test_paired_banks_reject_only_the_draft_whose_related_clue_fails(self):
+        def fail_one_draft(draft, language, question, dated_facts, entities):
+            if draft.key == failing_keys[0]:
+                raise ValueError("clue")
+            return related_clues(draft, language, question, dated_facts, entities)
+
+        related_clues = quiz_rendering._related_decade_clues
+        with patch.object(
+            quiz_rendering, "_related_decade_clues", wraps=related_clues
+        ) as observed:
+            generate_dataset(self.connection, related_clues=True)
+        failing_keys = [observed.call_args_list[0].args[0].key]
+
+        with patch.object(quiz_rendering, "_related_decade_clues", side_effect=fail_one_draft):
+            separate = [
+                generate_dataset(self.connection, related_clues=mode) for mode in (False, True)
+            ]
+            paired = generate_dataset_pair(self.connection)
+
+        self.assertEqual(json.dumps(separate), json.dumps(paired))
+        self.assertEqual(
+            paired[1][1]["accepted_logical"], paired[0][1]["accepted_logical"] - 1
+        )
 
     def test_relevance_snapshot_is_loaded_once_per_dataset(self):
         with patch(

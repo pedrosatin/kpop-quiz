@@ -210,8 +210,7 @@ def render_play_mode_variants(
         question["play_mode"] = play_mode
         question["base_points"] = points
         question["hint_cost"] = 0 if play_mode == "assisted" else 15
-        question["clues_available"] = [] if play_mode == "expert" else clues
-        question["clues_shown"] = [clues[0]["id"]] if play_mode == "assisted" and clues else []
+        _set_clues(question, clues)
         if play_mode == "assisted" and not _prompt_names_an_entity(draft):
             question["options"] = _add_group_labels_to_people(
                 question["options"], language, entities, person_memberships
@@ -226,6 +225,11 @@ def render_play_mode_variants(
         )
         variants.append(question)
     return variants
+
+def _set_clues(question: dict[str, Any], clues: list[dict[str, Any]]) -> None:
+    play_mode = question["play_mode"]
+    question["clues_available"] = [] if play_mode == "expert" else clues
+    question["clues_shown"] = [clues[0]["id"]] if play_mode == "assisted" and clues else []
 
 def _add_group_labels_to_people(
     options: list[dict[str, str]],

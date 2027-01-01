@@ -137,6 +137,27 @@ describe("catalog session selection", () => {
     );
   });
 
+  it("orders questions by digest(seed, catalog version, logical_id)", async () => {
+    const world = publishedWorld();
+    const entry = world.manifest.shards["en.standard"]!;
+    const shard: TestShard = JSON.parse(Buffer.from(world.files.get(entry.path) as Uint8Array).toString("utf-8"));
+    const version = world.manifest.catalog_version;
+    const expectedFor = async (seed: string) => {
+      const ranked = await Promise.all(shard.questions.map(async (question) => ({
+        id: question.id,
+        rank: await digest(seed, version, question.logical_id),
+      })));
+      return ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).slice(0, 10).map(({ id }) => id);
+    };
+
+    const first = await selectQuestions(shard.questions, version, "seed", null);
+    expect(first.questions.map((q) => q.id)).toEqual(await expectedFor("seed"));
+
+    const previous = new Set(first.questions.map((q) => q.semantic_id));
+    const second = await selectQuestions(shard.questions, version, "seed", previous);
+    expect(second.questions.map((q) => q.id)).toEqual(await expectedFor("seed:1"));
+  });
+
   it("does not treat a reordered copy of the same ten as a new selection", async () => {
     const world = publishedWorld();
     serve(world);
