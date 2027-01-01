@@ -1,7 +1,7 @@
 import { QuizArtifactError } from "../../data/session-loader";
 import { CatalogSelectionError, selectCatalogRound, type CatalogRound } from "../../data/catalog-session";
 import { clearQuizProgress } from "./storage";
-import { catalogLoadedRound, loadPublished } from "./quiz-load";
+import { catalogLoadedRound, loadPublished, loadRound } from "./quiz-load";
 import { isCatalogMissing } from "./quiz-resume";
 import { applyRound, computeDeadline, progressConfig, resetRound } from "./quiz-round-state";
 import type { QuizPlayContext } from "./types";
@@ -67,7 +67,13 @@ function handleReplayFailure(ctx: QuizPlayContext, request: number, error: unkno
   match.setState("invalid");
 }
 
-export function replayCatalogRound(ctx: QuizPlayContext): void {
+export function retryRound(ctx: QuizPlayContext): void {
+  const { match } = ctx;
+  if (match.replayRequestRef.current === match.loadRequestRef.current) replayCatalogRound(ctx);
+  else loadRound(ctx);
+}
+
+function replayCatalogRound(ctx: QuizPlayContext): void {
   const { locale, settings: { playMode, decades }, match } = ctx;
   const request = ++match.loadRequestRef.current;
   match.replayRequestRef.current = request;

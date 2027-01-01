@@ -7,7 +7,7 @@ import { dailyReferenceDate } from "../../data/daily-artifact";
 import { groupEvidence } from "./AnswerFeedback";
 import { isQuizWin, quizDailyRound } from "./quiz-match";
 import { loadRound } from "./quiz-load";
-import { replayCatalogRound, restartRound } from "./quiz-replay";
+import { retryRound, restartRound } from "./quiz-replay";
 import {
   advanceRound,
   confirmGiveUp,
@@ -32,6 +32,21 @@ import type { QuizDecadeValue, QuizTheme } from "./url-params";
 export { groupEvidence };
 
 export type QuizStage = "hub" | "play" | "after";
+
+function completedFeatureDate({ match, settings }: QuizPlayContext, hydrated: boolean): string | undefined {
+  const restored = restoredDailyDate(match, settings);
+  if (restored !== undefined) return restored;
+  if (!hydrated || match.state !== "loading" || settings.theme !== "daily") return undefined;
+  const today = dailyReferenceDate();
+  return isDailyMatchRecorded("quiz", today) ? today : undefined;
+}
+
+function quizStage({ match, settings }: QuizPlayContext, featureDone: boolean): QuizStage {
+  if (match.state === "question.ready" || match.state === "question.answered") return "play";
+  if (featureDone) return "hub";
+  if (match.state === "results" || countedDailyDate(match, settings) !== undefined) return "after";
+  return "hub";
+}
 
 export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChange }: {
   locale: Locale;
@@ -81,16 +96,9 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   );
   useQuizProgressAutosave(match, persistProgress);
 
-  const onFeature = layout === "feature" && setupView === "feature" && !resultOpen;
-  const recordedToday = hydrated && match.state === "loading" && settings.theme === "daily" && isDailyMatchRecorded("quiz", dailyReferenceDate())
-    ? dailyReferenceDate()
-    : undefined;
-  const featureDoneDate = onFeature ? restoredDailyDate(match, settings) ?? recordedToday : undefined;
-  const featureDone = featureDoneDate !== undefined;
-  const stage: QuizStage = match.state === "question.ready" || match.state === "question.answered"
-    ? "play"
-    : featureDone ? "hub"
-      : match.state === "results" || countedDailyDate(match, settings) !== undefined ? "after" : "hub";
+  const feature = layout === "feature" && setupView === "feature";
+  const featureDoneDate = feature && !resultOpen ? completedFeatureDate(play, hydrated) : undefined;
+  const stage = quizStage(play, featureDoneDate !== undefined);
   useEffect(() => onStageChange?.(stage), [stage, onStageChange]);
   const enter = starting && stage === "play" && match.questionIndex === 0;
   useEffect(() => { if (starting && !enter) setStarting(false); }, [starting, enter]);
@@ -120,12 +128,12 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
       generalResume={generalResume}
       dailyDoneGeneralResume={dailyDoneGeneralResume}
       otherLocaleRound={otherLocaleRound}
-      feature={layout === "feature" && setupView === "feature"}
+      feature={feature}
       featureDone={featureDoneDate}
       customizeOpen={setupView === "custom"}
       enter={enter}
       actions={{
-        load: match.replayRequestRef.current === match.loadRequestRef.current ? () => replayCatalogRound(play) : load,
+        load: () => retryRound(play),
         retryUnavailable: () => { if (!settings.clearDecadeFilter()) load(); },
         start: () => { setStarting(true); startRound(play); },
         restart: () => restartRound(play),
