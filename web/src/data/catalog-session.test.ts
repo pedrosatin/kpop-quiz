@@ -169,7 +169,7 @@ describe("catalog session selection", () => {
     expect(second.questions.map((q) => q.id)).toEqual([...ranked.slice(7), ...ranked.slice(0, 5)]);
   });
 
-  it.each([11, 20, 100, 210])("visits all starts before repeating with %i eligible questions", async (size) => {
+  it.each([[11, 9], [20, 1], [100, 0], [210, 0]] as const)("visits all starts with %i eligible questions and %i shared per replay", async (size, shared) => {
     const world = publishedWorld();
     const entry = world.manifest.shards["en.standard"]!;
     const shard: TestShard = JSON.parse(read(entry.path).toString("utf8"));
@@ -178,16 +178,16 @@ describe("catalog session selection", () => {
     }));
     const sets = new Set<string>();
     let previous: Set<string> | null = null;
+    const overlaps = new Set<number>();
     for (let i = 0; i < size; i += 1) {
       const round = await selectQuestions(pool, "version", "seed", previous);
-      if (previous && size >= 100) {
-        expect(round.questions.some((question) => previous?.has(question.semantic_id))).toBe(false);
-      }
+      if (previous) overlaps.add(round.questions.filter((question) => previous?.has(question.semantic_id)).length);
       previous = new Set(round.questions.map((question) => question.semantic_id));
       expect(previous.size).toBe(10);
       sets.add([...previous].sort().join(","));
     }
     expect(sets.size).toBe(size);
+    expect(overlaps).toEqual(new Set([shared]));
   });
 
   it("does not treat a reordered copy of the same ten as a new selection", async () => {
