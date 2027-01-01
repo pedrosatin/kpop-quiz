@@ -56,13 +56,19 @@ async function center(locator: Locator): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+async function settleZoom(page: Page) {
+  await crossGuard(page, ZOOM_GUARD_WAIT_MS);
+  // The browser can still be compositing the SVG transform after the page clock jumps.
+  await expect(page.locator(".map-pilot-world-map")).toHaveCSS("transform", "none");
+}
+
 /** Taps the whole map where the country is; the map zooms there, and a tap can pick once the guard is over. */
 async function zoomOn(page: Page, id: string) {
   await expect(page.locator(".map-pilot-zoom-out")).toHaveCount(0);
   const { x, y } = await center(target(page, id));
   await page.touchscreen.tap(x, y);
   await expect(page.locator(".map-pilot-zoom-out")).toBeVisible();
-  await crossGuard(page, ZOOM_GUARD_WAIT_MS);
+  await settleZoom(page);
 }
 
 /**
@@ -104,7 +110,7 @@ async function zoomOut(page: Page) {
   await page.touchscreen.tap(x, y);
   await expect(button).toHaveCount(0);
   // The zoom out is a 200 ms FLIP, and a target measured mid-flight is where the map was, not where it ends.
-  await crossGuard(page, ZOOM_GUARD_WAIT_MS);
+  await settleZoom(page);
 }
 
 /**
