@@ -1,5 +1,7 @@
 
-.word-search {
+.word-search,
+.word-search-loading,
+.strands-loading {
   --game-actions-inset: var(--space-4);
   --ws-above: 19.75rem;
   --ws-actions: 4.875rem;
@@ -17,7 +19,9 @@
 }
 
 @media (min-width: 52rem) {
-  .word-search {
+  .word-search,
+  .word-search-loading,
+  .strands-loading {
     --ws-above: calc(17.5rem + var(--intro-coarse-extra));
     --ws-actions: 6.25rem;
     --ws-list: 0rem;
@@ -25,7 +29,9 @@
 }
 
 @media (max-width: 29.99rem) {
-  .word-search {
+  .word-search,
+  .word-search-loading,
+  .strands-loading {
     --ws-above: 19.8125rem;
     --ws-actions: 4.375rem;
     --ws-list: 0rem;
