@@ -65,9 +65,21 @@ function semanticKeyOf(questions: readonly QuizQuestion[]): string {
   return questions.map((question) => question.semantic_id).sort().join(",");
 }
 
-function sameSemanticSet(a: readonly QuizQuestion[], b: ReadonlySet<string>): boolean {
-  if (a.length !== b.size) return false;
-  return a.every((question) => b.has(question.semantic_id));
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
+function replayStart(ordered: readonly QuizQuestion[], previous: ReadonlySet<string>): number {
+  const size = ordered.length;
+  const start = ordered.findIndex((question, index) =>
+    previous.has(question.semantic_id) && !previous.has(ordered.at(index - 1)?.semantic_id ?? ""));
+  if (start < 0) return 0;
+
+  // A coprime step visits every start position before repeating, even for a pool of 20.
+  let step = SESSION_SIZE;
+  const direction = size > 2 * SESSION_SIZE ? 1 : -1;
+  while (gcd(size, step) !== 1) step += direction;
+  return (start + step) % size;
 }
 
 export function readPreviousSemanticSet(storageKey: string): Set<string> | null {
@@ -132,22 +144,11 @@ export async function selectQuestions(
       `eligible ${eligible.length}; a round needs ${SESSION_SIZE}`,
     );
   }
-  if (status === "repeats") {
-    const ordered = orderBySeed(eligible, seedBase, catalogVersion);
-    return { questions: ordered, status };
-  }
-
-  const limit = Math.max(eligible.length, SESSION_SIZE + 1);
-  for (let nonce = 0; nonce < limit; nonce += 1) {
-    const seed = nonce === 0 ? seedBase : `${seedBase}:${nonce}`;
-    const ordered = orderBySeed(eligible, seed, catalogVersion);
-    const picked = ordered.slice(0, SESSION_SIZE);
-    if (!previous || !sameSemanticSet(picked, previous)) {
-      return { questions: picked, status };
-    }
-  }
-  const fallback = orderBySeed(eligible, seedBase, catalogVersion).slice(0, SESSION_SIZE);
-  return { questions: fallback, status };
+  const ordered = orderBySeed(eligible, seedBase, catalogVersion);
+  const start = previous && status === "ok" ? replayStart(ordered, previous) : 0;
+  const questions = ordered.slice(start, start + SESSION_SIZE);
+  if (questions.length < SESSION_SIZE) questions.push(...ordered.slice(0, SESSION_SIZE - questions.length));
+  return { questions, status };
 }
 
 export async function buildCatalogSession(

@@ -70,7 +70,7 @@ const historyConfig = { locale: "pt-BR", playMode: "standard", theme: "history",
 const historySlot = quizProgressStorageKey({ ...historyConfig, decades: [] });
 const dailySlot = quizProgressStorageKey({ ...historyConfig, theme: "daily", decades: [] });
 
-type CatalogWorld = "published" | "missing" | "corrupt" | "held";
+type CatalogWorld = "manifest-offline" | "shard-offline" | "published" | "missing" | "corrupt" | "held";
 type SessionsWorld = "published" | "missing" | "network-error";
 /** "undated" serves the general session as the daily one, so its seed has no date. */
 type DailyWorld = "dated" | "undated";
@@ -83,9 +83,11 @@ const world: { catalog: CatalogWorld; sessions: SessionsWorld; daily: DailyWorld
 };
 
 function catalogResponse(name: string): Response {
+  const manifest = name === "catalog-manifest-v1.json";
+  if (world.catalog === (manifest ? "manifest-offline" : "shard-offline")) throw new TypeError("offline");
   if (world.catalog === "missing") return new Response(null, { status: 404 });
   if (world.catalog === "corrupt") return new Response("not json");
-  if (name === "catalog-manifest-v1.json") return new Response(catalogManifest);
+  if (manifest) return new Response(catalogManifest);
   return new Response(new Uint8Array(catalogFiles.get(name)!));
 }
 
@@ -255,6 +257,7 @@ describe("Quiz flows", () => {
       const firstSession = readSlot()!.session as QuizSession;
       const firstQuestionIds = firstSession.questions.map((q) => q.logical_id);
       await playToResults();
+      window.sessionStorage.clear();
 
       restart();
       await waitForQuestion();
@@ -274,6 +277,28 @@ describe("Quiz flows", () => {
         gave_up: false,
         replay_notice: "ok",
       });
+      expect(trackedEvents()).toEqual(["game_start", "game_complete", "game_start"]);
+    });
+
+    it.each(["manifest-offline", "shard-offline"] as const)("retries a replay after %s without repeating the first set", async (failure) => {
+      await renderSetup();
+      startRound();
+      await waitForQuestion();
+      const first = readSlot()!.session as QuizSession;
+      await playToResults();
+
+      world.catalog = failure;
+      clearCatalogCache();
+      restart();
+      const retry = await screen.findByTestId("game-retry");
+      world.catalog = "published";
+      fireEvent.click(retry);
+      await waitForQuestion();
+
+      const next = readSlot()!.session as QuizSession;
+      expect(new Set(next.questions.map((question) => question.semantic_id))).not.toEqual(
+        new Set(first.questions.map((question) => question.semantic_id)),
+      );
       expect(trackedEvents()).toEqual(["game_start", "game_complete", "game_start"]);
     });
 
@@ -489,6 +514,26 @@ describe("Quiz flows", () => {
 
       expect(notice()).toHaveTextContent(messages.quizResumeIncompatible);
       expect(readSlot()).toBeNull();
+    });
+
+    it.each(["manifest-offline", "shard-offline"] as const)("resumes after retrying %s", async (failure) => {
+      const round = await drawCatalogRound();
+      const [first, second] = round.session.questions;
+      saveQuizProgress(roundSave(round.session, "catalog", {
+        questionIndex: 1,
+        history: [{ question: first!, selectedOptionId: first!.options[0]!.id, isCorrect: false, cluesUsedCount: 0 }],
+      }));
+      const saved = readSlot();
+      world.catalog = failure;
+      clearCatalogCache();
+
+      render(<Quiz locale="pt-BR" />);
+
+      const retry = await screen.findByTestId("game-retry");
+      expect(readSlot()).toEqual(saved);
+      world.catalog = "published";
+      fireEvent.click(retry);
+      expect(await screen.findByRole("heading", { name: second!.prompt })).toBeInTheDocument();
     });
 
     it("drops a catalog save when the catalog is gone and offers the published round", async () => {

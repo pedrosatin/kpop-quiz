@@ -163,9 +163,9 @@ describe("published question catalog", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it("reports a failed request as missing", async () => {
+    it("reserves missing for an explicit 404", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-      await refused(loadQuizCatalog("en", "standard", "/"), "missing", /manifest request failed/);
+      await refused(loadQuizCatalog("en", "standard", "/"), "invalid", /manifest request failed/);
     });
 
     it("reports a server error on the manifest as invalid", async () => {
