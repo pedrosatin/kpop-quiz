@@ -20,7 +20,7 @@
   }
 }
 .map-pilot-question-header { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; }
-.map-pilot-progress { grid-column: 2; grid-row: 1; margin: 0; color: var(--color-text-muted); font-weight: 700; white-space: nowrap; }
+.map-pilot-progress { grid-column: 2; grid-row: 1; margin: 0; color: var(--color-text-muted); font-family: var(--font-title); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .map-pilot-question-header h2 { grid-column: 1; grid-row: 1; max-width: 56rem; margin: 0; font-size: clamp(1.2rem, 2.4vw, 1.6rem); line-height: 1.25; }
 .map-pilot-map-wrap { position: relative; min-width: 0; margin-top: 1rem; overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-card); background: var(--color-surface-muted); }
 .map-pilot-game.is-complete .map-pilot-map-wrap { margin-top: 0; }
@@ -201,6 +201,12 @@
 @media (min-width: 60rem) {
   .map-pilot-loading {
     min-height: 33.1875rem;
+  }
+
+  .map-pilot-skeleton {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    column-gap: var(--space-5);
+    align-items: start;
   }
 }
 

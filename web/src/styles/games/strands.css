@@ -1,9 +1,11 @@
-.strands {
+.strands,
+.strands-loading {
   --ws-list: 0rem;
 }
 
 @media (min-width: 52rem) {
-  .strands {
+  .strands,
+  .strands-loading {
     --ws-list: 0rem;
   }
 }

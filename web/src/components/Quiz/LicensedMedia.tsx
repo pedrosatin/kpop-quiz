@@ -8,6 +8,22 @@ export interface LicensedMediaProps {
   messages: Messages;
 }
 
+const DEFAULT_MEDIA_WIDTH = 960;
+const DEFAULT_MEDIA_HEIGHT = 1200;
+const RESIZE_PATTERN = /resize\s+(\d+)x(\d+)/i;
+
+function mediaDimensions(transformations: string[]): { width: number; height: number } {
+  for (const step of transformations) {
+    const match = RESIZE_PATTERN.exec(step);
+    if (match) {
+      const width = Number(match[1]);
+      const height = Number(match[2]);
+      if (width > 0 && height > 0) return { width, height };
+    }
+  }
+  return { width: DEFAULT_MEDIA_WIDTH, height: DEFAULT_MEDIA_HEIGHT };
+}
+
 export function LicensedMedia({ media, isAnswered, messages }: LicensedMediaProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -27,12 +43,16 @@ export function LicensedMedia({ media, isAnswered, messages }: LicensedMediaProp
     );
   }
 
+  const { width, height } = mediaDimensions(media.transformations);
+
   return (
     <figure class="quiz-media media-figure">
       <img
         class="media-image"
         src={media.asset_url}
         alt={messages.mediaAltClue}
+        width={width}
+        height={height}
         loading="lazy"
         onError={() => setHasError(true)}
       />

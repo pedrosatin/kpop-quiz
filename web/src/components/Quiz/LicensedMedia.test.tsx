@@ -32,6 +32,8 @@ describe("LicensedMedia", () => {
       const image = screen.getByRole("img");
       expect(image).toHaveAttribute("src", validMedia.asset_url);
       expect(image).toHaveAttribute("alt", "Foto usada como pista desta pergunta");
+      expect(image).toHaveAttribute("width", "960");
+      expect(image).toHaveAttribute("height", "1200");
 
       // Spoilers must not be present before answering
       expect(screen.queryByText(/Dispatch/)).toBeNull();
