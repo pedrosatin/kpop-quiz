@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { getMessages } from "../../i18n/registry";
 import type { Locale } from "../../lib/quiz-types";
 import { useRecordDailyMatch } from "../../lib/use-record-daily-match";
@@ -99,7 +99,7 @@ export function Quiz({ locale, initialAvailableDecades = [], layout, onStageChan
   const feature = layout === "feature" && setupView === "feature";
   const featureDoneDate = feature && !resultOpen ? completedFeatureDate(play, hydrated) : undefined;
   const stage = quizStage(play, featureDoneDate !== undefined);
-  useEffect(() => onStageChange?.(stage), [stage, onStageChange]);
+  useLayoutEffect(() => onStageChange?.(stage), [stage, onStageChange]);
   const enter = starting && stage === "play" && match.questionIndex === 0;
   useEffect(() => { if (starting && !enter) setStarting(false); }, [starting, enter]);
 
